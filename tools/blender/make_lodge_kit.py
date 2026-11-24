@@ -21,8 +21,8 @@ def mat(name, color, rough=0.6, metal=0.0, alpha=1.0):
     if alpha < 1: b.inputs['Alpha'].default_value = alpha; m.surface_render_method = 'BLENDED'
     return m
 def MATS():
-    return dict(wood=mat('Timber', (0.23, 0.13, 0.07), 0.75), log=mat('LogEnds', (0.32, 0.2, 0.11), 0.8),
-                stone=mat('Stone', (0.38, 0.36, 0.33), 0.95), glass=mat('Glass', (0.12, 0.18, 0.22), 0.05, 0.3, 0.6),
+    return dict(wood=mat('Timber', (0.13, 0.075, 0.04), 0.75), log=mat('LogEnds', (0.2, 0.12, 0.06), 0.8),
+                stone=mat('Stone', (0.2, 0.19, 0.18), 0.95), glass=mat('Glass', (0.12, 0.18, 0.22), 0.05, 0.3, 0.6),
                 trim=mat('Trim', (0.08, 0.08, 0.08), 0.6), roof=mat('RoofMetal', (0.12, 0.2, 0.16), 0.45, 0.6),
                 snow=mat('Snow', (0.93, 0.95, 0.98), 0.6), warm=mat('WarmLight', (1.0, 0.8, 0.5), 0.4))
 # Blender: X width, -Y depth (→ glTF +Z), Z up. Helpers place boxes by min-corner in "kit space" (x, depth, up).
@@ -36,6 +36,7 @@ def join_export(name):
     for o in ms: o.select_set(True)
     bpy.context.view_layer.objects.active = ms[0]; bpy.ops.object.convert(target='MESH'); bpy.ops.object.join()
     o = bpy.context.object; o.name = name
+    bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)   # origin = kit grid corner, no leftover rotation
     bpy.ops.export_scene.gltf(filepath=os.path.join(out, 'kit', name + '.glb'), export_format='GLB', use_selection=True)
     return sum(len(p.vertices) - 2 for p in o.data.polygons)
 
@@ -80,9 +81,9 @@ def simple(kind):
     elif kind == 'roof_slope':   # one 4×4 m slope panel rising from front edge (low) toward back (high)
         run = M; rise = math.tan(PITCH) * run; L = math.hypot(run, rise)
         bpy.ops.mesh.primitive_cube_add(size=1); o = bpy.context.object; o.scale = (M, L, 0.18); bpy.ops.object.transform_apply(scale=True)
-        o.rotation_euler.x = PITCH; o.location = (M / 2, -run / 2, rise / 2 + 0.09); o.data.materials.append(Mt['roof'])
+        o.rotation_euler.x = -PITCH; o.location = (M / 2, -run / 2, rise / 2 + 0.09); o.data.materials.append(Mt['roof'])
         bpy.ops.mesh.primitive_cube_add(size=1); s = bpy.context.object; s.scale = (M, L * 0.92, 0.14); bpy.ops.object.transform_apply(scale=True)
-        s.rotation_euler.x = PITCH; s.location = (M / 2, -run / 2 - 0.05, rise / 2 + 0.25); s.data.materials.append(Mt['snow'])
+        s.rotation_euler.x = -PITCH; s.location = (M / 2, -run / 2, rise / 2 + 0.25); s.data.materials.append(Mt['snow'])
         for k in range(1, 8): box(k * M / 8 - 0.02, 0, 0.18, 0.04, 0.05, 0.05, Mt['trim'])   # seam caps at the eave
     elif kind == 'roof_ridge':
         box(0, -0.25, 0, M, 0.5, 0.25, Mt['roof']); box(0, -0.3, 0.2, M, 0.6, 0.15, Mt['snow'])
@@ -96,7 +97,7 @@ def simple(kind):
         else:
             o.data.materials.append(Mt['glass'])
             for x in (M * 0.5, M, M * 1.5): box(x - 0.05, -0.05, 0, 0.1, 0.12, rise * (1 - abs(x - M) / M), Mt['trim'])
-            box(0, -0.05, rise * 0.45, 2 * M, 0.12, 0.08, Mt['trim'])
+            box(M * 0.45, -0.05, rise * 0.45, M * 1.1, 0.12, 0.08, Mt['trim'])
         o.location.y = 0
     elif kind == 'deck':
         box(0, 0, -0.2, M, M, 0.12, Mt['wood'])
@@ -108,7 +109,6 @@ def simple(kind):
     elif kind == 'stairs':
         n = 10
         for k in range(n): box(0, k * 0.3, k * S / n, 1.4, 0.3, 0.06, Mt['wood'])
-        for x in (0, 1.34): box(x, 0, 0, 0.06, n * 0.3, 0.06, Mt['wood'])
     elif kind == 'chimney':
         box(0, 0, 0, 1.0, 1.0, 9.0, Mt['stone'], bevel=0.03); box(-0.1, -0.1, 9.0, 1.2, 1.2, 0.2, Mt['trim']); box(0, 0, 9.2, 1.0, 1.0, 0.15, Mt['snow'])
     return join_export(kind)
@@ -122,7 +122,7 @@ reset()
 def put(piece, x, depth, up, rotY=0):
     bpy.ops.import_scene.gltf(filepath=os.path.join(out, 'kit', piece + '.glb'))
     for o in bpy.context.selected_objects:
-        if o.parent is None: o.rotation_euler.z = math.radians(rotY); o.location = (x, -depth, up)
+        if o.parent is None: o.rotation_mode = 'XYZ'; o.rotation_euler = (0, 0, math.radians(rotY)); o.location = (x, -depth, up)
 W2, D3 = 2, 3
 for lvl, (plain, win) in enumerate((('wall_stone', 'wall_stone_window'), ('wall_solid', 'wall_window'))):
     z = lvl * S
@@ -140,7 +140,7 @@ top = 2 * S
 put('gable_glass', 0, 0, top); put('gable_timber', 0, D3 * M - T, top)
 for j in range(D3):   # roof: left slope rises toward the ridge (x = M), right slope mirrored
     put('roof_slope', -0.6, j * M + M, top - 0.2, 90); put('roof_slope', W2 * M + 0.6, j * M, top - 0.2, -90)
-    put('roof_ridge', M, (j + 1) * M, top + math.tan(PITCH) * (M + 0.6) - 0.15, 90)
+    put('roof_ridge', M, (j + 1) * M, top + math.tan(PITCH) * M - 0.05, 90)
 for i in range(W2):
     put('deck', i * M, -M, S); put('deck_rail', i * M, -M, S)
 put('stairs', -1.5, -M - 3.0, 0)
