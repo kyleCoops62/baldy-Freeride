@@ -4,3 +4,6 @@ mac/
 node_modules/
 lidar-raw/
 _test_merged.html
+*.glb
+!rider.glb
+tools/lidar/package-lock.json
