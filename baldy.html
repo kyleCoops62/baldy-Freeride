@@ -629,7 +629,7 @@ function kickDims(){PARK.kickers.length=0;for(const K of KICK){const t=Math.tan(
 // player-tweakable world + park settings (saved in this browser)
 const WORLD_DEF={powDepth:1,crust:1,friction:1,gravity:1};
 // terrain build settings: read when the world is built, so changes apply on Rebuild
-const TER_DEF={relief:1,features:1,moguls:1,sastrugi:1,ripples:1,rockSlope:0.32,rockAmt:0.92,satBlend:0.55,treeDensity:1,treeSize:1,treeClear:35,view:1,fov:62,farDrop:0.05,treeSink:0.4};
+const TER_DEF={relief:1,features:1,moguls:1,sastrugi:1,ripples:1,rockSlope:0.32,rockAmt:0.92,satBlend:0.55,treeDensity:1,treeSize:1,treeClear:35,view:1,fov:62};
 const TER=Object.assign({},TER_DEF); try{Object.assign(TER,JSON.parse(localStorage.getItem('baldy.terrain')||'{}'));}catch(e){}
 // helmet cam (body-mounted action-cam view): every value is a setting
 const CAM_DEF={fov:105,fisheye:0.5,pitch:30,roll:1,shake:1,up:0,fwd:-0.25,stiff:40,near:0.24,airSteady:1,airPitch:42,airUp:2.3,airBack:1.1};
@@ -840,7 +840,7 @@ function buildTerrain(){
   const nv=new THREE.Vector3(), tmp=new THREE.Color();
   for(let j=0;j<N;j++)for(let i=0;i<N;i++){
     const k=j*N+i, x=i*DX-W/2, z=j*DZ-Hd/2;
-    pos[k*3]=x; pos[k*3+1]=H(x,z)-TER.farDrop; pos[k*3+2]=z; uv[k*2]=x/5; uv[k*2+1]=z/5;
+    pos[k*3]=x; pos[k*3+1]=hgt[k]-0.45; pos[k*3+2]=z; uv[k*2]=x/5; uv[k*2+1]=z/5;
     normalAt(x,z,nv,DX*0.8); terrainColor(x,z,nv,tmp,TER.satBlend);
     col[k*3]=tmp.r; col[k*3+1]=tmp.g; col[k*3+2]=tmp.b;
     const gr=GROOM(x,z); sf[k*3]=0; sf[k*3+1]=ROCKM(x,z); sf[k*3+2]=(1-Math.min(1,gr*1.6))*(1-0.75*Math.min(1,POW(x,z)/0.45)); cu[k*2]=x; cu[k*2+1]=z;
@@ -852,9 +852,7 @@ function buildTerrain(){
   g.setAttribute('uv',new THREE.BufferAttribute(uv,2)); g.setAttribute('surf',new THREE.BufferAttribute(sf,3)); g.setAttribute('cuv',new THREE.BufferAttribute(cu,2));
   g.setIndex(new THREE.BufferAttribute(idx,1));
   g.computeVertexNormals();
-  const farMat=snowMat.clone(); farMat.onBeforeCompile=snowMat.onBeforeCompile; farMat.customProgramCacheKey=()=>'farSnow';
-  farMat.polygonOffset=true; farMat.polygonOffsetFactor=2; farMat.polygonOffsetUnits=2;
-  const m=new THREE.Mesh(g,farMat); m.receiveShadow=true; scene.add(m);
+  const m=new THREE.Mesh(g,snowMat); m.receiveShadow=true; scene.add(m);
   buildPatch();
   buildKickers();
 }
@@ -1044,7 +1042,7 @@ function buildTrees(avoid){
     if(R()>c*0.42*TER.treeDensity) continue;
     if(avoid.some(a=>Math.hypot(a[0]-px,a[1]-pz)<TER.treeClear)) continue;
     if(nearLiftBox(px,pz)&&distToLifts(px,pz)<9) continue; // lift lines are cut through the forest
-    trees.push([px,H(px,pz)-TER.treeSink,pz,(0.7+R()*0.7)*TER.treeSize,null,pickVariant(H(px,pz)+BASE,R),R()]);
+    trees.push([px,H(px,pz),pz,(0.7+R()*0.7)*TER.treeSize,null,pickVariant(H(px,pz)+BASE,R),R()]);
   }
   trees.forEach((t,i)=>{const key=Math.floor(t[0]/TG)+','+Math.floor(t[2]/TG);(treeGrid.get(key)||treeGrid.set(key,[]).get(key)).push(i);});
   const parts=[[new THREE.CylinderGeometry(0.22,0.34,3.2,7).translate(0,1.6,0),0x4a3a2c],
@@ -2836,7 +2834,7 @@ function settingsList(){const L=[], fu=Object.fromEntries(FEEL_UI.map(r=>[r[0],r
   const T2=(k,lab,mn,mx,st,live)=>L.push({g:live?'View':'Terrain (press Rebuild world)',lab,mn,mx,st,get:()=>TER[k],set:v=>{TER[k]=v;try{localStorage.setItem('baldy.terrain',JSON.stringify(TER));}catch(e){} live&&live();},def:TER_DEF[k]});
   T2('relief','Lidar detail strength',0,2,0.05); T2('features','Cornices, pillows, spines height',0,2.5,0.05); T2('moguls','Mogul height',0,3,0.05); T2('sastrugi','Wind ridges (sastrugi)',0,3,0.1);
   T2('ripples','Snow surface ripples',0,3,0.1,()=>updatePatch(S.pos.x,S.pos.z,true)); T2('rockSlope','Rock shows above slope',0.1,0.8,0.01); T2('rockAmt','Rock color strength',0,1,0.02); T2('satBlend','Satellite color blend',0,1,0.05);
-  T2('treeDensity','Tree density',0,2.4,0.05); T2('treeSize','Tree size',0.5,1.8,0.05); T2('treeClear','Clearing around starts (m)',0,80,1); T2('treeSink','Trees sunk into snow (m)',0,1.5,0.05); T2('farDrop','Far terrain drop below near terrain (m)',0,0.6,0.01);
+  T2('treeDensity','Tree density',0,2.4,0.05); T2('treeSize','Tree size',0.5,1.8,0.05); T2('treeClear','Clearing around starts (m)',0,80,1);
   T2('view','View distance',0.4,2.5,0.05,()=>{scene.fog.near=600*TER.view;scene.fog.far=Q.fog*TER.view;}); T2('fov','Field of view (°)',45,95,1,()=>{camera.fov=TER.fov;camera.updateProjectionMatrix();});
   const C2=(k,lab,mn,mx,st)=>L.push({g:'Helmet cam (C to switch)',lab,mn,mx,st,get:()=>CAM[k],set:v=>{CAM[k]=v;try{localStorage.setItem('baldy.cam',JSON.stringify(CAM));}catch(e){}},def:CAM_DEF[k]});
   C2('fov','Lens width (°)',60,150,1); C2('fisheye','Fisheye bend',0,1,0.05); C2('pitch','Mount tilt down (°)',-10,70,1); C2('roll','Horizon tilts with body',0,1,0.05);
