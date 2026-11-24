@@ -1,0 +1,70 @@
+# Baldy Freeride: GAME_PLAN (source of truth, terse, for Claude)
+Vision: best free-roam big-mtn ski game, Bald Mtn Sun Valley ID, real data. Browser 3D (three.js 0.160). Jibbers-like body-driven feel + Steep-like realism. Original name/art/chars. For Kyle + friends, keyboard primary, max quality default (heavy code OK, optimize later).
+TOP RULE: fluid + fun first. RULE 2 (Kyle 11-23): every constant I tune gets a player setting (snow type/depth/amount, physics, world, weather, light, NPC, visuals, audio), grouped menus + search + reset per setting/group + presets. Realism vs fun conflict -> fun. Check every change.
+Status keys: D=done P=partial T=todo. Update after each milestone; don't reread chat.
+
+## Physics/feel (top prio)
+- D spring-damper body (fluidBody(): crouch/fore/lean/twist/sway/arms springs; FEEL bodyK/bodyD)
+- D carve: sidecut+balance radius, v11 momentum redirect on carve (no scrub), softer lean release, body leads skis, carveFlow 6, end-of-turn drift (FEEL.drift), traverse edge hold, forgiving balance (wipeTol/wipeTime)
+- D real drag ½ρCdA v², altitude ρ, no caps
+- D powder sink/plane/plow/soft land/tip dive/crust, floaty shallow sink (v9); T snow conditions picked in menu only (Kyle 11-23: no auto daily change)
+- P skis: 4 types (SKIS); T adjustable length+stiffness in Character (real physics)
+- D pole push (E, double-pole), revert (Q), slow time (hold F, FEEL.slowmo 0.48; v11 energy meter S.slowE drains slowLen s, refills slowRecharge s, tricks refill total/2500); carve yaw-rate filter (FEEL.carveFlow, drift 1.3) v10
+- T crashes: keep current forgiving-on-feet behavior; ragdoll only on real mistakes (Kyle 11-23)
+- T ragdoll crash + ejected skis + skippable slow-mo replay (setting to disable)
+- D 2nd-order lean smoothing (FEEL.inSmooth), camera offset spring (FEEL.camLag)
+## Tricks
+- D spins (wind-up Space+A/D, late pop), flips (fore/aft), air tuck (tap Space again in air: faster spin, instant grab; grab no longer slows spin v11; untucked grab ramps slow, must time), grabs, butters, switch takeoff naming
+- D rotation/landing assist (predictLand, spin/flip target nudge, spotting slerp; FEEL.assist)
+- P cork naming only; T true corks/off-axis input, presses, rails+boxes (bottom of College, top at Saddle per real trail map)
+- P HUD trick names/scores (flash); T keep minimal + polish
+## Terrain
+- D DEM 512² (baldy.png), detail.png 4m, features.png (sat rock, feature height, snow type), sat.jpg Sentinel-2, lines.json (101 OSM runs, 13 classic lines), run signs, cornices/pillows/spines/lips, windpack/sastrugi
+- P every run as accurate as possible (OSM+DEM; no true lidar access, USGS TNM blocked)
+- T Dollar Mtn (lidar/DEM, 3 big jumps below Half Dollar, smaller jumps, steep run) + deep jump customization mode
+- T far scenery M2 (Kyle 11-23): extend map to whole Wood River Valley (topo DEM + Sentinel-2): Ketchum, Sun Valley, Hailey, Bellevue towns; lodges (River Run, Warm Springs, Roundhouse, Seattle Ridge, Lookout) modeled from satellite footprints
+- T valley scope (Kyle 11-23): towns walkable up close w/ lots of detail + enterable shops (gear/clothing tied to customizer), NPC townspeople, things to do; lodges walkable interiors (Roundhouse, Seattle Ridge, Warm Springs, River Run, Lookout); backcountry hills around valley skiable
+- D v12 park: KICK S/M/L/XL tabletops (kickerProfile), crisp 20cm kicker meshes (buildKickers; patch subtracts parkH), speed-check run-ins (parkCheck, K.vIn) so pop lands sweet spot; corridor trees cleared. P rework (Kyle 11-23): mix of sizes S..XL, real kickers (shaped ramp, sharp lip, flat deck/knuckle, steep landing), never bumps; same rule for Dollar. T rails/boxes
+- T bootpack: B toggles skis off/on, walk/hike, skis animate onto back, poles+legs hiking anim
+## World
+- T day/night real sun, night groomer lights + lights on lift towers (Kyle 11-23), weather menu pick + auto toggle (M3)
+- P tracks (patch); T persist all day, storms refill + fresh snow
+- T NPC skiers, light lift lines (M5); P lifts drawn/animated, T ride every lift real-time w/ scenic view + key to skip to top; teleport stays (heli drop D)
+## Camera/UI
+- D v13 UI skin 'lift ticket + trail sign': Alfa Slab One/Archivo/DM Mono, navy+gold+red on cream paper, hard ink shadows, topo bg, original drawn sun (#sunsvg; player can swap own image, localStorage baldy.sun; never publish resort logo), ticket home left + snow report board right, trail-sign icons (k-dd/d/b/g/p/h), key hint chips bottom-left (K toggles, auto-hide 20s)
+- D v13 Settings screen (settingsList registry: FEEL groups, WORLD powDepth/crust/friction/gravity live, TER terrain build params apply on Rebuild=reload, View fov/view dist live, Park per-kicker lip/ang/gap/vIn live via rebuildPark); search, per-row + group reset, presets. Add every new constant here.
+- D v14 C cycles third/helmet cam/eye FP (camMode). Helmet cam = chest mount in body frame (helmetCam(): CAM fov/fisheye/pitch/roll/shake/stiff/up/fwd, FISH ShaderPass barrel, pack+straps on layer 3 hidden), turn pole plants (B.tp, FEEL.plant/plantTime), wind/snow/helmet-buffet WebAudio (AUD), V records webm -> downloads capability (artifact declares downloads). Ref video = Kyle's Shredbound clip (shots/ref_keyframes.jpg). Kyle: fisheye milder default. v16: air view floats above/behind steadied on travel (CAM.airSteady/airPitch/airUp/airBack, hcAir), near clip CAM.near hides shoulders; signs = 2-post boards sunk 1.2 m (no sprite); spins/flips easier (air ctl 2.7/2.9, caps 3.6/3.9, windUp 5.3, flipUp 6.6).
+- T drone, replay/photo
+- D Start/Character menu, customizer (styles/colors, localStorage baldy.rider); T remappable keys
+- D gauge speedometer (v11 clear, no box, U/menu toggle baldy.speedo) + heading-up minimap; heli map full-screen v11 (only 3D/2D + Cancel buttons, M sat toggle); D 3D heli map v9 (renderHeli3D: orbit/zoom/pan, topo|sat drape, overlay runs/lifts/cliffs, HTML labels declutter+occlusion, click drop; 2D fallback)
+- T favorites + best scores; P pause (check freezes all); T snow sticking to rider
+## Visuals/audio
+- P rider v9: Kyle's Mixamo Remy -> rider/rider.json (gltf, base64 buffer; .glb not servable by artifacts) + rider/tex*. Garment shells grown from Body+Tops+Bottoms (mixOutfit), mask, gloves; proc boots/skis/poles/helmet kept; driveMix retarget. T: dynamic folds, rim light, skin-tone tint, pack straps look like suspenders
+- P quality tiers low..ultra (default ultra), GTAO, bloom; T motion blur, DOF
+- T surface snow/wind sound, code soundtrack swappable (M7)
+## Modeling sources (Kyle 11-23): for ALL buildings/lifts/runs/towns use trail map + public photos + satellite + blueprints/plans where findable (OSM footprints+heights, Sentinel-2 10m; ask Kyle to upload photos/plans if web blocked)
+## Valley life (Kyle 11-23, after park)
+- T avalanches: rare, visual-only backcountry slides, never catch rider
+- T wildlife: elk, deer, birds etc in valley+backcountry
+- T cars: town traffic + player can enter/drive between towns
+- T money: shops cost $; sponsors later, for now give player lots of free money
+- T time of day: player option real-time / sped up / fixed (menu)
+## Customization everywhere (Kyle 11-23; add in stages as each area is built, all open, free $)
+- T rider: body/face/hair/skin; jackets, pants, gloves, helmets, goggles, beanies, masks, packs; colors, patterns, fit tight..baggy, layering
+- T gear: ski length/width/rocker-camber/stiffness/sidecut/graphics, bindings, boots, poles -> real physics
+- T shops w/ purpose: ski shop (+wax/edge tune -> speed/grip), outerwear, helmet/goggle, rental/demo, tuning bench, cafe/bar, car dealer; later sponsor office, cabin decor
+- T world settings: time, weather, snow type+depth, wind, fog, crowd/NPC/animal/traffic density, avalanche freq, night lights, track persistence
+- T gameplay: physics sliders (carve snap, grip, gravity, air ctl, spin, slow-time), assists toggles, camera opts, per-HUD-element toggles, key remap, audio mix
+- T map: editor + custom spots + favorite drops
+## After editor (Kyle 11-23): optimization pass over everything (perf), but keep every asset an individual editable object (no merging/instancing that loses per-object edit)
+## Not yet (structure for later): judging, hazards, rider voice, multiplayer, ghosts, leaderboards
+## Milestones
+v12: no edge catch, easier flips (flipUp 5.4), cliff zones red fill on maps. M1 D v9 shipped (feel, controls, character, 3D heli) | M2 scenery | M3 weather/time/night | M4 ragdoll+replay | M5 NPCs+lifts | M6 comps/Dollar/cameras | M7 audio. Each: ship link + "what to test" + "still weak".
+## v17 (2026-11-24)
+- D editor (ED_*: objs kicker/cliff/hill/rock/tree, per-object params, sculpt 2 m grid, undo, export/import, baldy.edits; editH() in H(), edCover in patch). Source copy tools/editor.js
+- D systems skeleton (tools/systems.js): BUS events (trick, crash, drop, car-in/out, money, rep, day), SYS slots per roadmap step, CLOCK (baldy.clock), REPLAY ring buffer 30 s, STATS best scores (baldy.best), CAREER/JOBS/HOUSING/RESORTS (baldy.career, sandbox money on)
+- D car (tools/car.js): CAR wagon at River Run lot, G in/out, CARF settings (baldy.car)
+- D 3D heli map detail (MAP3D settings: res, trees, overlay, relief)
+- D feel: pole push stronger (5.6 base, fades at 13 m/s), FEEL camFollowY/bite/powSink/powSpray
+- Kyle picked: main baldy.html is the base; Mac's separate game.html (lidar 1 m USGS heightmaps, career phone, garage, Blender pipeline) merges INTO it.
+- Vision (Kyle): open world, many resorts, start as broke ski bum rolling into town, work up to pro.

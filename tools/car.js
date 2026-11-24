@@ -1,0 +1,59 @@
+// ---------- CARS: your beat-up ski-bum wagon (G to get in or out). More cars, roads and town traffic plug into CARS later. ----------
+const CAR_DEF={top:30,accel:7,brake:14,steer:0.62,grip:5,camDist:9,camUp:3.2,susp:9};
+const CARF=sysStore('baldy.car',CAR_DEF);
+const CAR={in:false,obj:null,x:0,y:0,z:0,yaw:0,v:0,side:0,steer:0,pitch:0,roll:0,vy:0,cam:new THREE.Vector3(),camInit:false,wheels:[],exiting:false};
+function buildCar(){const g=new THREE.Group(); const paint=new THREE.MeshStandardMaterial({color:0x7a2f2a,roughness:0.55,metalness:0.35}),
+  trim=new THREE.MeshStandardMaterial({color:0x1d1d1f,roughness:0.8}), glass=new THREE.MeshStandardMaterial({color:0x223040,roughness:0.15,metalness:0.6}),
+  rust=new THREE.MeshStandardMaterial({color:0x6b4a32,roughness:0.95}), chrome=new THREE.MeshStandardMaterial({color:0xcfd3d6,roughness:0.25,metalness:0.9}),
+  light=new THREE.MeshStandardMaterial({color:0xfff2c8,emissive:0xffe2a0,emissiveIntensity:0.4}), tail=new THREE.MeshStandardMaterial({color:0x8a1010,emissive:0x400000});
+  const box=(w,h,d,m,x,y,z)=>{const b=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m); b.position.set(x,y,z); b.castShadow=b.receiveShadow=true; g.add(b); return b;};
+  box(1.8,0.62,4.6,paint,0,0.72,0); // body (z = forward)
+  box(1.66,0.62,2.9,glass,0,1.33,-0.35); box(1.7,0.08,2.95,paint,0,1.66,-0.35); // cabin + roof
+  box(1.72,0.5,0.12,paint,0,1.33,1.07).rotation.x=-0.5; // windshield frame lean
+  box(1.86,0.22,0.2,trim,0,0.48,2.33); box(1.86,0.22,0.2,trim,0,0.48,-2.33); // bumpers
+  box(0.34,0.14,0.05,light,0.62,0.82,2.31); box(0.34,0.14,0.05,light,-0.62,0.82,2.31); box(0.3,0.16,0.05,tail,0.66,0.86,-2.31); box(0.3,0.16,0.05,tail,-0.66,0.86,-2.31);
+  box(0.5,0.3,0.6,rust,0.8,0.62,-1.6); // rust patch over the rear wheel arch, it's a ski-bum car
+  for(const s of [-0.62,0.62])box(0.05,0.05,2.6,chrome,s,1.74,-0.35); // roof rails
+  for(const s of [-0.25,-0.08,0.09,0.26]){const sk=box(0.09,0.03,1.85,new THREE.MeshStandardMaterial({color:[0xd9b23a,0x2a6f9e,0xd9b23a,0x2a6f9e][Math.round((s+0.25)/0.17)],roughness:0.4}),s,1.82,-0.35);}
+  const wg=new THREE.CylinderGeometry(0.36,0.36,0.26,18); wg.rotateZ(Math.PI/2); const tire=new THREE.MeshStandardMaterial({color:0x141414,roughness:0.9});
+  CAR.wheels=[]; for(const [x,z] of [[0.86,1.45],[-0.86,1.45],[0.86,-1.5],[-0.86,-1.5]]){const w=new THREE.Mesh(wg,tire); w.position.set(x,0.36,z); w.castShadow=true; const piv=new THREE.Group(); piv.position.set(0,0,0); piv.add(w); g.add(piv); CAR.wheels.push(w);}
+  g.traverse(c=>{if(c.isMesh)c.layers.enable(0);}); return g;}
+function carSpawn(){const rr=LIFTS.find(l=>l.n==='River Run')||LIFTS[0]; const a=lonlat(rr.p[0][1],rr.p[0][0]), b=lonlat(rr.p[1][1],rr.p[1][0]);
+  const dx=a[0]-b[0], dz=a[1]-b[1], l=Math.hypot(dx,dz)||1; // park ~45 m past the bottom terminal, nose toward the lift
+  CAR.x=a[0]+dx/l*45+dz/l*12; CAR.z=a[1]+dz/l*45-dx/l*12; CAR.yaw=Math.atan2(-dx,-dz); CAR.y=H(CAR.x,CAR.z); CAR.v=0;
+  starts.car=[CAR.x+Math.cos(CAR.yaw)*3,CAR.z-Math.sin(CAR.yaw)*3];
+  if(!CAR.obj){CAR.obj=buildCar(); scene.add(CAR.obj);} carPose(0);}
+function carPose(dt){const s=Math.sin(CAR.yaw),c=Math.cos(CAR.yaw), fx=s,fz=c, rx=c,rz=-s;
+  const hf=H(CAR.x+fx*1.5,CAR.z+fz*1.5), hb=H(CAR.x-fx*1.5,CAR.z-fz*1.5), hl=H(CAR.x-rx*0.86,CAR.z-rz*0.86), hr=H(CAR.x+rx*0.86,CAR.z+rz*0.86);
+  const gy=(hf+hb+hl+hr)/4, pitch=Math.atan2(hf-hb,3), roll=Math.atan2(hl-hr,1.72);
+  if(dt>0){const k=Math.min(1,dt*CARF.susp); CAR.pitch+=(pitch-CAR.pitch)*k; CAR.roll+=(roll-CAR.roll)*k; // light suspension so bumps feel soft
+    if(CAR.y>gy+0.05){CAR.vy-=9.81*dt; CAR.y+=CAR.vy*dt; if(CAR.y<gy){CAR.y=gy;CAR.vy=0;}} else {CAR.vy=Math.max(0,(gy-CAR.y)/Math.max(dt,1e-3))*0.0; CAR.y=gy;}}
+  else {CAR.pitch=pitch;CAR.roll=roll;CAR.y=gy;}
+  const o=CAR.obj; o.position.set(CAR.x,CAR.y+0.02,CAR.z); o.rotation.set(0,0,0); o.rotateY(CAR.yaw); o.rotateX(-CAR.pitch); o.rotateZ(CAR.roll);
+  for(let i=0;i<4;i++){const w=CAR.wheels[i]; w.rotation.x+=CAR.v*dt/0.36; w.parent.rotation.y=i<2?CAR.steer:0; w.parent.position.set(0,0,0);}}
+function carNear(){return CAR.obj&&Math.hypot(S.pos.x-CAR.x,S.pos.z-CAR.z)<7;}
+function carEnter(){if(!CAR.obj||CAR.in)return; CAR.in=true; CAR.camInit=false; skier.visible=false; S.vel.set(0,0,0); flash('In the car','W/S drive · A/D steer · Space handbrake · G get out',2200); BUS.emit('car-in',{});}
+function carLeave(place=true){if(!CAR.in)return; CAR.in=false; skier.visible=true; CAR.v=0;
+  if(place){const s=Math.sin(CAR.yaw),c=Math.cos(CAR.yaw); CAR.exiting=true; placeAt(CAR.x-c*2.6,CAR.z+s*2.6); CAR.exiting=false; S.psi=CAR.yaw; camInit=false;}
+  BUS.emit('car-out',{});}
+function carStep(dt){const k=keys, f=(k.has('KeyW')||k.has('ArrowUp')?1:0), b=(k.has('KeyS')||k.has('ArrowDown')?1:0), st=(k.has('KeyD')||k.has('ArrowRight')?1:0)-(k.has('KeyA')||k.has('ArrowLeft')?1:0), hb=k.has('Space');
+  // throttle, brake then reverse, rolling drag, and the slope pulling you downhill
+  if(f)CAR.v+=CARF.accel*dt*(1-Math.max(0,CAR.v)/CARF.top); if(b){if(CAR.v>0.5)CAR.v-=CARF.brake*dt; else CAR.v-=CARF.accel*0.5*dt*(1+CAR.v/8);}
+  CAR.v-=CAR.v*(0.06+(hb?1.2:0))*dt; if(!f&&!b&&Math.abs(CAR.v)<0.3)CAR.v*=0.9;
+  CAR.v-=9.81*Math.sin(CAR.pitch)*dt*0.85; CAR.v=Math.max(-8,Math.min(CARF.top*1.15,CAR.v));
+  const maxSt=CARF.steer/(1+Math.abs(CAR.v)/14); CAR.steer+=(st*maxSt-CAR.steer)*Math.min(1,dt*6);
+  const yawRate=CAR.v*Math.tan(CAR.steer)/2.95; CAR.yaw-=yawRate*dt*(hb?1.6:1);
+  // a little slide when the handbrake is on or you turn hard at speed, then grip pulls it back
+  CAR.side+=(hb?yawRate*CAR.v*0.03:0)*dt*10; CAR.side-=CAR.side*Math.min(1,CARF.grip*dt);
+  const s=Math.sin(CAR.yaw),c=Math.cos(CAR.yaw); let nx=CAR.x+(s*CAR.v+c*CAR.side)*dt, nz=CAR.z+(c*CAR.v-s*CAR.side)*dt;
+  const t=nearTree(nx,nz)||nearTree(nx+s*2,nz+c*2); if(t){CAR.v*=-0.25; flash('Bonk','Trees are harder than they look',900); nx=CAR.x; nz=CAR.z;}
+  nx=Math.max(-W/2+40,Math.min(W/2-40,nx)); nz=Math.max(-Hd/2+40,Math.min(Hd/2-40,nz)); CAR.x=nx; CAR.z=nz; carPose(dt);
+  S.pos.set(CAR.x,CAR.y,CAR.z); S.vel.set(s*CAR.v,0,c*CAR.v); S.psi=CAR.yaw; S.topMph=Math.max(S.topMph,Math.abs(CAR.v)*2.237); S.ground=true;}
+function carCam(dt){const s=Math.sin(CAR.yaw),c=Math.cos(CAR.yaw), want=new THREE.Vector3(CAR.x-s*CARF.camDist,0,CAR.z-c*CARF.camDist);
+  want.y=Math.max(H(want.x,want.z)+1.2,CAR.y+CARF.camUp); if(!CAR.camInit){CAR.cam.copy(want);CAR.camInit=true;} CAR.cam.lerp(want,Math.min(1,dt*4));
+  camera.position.copy(CAR.cam); camera.lookAt(CAR.x+s*4,CAR.y+1.2,CAR.z+c*4); if(fishPass)fishPass.enabled=false;}
+system('cars',{step:11,name:'Cars: your wagon now, town traffic and more cars later',status:'live: drive your own car',live:true,
+  init(){BUS.on('drop',()=>{if(CAR.in&&!CAR.exiting){CAR.in=false;skier.visible=true;}});},
+  settings:[['top','Top speed (m/s)',8,60,1],['accel','Acceleration',2,20,0.5],['brake','Brakes',4,30,0.5],['steer','Steering lock',0.2,1,0.02],['grip','Tire grip on snow',0.5,12,0.25],['susp','Suspension stiffness',2,30,0.5],['camDist','Camera distance (m)',4,20,0.5],['camUp','Camera height (m)',1,8,0.1]]
+    .map(([k,lab,mn,mx,st])=>({g:'Car (G near your car)',lab,mn,mx,st,get:()=>CARF[k],set:v=>{CARF[k]=v;CARF.save();},def:CAR_DEF[k]}))});
+addEventListener('keydown',e=>{if(e.code!=='KeyG'||e.repeat||!running||paused||ED.on)return; if(CAR.in)carLeave(); else if(carNear())carEnter(); else if(CAR.obj)flash('Your car is at the River Run lot',Math.round(Math.hypot(S.pos.x-CAR.x,S.pos.z-CAR.z))+' m away',1400);});
