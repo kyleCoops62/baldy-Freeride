@@ -1309,7 +1309,7 @@ function skiGeometry(T){
   const g=new THREE.ExtrudeGeometry(shape,{depth:0.018,bevelEnabled:true,bevelThickness:0.004,bevelSize:0.004,bevelSegments:3,curveSegments:6});
   g.rotateX(-Math.PI/2); // shape y (along ski) -> -z ; thickness -> +y
   g.rotateY(Math.PI);    // tip toward +z
-  const pos=g.attributes.position, col=new Float32Array(pos.count*3), cTop=new THREE.Color(T.top), cAcc=new THREE.Color(T.acc), cBase=new THREE.Color(0x15181c), cSide=new THREE.Color(0x2b2f35), cEdge=new THREE.Color(0xaeb6bf), c=new THREE.Color();
+  const pos=g.attributes.position, uvA=new Float32Array(pos.count*2), cWhite=new THREE.Color(1,1,1), col=new Float32Array(pos.count*3), cTop=new THREE.Color(T.top), cAcc=new THREE.Color(T.acc), cBase=new THREE.Color(0x15181c), cSide=new THREE.Color(0x2b2f35), cEdge=new THREE.Color(0xaeb6bf), c=new THREE.Color();
   for(let i=0;i<pos.count;i++){const z=pos.getZ(i), u=(z+L/2)/L; let rise=0;
     if(u>0.86)rise+=Math.pow((u-0.86)/0.14,2)*0.075; if(u<0.12)rise+=Math.pow((0.12-u)/0.12,2)*0.06*T.twin;
     pos.setY(i,pos.getY(i)+rise);
@@ -1317,12 +1317,25 @@ function skiGeometry(T){
     const xw=Math.abs(pos.getX(i)), yy=pos.getY(i)-rise;
     const side=!top&&yy>0.002, base=yy<=0.002;
     const stripe=(u>0.7&&u<0.8)||(u>0.2&&u<0.26)||(Math.abs(xw-0.018)<0.006&&u>0.3&&u<0.68);
-    c.copy(top?(stripe?cAcc:cTop):side?cSide:cBase);
+    c.copy(top?cWhite:side?cSide:cBase); uvA[i*2]=top?Math.min(0.98,Math.max(0.02,pos.getX(i)/0.075*0.5+0.5)):0.01; uvA[i*2+1]=top?Math.min(0.995,Math.max(0.005,u)):0.002;
     if(base&&xw>0.03)c.copy(cEdge); // steel edges show along the base
     col[i*3]=c.r;col[i*3+1]=c.g;col[i*3+2]=c.b;}
-  g.setAttribute('color',new THREE.BufferAttribute(col,3));
+  g.setAttribute('color',new THREE.BufferAttribute(col,3)); g.setAttribute('uv',new THREE.BufferAttribute(uvA,2));
+  MAT.ski.map=skiTopsheet(T); MAT.ski.needsUpdate=true;
   g.computeVertexNormals(); g.userData.base=pos.array.slice(); g.userData.len=L; return g;
 }
+// original topsheet art per ski model: base colour, accent chevrons, a ridge-line motif and the model name along the ski
+const _skiTex={};
+function skiTopsheet(T){const key=T.name+T.top+T.acc; if(_skiTex[key])return _skiTex[key];
+  const W=96,Hh=1536,c=document.createElement('canvas'); c.width=W; c.height=Hh; const x=c.getContext('2d');
+  const hx=v=>'#'+new THREE.Color(v).getHexString(), top=hx(T.top), acc=hx(T.acc);
+  x.fillStyle='#ffffff'; x.fillRect(0,0,W,Hh); // v=0 corner stays white for the sidewalls and base (their vertex colours show)
+  const g=x.createLinearGradient(0,0,0,Hh); g.addColorStop(0,top); g.addColorStop(0.5,top); g.addColorStop(1,acc); x.fillStyle=g; x.fillRect(4,8,W-8,Hh-12);
+  x.globalAlpha=0.9; x.fillStyle=acc; for(let i=0;i<6;i++){const y=Hh*0.74+i*26; x.beginPath(); x.moveTo(4,y+18); x.lineTo(W/2,y); x.lineTo(W-4,y+18); x.lineTo(W-4,y+28); x.lineTo(W/2,y+10); x.lineTo(4,y+28); x.fill();}
+  x.globalAlpha=0.55; x.strokeStyle='#ffffff'; x.lineWidth=3; x.beginPath(); for(let i=0;i<=24;i++){const y=Hh*0.2+i*18, xx=W/2+Math.sin(i*1.7)*W*0.28*(1-Math.abs(i-12)/14); i?x.lineTo(xx,y):x.moveTo(xx,y);} x.stroke(); // ridge line
+  x.globalAlpha=1; x.save(); x.translate(W/2+10,Hh*0.47); x.rotate(-Math.PI/2); x.fillStyle='#ffffff'; x.font='bold 34px Georgia,serif'; x.textAlign='center'; x.fillText((T.name||'Baldy').toUpperCase(),0,0); x.restore();
+  x.fillStyle='#111418'; x.fillRect(4,Hh*0.5-30,W-8,4); x.fillRect(4,Hh*0.5+30,W-8,4);
+  const t=new THREE.CanvasTexture(c); t.colorSpace=THREE.SRGBColorSpace; t.anisotropy=8; return _skiTex[key]=t;}
 // Rider: one continuous, semi-realistic body. Arms and legs are soft tubes re-shaped every frame
 // through hip-knee-ankle and shoulder-elbow-wrist (simple 2-bone IK), so there are no visible joints or boxes.
 function makeTube(segs,rad){const g=new THREE.BufferGeometry(),n=(segs+1)*(rad+1);
@@ -1505,7 +1518,7 @@ async function loadMixamo(){
     let body=null; g.scene.traverse(o=>{if(o.isSkinnedMesh&&o.name==='Body')body=o;});
     if(!body)throw new Error('no Body mesh');
     analyzeMix(body);
-    for(const R of [rider,pvRider])if(R)attachMix(R);
+    for(const R of [rider,pvRider,...((typeof NPC!=='undefined'&&NPC.pool)||[])])if(R&&!R.mix){attachMix(R); if(R.npcCol)npcColor(R);}
     console.log('rider model ready');
   }catch(e){console.warn('Rider model not loaded, using the built-in rider',e);}
 }
@@ -1703,7 +1716,7 @@ function setWQ(M,bn,parentWQ,wq){(M.WQ[bn]||(M.WQ[bn]=new THREE.Quaternion())).c
 function jointPos(M,bn,parent,out){return out.copy(M.b[bn].position).applyQuaternion(M.WQ[parent]).add(M.P[parent]);}
 const _hsq=new THREE.Quaternion(),_hsq2=new THREE.Quaternion();
 function driveMix(R){const M=R.mix; if(!M||window.__nodrive)return; const b=M.b,bw=M.bindWQ;
-  for(const [k,src] of [['jacket',MAT.jacketBody],['puff',MAT.puffBody],['pants',MAT.pants],['gloves',MAT.gloves]])M.mat[k].color.copy(src.color);
+  if(!R.npcCol)for(const [k,src] of [['jacket',MAT.jacketBody],['puff',MAT.puffBody],['pants',MAT.pants],['gloves',MAT.gloves]])M.mat[k].color.copy(src.color);
   const pelQ=R.pelvis.quaternion, torQ=R.torso.quaternion, headQ=R.headG.quaternion, I=_mq2.identity();
   const P=M.P; const hp=(P.Hips||(P.Hips=new THREE.Vector3())).copy(R.pelvis.position); hp.y+=M.hipDY; b.Hips.position.copy(hp);
   setWQ(M,'Hips',I,_mq.copy(pelQ).multiply(bw.Hips));
@@ -1758,12 +1771,12 @@ function dragK(){const alt=S.pos.y+BASE, rho=1.225*Math.exp(-alt/8500);
   return 0.5*rho*cda/MASS;}
 let g=9.81*WORLD.gravity; const MAXEDGE=THREE.MathUtils.degToRad(62);
 // every value that shapes how the skiing feels lives here; the tuning panel (` key) edits it live
-const FEEL_DEF={turn:1,leanEase:10,wipeTol:1,wipeTime:0.5,spin:1,airCtl:1,flip:1,pop:1,landClean:30,landCrash:60,pump:1,absorb:1,assist:0.45,bodyK:44,bodyD:0.52,inSmooth:1,drift:1.3,angul:1,camLag:1,slowmo:0.48,poleF:1,carveFlow:6,slowLen:4,slowRecharge:30,plant:1,plantTime:0.55,camFollowY:10,bite:1,powSink:0.45,powSpray:1,landSquash:1,squashTime:0.28,landSpray:1,carveSpray:1,legsTerrain:1,flipSpread:1,straighten:0.3,camAirUp:1.6,spinBase:6,headSteady:1,sprayAmt:1,camBack:6.5,camUp:2.4,landBurst:1,railBal:1,railFric:1,railCatch:1};
+const FEEL_DEF={turn:1,leanEase:10,wipeTol:1,wipeTime:0.5,spin:1,airCtl:1,flip:1,pop:1,landClean:30,landCrash:60,pump:1,absorb:1,assist:0.45,bodyK:44,bodyD:0.52,inSmooth:1,drift:1.3,angul:1,camLag:1,slowmo:0.48,poleF:1,carveFlow:6,slowLen:4,slowRecharge:30,plant:1,plantTime:0.55,camFollowY:10,bite:1,powSink:0.45,powSpray:1,landSquash:1,squashTime:0.28,landSpray:1,carveSpray:1,legsTerrain:1,flipSpread:1,straighten:0.3,camAirUp:1.6,camAirIn:0.45,spinBase:6,headSteady:1,sprayAmt:1,camBack:6.5,camUp:2.4,landBurst:1,railBal:1,railFric:1,railCatch:1};
 const FEEL_UI=[['turn','Turn speed',0.5,2,0.05],['leanEase','Lean responsiveness',3,15,0.5],['wipeTol','Wipeout tolerance',0.5,2.5,0.05],['wipeTime','Wipeout delay (s)',0.2,1.5,0.05],
   ['spin','Spin rate',0.5,2,0.05],['airCtl','Air control',0,2,0.05],['flip','Flip rate',0.5,2,0.05],['pop','Pop',0.5,2,0.05],
   ['landClean','Clean landing (°)',10,50,1],['landCrash','Crash landing (°)',40,85,1],['pump','Pumping',0,2,0.05],['absorb','Roller absorb',0,2,0.05],
   ['assist','Spin landing assist',0,1,0.05],['bodyK','Body stiffness',15,160,1],['bodyD','Body damping',0.2,1.4,0.05],['inSmooth','Input smoothing',0,2,0.05],
-  ['drift','End-of-turn drift',0,2,0.05],['angul','Angulation',0,2,0.05],['camLag','Camera lag',0,2,0.05],['slowmo','Slow-time speed',0.3,0.9,0.05],['poleF','Pole push strength',0.5,2.5,0.05],['camFollowY','Camera follows bumps (higher = more connected)',2,20,0.5],['bite','Skis bite into the snow',0,2,0.05],['powSink','How deep you ride in powder',0.1,1.2,0.05],['powSpray','Powder spray to the sides',0,2.5,0.05],['carveFlow','Carve snap (lower = more flowing)',3,25,0.5],['slowLen','Slow time lasts (s)',1,12,0.5],['slowRecharge','Slow time refill (s)',5,90,1],['plant','Turn pole plants',0,1.5,0.05],['plantTime','Pole plant length (s)',0.3,1.2,0.05],['landSquash','Landing knee squash',0,2,0.05],['squashTime','Landing squash time (s)',0.1,0.6,0.02],['landSpray','Landing spray burst',0,2.5,0.05],['carveSpray','Carving spray plume',0,2.5,0.05],['legsTerrain','Legs soak up bumps and rollers',0,2,0.05],['flipSpread','Big airs: flips spread over the air',0,1.5,0.05],['straighten','Sketchy landing: time to swing skis straight (s)',0.05,1,0.05],['camAirUp','Camera rises in the air (m)',0,4,0.1],['spinBase','Wind-up spin speed',3,10,0.1],['headSteady','Head stays steady on your line',0,1.5,0.05],['sprayAmt','Snow spray amount (all)',0,3,0.05],['camBack','Camera distance behind (m)',2,14,0.1],['camUp','Camera height (m)',0.8,6,0.1],['landBurst','Powder landing explosion',0,3,0.05],['railBal','Rail balance room',0.4,3,0.05],['railFric','Rail and box friction',0,3,0.05],['railCatch','How easily you lock onto rails',0.3,3,0.05]];
+  ['drift','End-of-turn drift',0,2,0.05],['angul','Angulation',0,2,0.05],['camLag','Camera lag',0,2,0.05],['slowmo','Slow-time speed',0.3,0.9,0.05],['poleF','Pole push strength',0.5,2.5,0.05],['camFollowY','Camera follows bumps (higher = more connected)',2,20,0.5],['bite','Skis bite into the snow',0,2,0.05],['powSink','How deep you ride in powder',0.1,1.2,0.05],['powSpray','Powder spray to the sides',0,2.5,0.05],['carveFlow','Carve snap (lower = more flowing)',3,25,0.5],['slowLen','Slow time lasts (s)',1,12,0.5],['slowRecharge','Slow time refill (s)',5,90,1],['plant','Turn pole plants',0,1.5,0.05],['plantTime','Pole plant length (s)',0.3,1.2,0.05],['landSquash','Landing knee squash',0,2,0.05],['squashTime','Landing squash time (s)',0.1,0.6,0.02],['landSpray','Landing spray burst',0,2.5,0.05],['carveSpray','Carving spray plume',0,2.5,0.05],['legsTerrain','Legs soak up bumps and rollers',0,2,0.05],['flipSpread','Big airs: flips spread over the air',0,1.5,0.05],['straighten','Sketchy landing: time to swing skis straight (s)',0.05,1,0.05],['camAirUp','Camera rises in the air (m)',0,4,0.1],['camAirIn','Camera pulls in on big airs',0,0.7,0.05],['spinBase','Wind-up spin speed',3,10,0.1],['headSteady','Head stays steady on your line',0,1.5,0.05],['sprayAmt','Snow spray amount (all)',0,3,0.05],['camBack','Camera distance behind (m)',2,14,0.1],['camUp','Camera height (m)',0.8,6,0.1],['landBurst','Powder landing explosion',0,3,0.05],['railBal','Rail balance room',0.4,3,0.05],['railFric','Rail and box friction',0,3,0.05],['railCatch','How easily you lock onto rails',0.3,3,0.05]];
 const FEEL=Object.assign({},FEEL_DEF); try{Object.assign(FEEL,JSON.parse(localStorage.getItem('baldy.feel')||'{}'));}catch(e){}
 if(FEEL.assist===0.6)FEEL.assist=FEEL_DEF.assist; if(FEEL.leanEase===7)FEEL.leanEase=FEEL_DEF.leanEase; if(FEEL.spinBase===6.6)FEEL.spinBase=FEEL_DEF.spinBase; if(FEEL.bodyK===55)FEEL.bodyK=FEEL_DEF.bodyK; if(FEEL.bodyD===0.6)FEEL.bodyD=FEEL_DEF.bodyD; // v19: looser, more fluid body if(FEEL.slowmo===0.6)FEEL.slowmo=FEEL_DEF.slowmo; if(FEEL.carveFlow===8)FEEL.carveFlow=FEEL_DEF.carveFlow; if(FEEL.drift===1)FEEL.drift=FEEL_DEF.drift; // v10 defaults: slower slow-time, more drift
 const S={slowE:1,slowLock:0,wind:0,leanV:0,foreV:0,poleT:0,poleOn:false,revT:0,revDir:1,sinceLand:9,tLand:0,tLandK:0,assistQ:0,fluid:null,overT:0,wobT:0,airAdd:0,airAddF:0,sink:0,powder:0,crust:0,diveT:0,score:0,combo:0,comboT:99,spinV:0,flipV:0,yawRate:0,grab:null,airGrab:null,grabT:0,grabAmt:0,butterRot:0,surface:'',pos:new THREE.Vector3(),vel:new THREE.Vector3(),psi:0,ground:true,lean:0,fore:0,crouch:0,
@@ -2013,7 +2026,9 @@ function takeoff(kind){
   else if(S.lipTO){S.spinV=(S.yawRate||0)*0.4; S.flipV=S.fore*1.6*FEEL.flip*(0.5+0.5*SK.spin); S.airAdd=0; S.airAddF=0; return;} // still holding: keep the coil for the late pop
   else if(isPop){S.spinV=(S.yawRate||0)*0.7+windUp; S.flipV=flipUp;}
   else {S.spinV=(S.yawRate||0)*0.4-S.lean*0.7*FEEL.spin*SK.spin; S.flipV=S.fore*2.4*FEEL.flip*(0.5+0.5*SK.spin);}
-  if(FEEL.flipSpread>0&&Math.abs(S.flipV)>0.5){const ta=predictLand(); if(ta<9&&ta>1.1){const k=1-FEEL.flipSpread*0.45*smooth01(1.1,3,ta); S.flipV*=k;}}
+  // big airs: a full backseat/frontseat lean gives one flip spread over the whole flight (like the videos); tuck in the air to pull it round faster into a double
+  if(FEEL.flipSpread>0&&Math.abs(S.flipV)>0.5){const ta=predictLand(); if(ta<9&&ta>0.75){const one=2*Math.PI/(ta*0.9), want=Math.min(Math.abs(S.flipV),one*Math.max(0.55,Math.min(1,Math.abs(S.fore)*1.1)));
+    S.flipV=Math.sign(S.flipV)*(Math.abs(S.flipV)+(want-Math.abs(S.flipV))*Math.min(1,FEEL.flipSpread));}}
   S.wind=0; S.airAdd=0; S.airAddF=0;
   if(Math.abs(S.butterRot)>0.01)endButter();
 }
@@ -2138,6 +2153,9 @@ function puffTex(){const c=document.createElement('canvas');c.width=c.height=64;
 const PN=5000, pPos=new Float32Array(PN*3), pVel=new Float32Array(PN*3), pLife=new Float32Array(PN); let pI=0;
 const pGeo=new THREE.BufferGeometry(); pGeo.setAttribute('position',new THREE.BufferAttribute(pPos,3));
 const pts=new THREE.Points(pGeo,new THREE.PointsMaterial({color:0xffffff,size:0.3,map:puffTex(),alphaTest:0.02,transparent:true,opacity:0.75,depthWrite:false})); pts.frustumCulled=false; scene.add(pts);
+// puffs right at the lens fade out, so spray never whites out the chest cam
+pts.material.onBeforeCompile=sh=>{sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying float vNearF;').replace('#include <project_vertex>','#include <project_vertex>\nvNearF=smoothstep(0.5,2.2,-mvPosition.z);');
+  sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying float vNearF;').replace('#include <alphatest_fragment>','diffuseColor.a*=vNearF;\n#include <alphatest_fragment>');};
 for(let i=0;i<PN;i++)pPos[i*3+1]=-1e5;
 function spray(dt){
   const speed=S.vel.length();
@@ -2170,8 +2188,9 @@ function updateCamera(dt){
   if(!camInit){camYaw=want;camH=S.pos.y+2.6;camInit=true;}
   let d=want-camYaw; d=Math.atan2(Math.sin(d),Math.cos(d)); camYaw+=d*(1-Math.exp(-dt*4));
   const back=FEEL.camBack+Math.min(sp,30)*0.06*FEEL.camBack/6.5;
-  camPos.set(S.pos.x-Math.sin(camYaw)*back,0,S.pos.z-Math.cos(camYaw)*back);
-  S.camAir=(S.camAir||0)+((!S.ground&&!S.crashed&&S.airT>0.25?1:0)-(S.camAir||0))*Math.min(1,dt*(S.ground?3:1.5));
+  S.camAir=(S.camAir||0)+((!S.ground&&!S.crashed&&S.airT>0.25?1:0)-(S.camAir||0))*Math.min(1,dt*(S.ground?3:2.5));
+  const backA=back*(1-FEEL.camAirIn*S.camAir); // big airs: the camera tucks in so you fill the frame
+  camPos.set(S.pos.x-Math.sin(camYaw)*backA,0,S.pos.z-Math.cos(camYaw)*backA);
   const targetH=Math.max(S.pos.y+FEEL.camUp+FEEL.camAirUp*S.camAir,H(camPos.x,camPos.z)+1.5);
   camH+= (targetH-camH)*(1-Math.exp(-dt*FEEL.camFollowY)); camPos.y=Math.max(camH,H(camPos.x,camPos.z)+1.2);
   // spring on the camera's offset from you (not its world position), so it sways with your flow but never trails at speed
@@ -2181,12 +2200,12 @@ function updateCamera(dt){
      camPos.copy(S.pos).add(S.camRel); camPos.y=Math.max(camPos.y,H(camPos.x,camPos.z)+1.0);}}
   camera.position.copy(camPos);
   camLY=camInit2?camLY+(S.pos.y+0.9-camLY)*(1-Math.exp(-dt*7)):S.pos.y+0.9; camInit2=true;
-  camLook.set(S.pos.x+Math.sin(camYaw)*3,camLY,S.pos.z+Math.cos(camYaw)*3);
+  {const ah=3*(1-0.7*S.camAir); camLook.set(S.pos.x+Math.sin(camYaw)*ah,camLY-0.5*S.camAir,S.pos.z+Math.cos(camYaw)*ah);} // in the air it pitches down onto you
   camera.lookAt(camLook);
 }
 
 // body-mounted action cam: rigid to the rider, so carves tilt the horizon and flips turn the world over
-const _hq=new THREE.Quaternion(), _hq2=new THREE.Quaternion(), _he=new THREE.Euler(0,0,0,'YXZ'), _hcv=new THREE.Vector3(), _hq3=new THREE.Quaternion(); let hcInit=false, hcT=0, hcAir=0; const _hq3v=new THREE.Vector3();
+const _hq=new THREE.Quaternion(), _hq2=new THREE.Quaternion(), _he=new THREE.Euler(0,0,0,'YXZ'), _hcv=new THREE.Vector3(), _hq3=new THREE.Quaternion(); let hcInit=false, hcT=0, hcAir=0; const _hcR=new THREE.Vector3(),_hcU=new THREE.Vector3(),_hcF=new THREE.Vector3(); const _hq3v=new THREE.Vector3();
 function helmetCam(dt,sp){
   head.visible=goggles.visible=false; camera.layers.disable(3);
   {const nr=hcAir*CAM.airSteady>0.45?0.1:CAM.near; if(camera.fov!==CAM.fov||camera.near!==nr){camera.fov=CAM.fov;camera.near=nr;camera.updateProjectionMatrix();}} // near clip hides the shoulders right at the lens
@@ -2197,13 +2216,17 @@ function helmetCam(dt,sp){
   if(CAM.roll<0.999){_hq.setFromAxisAngle(Y,S.psi).multiply(_hq3.setFromAxisAngle(Y,Math.PI)).multiply(_hq3.setFromAxisAngle(Xv,pitch-0.45)); _hq.slerp(_hq2,Math.max(0,CAM.roll)); _hq2.copy(_hq);}
   // in the air the mount floats up and steadies on your line of travel, so spins and flips read as your body and skis turning under you, not the world whipping round
   hcAir+=((!S.ground&&!S.crashed&&S.airT>0.12?1:0)-hcAir)*Math.min(1,dt*(S.ground?9:5));
-  if(hcAir>0.001){const ty=Math.atan2(S.vel.x,S.vel.z); _hq.setFromAxisAngle(Y,ty+Math.PI).multiply(_hq3.setFromAxisAngle(Xv,-CAM.airPitch*Math.PI/180)); _hq2.slerp(_hq,hcAir*CAM.airSteady);}
+  if(hcAir>0.001){_he.setFromQuaternion(skier.quaternion,'YXZ'); const ty=_he.y; _hq.setFromAxisAngle(Y,ty+Math.PI).multiply(_hq3.setFromAxisAngle(Xv,-CAM.airPitch*Math.PI/180)); _hq2.slerp(_hq,hcAir*CAM.airSteady);}
   // action-cam chatter: speed and rough snow shake the mount a little
   hcT+=dt; const sh=CAM.shake*Math.min(1,sp/28)*(0.6+0.8*Math.min(1,S.skid||0)+(S.ground?0:-0.5)), a=0.006*Math.max(0,sh);
   _he.set(a*(Math.sin(hcT*37.1)+0.6*Math.sin(hcT*61.7)),a*0.6*Math.sin(hcT*43.3),a*(Math.sin(hcT*29.9+1)+0.5*Math.sin(hcT*71.3)),'XYZ'); _hq2.multiply(_hq3.setFromEuler(_he)); _he.order='YXZ';
   if(!hcInit||S.crashed){camera.quaternion.copy(_hq2);hcInit=true;} else camera.quaternion.slerp(_hq2,Math.min(1,dt*CAM.stiff));
-  if(rider.mix){rider.mix.b.Spine2.getWorldPosition(camPos); _hcv.set(0,0.06+CAM.up,CAM.chestOut+CAM.fwd).applyQuaternion(skier.quaternion);} else {head.getWorldPosition(camPos); _hcv.set(0,-0.3+CAM.up,0.2+CAM.chestOut+CAM.fwd).applyQuaternion(skier.quaternion);} _hcv.add(camPos); // chest harness on the outside of the jacket: you see your arms, poles, knees and ski tips, and nothing slices through the lens
-  if(hcAir>0.001){const ty=Math.atan2(S.vel.x,S.vel.z); _hq3v.set(skier.position.x-Math.sin(ty)*CAM.airBack,skier.position.y+CAM.airUp,skier.position.z-Math.cos(ty)*CAM.airBack); _hcv.lerp(_hq3v,hcAir*CAM.airSteady);}
+  if(rider.mix){const B=rider.mix.b; B.Spine2.getWorldPosition(camPos);
+    // the chest's real facing (from the shoulders and spine), so a tuck or a twisted wind-up never buries the lens in the jacket
+    B.LeftArm.getWorldPosition(_hcR); B.RightArm.getWorldPosition(_hcU); _hcR.sub(_hcU); (B.Neck||B.Head).getWorldPosition(_hcU); _hcU.sub(camPos).normalize();
+    _hcF.crossVectors(_hcR,_hcU).normalize(); _hcv.set(0,0,1).applyQuaternion(skier.quaternion); if(_hcF.dot(_hcv)<0)_hcF.negate();
+    _hcv.copy(_hcF).multiplyScalar(CAM.chestOut+0.02+CAM.fwd+(0.05+0.07*hcAir)*Math.min(1,S.crouch||0)).addScaledVector(_hcU,0.06+CAM.up);} else {head.getWorldPosition(camPos); _hcv.set(0,-0.3+CAM.up,0.2+CAM.chestOut+CAM.fwd).applyQuaternion(skier.quaternion);} _hcv.add(camPos); // chest harness on the outside of the jacket: you see your arms, poles, knees and ski tips, and nothing slices through the lens
+  // in the air the mount stays strapped to your chest (moving it back or up drags the lens through your head or body in a spin)
   camera.position.copy(_hcv);
   {const out=hcAir*CAM.airSteady>0.45; head.visible=goggles.visible=out; if(out)camera.layers.enable(3);} // floated up above you: show your head and pack again
 }
@@ -2457,7 +2480,7 @@ system('boot',{step:12,name:'Bootpacking',status:'live: B to take skis off and h
 addEventListener('keydown',e=>{if(e.code!=='KeyB'||e.repeat||!running||paused||ED.on)return; bootToggle();});
 
 // ---------- NPC SKIERS: people skiing the real runs, linking turns, then "riding up" to start another run ----------
-const NPC_DEF={count:60,speed:1,turns:1,show:900};
+const NPC_DEF={count:60,speed:1,turns:1,show:900,near:6,nearDist:160};
 const NPCF=sysStore('baldy.npc',NPC_DEF);
 const NPC={list:[],paths:[],geo:null};
 function npcPaths(){ if(NPC.paths.length)return NPC.paths;
@@ -2475,23 +2498,35 @@ function npcMesh(R){const g=new THREE.Group();
     mats:{}};
   const M=c=>NPC.geo.mats[c]||(NPC.geo.mats[c]=new THREE.MeshStandardMaterial({color:c,roughness:0.75}));
   const jackets=[0xc8392b,0x245d96,0xeea93a,0x2f7d4a,0x7a3a8a,0xe8e4d8,0x1b1b1b,0xff7a1a,0x4fa3c7], pants=[0x1b1b1b,0x2d3440,0x4a4038,0x6b6f76,0x223a5a];
-  const jk=M(jackets[Math.floor(R()*jackets.length)]), pt=M(pants[Math.floor(R()*pants.length)]), hel=M([0xf2f2f2,0x111111,0xc8392b,0x245d96][Math.floor(R()*4)]), sk=M([0x2a6f9e,0xd9b23a,0x111111,0xc8392b][Math.floor(R()*4)]);
+  const jc=jackets[Math.floor(R()*jackets.length)], pc=pants[Math.floor(R()*pants.length)]; g.userData.col=[jc,pc]; const jk=M(jc), pt=M(pc), hel=M([0xf2f2f2,0x111111,0xc8392b,0x245d96][Math.floor(R()*4)]), sk=M([0x2a6f9e,0xd9b23a,0x111111,0xc8392b][Math.floor(R()*4)]);
   const body=new THREE.Mesh(NPC.geo.body,jk); body.position.y=1.12; g.add(body);
   for(const sx of [-0.12,0.12]){const l=new THREE.Mesh(NPC.geo.leg,pt); l.position.set(sx,0.48,0.05); l.rotation.x=0.25; g.add(l); const s=new THREE.Mesh(NPC.geo.ski,sk); s.position.set(sx,0.02,0.05); g.add(s);
     const p=new THREE.Mesh(NPC.geo.pole,M(0x9aa0a6)); p.position.set(sx*3.2,0.62,-0.05); p.rotation.x=-0.35; g.add(p);}
   const h=new THREE.Mesh(NPC.geo.head,hel); h.position.y=1.62; g.add(h);
   g.traverse(o=>{if(o.isMesh){o.castShadow=true;}}); scene.add(g); return g;}
 function npcSpawn(n,R){const P=NPC.paths[Math.floor(R()*NPC.paths.length)]; n.P=P; n.s=R()*P.len*0.9; n.ph=R()*6.28; n.amp=(P.hard?4:7)*(0.6+R()*0.8); n.v=(P.hard?8:11)*(0.7+R()*0.6); n.wav=(P.hard?14:22)*(0.7+R()*0.6); n.y=0;}
-function npcInit(){ npcPaths(); if(!NPC.paths.length)return; const R=rng(4242); for(let i=0;i<NPCF.count;i++){const n={m:npcMesh(R),lean:0,yaw:0,p:[0,0,0,0],R}; npcSpawn(n,R); NPC.list.push(n);}}
+// the skiers nearest you swap their stand-in figure for a full rider (same body, outfit cloth and pose system as yours, in their own colours)
+function npcColor(R){const M=R.mix; if(!M)return; M.mat.jacket.color.setHex(R.npcCol[0]); M.mat.puff.color.setHex(R.npcCol[0]); M.mat.pants.color.setHex(R.npcCol[1]);}
+function npcPool(){NPC.pool=[]; for(let i=0;i<NPCF.near;i++){const R=buildRider(); R.root.visible=false; R.root.traverse(o=>{if(o.isMesh)o.castShadow=true;}); scene.add(R.root); R.npcCol=[0,0]; if(MIX)attachMix(R); NPC.pool.push(R);}}
+const _nq=new THREE.Quaternion(),_nq2=new THREE.Quaternion(),_nn=new THREE.Vector3(),_ny=new THREE.Vector3(0,1,0);
+function npcNear(dt){ if(!NPC.pool)return; const cx=S.pos.x, cz=S.pos.z; const cand=NPC.list.filter(n=>n.m.visible).map(n=>[n,Math.hypot(n.m.position.x-cx,n.m.position.z-cz)]).filter(a=>a[1]<NPCF.nearDist).sort((a,b)=>a[1]-b[1]).slice(0,NPC.pool.length);
+  const used=new Set(); for(const [n] of cand){ let R=n.full&&NPC.pool.includes(n.full)&&!used.has(n.full)?n.full:NPC.pool.find(r=>!used.has(r)&&!NPC.list.some(o=>o!==n&&o.full===r&&cand.some(c=>c[0]===o)));
+    if(!R)continue; used.add(R); n.full=R; if(R.npcCol[0]!==n.col[0]||R.npcCol[1]!==n.col[1]){R.npcCol=n.col; npcColor(R);}
+    n.m.visible=false; R.root.visible=true; R.root.position.copy(n.m.position); normalAt(n.m.position.x,n.m.position.z,_nn); _nq.setFromUnitVectors(_ny,_nn); _nq2.setFromAxisAngle(_ny,n.yaw); R.root.quaternion.copy(_nq).multiply(_nq2).multiply(_nq2.setFromAxisAngle(Zv,n.lean*0.9));
+    const t=performance.now()/1000, B=n.B||(n.B={ang:1,ar:0,pole:-1,sw:0,tp:-1,tpS:1,tw:0,wob:0}); B.tw+=(-n.lean*0.6-B.tw)*Math.min(1,dt*5); B.sw=0; B.t=t;
+    poseRider(R,0.32+0.12*Math.abs(Math.sin(t*0.7+n.ph)),0.1,n.lean*1.5,t,null,B); driveMix(R);}
+  for(const R of NPC.pool)if(!used.has(R))R.root.visible=false; for(const n of NPC.list)if(n.full&&!used.has(n.full))n.full=null;}
+function npcInit(){ npcPaths(); if(!NPC.paths.length)return; npcPool(); const R=rng(4242); for(let i=0;i<NPCF.count;i++){const n={m:npcMesh(R),lean:0,yaw:0,p:[0,0,0,0],R}; n.col=n.m.userData.col; npcSpawn(n,R); NPC.list.push(n);}}
 function npcUpdate(dt,playing){ if(!NPC.list.length)return; const cx=camera.position.x, cz=camera.position.z, pv=dt*(playing||!running?1:0);
   for(const n of NPC.list){ const P=n.P; n.s+=n.v*NPCF.speed*pv; if(n.s>=P.len-2){npcSpawn(n,n.R); n.s=0;} // bottom of the run: back up the lift
     npcAt(P,n.s,n.p); const [px,pz,dx,dz]=n.p; const ph=n.s/n.wav*Math.PI+n.ph, off=Math.sin(ph)*n.amp*NPCF.turns, rx=dz, rz=-dx;
     const x=px+rx*off, z=pz+rz*off, d=Math.hypot(x-cx,z-cz), vis=d<NPCF.show; n.m.visible=vis; if(!vis)continue;
     const slope=Math.cos(ph)*n.amp*NPCF.turns*Math.PI/n.wav; // sideways drift per meter along the run
     const yaw=Math.atan2(dx+rx*slope,dz+rz*slope); n.lean+=(-Math.sin(ph)*0.5*NPCF.turns-n.lean)*Math.min(1,dt*6);
-    n.m.position.set(x,H(x,z)+fineSnow(x,z)*0.85-0.02,z); n.m.rotation.set(0,yaw,0); n.m.rotateZ(n.lean); n.m.children[0].rotation.x=0.35;}}
+    n.m.position.set(x,H(x,z)+fineSnow(x,z)*0.85-0.02,z); n.yaw=yaw; n.m.rotation.set(0,yaw,0); n.m.rotateZ(n.lean); n.m.children[0].rotation.x=0.35;}
+  npcNear(dt);}
 system('npc',{step:8,name:'NPC skiers on the runs',status:'live: skiers ski the real runs',live:true,init(){npcInit();},update(dt,playing){npcUpdate(dt,playing);},
-  settings:[['count','Skiers on the mountain (reload)',0,300,5],['speed','Their speed',0.3,2,0.05],['turns','How wide they turn',0,2,0.05],['show','Draw them within (m)',100,3000,50]]
+  settings:[['count','Skiers on the mountain (reload)',0,300,5],['speed','Their speed',0.3,2,0.05],['turns','How wide they turn',0,2,0.05],['show','Draw them within (m)',100,3000,50],['near','Full-detail skiers near you (reload)',0,16,1],['nearDist','Full detail within (m)',30,400,10]]
     .map(([k,lab,mn,mx,st])=>({g:'People on the mountain',lab,mn,mx,st,get:()=>NPCF[k],set:v=>{NPCF[k]=v;NPCF.save();},def:NPC_DEF[k]}))});
 
 // ---------- EDITOR (F4 or menu): place cliffs, kickers, hills, rocks and trees; click any one to change just that one; sculpt the snow ----------
@@ -3112,7 +3147,7 @@ document.getElementById('b-char').onclick=()=>showScreen('char');
 document.getElementById('b-set').onclick=()=>showScreen('set');
 // ---------- settings: every tuned number is a player setting (search, per-row + per-group reset, presets) ----------
 const FEEL_GROUPS={Turning:['turn','leanEase','carveFlow','drift','angul','inSmooth'],'Balance and crashes':['wipeTol','wipeTime','landClean','landCrash'],
-  Air:['pop','spinBase','spin','flip','flipSpread','airCtl','assist'],Landing:['landSquash','squashTime','landSpray','landBurst','straighten'],Body:['bodyK','bodyD','headSteady','legsTerrain','pump','absorb'],Camera:['camBack','camUp','camLag','camFollowY','camAirUp'],Snow:['bite','powSink','powSpray','carveSpray','sprayAmt'],Rails:['railBal','railFric','railCatch'],Abilities:['slowmo','slowLen','slowRecharge','poleF'],Poles:['plant','plantTime']};
+  Air:['pop','spinBase','spin','flip','flipSpread','airCtl','assist'],Landing:['landSquash','squashTime','landSpray','landBurst','straighten'],Body:['bodyK','bodyD','headSteady','legsTerrain','pump','absorb'],Camera:['camBack','camUp','camLag','camFollowY','camAirUp','camAirIn'],Snow:['bite','powSink','powSpray','carveSpray','sprayAmt'],Rails:['railBal','railFric','railCatch'],Abilities:['slowmo','slowLen','slowRecharge','poleF'],Poles:['plant','plantTime']};
 function settingsList(){const L=[], fu=Object.fromEntries(FEEL_UI.map(r=>[r[0],r]));
   for(const [grp,keys] of Object.entries(FEEL_GROUPS))for(const k of keys){const r=fu[k]; if(r)L.push({g:'Ski feel · '+grp,lab:r[1],mn:r[2],mx:r[3],st:r[4],get:()=>FEEL[k],set:v=>{FEEL[k]=v;saveFeel();},def:FEEL_DEF[k]});}
   const W2=(k,lab,mn,mx,st,after)=>L.push({g:'Snow and world',lab,mn,mx,st,get:()=>WORLD[k],set:v=>{WORLD[k]=v;saveWorld();after&&after();},def:WORLD_DEF[k]});
@@ -3124,7 +3159,7 @@ function settingsList(){const L=[], fu=Object.fromEntries(FEEL_UI.map(r=>[r[0],r
   T2('view','View distance',0.4,2.5,0.05,()=>{scene.fog.near=600*TER.view;scene.fog.far=Q.fog*TER.view;}); T2('fov','Field of view (°)',45,95,1,()=>{camera.fov=TER.fov;camera.updateProjectionMatrix();});
   const C2=(k,lab,mn,mx,st)=>L.push({g:'Helmet cam (C to switch)',lab,mn,mx,st,get:()=>CAM[k],set:v=>{CAM[k]=v;try{localStorage.setItem('baldy.cam',JSON.stringify(CAM));}catch(e){}},def:CAM_DEF[k]});
   C2('fov','Lens width (°)',60,150,1); C2('fisheye','Fisheye bend',0,1,0.05); C2('pitch','Mount tilt down (°)',-10,70,1); C2('roll','Horizon tilts with body',0,1,0.05);
-  C2('shake','Shake',0,3,0.05); C2('stiff','Mount stiffness',4,80,1); C2('near','Hide body closer than (m)',0.01,0.8,0.01); C2('airSteady','Steady view in the air',0,1,0.05); C2('airPitch','Air view tilt down (°)',0,80,1); C2('airUp','Air view height (m)',0.5,4,0.05); C2('airBack','Air view behind (m)',-1,4,0.05);
+  C2('shake','Shake',0,3,0.05); C2('stiff','Mount stiffness',4,80,1); C2('near','Hide body closer than (m)',0.01,0.8,0.01); C2('airSteady','Steady view in the air',0,1,0.05); C2('airPitch','Air view tilt down (°)',0,80,1);
   C2('chestOut','Mount distance in front of chest (m)',0.05,0.5,0.01); C2('up','Mount height (m)',-0.6,0.4,0.01); C2('fwd','Mount forward (m)',-0.5,0.5,0.01);
   const A2=(k,lab,mn,mx,st)=>L.push({g:'Sound',lab,mn,mx,st,get:()=>AUD[k],set:v=>{AUD[k]=v;try{localStorage.setItem('baldy.audio',JSON.stringify(AUD));}catch(e){}},def:AUD_DEF[k]});
   A2('master','Master volume',0,1.5,0.05); A2('wind','Wind',0,2,0.05); A2('snow','Snow under skis',0,2,0.05); A2('helmetMuffle','Helmet cam muffle',0,1,0.05);
@@ -3303,9 +3338,11 @@ function frame(now){
   // Roundhouse: just below the top of the Roundhouse Gondola
   const gt=lonlat(43.662487,-114.3885985), gb=lonlat(43.6703335,-114.3679541);
   starts.round=[gt[0]+(gt[0]-gb[0])*0.0+25,gt[1]+30];
-  {let best=-1,bx=0,bz=0; for(let j=8;j<N-8;j+=2)for(let i=8;i<N-8;i+=2){const x=i*DX-W/2,z=j*DZ-Hd/2,k=j*N+i;
+  {let best=-1,bx=0,bz=0; const cand=[]; for(let j=8;j<N-8;j+=2)for(let i=8;i<N-8;i+=2){const x=i*DX-W/2,z=j*DZ-Hd/2,k=j*N+i;
      const gx=(hgt[k+1]-hgt[k-1])/(2*DX),gz=(hgt[k+N]-hgt[k-N])/(2*DZ),a=Math.atan(Math.hypot(gx,gz));
-     if(a<0.4||a>0.62||cov[k]>0.35)continue; const sc=POW(x,z)+0.0004*hgt[k]; if(sc>best){best=sc;bx=x;bz=z;}}
+     if(a<0.4||a>0.62||cov[k]>0.35)continue; const sc=POW(x,z)+0.0004*hgt[k]; if(sc>0.3)cand.push([sc,x,z]); if(sc>best){best=sc;bx=x;bz=z;}}
+   // pick the stash with the longest deep line below it (walk the fall line 200 m), not just the deepest single spot
+   cand.sort((a,b)=>b[0]-a[0]); let bestL=-1; for(const [sc,x0,z0] of cand.slice(0,400)){let x=x0,z=z0,sum=0; for(let st=0;st<20;st++){const e=2, gx=Hb(x+e,z)-Hb(x-e,z), gz=Hb(x,z+e)-Hb(x,z-e), gl=Math.hypot(gx,gz)||1; x-=gx/gl*10; z-=gz/gl*10; sum+=Math.min(1,POW(x,z))*(1-ROCKM(x,z));} if(sum>bestL){bestL=sum;bx=x0;bz=z0;}}
    starts.powder=[bx,bz];}
   initPark(); starts.park=[PARK.a[0]-parkDir[0]*25,PARK.a[1]-parkDir[1]*25];
   buildMoguls(); buildTerrain(); buildRocks(); buildLifts(); liftModels(); buildTrees([...LINES.lines.map(l=>l.top),...LINES.runs.map(r=>[r.top[0]+3,r.top[1]+3]),starts.summit,starts.round,starts.park,starts.powder,...Array.from({length:13},(_,i)=>[PARK.a[0]+parkDir[0]*i*28,PARK.a[1]+parkDir[1]*i*28])]); buildMap(); buildSigns(); buildLineList(); edLoad(); carSpawn(); sysInit();
