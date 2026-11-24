@@ -12,3 +12,10 @@ Artifact: https://claude.ai/artifact/XqXMXpAHfuhJAAUKacQFFF (publish baldy.html 
 - Never run downloaded binaries. jsdelivr blocked in sandbox (hence routing).
 ## Rules
 fluid+fun first; max quality default; keyboard primary; original art/names; confirm before irreversible actions.
+## Weak list (Kyle rule 11-24)
+Keep GAME_PLAN.md "## Weak list" current: every ship's "still weak" items go there. Each ship fixes some of them before/alongside new features and says which were fixed.
+## Quality loop (Kyle 11-24: "check your work, brute force fix until it works, time doesn't matter")
+1. Before building, write 3-6 concrete pass checks (e.g. arms fully visible in helmet cam through a 720, nothing floats >5 cm, 60 fps on Mac max).
+2. Build. 3. Verify for real: headless Playwright or Mac; screenshots from several angles/situations (ground, air, landing, crash, every cam), log numbers (fps, ground offset, rotation rates), compare to reference videos.
+4. Critique harshly as Kyle would; pass/fail each check. 5. Fail or weak -> fix root cause, back to 3. Switch approach after repeated failures (Blender asset, different technique) instead of stopping.
+6. Regression: feel test course + helmet cam, park jumps, car, bootpack, powder. 7. Ship note: new, what was checked (before/after shots), weak-list fixes, truly unsolved + why. Don't ship weak items more iterations could fix.

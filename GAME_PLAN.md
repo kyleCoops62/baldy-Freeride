@@ -77,3 +77,11 @@ v12: no edge catch, easier flips (flipUp 5.4), cliff zones red fill on maps. M1 
 - D camera: chase FOV 76, rises in air (camAirUp); helmet cam back on chest OUTSIDE jacket (CAM.mount 3, chestOut 0.2, near 0.03) so arms/legs show whole
 - D cloth: CLOTH (baldy.cloth) spring driven by -accel + wind drag + spin flare + flutter, shader on mix jacket/puff/pants hem, sleeves, pant legs; fabric folds baked in shells; default outfit tall+baggy
 - P Mac assets to merge: rider_outfit.gltf (hem swing bones), park rails/boxes, lift tower/chair, lodge kit, baldy_hd.png, trees, HQ textures
+## Weak list (fix as we go; each ship clears some)
+- glove thumbs stick up on the pole grip
+- outfit motion is a spring approximation, not real cloth
+- NPC skiers are simple figures
+- car lighting/shading
+- editor object colors at the snow line
+- no roads (car drives on terrain)
+- plain skis (no graphics/topsheet detail)
