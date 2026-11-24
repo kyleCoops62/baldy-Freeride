@@ -751,7 +751,8 @@ function setupPost(){
   if(composer){composer.dispose();composer=null;}
   if(!Q.post)return;
   composer=new EffectComposer(renderer); composer.addPass(new RenderPass(scene,camera));
-  if(Q.ao){gtao=new GTAOPass(scene,camera,innerWidth,innerHeight); gtao.updateGtaoMaterial({radius:1.2,distanceExponent:1.5,thickness:1.5,scale:1.0,samples:16,distanceFallOff:0.6}); gtao.blendIntensity=0.85; {const ss=gtao.setSize.bind(gtao); gtao.setSize=(w,h)=>ss(Math.ceil(w/2),Math.ceil(h/2));} composer.addPass(gtao);} else gtao=null;
+  if(Q.ao){const sceneDepth=new THREE.DepthTexture(innerWidth,innerHeight); composer.renderTarget1.depthTexture=sceneDepth; composer.renderTarget2.depthTexture=sceneDepth;
+    gtao=new GTAOPass(scene,camera,innerWidth,innerHeight); gtao.setGBuffer(sceneDepth); gtao.setSceneClipBox(new THREE.Box3(new THREE.Vector3(-1,-1,-1),new THREE.Vector3(1,1,1))); {const r0=gtao.render.bind(gtao),R=120; gtao.render=(...a)=>{const p=camera.position,u=gtao.gtaoMaterial.uniforms; u.sceneBoxMin.value.set(p.x-R,p.y-R,p.z-R); u.sceneBoxMax.value.set(p.x+R,p.y+R,p.z+R); return r0(...a);};} gtao.updateGtaoMaterial({radius:1.2,distanceExponent:1.5,thickness:1.5,scale:1.0,samples:16,distanceFallOff:0.6}); gtao.blendIntensity=0.85; {const ss=gtao.setSize.bind(gtao); gtao.setSize=(w,h)=>ss(Math.ceil(w/2),Math.ceil(h/2));} composer.addPass(gtao);} else gtao=null;
   bloom=new UnrealBloomPass(new THREE.Vector2(innerWidth,innerHeight),0.12,0.35,2.6); composer.addPass(bloom);
   fishPass=new ShaderPass(FISH); fishPass.enabled=camMode===1; composer.addPass(fishPass);
   composer.addPass(new OutputPass());
@@ -3332,14 +3333,14 @@ function renderPreview(now){if(menu.hidden||document.getElementById('s-char').hi
 
 // ---------- loop ----------
 let last=performance.now(), timeK=1; const slowK=document.getElementById('slowk'), slowBar=document.getElementById('slowbar');
-const DYNRES=sysStore('baldy.dynres',{on:1,target:60,floor:1});
+const DYNRES=sysStore('baldy.dynres2',{on:0,target:60,floor:1}); // off by default: Kyle's rule is never lower quality for fps
 const DR={acc:0,n:0,t:0,pr:0};
 function dynRes(rawDt){ if(!DYNRES.on)return; const maxPr=Math.min(devicePixelRatio,Q.pr); if(!DR.pr)DR.pr=renderer.getPixelRatio();
   DR.acc+=rawDt; DR.n++; DR.t+=rawDt; if(DR.t<0.75)return; const fps=DR.n/DR.acc; DR.acc=0; DR.n=0; DR.t=0;
   let pr=DR.pr; if(fps<DYNRES.target-3)pr-=fps<DYNRES.target*0.75?0.25:0.1; else if(fps>DYNRES.target-0.5)pr+=0.05;
   pr=Math.max(Math.min(DYNRES.floor,maxPr),Math.min(maxPr,pr)); if(Math.abs(pr-DR.pr)<0.01)return; DR.pr=pr; renderer.setPixelRatio(pr); resize(); }
 system('dynres',{step:4,name:'Hold 60 fps: dynamic resolution',status:'live',live:true,settings:[
-  {g:'Performance',lab:'Auto resolution to hold the frame rate (0 off · 1 on)',mn:0,mx:1,st:1,get:()=>DYNRES.on,set:v=>{DYNRES.on=v;DYNRES.save(); if(!v){DR.pr=0;renderer.setPixelRatio(Math.min(devicePixelRatio,Q.pr));resize();}},def:1},
+  {g:'Performance',lab:'Auto resolution to hold the frame rate (0 off · 1 on)',mn:0,mx:1,st:1,get:()=>DYNRES.on,set:v=>{DYNRES.on=v;DYNRES.save(); if(!v){DR.pr=0;renderer.setPixelRatio(Math.min(devicePixelRatio,Q.pr));resize();}},def:0},
   {g:'Performance',lab:'Target frame rate',mn:30,mx:144,st:1,get:()=>DYNRES.target,set:v=>{DYNRES.target=v;DYNRES.save();},def:60},
   {g:'Performance',lab:'Lowest resolution scale',mn:0.5,mx:2,st:0.05,get:()=>DYNRES.floor,set:v=>{DYNRES.floor=v;DYNRES.save();},def:1}]});
 function frame(now){

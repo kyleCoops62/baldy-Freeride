@@ -34,3 +34,22 @@ See `table.md` (generated from the three runs). **Regression: every check that p
 - **K9 lidar DEM: FAIL.** Still 512² (15 m). My 2048² lidar DEM (`baldy_hd.png`, branch mac/lidar-assets-phone) isn't merged yet.
 - **W1 trees floating: 2.1–2.2%** of distant trees sit >0.3 m above the drawn snow (target ≤2%), on steep cells where the 15 m far grid cuts corners. Better data (K9) shrinks this.
 - **W8: two 404s** on load (a missing resource; the URL isn't captured by the console message).
+
+---
+## Round 2 (rebased on main 5fa182a, branch mac/perf-lod-v2): Ultra at full Retina resolution, nothing lowered
+Kyle's rule: never lower quality for fps. So auto-resolution is now **off by default** (it stays as an opt-in setting), and every number below is at native 2560×1440, Ultra.
+
+| Change | Measured (Ultra, 2560×1440, M5) |
+|---|---|
+| Round-1 fixes (tree LOD, near-terrain bug, patch hitch, shader warm-up) | 50–53 fps |
+| **GTAO reuses the main render's depth** (shared DepthTexture on the composer targets → `setGBuffer`; no second full-scene draw). AO limited to 120 m around the camera, which removes the speckle that depth-reconstructed normals add on far slopes. | **56.5–58.3 fps** |
+| Tried: depth pre-pass for the branch-card trees | Worse (51–53 fps). Dropped. |
+
+The old AO pass also drew the semi-transparent ski-track mesh into its normal buffer, which made tracks look black. Tracks now show in their real light blue-grey (`ao_before_chase.jpg` vs `ao_after3_chase.jpg`).
+
+**Full regression (31 checks + 6 bootpack checks):** same 20/31 pass, bootpack 6/6, nothing broke.
+- P1 carving: avg **58.3**, 1% low 29.9.
+- P2 helmet cam: 57.4 / 29.4.
+- P3 park jump: 56.3 / 23.8.
+
+**Still short of a *steady* 60.** The 1% lows are vsync misses (frames landing at 33 ms because the frame takes just over 16.7 ms). The remaining GPU cost is the close-up branch-card trees: shading their alpha-tested needle cards (60.0 fps with them off; their shadows cost only ~1.5 fps). Next: a quality-neutral fix for that overdraw, such as merging the needle cards into fewer, larger cards per tree, or a crossfaded impostor beyond ~150 m that looks identical at that distance.
