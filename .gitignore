@@ -1,3 +1,6 @@
 mac/
 *.zip
 .DS_Store
+node_modules/
+lidar-raw/
+_test_merged.html
