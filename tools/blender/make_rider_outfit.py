@@ -147,3 +147,36 @@ w = bpy.data.worlds.new('Sky'); bpy.context.scene.world = w; w.use_nodes = True;
 sc = bpy.context.scene; sc.render.engine = 'CYCLES'; sc.cycles.samples = 64; sc.cycles.device = 'CPU'
 sc.render.resolution_x, sc.render.resolution_y = 800, 1000; sc.render.filepath = os.path.join(OUT, 'rider_outfit_preview.png')
 bpy.ops.render.render(write_still=True); print('DONE')
+
+# ---------------- spring bones for cloth sway (second pass) ----------------
+# Four "JacketHem_*" bones under Hips carry the lower jacket. The game springs them (lag + sway against hip motion)
+# so the long jacket swings when you carve, land and spin, without a cloth simulation.
+def add_hem_bones():
+    bpy.ops.object.select_all(action='DESELECT')
+    for pb in arm.pose.bones: pb.rotation_quaternion = (1, 0, 0, 0); pb.rotation_euler = (0, 0, 0)
+    bpy.context.view_layer.objects.active = arm; arm.select_set(True); bpy.ops.object.mode_set(mode='EDIT')
+    eb = arm.data.edit_bones; hips = eb['Hips']; inv = arm.matrix_world.inverted()
+    made = []
+    for name, sx, sy in (('JacketHem_FL', 1, -1), ('JacketHem_FR', -1, -1), ('JacketHem_BL', 1, 1), ('JacketHem_BR', -1, 1)):
+        b = eb.new(name); top = Vector((sx * 0.12, sy * 0.1, tz0 + 0.05)); bot = Vector((sx * 0.14, sy * 0.13, tz0 - 0.3))
+        b.head = inv @ top; b.tail = inv @ bot; b.parent = hips; b.use_deform = True; made.append((name, top, bot))
+    bpy.ops.object.mode_set(mode='OBJECT')
+    # reweight the jacket: below the waist, blend from body weights to the nearest hem bone(s)
+    mw = jacket.matrix_world
+    for name, _, _ in made:
+        if name not in jacket.vertex_groups: jacket.vertex_groups.new(name=name)
+    for v in jacket.data.vertices:
+        p = mw @ v.co
+        t = max(0.0, min(1.0, (tz0 + 0.05 - p.z) / 0.35))   # 0 at the waist → 1 at the hem
+        if t <= 0: continue
+        for g in v.groups: g.weight *= (1 - t)
+        ws = []
+        for name, top, bot in made:
+            d = (Vector((p.x, p.y)) - Vector((top.x, top.y))).length; ws.append((name, 1 / (d + 0.05) ** 2))
+        tot = sum(w for _, w in ws)
+        for name, w in ws: jacket.vertex_groups[name].add([v.index], t * w / tot, 'ADD')
+    print('HEM bones', [m[0] for m in made])
+add_hem_bones()
+for o in bpy.context.scene.objects: o.select_set(o.type in ('ARMATURE', 'MESH') and o.name not in ('Hair', 'Plane'))
+bpy.ops.export_scene.gltf(filepath=os.path.join(OUT, 'rider_outfit.glb'), export_format='GLB', use_selection=True, export_skins=True)
+print('DONE2')
