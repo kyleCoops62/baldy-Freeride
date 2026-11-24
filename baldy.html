@@ -630,12 +630,12 @@ function kickDims(){PARK.kickers.length=0;for(const K of KICK){const t=Math.tan(
 // player-tweakable world + park settings (saved in this browser)
 const WORLD_DEF={powDepth:1,crust:1,friction:1,gravity:1};
 // terrain build settings: read when the world is built, so changes apply on Rebuild
-const TER_DEF={relief:1,features:1,moguls:1,sastrugi:1,ripples:1,rockSlope:0.32,rockAmt:0.92,satBlend:0.55,treeDensity:1,treeSize:1,treeClear:35,view:1,fov:62};
+const TER_DEF={relief:1,features:1,moguls:1,sastrugi:1,ripples:1,rockSlope:0.32,rockAmt:0.92,satBlend:0.55,treeDensity:1,treeSize:1,treeClear:35,view:1,fov:76};
 const TER=Object.assign({},TER_DEF); try{Object.assign(TER,JSON.parse(localStorage.getItem('baldy.terrain')||'{}'));}catch(e){}
 // helmet cam (body-mounted action-cam view): every value is a setting
-const CAM_DEF={fov:105,fisheye:0.5,pitch:26,roll:1,shake:1,up:0,fwd:0,stiff:40,near:0.12,airSteady:1,airPitch:42,airUp:2.3,airBack:1.1,mount:2};
+const CAM_DEF={fov:105,fisheye:0.5,pitch:38,roll:1,shake:1,up:0,fwd:0,stiff:40,near:0.03,airSteady:1,airPitch:42,airUp:2.3,airBack:1.1,mount:3,chestOut:0.1};
 const CAM=Object.assign({},CAM_DEF); try{Object.assign(CAM,JSON.parse(localStorage.getItem('baldy.cam')||'{}'));}catch(e){}
-if(CAM.mount!==2){for(const k of ['pitch','up','fwd','near'])CAM[k]=CAM_DEF[k]; CAM.mount=2;} // v18: the cam moved from the chest (inside the jacket) to the front of the helmet, so it never sits inside your body
+if(CAM.mount!==3){for(const k of ['pitch','up','fwd','near','chestOut'])CAM[k]=CAM_DEF[k]; CAM.mount=3;} // v19: back on the chest like the reference video, but strapped OUTSIDE the jacket with a tiny near clip, so your arms, gloves, knees and skis show whole
 let camMode=0; // 0 third person, 1 helmet cam, 2 eye-level first person
 const WORLD=Object.assign({},WORLD_DEF); try{Object.assign(WORLD,JSON.parse(localStorage.getItem('baldy.world')||'{}'));}catch(e){}
 const KICK_DEF=KICK.map(K=>({...K}));
@@ -1241,7 +1241,7 @@ const PALETTE={
   gloves:[0x111418,0xff7a1a,0xeef5ff,0xe23b3b,0x2f7de1],
   skin:[0xf1c9a5,0xe0ac80,0xc68a5e,0x9a6440,0x6b4429],
 };
-const prefs={jacket:0xff7a1a,pants:0x1d2c44,helmet:0xeef5ff,lens:0xffa12b,gloves:0x111418,skin:0xe0ac80,ski:'freeride',jstyle:'shell',fit:'regular',hat:'helmet',gog:'cyl',pack:'on'};
+const prefs={jacket:0xff7a1a,pants:0x1d2c44,helmet:0xeef5ff,lens:0xffa12b,gloves:0x111418,skin:0xe0ac80,ski:'freeride',jstyle:'tall',fit:'baggy',hat:'helmet',gog:'cyl',pack:'on'};
 const STYLES={jstyle:[['shell','Shell'],['puffer','Puffer'],['anorak','Anorak'],['tall','Tall tee']],fit:[['slim','Slim'],['regular','Regular'],['baggy','Baggy']],hat:[['helmet','Helmet'],['beanie','Beanie'],['hood','Hood up']],gog:[['cyl','Cylindrical'],['sph','Spherical']],pack:[['on','On'],['off','Off']]};
 try{Object.assign(prefs,JSON.parse(localStorage.getItem('baldy.rider')||'{}'));}catch(e){}
 if(!SKIS[prefs.ski])prefs.ski='freeride';
@@ -1551,11 +1551,15 @@ function mixOutfit(){
   const hem=H-{shell:0.1,puffer:0.07,anorak:0.17,tall:0.27}[prefs.jstyle], waist=H+0.07, collar=M.headY-0.005, bootTop=0.235;
   const fitK={slim:0.7,regular:1,baggy:1.9}[prefs.fit];
   const jT={shell:0.017,puffer:0.032,anorak:0.021,tall:0.026}[prefs.jstyle];
-  const pantsT=y=>(y>H-0.06?0.011:0.017*fitK+(y<0.5?0.012*(fitK-0.7)*(0.5-y)/0.26:0)); // baggy flares over the boots
+  const fold=(u,amt)=>amt*Math.pow(Math.abs(Math.sin(u)),3); // soft fabric folds: thin creases between rounded bulges
+  const pantsT=(y,x=0,z=0)=>(y>H-0.06?0.011:0.017*fitK+(y<0.5?0.012*(fitK-0.7)*(0.5-y)/0.26:0)
+      +fold(y*58+x*14+z*9,0.0045*fitK)*(y<0.36?1.6:Math.max(0.35,1-Math.abs(y-0.5)/0.12))); // folds stack over the boots and crease behind the knees
   const isArm=(x,y)=>Math.abs(x)>0.2&&y>M.neckY-0.35;
   const mk=(src,f)=>{const P=src.geo.attributes.position,n=P.count,m=new Uint8Array(n);for(let i=0;i<n;i++)m[i]=f(P.getX(i),P.getY(i),P.getZ(i),i)?1:0;return m;};
   const jThick=(x,y,z)=>{let t=jT*(isArm(x,y)?(prefs.fit==='baggy'?1.35:1):1);
       if(prefs.jstyle==='puffer'){const u=isArm(x,y)?Math.abs(x)/0.085:y/0.085; t+=0.013*Math.pow(Math.abs(Math.sin(u*Math.PI)),0.6);} // quilted baffles
+      if(isArm(x,y)){const ax=Math.abs(x); t+=fold(ax*62+z*16+y*11,0.0045*fitK)*(ax>0.55?1.5:ax>0.36&&ax<0.48?1.2:0.45);} // sleeve creases at the elbow, stacked at the cuff
+      else if(y<H+0.1)t+=fold(y*40+x*25,0.003*fitK); // hem drapes in loose folds
       if(y<H-0.02)t=Math.max(t,pantsT(y)+0.012); // hem sits over the pants
       if(y>collar-0.09&&!isArm(x,y))t+=0.012*(y-(collar-0.09))/0.09; // high collar stands off the neck
       return t;};
@@ -1571,12 +1575,12 @@ function mixOutfit(){
   const bJ=mk(B,(x,y,z,i)=>B.wHand[i]<=0.12&&y>=hem&&y<collar&&B.wHead[i]<0.5);
   const bP=mk(B,(x,y,z,i)=>y<waist&&y>bootTop-0.03&&B.wHand[i]<=0.12&&!isArm(x,y));
   const bG=mk(B,(x,y,z,i)=>B.wHand[i]>0.02);
-  out.jacket.push(buildShell(B,bJ,jThick,jTint)); out.pants.push(buildShell(B,bP,(x,y)=>pantsT(y),pTint)); out.gloves.push(buildShell(B,bG,(x,y,z,c)=>0.006+0.016*Math.max(0,1-B.wHand[c]/0.6),(x,y,z,c,r)=>r<=1?0.6:1)); // gauntlet cuff over the sleeve
+  out.jacket.push(buildShell(B,bJ,jThick,jTint)); out.pants.push(buildShell(B,bP,(x,y,z)=>pantsT(y,x,z),pTint)); out.gloves.push(buildShell(B,bG,(x,y,z,c)=>0.006+0.016*Math.max(0,1-B.wHand[c]/0.6),(x,y,z,c,r)=>r<=1?0.6:1)); // gauntlet cuff over the sleeve
   // face mask: a fleece gaiter grown from the lower face and neck, under the goggles
   const eyeY=M.eye.y; out.mask=[buildShell(B,mk(B,(x,y,z,i)=>B.wHand[i]<0.1&&y>collar-0.07&&y<eyeY-0.028&&!isArm(x,y)),(x,y,z)=>0.007+(z<0?0.004:0),(x,y,z,c,r)=>r===0?0.7:1)];
   if(T)out.jacket.push(buildShell(T,mk(T,(x,y)=>y>=hem&&y<collar),(x,y,z)=>jThick(x,y,z)-0.004,jTint));
   if(T&&hem<T.geo.boundingBox?.min.y){} // the jacket hem can sit lower than the shirt: the body/shorts pieces fill it
-  if(Bo){out.pants.push(buildShell(Bo,mk(Bo,(x,y)=>y<waist),(x,y)=>pantsT(y)-0.004,pTint)); if(hem<H-0.06)out.jacket.push(buildShell(Bo,mk(Bo,(x,y)=>y>=hem),(x,y,z)=>jThick(x,y,z)-0.002,jTint));}
+  if(Bo){out.pants.push(buildShell(Bo,mk(Bo,(x,y)=>y<waist),(x,y,z)=>pantsT(y,x,z)-0.004,pTint)); if(hem<H-0.06)out.jacket.push(buildShell(Bo,mk(Bo,(x,y)=>y>=hem),(x,y,z)=>jThick(x,y,z)-0.002,jTint));}
   // what's left of the body: the face (under goggles and gaiter) and anything not covered
   const P=B.geo.attributes.position, idx=B.geo.index.array, head=[], rest=[];
   const cover=(i)=>bJ[i]||bP[i]||bG[i]||P.getY(i)<bootTop+0.01;
@@ -1628,6 +1632,7 @@ function attachMix(R){
   // the old cylinder gaiter is replaced by the fitted mask
   for(const c of M.headGroup.children)if(c.material===MAT.fleece)c.visible=false; R.headParts=R.headParts.filter(m=>m.material!==MAT.fleece);
   for(const m of [M.mat.jacket,M.mat.puff,M.mat.pants])m.vertexColors=true;
+  M.cloth=clothState(); clothShader(M.mat.jacket,M.cloth,0); clothShader(M.mat.puff,M.cloth,0); clothShader(M.mat.pants,M.cloth,1);
   dressMix(R);
 }
 function dressMix(R){const M=R.mix; if(!M)return; const k=prefs.jstyle+'|'+prefs.fit; if(M.key===k)return; M.key=k;
@@ -1639,6 +1644,41 @@ function dressMix(R){const M=R.mix; if(!M)return; const k=prefs.jstyle+'|'+prefs
   const g=MIX.src.body.geo.clone(); g.setIndex(new THREE.BufferAttribute(O.rest,1)); M.body.geometry=g;
   const hgeo=MIX.src.body.geo.clone(); hgeo.setIndex(new THREE.BufferAttribute(O.head,1)); M.face=add(hgeo,M.body.material,'Face');
 }
+// ---------- cloth: garments react to the physics ----------
+// One spring-damper per outfit stands in for the loose fabric. Wind from your speed blows it back, your body's acceleration
+// throws it around (it floats up as you leave the lip, slaps down on landing, swings out on a hard carve), spins flare it out,
+// and fast air makes the hem and sleeves flutter. The shader moves only the loose parts: jacket hem, sleeves, pant legs.
+const CLOTH_DEF={amount:1,wind:1,swing:1,flutter:1,flare:1,stiff:55,bounce:0.32};
+const CLOTH=sysStore('baldy.cloth',CLOTH_DEF);
+function clothState(){return {D:new THREE.Vector3(),V:new THREE.Vector3(),u:{uCloth:{value:new THREE.Vector3()},uFlut:{value:0},uFlare:{value:0},uT:{value:0},uHip:{value:1}},pv:new THREE.Vector3(),a:new THREE.Vector3(),init:false};}
+function clothShader(mat,C,kind){mat.onBeforeCompile=sh=>{Object.assign(sh.uniforms,C.u);
+  sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nuniform vec3 uCloth; uniform float uFlut,uFlare,uT,uHip;')
+   .replace('#include <begin_vertex>',`#include <begin_vertex>
+    { float ax=abs(position.x); float w;
+      ${kind===0?`float arm=step(0.2,ax)*step(uHip+0.2,position.y); float hem=clamp((uHip+0.16-position.y)/0.34,0.0,1.0)*(1.0-arm); float slv=arm*clamp((ax-0.3)/0.3,0.0,1.0); w=max(hem,slv*0.6);`
+                :`w=clamp((uHip-0.2-position.y)/0.55,0.0,1.0); w*=w;`}
+      float ph=uT*(17.0+5.0*w)+position.x*23.0+position.y*13.0+position.z*7.0;
+      float wav=sin(ph)*0.6+sin(ph*1.73+1.3)*0.4;
+      vec3 rad=normalize(vec3(normal.x,0.0,normal.z)+1e-4);
+      transformed+=uCloth*w + normal*wav*0.016*uFlut*w + rad*uFlare*w; }`);};
+  mat.customProgramCacheKey=()=>'cloth'+kind; mat.needsUpdate=true;}
+const _cw=new THREE.Vector3(),_cq=new THREE.Quaternion(),_ca=new THREE.Vector3();
+function clothStep(R,dt){const M=R.mix; if(!M||!M.cloth||dt<=0)return; const C=M.cloth; dt=Math.min(dt,1/30);
+  if(!C.init){C.pv.copy(S.vel);C.init=true;}
+  // body acceleration (world), smoothed a touch so single-frame spikes don't tear the fabric
+  _ca.subVectors(S.vel,C.pv).divideScalar(dt); C.pv.copy(S.vel); if(!S.ground&&!S.crashed)_ca.y=Math.max(_ca.y,-g); C.a.lerp(_ca,Math.min(1,dt*20));
+  _cq.copy(skier.quaternion).invert();
+  // force on the fabric relative to you: -acceleration (inertia; in free fall gravity vanishes so the hem lifts) + air drag
+  const F=_cw.copy(C.a).multiplyScalar(-0.012*CLOTH.swing);
+  const wv=tmp3.copy(S.vel).multiplyScalar(-1); const ws=wv.length(); F.addScaledVector(wv,0.00055*ws*CLOTH.wind);
+  F.applyQuaternion(_cq);
+  const K=CLOTH.stiff, c=2*CLOTH.bounce*Math.sqrt(K);
+  C.V.addScaledVector(F,K*dt).addScaledVector(C.D,-K*dt).addScaledVector(C.V,-c*dt); C.D.addScaledVector(C.V,dt);
+  const L=C.D.length(), mx=0.14; if(L>mx){C.D.multiplyScalar(mx/L);C.V.multiplyScalar(0.5);}
+  const amt=CLOTH.amount; C.u.uCloth.value.copy(C.D).multiplyScalar(amt);
+  C.u.uFlut.value=Math.min(1.3,Math.pow(ws/20,1.5))*CLOTH.flutter*amt*(S.ground?0.8:1.2);
+  const spin=Math.abs(S.ground?(S.yawRate||0):(S.spinR||0)); C.u.uFlare.value=Math.min(0.06,spin*spin*0.0016)*CLOTH.flare*amt;
+  C.u.uT.value=performance.now()/1000; C.u.uHip.value=MIX.hipsY;}
 function aimBone(M,bn,parentWQ,D,Hn){
   const d=_va.copy(D).normalize(), h=_vb.copy(Hn).addScaledVector(d,-Hn.dot(d)); if(h.lengthSq()<1e-8)h.set(0,0,1).addScaledVector(d,-d.z); h.normalize();
   _mB.makeBasis(d,h,_vc.crossVectors(d,h)).multiply(M.aim[bn]);
@@ -1646,6 +1686,7 @@ function aimBone(M,bn,parentWQ,D,Hn){
   M.b[bn].quaternion.copy(parentWQ).invert().multiply(wq); return wq;}
 function setWQ(M,bn,parentWQ,wq){(M.WQ[bn]||(M.WQ[bn]=new THREE.Quaternion())).copy(wq); M.b[bn].quaternion.copy(parentWQ).invert().multiply(wq); return M.WQ[bn];}
 function jointPos(M,bn,parent,out){return out.copy(M.b[bn].position).applyQuaternion(M.WQ[parent]).add(M.P[parent]);}
+const _hsq=new THREE.Quaternion(),_hsq2=new THREE.Quaternion();
 function driveMix(R){const M=R.mix; if(!M||window.__nodrive)return; const b=M.b,bw=M.bindWQ;
   for(const [k,src] of [['jacket',MAT.jacketBody],['puff',MAT.puffBody],['pants',MAT.pants],['gloves',MAT.gloves]])M.mat[k].color.copy(src.color);
   const pelQ=R.pelvis.quaternion, torQ=R.torso.quaternion, headQ=R.headG.quaternion, I=_mq2.identity();
@@ -1654,7 +1695,10 @@ function driveMix(R){const M=R.mix; if(!M||window.__nodrive)return; const b=M.b,
   let par='Hips'; const sp=['Spine','Spine1','Spine2'];
   sp.forEach((n,i)=>{P[n]=P[n]||new THREE.Vector3(); jointPos(M,n,par,P[n]); setWQ(M,n,M.WQ[par],_mq.slerpQuaternions(pelQ,torQ,(i+1)/3).multiply(bw[n])); par=n;});
   P.Neck=P.Neck||new THREE.Vector3(); jointPos(M,'Neck','Spine2',P.Neck); setWQ(M,'Neck',M.WQ.Spine2,_mq.slerpQuaternions(torQ,headQ,0.5).multiply(bw.Neck));
-  P.Head=P.Head||new THREE.Vector3(); jointPos(M,'Head','Neck',P.Head); setWQ(M,'Head',M.WQ.Neck,_mq.copy(headQ).multiply(bw.Head));
+  P.Head=P.Head||new THREE.Vector3(); jointPos(M,'Head','Neck',P.Head);
+  // head steadies toward where you're going: less pitch and roll than the torso, like a real rider spotting the line
+  _mq.copy(headQ); if(R===rider&&FEEL.headSteady>0&&!S.crashed){const vh=Math.hypot(S.vel.x,S.vel.z); if(vh>2){_hsq.setFromAxisAngle(Y,Math.atan2(S.vel.x,S.vel.z)); _hsq2.copy(skier.quaternion).invert().multiply(_hsq); _mq.slerp(_hsq2,FEEL.headSteady*(S.ground?0.55:0.3)*Math.min(1,(vh-2)/6));}}
+  setWQ(M,'Head',M.WQ.Neck,_mq.multiply(bw.Head));
   for(const S of ['Left','Right']){const sg=M.side[S];
     // legs: two-bone IK from the hip joint to the ankle inside the boot, knee bending where the physics body's knee goes
     const L=R.legs.find(l=>Math.sign(l.sx)===sg)||R.legs[0];
@@ -1699,14 +1743,14 @@ function dragK(){const alt=S.pos.y+BASE, rho=1.225*Math.exp(-alt/8500);
   return 0.5*rho*cda/MASS;}
 let g=9.81*WORLD.gravity; const MAXEDGE=THREE.MathUtils.degToRad(62);
 // every value that shapes how the skiing feels lives here; the tuning panel (` key) edits it live
-const FEEL_DEF={turn:1,leanEase:7,wipeTol:1,wipeTime:0.5,spin:1,airCtl:1,flip:1,pop:1,landClean:30,landCrash:60,pump:1,absorb:1,assist:0.6,bodyK:55,bodyD:0.6,inSmooth:1,drift:1.3,angul:1,camLag:1,slowmo:0.48,poleF:1,carveFlow:6,slowLen:4,slowRecharge:30,plant:1,plantTime:0.55,camFollowY:10,bite:1,powSink:0.45,powSpray:1};
+const FEEL_DEF={turn:1,leanEase:7,wipeTol:1,wipeTime:0.5,spin:1,airCtl:1,flip:1,pop:1,landClean:30,landCrash:60,pump:1,absorb:1,assist:0.45,bodyK:44,bodyD:0.52,inSmooth:1,drift:1.3,angul:1,camLag:1,slowmo:0.48,poleF:1,carveFlow:6,slowLen:4,slowRecharge:30,plant:1,plantTime:0.55,camFollowY:10,bite:1,powSink:0.45,powSpray:1,landSquash:1,squashTime:0.28,landSpray:1,carveSpray:1,legsTerrain:1,flipSpread:1,straighten:0.3,camAirUp:1.6,spinBase:6.6,headSteady:1};
 const FEEL_UI=[['turn','Turn speed',0.5,2,0.05],['leanEase','Lean responsiveness',3,15,0.5],['wipeTol','Wipeout tolerance',0.5,2.5,0.05],['wipeTime','Wipeout delay (s)',0.2,1.5,0.05],
   ['spin','Spin rate',0.5,2,0.05],['airCtl','Air control',0,2,0.05],['flip','Flip rate',0.5,2,0.05],['pop','Pop',0.5,2,0.05],
   ['landClean','Clean landing (°)',10,50,1],['landCrash','Crash landing (°)',40,85,1],['pump','Pumping',0,2,0.05],['absorb','Roller absorb',0,2,0.05],
   ['assist','Spin landing assist',0,1,0.05],['bodyK','Body stiffness',15,160,1],['bodyD','Body damping',0.2,1.4,0.05],['inSmooth','Input smoothing',0,2,0.05],
-  ['drift','End-of-turn drift',0,2,0.05],['angul','Angulation',0,2,0.05],['camLag','Camera lag',0,2,0.05],['slowmo','Slow-time speed',0.3,0.9,0.05],['poleF','Pole push strength',0.5,2.5,0.05],['camFollowY','Camera follows bumps (higher = more connected)',2,20,0.5],['bite','Skis bite into the snow',0,2,0.05],['powSink','How deep you ride in powder',0.1,1.2,0.05],['powSpray','Powder spray to the sides',0,2.5,0.05],['carveFlow','Carve snap (lower = more flowing)',3,25,0.5],['slowLen','Slow time lasts (s)',1,12,0.5],['slowRecharge','Slow time refill (s)',5,90,1],['plant','Turn pole plants',0,1.5,0.05],['plantTime','Pole plant length (s)',0.3,1.2,0.05]];
+  ['drift','End-of-turn drift',0,2,0.05],['angul','Angulation',0,2,0.05],['camLag','Camera lag',0,2,0.05],['slowmo','Slow-time speed',0.3,0.9,0.05],['poleF','Pole push strength',0.5,2.5,0.05],['camFollowY','Camera follows bumps (higher = more connected)',2,20,0.5],['bite','Skis bite into the snow',0,2,0.05],['powSink','How deep you ride in powder',0.1,1.2,0.05],['powSpray','Powder spray to the sides',0,2.5,0.05],['carveFlow','Carve snap (lower = more flowing)',3,25,0.5],['slowLen','Slow time lasts (s)',1,12,0.5],['slowRecharge','Slow time refill (s)',5,90,1],['plant','Turn pole plants',0,1.5,0.05],['plantTime','Pole plant length (s)',0.3,1.2,0.05],['landSquash','Landing knee squash',0,2,0.05],['squashTime','Landing squash time (s)',0.1,0.6,0.02],['landSpray','Landing spray burst',0,2.5,0.05],['carveSpray','Carving spray plume',0,2.5,0.05],['legsTerrain','Legs soak up bumps and rollers',0,2,0.05],['flipSpread','Big airs: flips spread over the air',0,1.5,0.05],['straighten','Sketchy landing: time to swing skis straight (s)',0.05,1,0.05],['camAirUp','Camera rises in the air (m)',0,4,0.1],['spinBase','Wind-up spin speed',3,10,0.1],['headSteady','Head stays steady on your line',0,1.5,0.05]];
 const FEEL=Object.assign({},FEEL_DEF); try{Object.assign(FEEL,JSON.parse(localStorage.getItem('baldy.feel')||'{}'));}catch(e){}
-if(FEEL.slowmo===0.6)FEEL.slowmo=FEEL_DEF.slowmo; if(FEEL.carveFlow===8)FEEL.carveFlow=FEEL_DEF.carveFlow; if(FEEL.drift===1)FEEL.drift=FEEL_DEF.drift; // v10 defaults: slower slow-time, more drift
+if(FEEL.assist===0.6)FEEL.assist=FEEL_DEF.assist; if(FEEL.bodyK===55)FEEL.bodyK=FEEL_DEF.bodyK; if(FEEL.bodyD===0.6)FEEL.bodyD=FEEL_DEF.bodyD; // v19: looser, more fluid body if(FEEL.slowmo===0.6)FEEL.slowmo=FEEL_DEF.slowmo; if(FEEL.carveFlow===8)FEEL.carveFlow=FEEL_DEF.carveFlow; if(FEEL.drift===1)FEEL.drift=FEEL_DEF.drift; // v10 defaults: slower slow-time, more drift
 const S={slowE:1,slowLock:0,wind:0,leanV:0,foreV:0,poleT:0,poleOn:false,revT:0,revDir:1,sinceLand:9,tLand:0,tLandK:0,assistQ:0,fluid:null,overT:0,wobT:0,airAdd:0,airAddF:0,sink:0,powder:0,crust:0,diveT:0,score:0,combo:0,comboT:99,spinV:0,flipV:0,yawRate:0,grab:null,airGrab:null,grabT:0,grabAmt:0,butterRot:0,surface:'',pos:new THREE.Vector3(),vel:new THREE.Vector3(),psi:0,ground:true,lean:0,fore:0,crouch:0,
   qAir:new THREE.Quaternion(),spin:0,flip:0,airT:0,crashed:0,crashSpin:new THREE.Vector3(),bal:0,
   safe:{pos:new THREE.Vector3(),psi:0},safeT:0,flexV:0,flex:0,load:1,skid:0,topY:0,vert:0,lastY:0,impactFlash:0};
@@ -1832,6 +1876,7 @@ function step(dt){
     {const yT=carveRate+steer; S.yawRate=(S.yawRate||0)+(yT-(S.yawRate||0))*Math.min(1,dt*FEEL.carveFlow);} // turn rate flows from edge to edge instead of snapping
     // washout: if the skis are already sliding well sideways at speed, the turn stalls into a skid instead of spinning you out
     {const va=Math.abs(S.vel.dot(s))/Math.max(1,speed); if(speed>8&&va>0.6)S.yawRate*=Math.max(0.25,1-(va-0.6)*2.5);}
+    if(S.straightT>0){S.straightT-=dt; let dd=S.psiTo-S.psi; dd=Math.atan2(Math.sin(dd),Math.cos(dd)); S.psi+=dd*Math.min(1,dt/Math.max(0.03,S.straightT+dt)); S.vel.multiplyScalar(1-Math.min(0.5,Math.abs(dd))*0.9*dt);}
     if(S.revT>0){const r=Math.min(S.revT,dt); S.revT-=dt; S.yawRate=S.revDir*Math.PI/0.34; S.psi+=S.revDir*Math.PI/0.34*r;
       if(S.revT<=0){S.yawRate=0;const fw=Math.cos(S.psi)*S.vel.z+Math.sin(S.psi)*S.vel.x<0; if(S.revAward)awardTrick(fw?'Revert to switch':'Revert',150,false); else flash(fw?'Switch':'Forward','',700,'var(--accent)');}}
     else S.psi+=S.yawRate*dt;
@@ -1882,7 +1927,7 @@ function step(dt){
     if(sp>6){
       tmp.set(S.vel.x,0,S.vel.z).normalize(); const st=3.5;
       const h0=H(S.pos.x,S.pos.z), h1=H(S.pos.x+tmp.x*st,S.pos.z+tmp.z*st), hm=H(S.pos.x-tmp.x*st,S.pos.z-tmp.z*st);
-      const d2=(h1-2*h0+hm)/(st*st), d1=(h1-hm)/(2*st);
+      const d2=(h1-2*h0+hm)/(st*st), d1=(h1-hm)/(2*st); S.curvG=THREE.MathUtils.clamp(d2*sp*sp/g,-1.5,1.5);
       S.load=Math.max(S.load,1+Math.max(0,d2)*sp*sp/g);
       // pumping: extend through a dip, suck your legs up over a crest, and the terrain pushes you forward
       const curv=Math.min(2.5,Math.abs(d2)*sp*sp), extending=!input.crouch&&S.crouch>0.05;
@@ -1890,6 +1935,7 @@ function step(dt){
       // absorbing: crouching over a roller keeps you on the snow instead of launching
       if(-d2*sp*sp>g*(1+d1*d1)*(1+0.9*S.crouch*FEEL.absorb)){S.pos.y=h0+0.02;takeoff('lip');return;}
     }
+    if(sp<=6)S.curvG=0;
     S.pos.y=H(S.pos.x,S.pos.z);
     const t=nearTree(S.pos.x,S.pos.z);
     if(t){ if(speed>3){crash(t[4]==='station'?'Hit the lift station':t[4]?'Hit a lift tower':'Hit a tree');return;} tmp.set(S.pos.x-t[0],0,S.pos.z-t[2]).normalize(); S.pos.addScaledVector(tmp,0.3); S.vel.set(0,0,0);}
@@ -1945,11 +1991,12 @@ function takeoff(kind){
   // wind-up: whatever rotation your body is carrying when you leave the snow
   // spin = rotation carried off the lip + the wind-up you coiled while crouched; flips = fore/aft weight at takeoff
   const isPop=kind==='pop';
-  const windUp=-S.wind*5.3*FEEL.spin*SK.spin-S.lean*1.3*FEEL.spin*SK.spin, flipUp=S.fore*6.6*FEEL.flip*(0.6+0.4*SK.spin);
+  const windUp=-S.wind*FEEL.spinBase*FEEL.spin*SK.spin-S.lean*1.3*FEEL.spin*SK.spin, flipUp=S.fore*6.6*FEEL.flip*(0.6+0.4*SK.spin);
   if(late){S.spinV+=windUp; S.flipV=flipUp+S.flipV*0.3;}             // popped just after the lip: the coil releases now
   else if(S.lipTO){S.spinV=(S.yawRate||0)*0.4; S.flipV=S.fore*1.6*FEEL.flip*(0.5+0.5*SK.spin); S.airAdd=0; S.airAddF=0; return;} // still holding: keep the coil for the late pop
   else if(isPop){S.spinV=(S.yawRate||0)*0.7+windUp; S.flipV=flipUp;}
   else {S.spinV=(S.yawRate||0)*0.4-S.lean*0.7*FEEL.spin*SK.spin; S.flipV=S.fore*2.4*FEEL.flip*(0.5+0.5*SK.spin);}
+  if(FEEL.flipSpread>0&&Math.abs(S.flipV)>0.5){const ta=predictLand(); if(ta<9&&ta>1.1){const k=1-FEEL.flipSpread*0.45*smooth01(1.1,3,ta); S.flipV*=k;}}
   S.wind=0; S.airAdd=0; S.airAddF=0;
   if(Math.abs(S.butterRot)>0.01)endButter();
 }
@@ -1957,6 +2004,8 @@ function land(){
   normalAt(S.pos.x,S.pos.z,n);
   const vn=S.vel.dot(n); let impact=-vn; S.vel.addScaledVector(n,-vn);
   S.ground=true; S.flexV-=Math.min(impact,12)*0.6; S.sinceLand=0; S.landImp=(S.landImp||0)+impact;
+  S.squash=Math.max(S.squash||0,Math.min(1,0.25+impact/11)*FEEL.landSquash); S.squashT=0; // hips drop a third to a half of standing height, then come back up
+  S.puff=Math.max(S.puff||0,Math.min(1.2,impact/10)*FEEL.landSpray);
   const up=tmp.copy(Y).applyQuaternion(S.qAir);
   const tilt=THREE.MathUtils.radToDeg(up.angleTo(n));
   const fw=tmp2.copy(Zv).applyQuaternion(S.qAir); fw.addScaledVector(n,-fw.dot(n)).normalize();
@@ -1966,7 +2015,7 @@ function land(){
   const lp=POW(S.pos.x,S.pos.z), soft=Math.min(1,lp/0.5);
   const fg=SK.forgive*(1+0.35*soft), absorb=Math.min(1,S.crouch+0.6*soft), grabbing=S.grabAmt>0.5;
   const impact0=impact; impact*=1-0.55*soft; // a deep landing spreads the stop over half a metre of snow
-  if(lp>0.12){S.sink=lp*0.7;S.vel.multiplyScalar(1-0.18*soft);S.puff=Math.min(1,impact0/12+soft*0.6);}
+  if(lp>0.12){S.sink=lp*0.7;S.vel.multiplyScalar(1-0.18*soft);S.puff=Math.max(S.puff||0,Math.min(1,impact0/12+soft*0.6));}
   S.grab=null; S.grabAmt=0;
   // landings are judged on the angle to the slope: within ~30° rides out clean, 30–60° is sketchy, past that you go down
   const fA=Math.pow(fg,0.35), clean=FEEL.landClean*fA, bad=FEEL.landCrash*fA;
@@ -1980,7 +2029,7 @@ function land(){
   if(ang>clean||hard>1){
     sketchy=true; const k=Math.min(1,Math.max((ang-clean)/(bad-clean),(hard-1)/1.4));
     S.vel.multiplyScalar(1-0.1-0.3*k); S.overT=FEEL.wipeTime*0.35*k; S.wobT=0.5+0.8*k; S.flexV-=6;
-    if(vt>2){const hv=Math.atan2(S.vel.x,S.vel.z);const back=Math.cos(S.psi-hv)<0;S.psi=back?hv+Math.PI:hv;}
+    if(vt>2){const hv=Math.atan2(S.vel.x,S.vel.z);const back=Math.cos(S.psi-hv)<0;S.psiTo=back?hv+Math.PI:hv;S.straightT=FEEL.straighten;} // skis skid round to your line instead of snapping straight
     S.lean*=0.3;
   }
   scoreAir(sketchy,grabbing);
@@ -2020,6 +2069,8 @@ function fluidBody(dt){
   B.load=(B.load||1)+(Math.min(S.load,3)-(B.load||1))*Math.min(1,dt*5); // smoothed so load spikes don't jolt the legs
   let cT=S.crouch*0.8+Math.max(0,B.load-1)*0.18+Math.max(0,-S.flex)*0.25;
   B.air+=((S.ground?0:1)-B.air)*Math.min(1,dt*6);
+  if(S.ground&&!S.crashed){B.curv=(B.curv||0)+((S.curvG||0)-(B.curv||0))*Math.min(1,dt*10); cT+=THREE.MathUtils.clamp(B.curv*0.32*FEEL.legsTerrain,-0.22,0.4);} // a compression pushes you down, a roller lets your legs extend
+  if(S.squash>0){S.squashT+=dt; const T=FEEL.squashTime, e=S.squashT<T?1:Math.max(0,1-(S.squashT-T)/0.4); cT=Math.max(cT,0.15+0.7*S.squash*e); if(e<=0)S.squash=0;}
   if(!S.ground&&!S.crashed){const tl=S.tLand||1; cT=Math.max(cT,0.38+0.25*Math.min(1,Math.abs(S.spinR||0)/6)); if(tl<0.3)cT=Math.min(cT,0.18+0.6*tl);} // legs extend to meet the snow
   // the ground moving up under you pushes your hips down into a squat (terrain absorption)
   const vy=S.vel.y, ay=THREE.MathUtils.clamp((vy-B.vy)/Math.max(dt,1e-3),-30,30); B.vy=vy; B.ayF=(B.ayF||0)+(ay-(B.ayF||0))*Math.min(1,dt*8); 
@@ -2056,7 +2107,7 @@ function updateSkier(dt){
   else skier.quaternion.slerp(S.qAir,Math.min(1,dt*(S.airT<0.25?14:30)));
   FLAP.value=Math.min(1,S.vel.length()/22); FLAPT.value=performance.now()/1000;
   const B=fluidBody(dt);
-  poseRider(rider,Math.min(1.15,Math.max(B.c,S.grabAmt)),B.fore,B.lean,performance.now()/1000,S.grabAmt>0.05?{type:S.grab||S.airGrab,amt:S.grabAmt}:null,B); driveMix(rider);
+  poseRider(rider,Math.min(1.15,Math.max(B.c,S.grabAmt)),B.fore,B.lean,performance.now()/1000,S.grabAmt>0.05?{type:S.grab||S.airGrab,amt:S.grabAmt}:null,B); driveMix(rider); clothStep(rider,dt);
   // ski flex: load bends the ski into reverse camber, impacts make the tips chatter
   S.flexV+=(-(S.load-1)*0.5-S.flex)*120*dt - S.flexV*9*dt; S.flex+=S.flexV*dt;
   const amp=THREE.MathUtils.clamp(-S.flex,-0.6,1.2)*0.06+(S.ground?Math.abs(S.lean)*0.03:0);
@@ -2074,7 +2125,7 @@ for(let i=0;i<PN;i++)pPos[i*3+1]=-1e5;
 function spray(dt){
   const speed=S.vel.length();
   const pw=Math.min(1,S.sink/0.25);
-  let amt=S.ground&&!S.crashed?(S.skid*1.5+Math.abs(S.lean)*speed*0.25)*(1+2.5*pw)+pw*speed*0.9*FEEL.powSpray:0;
+  let amt=S.ground&&!S.crashed?(S.skid*1.5+Math.abs(S.lean)*speed*0.25*FEEL.carveSpray*(S.carving?1.8:1))*(1+2.5*pw)+pw*speed*0.9*FEEL.powSpray:0;
   if(S.puff>0){amt+=S.puff*900;S.puff=0;}
   let k=Math.min(80,Math.floor(amt*dt*12+Math.random()));
   while(k-->0){const i=pI++%PN;
@@ -2103,7 +2154,8 @@ function updateCamera(dt){
   let d=want-camYaw; d=Math.atan2(Math.sin(d),Math.cos(d)); camYaw+=d*(1-Math.exp(-dt*4));
   const back=6.5+Math.min(sp,30)*0.06;
   camPos.set(S.pos.x-Math.sin(camYaw)*back,0,S.pos.z-Math.cos(camYaw)*back);
-  const targetH=Math.max(S.pos.y+2.4,H(camPos.x,camPos.z)+1.5);
+  S.camAir=(S.camAir||0)+((!S.ground&&!S.crashed&&S.airT>0.25?1:0)-(S.camAir||0))*Math.min(1,dt*(S.ground?3:1.5));
+  const targetH=Math.max(S.pos.y+2.4+FEEL.camAirUp*S.camAir,H(camPos.x,camPos.z)+1.5);
   camH+= (targetH-camH)*(1-Math.exp(-dt*FEEL.camFollowY)); camPos.y=Math.max(camH,H(camPos.x,camPos.z)+1.2);
   // spring on the camera's offset from you (not its world position), so it sways with your flow but never trails at speed
   {const L=FEEL.camLag; if(L>0.02){const w=8.5/L; if(!camInit2||!S.camRel){S.camRel=new THREE.Vector3().subVectors(camPos,S.pos);S.camRelV=new THREE.Vector3();}
@@ -2133,7 +2185,7 @@ function helmetCam(dt,sp){
   hcT+=dt; const sh=CAM.shake*Math.min(1,sp/28)*(0.6+0.8*Math.min(1,S.skid||0)+(S.ground?0:-0.5)), a=0.006*Math.max(0,sh);
   _he.set(a*(Math.sin(hcT*37.1)+0.6*Math.sin(hcT*61.7)),a*0.6*Math.sin(hcT*43.3),a*(Math.sin(hcT*29.9+1)+0.5*Math.sin(hcT*71.3)),'XYZ'); _hq2.multiply(_hq3.setFromEuler(_he)); _he.order='YXZ';
   if(!hcInit||S.crashed){camera.quaternion.copy(_hq2);hcInit=true;} else camera.quaternion.slerp(_hq2,Math.min(1,dt*CAM.stiff));
-  head.getWorldPosition(camPos); _hcv.set(0,0.13+CAM.up,0.17+CAM.fwd).applyQuaternion(skier.quaternion); _hcv.add(camPos); // GoPro on the front of the helmet: outside your body, so arms, legs and jacket never cut through the lens
+  if(rider.mix){rider.mix.b.Spine2.getWorldPosition(camPos); _hcv.set(0,0.06+CAM.up,CAM.chestOut+CAM.fwd).applyQuaternion(skier.quaternion);} else {head.getWorldPosition(camPos); _hcv.set(0,-0.3+CAM.up,0.2+CAM.chestOut+CAM.fwd).applyQuaternion(skier.quaternion);} _hcv.add(camPos); // chest harness on the outside of the jacket: you see your arms, poles, knees and ski tips, and nothing slices through the lens
   if(hcAir>0.001){const ty=Math.atan2(S.vel.x,S.vel.z); _hq3v.set(skier.position.x-Math.sin(ty)*CAM.airBack,skier.position.y+CAM.airUp,skier.position.z-Math.cos(ty)*CAM.airBack); _hcv.lerp(_hq3v,hcAir*CAM.airSteady);}
   camera.position.copy(_hcv);
   {const out=hcAir*CAM.airSteady>0.45; head.visible=goggles.visible=out; if(out)camera.layers.enable(3);} // floated up above you: show your head and pack again
@@ -2186,6 +2238,9 @@ function sysStore(key,def){let v={}; try{v=JSON.parse(localStorage.getItem(key)|
 const CLOCK_DEF={mode:0,hour:13,speed:30}; // mode 0 fixed, 1 sped up, 2 real time
 const CLOCK=Object.assign(sysStore('baldy.clock',CLOCK_DEF),{t:0});
 CLOCK.now=()=>CLOCK.mode===2?(()=>{const d=new Date();return d.getHours()+d.getMinutes()/60+d.getSeconds()/3600;})():CLOCK.hour;
+system('cloth',{step:9,name:'Outfit cloth',status:'live',live:true,
+  settings:[['amount','Outfit movement overall',0,2,0.05],['wind','Wind blows the fabric back',0,3,0.05],['swing','Fabric swings with jumps, landings and carves',0,3,0.05],['flutter','Flutter at speed',0,3,0.05],['flare','Spins flare the jacket out',0,3,0.05],['stiff','Fabric stiffness',10,150,1],['bounce','Fabric damping (lower = bouncier)',0.1,1,0.02]]
+    .map(([k,lab,mn,mx,st])=>({g:'Rider · outfit movement',lab,mn,mx,st,get:()=>CLOTH[k],set:v=>{CLOTH[k]=v;CLOTH.save();},def:CLOTH_DEF[k]}))});
 system('clock',{step:6,name:'Game clock',status:'live (sun hookup in step 6)',live:true,
   update(dt,playing){if(CLOCK.mode===1&&playing){CLOCK.hour=(CLOCK.hour+dt*CLOCK.speed/3600+24)%24;} CLOCK.t+=dt;},
   settings:[{g:'Time of day',lab:'Clock (0 fixed · 1 sped up · 2 real time)',mn:0,mx:2,st:1,get:()=>CLOCK.mode,set:v=>{CLOCK.mode=v;CLOCK.save();},def:CLOCK_DEF.mode},
@@ -2961,7 +3016,7 @@ document.getElementById('b-char').onclick=()=>showScreen('char');
 document.getElementById('b-set').onclick=()=>showScreen('set');
 // ---------- settings: every tuned number is a player setting (search, per-row + per-group reset, presets) ----------
 const FEEL_GROUPS={Turning:['turn','leanEase','carveFlow','drift','angul','inSmooth'],'Balance and crashes':['wipeTol','wipeTime','landClean','landCrash'],
-  Air:['pop','spin','flip','airCtl','assist'],Body:['bodyK','bodyD','pump','absorb'],Camera:['camLag','camFollowY'],Snow:['bite','powSink','powSpray'],Abilities:['slowmo','slowLen','slowRecharge','poleF'],Poles:['plant','plantTime']};
+  Air:['pop','spinBase','spin','flip','flipSpread','airCtl','assist'],Landing:['landSquash','squashTime','landSpray','straighten'],Body:['bodyK','bodyD','headSteady','legsTerrain','pump','absorb'],Camera:['camLag','camFollowY','camAirUp'],Snow:['bite','powSink','powSpray','carveSpray'],Abilities:['slowmo','slowLen','slowRecharge','poleF'],Poles:['plant','plantTime']};
 function settingsList(){const L=[], fu=Object.fromEntries(FEEL_UI.map(r=>[r[0],r]));
   for(const [grp,keys] of Object.entries(FEEL_GROUPS))for(const k of keys){const r=fu[k]; if(r)L.push({g:'Ski feel · '+grp,lab:r[1],mn:r[2],mx:r[3],st:r[4],get:()=>FEEL[k],set:v=>{FEEL[k]=v;saveFeel();},def:FEEL_DEF[k]});}
   const W2=(k,lab,mn,mx,st,after)=>L.push({g:'Snow and world',lab,mn,mx,st,get:()=>WORLD[k],set:v=>{WORLD[k]=v;saveWorld();after&&after();},def:WORLD_DEF[k]});
@@ -2973,8 +3028,8 @@ function settingsList(){const L=[], fu=Object.fromEntries(FEEL_UI.map(r=>[r[0],r
   T2('view','View distance',0.4,2.5,0.05,()=>{scene.fog.near=600*TER.view;scene.fog.far=Q.fog*TER.view;}); T2('fov','Field of view (°)',45,95,1,()=>{camera.fov=TER.fov;camera.updateProjectionMatrix();});
   const C2=(k,lab,mn,mx,st)=>L.push({g:'Helmet cam (C to switch)',lab,mn,mx,st,get:()=>CAM[k],set:v=>{CAM[k]=v;try{localStorage.setItem('baldy.cam',JSON.stringify(CAM));}catch(e){}},def:CAM_DEF[k]});
   C2('fov','Lens width (°)',60,150,1); C2('fisheye','Fisheye bend',0,1,0.05); C2('pitch','Mount tilt down (°)',-10,70,1); C2('roll','Horizon tilts with body',0,1,0.05);
-  C2('shake','Shake',0,3,0.05); C2('stiff','Mount stiffness',4,80,1); C2('near','Hide body closer than (m)',0.05,0.8,0.01); C2('airSteady','Steady view in the air',0,1,0.05); C2('airPitch','Air view tilt down (°)',0,80,1); C2('airUp','Air view height (m)',0.5,4,0.05); C2('airBack','Air view behind (m)',-1,4,0.05);
-  C2('up','Mount height (m)',-0.6,0.4,0.01); C2('fwd','Mount forward (m)',-0.5,0.5,0.01);
+  C2('shake','Shake',0,3,0.05); C2('stiff','Mount stiffness',4,80,1); C2('near','Hide body closer than (m)',0.01,0.8,0.01); C2('airSteady','Steady view in the air',0,1,0.05); C2('airPitch','Air view tilt down (°)',0,80,1); C2('airUp','Air view height (m)',0.5,4,0.05); C2('airBack','Air view behind (m)',-1,4,0.05);
+  C2('chestOut','Mount distance in front of chest (m)',0.05,0.5,0.01); C2('up','Mount height (m)',-0.6,0.4,0.01); C2('fwd','Mount forward (m)',-0.5,0.5,0.01);
   const A2=(k,lab,mn,mx,st)=>L.push({g:'Sound',lab,mn,mx,st,get:()=>AUD[k],set:v=>{AUD[k]=v;try{localStorage.setItem('baldy.audio',JSON.stringify(AUD));}catch(e){}},def:AUD_DEF[k]});
   A2('master','Master volume',0,1.5,0.05); A2('wind','Wind',0,2,0.05); A2('snow','Snow under skis',0,2,0.05); A2('helmetMuffle','Helmet cam muffle',0,1,0.05);
   for(const [k,lab,mn,mx,st] of [['res','3D map terrain detail',0.4,2,0.1],['trees','3D map trees shown',0,1,0.05],['overlay','3D map run/cliff sharpness',0.5,2,0.25],['relief','3D map relief shading',0,2,0.05]])

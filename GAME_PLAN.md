@@ -68,3 +68,12 @@ v12: no edge catch, easier flips (flipUp 5.4), cliff zones red fill on maps. M1 
 - D feel: pole push stronger (5.6 base, fades at 13 m/s), FEEL camFollowY/bite/powSink/powSpray
 - Kyle picked: main baldy.html is the base; Mac's separate game.html (lidar 1 m USGS heightmaps, career phone, garage, Blender pipeline) merges INTO it.
 - Vision (Kyle): open world, many resorts, start as broke ski bum rolling into town, work up to pro.
+## v18 (2026-11-24)
+- D park kickers seeded as editor objects (PARK.off, edLoad seeds "Park Small..XL"); Park settings removed; ghost placement preview (R rotates)
+- D bootpack (B, BOOT/BOOTF), car enter (G/Enter, carPrompt), Blender hatchback car/hatchback.json, groundY() sinks trees/rocks/towers/editor objs, NPC skiers on lines.json runs (NPC/NPCF)
+## v19 (2026-11-24) physics + rider (ref: branch ref/physics-videos VIDEO_NOTES.md, B_CONNECTED.md)
+- D landing squash ∝ impact (S.squash, FEEL landSquash/squashTime), landing spray burst every landing (landSpray), sketchy landing skids round over FEEL.straighten s (no snap)
+- D legs soak terrain curvature (S.curvG -> fluidBody cT, legsTerrain), flips spread over long airs (flipSpread via predictLand), spin wind-up speed FEEL.spinBase 6.6, assist 0.45, body looser (bodyK 44, bodyD 0.52), head steadies on line (headSteady)
+- D camera: chase FOV 76, rises in air (camAirUp); helmet cam back on chest OUTSIDE jacket (CAM.mount 3, chestOut 0.2, near 0.03) so arms/legs show whole
+- D cloth: CLOTH (baldy.cloth) spring driven by -accel + wind drag + spin flare + flutter, shader on mix jacket/puff/pants hem, sleeves, pant legs; fabric folds baked in shells; default outfit tall+baggy
+- P Mac assets to merge: rider_outfit.gltf (hem swing bones), park rails/boxes, lift tower/chair, lodge kit, baldy_hd.png, trees, HQ textures
