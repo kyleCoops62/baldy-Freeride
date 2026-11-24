@@ -1,0 +1,154 @@
+// ---------- trees ----------
+let trees=[]; const treeGrid=new Map(); const TG=12;
+function rng(seed){return ()=>{seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+function vnoise(x,z){
+  const xi=Math.floor(x),zi=Math.floor(z),xf=x-xi,zf=z-zi;
+  const h=(a,b)=>{const s=Math.sin(a*127.1+b*311.7)*43758.5453;return s-Math.floor(s);};
+  const u=xf*xf*(3-2*xf),v=zf*zf*(3-2*zf);
+  return (h(xi,zi)*(1-u)+h(xi+1,zi)*u)*(1-v)+(h(xi,zi+1)*(1-u)+h(xi+1,zi+1)*u)*v;
+}
+const CH=256, chunks=[];
+function distToLifts(x,z){let best=1e9;for(const L of liftW){for(let i=0;i<L.p.length-1;i++){const [ax,az]=L.p[i],[bx,bz]=L.p[i+1];
+  const dx=bx-ax,dz=bz-az,t=Math.max(0,Math.min(1,((x-ax)*dx+(z-az)*dz)/(dx*dx+dz*dz)));best=Math.min(best,Math.hypot(ax+dx*t-x,az+dz*t-z));}}return best;}
+// ---------- realistic conifers: three local species built from branch cards, plus dead snags ----------
+// subalpine fir (narrow spires, high), Douglas fir (broad, drooping, mid), lodgepole pine (tall bare trunk, crown on top, low)
+function pickVariant(alt,R){const r=R(); if(r<0.04)return 9+(r<0.02?0:1);
+  let sp; const q=R(); if(alt>2550)sp=q<0.85?0:1; else if(alt>2150)sp=q<0.45?0:q<0.9?1:2; else sp=q<0.5?2:1;
+  return sp*3+Math.floor(R()*3);}
+function branchTexture(){
+  const W2=512,H2=256,cv=document.createElement('canvas');cv.width=W2;cv.height=H2;const c=cv.getContext('2d');const R=rng(91);
+  const greens=['#26472f','#2d5538','#36623f','#20402a','#3d6b45','#30573a','#456f48'];
+  c.lineCap='round';
+  // main stem
+  c.strokeStyle='#4a3b2a';c.lineWidth=5;c.beginPath();c.moveTo(0,H2/2);c.quadraticCurveTo(W2*0.5,H2/2-6,W2,H2/2+4);c.stroke();
+  for(let i=0;i<46;i++){const t=i/46, x0=t*W2*0.96, y0=H2/2-6*Math.sin(t*Math.PI)+4*t;
+    for(const side of [-1,1]){const len=(1-t*0.75)*H2*0.46*(0.75+0.5*R()), ang=side*(0.55+0.35*R());
+      const x1=x0+Math.cos(ang)*len*0.8, y1=y0+Math.sin(ang)*len;
+      c.strokeStyle='#3d3022';c.lineWidth=2;c.beginPath();c.moveTo(x0,y0);c.lineTo(x1,y1);c.stroke();
+      // needles along the twig
+      for(let k=0;k<22;k++){const u=k/22, nx=x0+(x1-x0)*u, ny=y0+(y1-y0)*u, nl=13+R()*10, na=ang+(R()<0.5?-1:1)*(0.9+R()*0.5);
+        c.strokeStyle=greens[(R()*greens.length)|0];c.lineWidth=3;c.beginPath();c.moveTo(nx,ny);c.lineTo(nx+Math.cos(na)*nl,ny+Math.sin(na)*nl);c.stroke();}}
+    for(let k=0;k<6;k++){const nl=10+R()*8,na=(R()-0.5)*3; c.strokeStyle=greens[(R()*greens.length)|0];c.lineWidth=2.2;c.beginPath();c.moveTo(x0,y0);c.lineTo(x0+Math.cos(na)*nl,y0+Math.sin(na)*nl);c.stroke();}}
+  const t=new THREE.CanvasTexture(cv); t.colorSpace=THREE.SRGBColorSpace; t.anisotropy=8; t.generateMipmaps=true; return t;}
+function treeGeometry(v){
+  const R=rng(500+v*17), P=[],Nn=[],U=[],idx=[];
+  const snag=v>=9, sp=snag?-1:Math.floor(v/3);
+  const spec=[{H:13,base:0.4,rad:1.9,dz:0.33,per:7,droop:0.38,shape:h=>Math.pow(1-h,0.95)+0.04,trunk:0.2},
+              {H:20,base:1.6,rad:3.4,dz:0.5,per:8,droop:0.55,shape:h=>Math.pow(1-h,0.85)*(0.85+0.15*Math.sin(h*9))+0.05,trunk:0.32},
+              {H:19,base:10,rad:1.7,dz:0.55,per:6,droop:0.1,shape:h=>Math.pow(Math.sin(Math.PI*Math.min(1,h*1.1)),0.7)*0.9+0.1,trunk:0.22}][Math.max(0,sp)];
+  const Ht=(snag?11:spec.H)*(0.85+0.3*R());
+  // trunk
+  const tr=new THREE.CylinderGeometry(spec.trunk*0.25*(snag?2:1),spec.trunk*(snag?1.2:1),snag?Ht*0.8:Ht,10,6,true).translate(0,(snag?Ht*0.8:Ht)/2,0);
+  {const a=tr.attributes.position; for(let i=0;i<a.count;i++){const y=a.getY(i); a.setX(i,a.getX(i)+Math.sin(y*0.4+v)*0.06); a.setZ(i,a.getZ(i)+Math.cos(y*0.3+v)*0.06);}
+   const uv=tr.attributes.uv; for(let i=0;i<uv.count;i++)uv.setY(i,uv.getY(i)*Ht/1.5);}
+  tr.computeVertexNormals();
+  const trN=tr.toNonIndexed(); const tp=trN.attributes.position.array, tn=trN.attributes.normal.array, tu=trN.attributes.uv.array;
+  let nT=tp.length/3; for(let i=0;i<tp.length;i++){P.push(tp[i]);Nn.push(tn[i]);} for(let i=0;i<tu.length;i++)U.push(tu[i]);
+  if(snag){ // broken stubs
+    for(let i=0;i<26;i++){const y=1.5+R()*Ht*0.75, a=R()*6.28, l=0.3+R()*0.9*(1-y/Ht);
+      const st=new THREE.CylinderGeometry(0.015,0.04,l,5).translate(0,l/2,0).rotateZ(-1.2-R()*0.4).rotateY(a).translate(0,y,0).toNonIndexed();
+      const sp2=st.attributes.position.array,sn=st.attributes.normal.array,su=st.attributes.uv.array;for(let k=0;k<sp2.length;k++){P.push(sp2[k]);Nn.push(sn[k]);}for(let k=0;k<su.length;k++)U.push(su[k]);}
+    nT=P.length/3;}
+  const g=new THREE.BufferGeometry(); const cardStart=P.length/3;
+  if(!snag){
+    const p0=new THREE.Vector3(),p1=new THREE.Vector3(),dir=new THREE.Vector3(),side=new THREE.Vector3(),up=new THREE.Vector3();
+    for(let y=spec.base;y<Ht-0.3;y+=spec.dz*(0.8+0.4*R())){
+      const h=(y-spec.base)/(Ht-spec.base), L=spec.rad*spec.shape(h)*(0.8+0.4*R())*(Ht/spec.H), n=spec.per+1+(R()<0.5?0:1), a0=R()*6.28;
+      for(let k=0;k<n;k++){const a=a0+k/n*6.28+(R()-0.5)*0.4, droop=spec.droop*(0.6+0.8*h<1?1-h*0.6:0.4)+(R()-0.5)*0.2;
+        dir.set(Math.cos(a)*Math.cos(droop),-Math.sin(droop),Math.sin(a)*Math.cos(droop));
+        side.set(-Math.sin(a),0,Math.cos(a)); up.crossVectors(side,dir).normalize(); if(up.y<0)up.negate();
+        const len=Math.max(0.35,L), w=len*0.85+0.4; p0.set(0,y,0); p1.copy(p0).addScaledVector(dir,len); p1.y-=len*len*0.03*spec.droop*4; // branch tips sag
+        const b=P.length/3; const fold=w*0.2; const nrm=up.clone().multiplyScalar(0.55).addScaledVector(dir,0.45); nrm.y+=0.25; nrm.normalize();
+        // 6 vertices: base L/C/R, tip L/C/R, centre ridge raised for volume
+        for(const [q,pt] of [[0,p0],[1,p1]])for(const s2 of [-1,0,1]){const pp=pt.clone().addScaledVector(side,s2*w*(q?0.5:0.22)).addScaledVector(up,s2===0?fold:0);
+          P.push(pp.x,pp.y,pp.z); Nn.push(nrm.x,nrm.y,nrm.z); U.push(q?0.98:0.02,0.5+s2*0.5);}
+        idx.push(b,b+3,b+1,b+1,b+3,b+4,b+1,b+4,b+2,b+2,b+4,b+5);}}
+    // leader at the top
+    }
+  g.setAttribute('position',new THREE.Float32BufferAttribute(P,3)); g.setAttribute('normal',new THREE.Float32BufferAttribute(Nn,3)); g.setAttribute('uv',new THREE.Float32BufferAttribute(U,2));
+  const all=[]; for(let i=0;i<cardStart;i++)all.push(i); for(const i of idx)all.push(i); g.setIndex(all);
+  g.addGroup(0,cardStart,0); if(idx.length)g.addGroup(cardStart,idx.length,1);
+  g.computeBoundingSphere(); return g;}
+let TREEGEO=null, TREEMAT=null;
+function makeTreeAssets(){
+  TREEGEO=[]; for(let v=0;v<11;v++)TREEGEO.push(treeGeometry(v));
+  const bark=ntex('n_bark'); bark.repeat.set(2,1);
+  const trunk=new THREE.MeshStandardMaterial({color:0x4a3c31,roughness:0.95,normalMap:bark,normalScale:new THREE.Vector2(1.2,1.2)});
+  const snag=new THREE.MeshStandardMaterial({color:0x8d877e,roughness:0.95,normalMap:bark,normalScale:new THREE.Vector2(1.4,1.4)});
+  const needles=new THREE.MeshStandardMaterial({map:branchTexture(),alphaTest:0.38,side:THREE.DoubleSide,roughness:0.8,envMapIntensity:1.0});
+  // snow loading: anything facing the sky carries snow, the undersides stay dark green
+  needles.onBeforeCompile=sh=>{
+    sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying float vUpN; varying float vSnN;')
+      .replace('#include <defaultnormal_vertex>',`#include <defaultnormal_vertex>
+        #ifdef USE_INSTANCING
+          vUpN=normalize((modelMatrix*instanceMatrix*vec4(objectNormal,0.0)).xyz).y;
+        #else
+          vUpN=normalize((modelMatrix*vec4(objectNormal,0.0)).xyz).y;
+        #endif
+        vSnN=position.x*0.71+position.z*0.53+position.y*1.3;`);
+    sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying float vUpN; varying float vSnN;')
+      .replace('#include <color_fragment>',`#include <color_fragment>
+        { float up=gl_FrontFacing?vUpN:-vUpN; float sn=smoothstep(-0.05,0.55,up)*(0.55+0.45*sin(vSnN*5.0))*smoothstep(0.15,0.5,diffuseColor.g+0.25);
+          diffuseColor.rgb=mix(diffuseColor.rgb,vec3(0.86,0.9,0.97),clamp(sn,0.0,1.0)*0.8); }`);};
+  TREEMAT=[[trunk,needles],[snag,snag]];}
+function buildHiChunk(c){
+  if(!TREEGEO)makeTreeAssets();
+  const byV=new Map(); for(const t of c.list){const v=t[5]??0;(byV.get(v)||byV.set(v,[]).get(v)).push(t);}
+  const M=new THREE.Matrix4(),q=new THREE.Quaternion(),e=new THREE.Euler(),S2=new THREE.Vector3(),Pv=new THREE.Vector3(),col=new THREE.Color();
+  c.hi=[];
+  for(const [v,list] of byV){const m=new THREE.InstancedMesh(TREEGEO[v],v>=9?TREEMAT[1]:TREEMAT[0],list.length);
+    list.forEach((t,i)=>{const r=t[6]??0.5; e.set((r-0.5)*0.09,t[0]*7.1,(Math.sin(t[2])*0.5)*0.08); q.setFromEuler(e);
+      const sc=0.75+t[3]*0.35; S2.set(sc,sc*(0.92+0.16*r),sc); Pv.set(t[0],groundY(t[0],t[2])-0.2,t[2]); M.compose(Pv,q,S2); m.setMatrixAt(i,M);
+      col.setRGB(0.85+0.25*r,0.9+0.18*((r*7)%1),0.85+0.2*((r*13)%1)); m.setColorAt(i,col);});
+    m.castShadow=true; m.receiveShadow=true; m.computeBoundingSphere(); scene.add(m); c.hi.push(m);}
+}
+function buildTrees(avoid){
+  // forest density comes from ESA WorldCover (Sentinel satellite land cover, 10 m): one candidate every 8 m
+  const R=rng(42), step=8;
+  for(let z=-Hd/2+20;z<Hd/2-20;z+=step)for(let x=-W/2+20;x<W/2-20;x+=step){
+    const px=x+(R()-0.5)*step, pz=z+(R()-0.5)*step;
+    const c=COV(px,pz); if(c<0.08){R();continue;}
+    if(R()>c*0.42*TER.treeDensity) continue;
+    if(avoid.some(a=>Math.hypot(a[0]-px,a[1]-pz)<TER.treeClear)) continue;
+    if(nearLiftBox(px,pz)&&distToLifts(px,pz)<9) continue; // lift lines are cut through the forest
+    trees.push([px,H(px,pz),pz,(0.7+R()*0.7)*TER.treeSize,null,pickVariant(H(px,pz)+BASE,R),R()]);
+  }
+  trees.forEach((t,i)=>{const key=Math.floor(t[0]/TG)+','+Math.floor(t[2]/TG);(treeGrid.get(key)||treeGrid.set(key,[]).get(key)).push(i);});
+  const parts=[[new THREE.CylinderGeometry(0.22,0.34,3.2,7).translate(0,1.6,0),0x4a3a2c],
+    [new THREE.ConeGeometry(2.4,5.2,11).translate(0,5.2,0),0x2a4636],[new THREE.ConeGeometry(1.9,4.6,11).translate(0,7.9,0),0x30503e],
+    [new THREE.ConeGeometry(1.3,3.8,10).translate(0,10.6,0),0x3a5c48],[new THREE.ConeGeometry(0.75,2.2,9).translate(0,12.6,0),0xdfe8f0]];
+  const P=[],Nn=[],C=[],col=new THREE.Color();
+  for(const [geo,hex] of parts){const gg=geo.toNonIndexed();col.setHex(hex);
+    P.push(...gg.attributes.position.array);Nn.push(...gg.attributes.normal.array);for(let i=0;i<gg.attributes.position.count;i++)C.push(col.r,col.g,col.b);}
+  const tg=new THREE.BufferGeometry();tg.setAttribute('position',new THREE.Float32BufferAttribute(P,3));tg.setAttribute('normal',new THREE.Float32BufferAttribute(Nn,3));tg.setAttribute('color',new THREE.Float32BufferAttribute(C,3));
+  const tgLo=new THREE.ConeGeometry(2.3,10.5,5,1,true).translate(0,7.4,0).toNonIndexed(); {const n=tgLo.attributes.position.count,cc=new Float32Array(n*3),c2=new THREE.Color(0x2c4a3a); for(let i=0;i<n;i++){cc[i*3]=c2.r;cc[i*3+1]=c2.g;cc[i*3+2]=c2.b;} tgLo.setAttribute('color',new THREE.BufferAttribute(cc,3));}
+  const mat=new THREE.MeshStandardMaterial({vertexColors:true,roughness:0.9,normalMap:TX.bark,normalScale:new THREE.Vector2(0.8,0.8),envMapIntensity:0.5});
+  // split the forest into 256 m chunks and only draw the ones near the camera
+  const byChunk=new Map();
+  trees.forEach(t=>{const k=Math.floor((t[0]+W/2)/CH)+','+Math.floor((t[2]+Hd/2)/CH);(byChunk.get(k)||byChunk.set(k,[]).get(k)).push(t);});
+  const M=new THREE.Matrix4(),q=new THREE.Quaternion(),S=new THREE.Vector3(),Pv=new THREE.Vector3(),Y=new THREE.Vector3(0,1,0);
+  for(const [k,list] of byChunk){
+    const tm=new THREE.InstancedMesh(tg,mat,list.length);
+    list.forEach((t,i)=>{q.setFromAxisAngle(Y,t[0]*7.1);S.set(t[3],t[3]*(0.9+0.3*Math.sin(t[2])),t[3]);Pv.set(t[0],groundY(t[0],t[2])-0.25,t[2]);M.compose(Pv,q,S);tm.setMatrixAt(i,M);});
+    tm.castShadow=true; tm.computeBoundingSphere(); tm.visible=false; scene.add(tm);
+    const lo=new THREE.InstancedMesh(tgLo,mat,list.length); lo.instanceMatrix.array.set(tm.instanceMatrix.array); lo.castShadow=false; lo.computeBoundingSphere(); lo.visible=false; scene.add(lo);
+    const [ci,cj]=k.split(',').map(Number); chunks.push({m:tm,lo,list,hi:null,x:(ci+0.5)*CH-W/2,z:(cj+0.5)*CH-Hd/2});
+  }
+}
+let chunkT=0;
+function updateChunks(dt,cx,cz,force){chunkT+=dt;if(chunkT<0.4&&!force)return;chunkT=0;
+  // level of detail: full branch-card trees near you, simple cones further out, nothing past the far limit
+  let built=0;
+  for(const sg of signs){const v=Math.hypot(sg.x-cx,sg.z-cz)<260;sg.sp.visible=sg.post.visible=v;}
+  for(const c of chunks){const d=Math.hypot(c.x-cx,c.z-cz), hi=d<Q.treeHi+CH*0.5;
+    if(hi&&!c.hi&&built<(force?99:3)){buildHiChunk(c);built++;}
+    const useHi=hi&&c.hi; if(c.hi)c.hi.forEach(m=>m.visible=useHi);
+    const mid=Q.treeMid??Q.treeFar; c.m.visible=!useHi&&d<mid; c.m.castShadow=d<Q.shadowR+CH; if(c.lo)c.lo.visible=!useHi&&d>=mid&&d<Q.treeFar;}}
+function nearTree(x,z){
+  const gx=Math.floor(x/TG),gz=Math.floor(z/TG);
+  for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++){const l=treeGrid.get((gx+a)+','+(gz+b));if(!l)continue;
+    for(const i of l){const t=trees[i];const d=Math.hypot(t[0]-x,t[2]-z);if(d<0.75*t[3]+0.35)return t;}}
+  for(const t of towers){const r=t[4]==='station'?5.5:1.0;if(Math.abs(t[0]-x)<r&&Math.abs(t[2]-z)<r)return t;}
+  return null;
+}
+

@@ -1,0 +1,60 @@
+// ---------- visuals per frame ----------
+const qSk=new THREE.Quaternion();
+// the body is a set of spring-dampers chasing what the physics wants: knees and hips lag, absorb and overshoot a touch
+function fluidBody(dt){
+  let B=S.fluid; if(!B){B=S.fluid={c:0.3,cv:0,fore:0,fv:0,lean:0,lv:0,tw:0,twv:0,sw:0,swv:0,ar:0,arv:0,vy:0,air:0,pole:-1,wob:0,ang:0};}
+  dt=Math.min(dt,1/30); const k=FEEL.bodyK, d=2*FEEL.bodyD*Math.sqrt(k);
+  const spr=(x,v,t,kk=k,dd=d)=>{v+=(kk*(t-x)-dd*v)*dt; return [x+v*dt,v];};
+  const speed=S.vel.length();
+  // crouch target: tuck, load from the turn, ski flex, and in the air a relaxed tuck that reaches for the snow before landing
+  B.load=(B.load||1)+(Math.min(S.load,3)-(B.load||1))*Math.min(1,dt*5); // smoothed so load spikes don't jolt the legs
+  let cT=S.crouch*0.8+Math.max(0,B.load-1)*0.18+Math.max(0,-S.flex)*0.25;
+  B.air+=((S.ground?0:1)-B.air)*Math.min(1,dt*6);
+  if(S.ground&&!S.crashed){B.curv=(B.curv||0)+((S.curvG||0)-(B.curv||0))*Math.min(1,dt*10); cT+=THREE.MathUtils.clamp(B.curv*0.32*FEEL.legsTerrain,-0.22,0.4);} // a compression pushes you down, a roller lets your legs extend
+  if(S.squash>0){S.squashT+=dt; const T=FEEL.squashTime, e=S.squashT<T?1:Math.max(0,1-(S.squashT-T)/0.4); cT=Math.max(cT,0.15+0.7*S.squash*e); B.sqE=S.squash*e; if(e<=0)S.squash=0;} else B.sqE=0;
+  if(!S.ground&&!S.crashed&&!S.rail){const tl=S.tLand||1; cT=Math.max(cT,0.38+0.25*Math.min(1,Math.abs(S.spinR||0)/6)); if(tl<0.3)cT=Math.min(cT,0.18+0.6*tl);} // legs extend to meet the snow
+  // the ground moving up under you pushes your hips down into a squat (terrain absorption)
+  const vy=S.vel.y, ay=THREE.MathUtils.clamp((vy-B.vy)/Math.max(dt,1e-3),-30,30); B.vy=vy; B.ayF=(B.ayF||0)+(ay-(B.ayF||0))*Math.min(1,dt*8); 
+  if(S.landImp){B.cv+=Math.min(S.landImp,18)*0.32+(S.squash||0)*5.5; S.landImp=0;} // the snow shoves your hips down fast, then the legs push back up
+  if(S.popImp){B.cv-=2.4; S.popImp=0;}
+  [B.c,B.cv]=spr(B.c,B.cv,cT); B.c=THREE.MathUtils.clamp(B.c,-0.12,1.15);
+  [B.fore,B.fv]=spr(B.fore,B.fv,S.fore+(S.ground?0:-0.1)+(S.poleT>0?0.35:0)+0.45*(B.sqE||0),k*0.8); // absorbing a landing you fold forward over your boots, not sit back
+  [B.lean,B.lv]=spr(B.lean,B.lv,S.lean,k*1.3);
+  // upper body: counter-rotates against the turn so the shoulders face down the hill; in the air the shoulders lead the spin
+  const twT=S.ground?THREE.MathUtils.clamp(-(S.yawRate||0)*0.16,-0.55,0.55):THREE.MathUtils.clamp((S.spinR||0)*0.07,-0.6,0.6)*(S.tLand<0.35?0.2:1);
+  [B.tw,B.twv]=spr(B.tw,B.twv,twT,k*0.7);
+  // sway: momentum swings the torso a bit when rotation speeds up or slows down
+  const swT=S.ground?-(S.yawRate||0)*speed*0.004:(S.flipR||0)*0.05;
+  [B.sw,B.swv]=spr(B.sw,B.swv,THREE.MathUtils.clamp(swT,-0.35,0.35),k*0.6,d*0.6);
+  // arms float up and out in the air, and out to the sides to catch your balance on a sketchy landing
+  const arT=B.air*0.7+(S.wobT>0?0.8:0)+Math.min(0.4,S.overT*0.6);
+  [B.ar,B.arv]=spr(B.ar,B.arv,arT,k*0.5);
+  B.wob=S.wobT>0?S.wobT:0; B.ang=FEEL.angul; B.pole=S.poleT>0?1-S.poleT/0.85:-1; B.t=performance.now()/1000;
+  // turn pole plant: the new inside hand taps the snow as you roll onto the new edges
+  {const sp=S.vel.length(), ls=Math.abs(S.lean)>0.32?Math.sign(S.lean):0; if(B.tp===undefined)B.tp=-1;
+   if(B.tp>=0){B.tp+=dt/(FEEL.plantTime||0.55); if(B.tp>1)B.tp=-1;}
+   if(ls&&ls!==B.lastLs&&B.lastLs!==undefined&&S.ground&&sp>4&&B.pole<0&&B.tp<0&&FEEL.plant>0){B.tp=0;B.tpS=-ls;}
+   if(ls)B.lastLs=ls;}
+  return B;}
+function updateSkier(dt){
+  skier.position.copy(S.pos);
+  if(S.crashed){
+    qa.setFromEuler(new THREE.Euler(S.crashSpin.x*dt,S.crashSpin.y*dt,S.crashSpin.z*dt)); skier.quaternion.multiply(qa);
+    S.crashSpin.multiplyScalar(1-1.2*dt); skier.position.y+=0.3; return;
+  }
+  // visual sink and root orientation blend (no snaps on tiny hops off rollers)
+  S.visSink=(S.visSink||0)+((S.ground?Math.max(S.sink,0.3*Math.min(1,(S.powder||0)/0.35)):0)-(S.visSink||0))*Math.min(1,dt*9); skier.position.y+=fineSnow(S.pos.x,S.pos.z)*0.85-0.025*FEEL.bite-S.visSink*FEEL.powSink; // in powder the skis always ride a little under the surface, cutting through it
+  if(BOOT.on){qSk.setFromAxisAngle(Y,S.psi); skier.quaternion.slerp(qSk,Math.min(1,dt*10));} // on foot you stand upright to gravity, not square to the slope
+  else if(S.ground){groundQuat(qSk); skier.quaternion.slerp(qSk,Math.min(1,dt*(S.sinceLand<0.25?22:10)));}
+  else skier.quaternion.slerp(S.qAir,Math.min(1,dt*(S.airT<0.25?14:30)));
+  FLAP.value=Math.min(1,S.vel.length()/22); FLAPT.value=performance.now()/1000;
+  const B=fluidBody(dt);
+  poseRider(rider,Math.min(1.15,Math.max(B.c,S.grabAmt)),B.fore,B.lean,performance.now()/1000,S.grabAmt>0.05?{type:S.grab||S.airGrab,amt:S.grabAmt}:null,B); driveMix(rider); clothStep(rider,dt);
+  // ski flex: load bends the ski into reverse camber, impacts make the tips chatter
+  S.flexV+=(-(S.load-1)*0.5-S.flex)*120*dt - S.flexV*9*dt; S.flex+=S.flexV*dt;
+  const amp=THREE.MathUtils.clamp(-S.flex,-0.6,1.2)*0.06+(S.ground?Math.abs(S.lean)*0.03:0);
+  skis.forEach(sk=>{const a=sk.geometry.attributes.position,b=sk.geometry.userData.base;
+    const hl=sk.geometry.userData.len/2;for(let i=0;i<a.count;i++){const u=b[i*3+2]/hl;a.array[i*3+1]=b[i*3+1]+amp*u*u;}
+    a.needsUpdate=true;});
+}
+

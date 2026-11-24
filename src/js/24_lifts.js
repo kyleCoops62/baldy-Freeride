@@ -1,0 +1,137 @@
+// ---------- lifts (OpenStreetMap aerialway lines via Overture Maps) ----------
+let liftW=[]; const towers=[]; const liftBoxes=[]; const riders=[];
+function nearLiftBox(x,z){return liftBoxes.some(b=>x>b[0]&&x<b[1]&&z>b[2]&&z<b[3]);}
+function buildRocks(){
+  const R=rng(5), list=[], step=7;
+  for(let z=-Hd/2+30;z<Hd/2-30;z+=step)for(let x=-W/2+30;x<W/2-30;x+=step){
+    const px=x+(R()-0.5)*step, pz=z+(R()-0.5)*step, r=ROCKM(px,pz); if(r<0.45||R()>r*0.8)continue; list.push([px,pz,0.8+R()*2.6*r,R()]);}
+  const geo=new THREE.IcosahedronGeometry(1,2); const pa=geo.attributes.position;
+  for(let i=0;i<pa.count;i++){const x=pa.getX(i),y=pa.getY(i),z=pa.getZ(i);const k=0.75+0.5*vnoise(x*2+5,z*2+y*3);pa.setXYZ(i,x*k*1.2,y*k*0.7,z*k);} geo.computeVertexNormals();
+  const mat=new THREE.MeshStandardMaterial({color:0x6a645e,roughness:0.95,normalMap:TX.rock,normalScale:new THREE.Vector2(1.5,1.5),envMapIntensity:0.5});
+  const m=new THREE.InstancedMesh(geo,mat,Math.max(1,list.length)), M=new THREE.Matrix4(), q=new THREE.Quaternion(), e=new THREE.Euler();
+  list.forEach(([x,z,s,r],i)=>{q.setFromEuler(e.set(r*2,r*9,r*4));M.compose(new THREE.Vector3(x,groundY(x,z,1.5)-s*0.25,z),q,new THREE.Vector3(s,s,s));m.setMatrixAt(i,M);});
+  m.castShadow=m.receiveShadow=true; scene.add(m); return list.length;
+}
+// merge several (already transformed) geometries into one, baking a color per part
+function mergeColored(parts){
+  const P=[],Nn=[],C=[],col=new THREE.Color();
+  for(const [geo,hex] of parts){const g2=geo.index?geo.toNonIndexed():geo; if(!g2.attributes.normal)g2.computeVertexNormals(); col.setHex(hex);
+    P.push(...g2.attributes.position.array); Nn.push(...g2.attributes.normal.array); for(let i=0;i<g2.attributes.position.count;i++)C.push(col.r,col.g,col.b);}
+  const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(P,3)); g.setAttribute('normal',new THREE.Float32BufferAttribute(Nn,3)); g.setAttribute('color',new THREE.Float32BufferAttribute(C,3)); return g;
+}
+const STEEL=0x6b7480, DARK=0x22262c, CONC=0xa3a19c;
+function towerGeo(TH,gap){
+  const parts=[[new THREE.CylinderGeometry(0.26,0.42,TH,12).translate(0,TH/2,0),STEEL],[new THREE.BoxGeometry(1.5,0.5,1.5).translate(0,0.25,0),CONC],
+    [new THREE.BoxGeometry(2*gap+1.4,0.42,0.42).translate(0,TH,0),STEEL],[new THREE.CylinderGeometry(0.03,0.03,TH,4).translate(0.36,TH/2,0),DARK],
+    [new THREE.BoxGeometry(0.05,0.05,0.05).translate(0,TH+0.25,0),DARK],[new THREE.BoxGeometry(2*gap+1,0.06,0.9).translate(0,TH+0.35,0),DARK]];
+  for(let r=0.6;r<TH-0.5;r+=0.45)parts.push([new THREE.BoxGeometry(0.3,0.03,0.03).translate(0.36,r,0),DARK]); // ladder rungs
+  for(const sd of [-1,1]){parts.push([new THREE.BoxGeometry(0.22,0.22,3.0).translate(sd*gap,TH-0.5,0),STEEL]);
+    for(const z of [-1.1,-0.37,0.37,1.1])parts.push([new THREE.CylinderGeometry(0.27,0.27,0.12,14).rotateZ(Math.PI/2).translate(sd*gap,TH-0.82,z),DARK]);}
+  return mergeColored(parts);
+}
+function terminalGeo(gap,h){
+  return mergeColored([[new THREE.BoxGeometry(9,4.6,11).translate(0,2.3,-7),0x7a4a32],[new THREE.BoxGeometry(10,0.5,12.5).rotateX(-0.08).translate(0,4.95,-7),0x2e3a46],
+    [new THREE.BoxGeometry(2*gap+3,0.8,3).translate(0,h+0.9,-1),STEEL],[new THREE.CylinderGeometry(gap,gap,0.35,40).translate(0,h,0),DARK],
+    [new THREE.BoxGeometry(1.2,h,1.2).translate(0,h/2,-1.2),STEEL],[new THREE.BoxGeometry(12,0.4,6).translate(0,0.2,4),CONC],
+    [new THREE.BoxGeometry(1.6,2.2,0.1).translate(2.5,1.1,-1.45),0x2a3a4a],[new THREE.BoxGeometry(2.4,1.2,0.1).translate(-2,2.6,-1.45),0x9fc3e6]]);
+}
+function chairGeo(){
+  // detachable quad: grip, a hanger bar that arcs back over the seat, four padded seats, backrest, restraint bar with footrests
+  const hang=new THREE.CatmullRomCurve3([new THREE.Vector3(0,-0.1,0),new THREE.Vector3(0,-0.9,-0.05),new THREE.Vector3(0,-1.6,-0.35),new THREE.Vector3(0,-2.05,-0.55),new THREE.Vector3(0,-2.3,-0.42)]);
+  const parts=[[new THREE.BoxGeometry(0.3,0.25,0.42),DARK],[new THREE.TubeGeometry(hang,16,0.045,8),STEEL],
+    [new THREE.BoxGeometry(2.36,0.07,0.07).translate(0,-2.3,-0.42),STEEL],[new THREE.BoxGeometry(2.36,0.06,0.06).translate(0,-2.62,0.12),STEEL]];
+  for(let i=0;i<4;i++){const x=-0.885+i*0.59;
+    parts.push([roundBox(0.54,0.1,0.5,0.04).translate(x,-2.55,0.12),0x1d4f7a]);
+    parts.push([roundBox(0.54,0.5,0.08,0.035).rotateX(-0.18).translate(x,-2.22,-0.18),0x1d4f7a]);}
+  for(const sx of [-1.18,1.18])parts.push([new THREE.BoxGeometry(0.05,0.08,0.75).translate(sx,-2.45,0),STEEL]);
+  // restraint bar (shown raised) with footrest
+  const bar=new THREE.CatmullRomCurve3([new THREE.Vector3(-1.18,-2.3,-0.4),new THREE.Vector3(-1.18,-1.75,-0.1),new THREE.Vector3(-1.1,-1.6,0.35),new THREE.Vector3(1.1,-1.6,0.35),new THREE.Vector3(1.18,-1.75,-0.1),new THREE.Vector3(1.18,-2.3,-0.4)]);
+  parts.push([new THREE.TubeGeometry(bar,30,0.025,6),DARK]);
+  return mergeColored(parts);
+}
+function cabinGeo(){
+  return mergeColored([[new THREE.BoxGeometry(0.3,0.25,0.4),DARK],[new THREE.CylinderGeometry(0.05,0.05,1.6,6).translate(0,-0.8,0),DARK],
+    [new THREE.CapsuleGeometry(1.0,0.4,6,12).scale(1.05,1.1,1.05).translate(0,-3.2,0),0xc93b2e],[new THREE.CylinderGeometry(1.08,1.08,0.75,16).translate(0,-2.95,0),0x24313d],
+    [new THREE.BoxGeometry(1.6,0.12,1.6).translate(0,-1.7,0),DARK]]);
+}
+function seatedGeo(part){ // two simple seated riders; part 'top' takes the jacket color per instance
+  const top=[],low=[];
+  for(const x of [-0.55,0.55]){
+    top.push([new THREE.CapsuleGeometry(0.17,0.32,4,10).scale(1.15,1,0.8).rotateX(-0.12).translate(x,-2.1,-0.02),0xffffff],[new THREE.CapsuleGeometry(0.05,0.3,4,8).rotateZ(x>0?-0.3:0.3).rotateX(-0.6).translate(x+(x>0?0.2:-0.2),-2.2,0.12),0xffffff]);
+    low.push([new THREE.SphereGeometry(0.12,12,10).translate(x,-1.62,0.0),0xe8e8e8],[new THREE.CapsuleGeometry(0.08,0.4,4,8).rotateX(Math.PI/2).translate(x-0.1,-2.43,0.35),0x23262c],
+      [new THREE.CapsuleGeometry(0.08,0.4,4,8).rotateX(Math.PI/2).translate(x+0.1,-2.43,0.35),0x23262c],[new THREE.CapsuleGeometry(0.07,0.38,4,8).translate(x-0.1,-2.78,0.6),0x23262c],
+      [new THREE.CapsuleGeometry(0.07,0.38,4,8).translate(x+0.1,-2.78,0.6),0x23262c],[new THREE.BoxGeometry(0.09,0.03,1.6).translate(x-0.1,-3.06,0.7),0x14d2c8],[new THREE.BoxGeometry(0.09,0.03,1.6).translate(x+0.1,-3.06,0.7),0x14d2c8]);}
+  return mergeColored(part==='top'?top:low);
+}
+function buildLifts(){
+  liftW=LIFTS.map(L=>({n:L.n,c:L.c,p:L.p.map(([lon,lat])=>lonlat(lat,lon))}));
+  const liftMat=new THREE.MeshStandardMaterial({vertexColors:true,roughness:0.55,metalness:0.35,envMapIntensity:0.7});
+  const cableSteel=new THREE.MeshStandardMaterial({color:0x2a2f35,roughness:0.35,metalness:0.9});
+  const tParts=[], cParts=[]; window._chairTw=[];
+  for(const L of liftW){
+    const gond=L.c==='gondola', TH=gond?17:11.5, gap=gond?2.8:2.4, cab=TH-0.95, termH=6.4;
+    const xs=L.p.map(p=>p[0]), zs=L.p.map(p=>p[1]);
+    liftBoxes.push([Math.min(...xs)-15,Math.max(...xs)+15,Math.min(...zs)-15,Math.max(...zs)+15]);
+    const tops=L.p.map(([x,z],i)=>{const end=i===0||i===L.p.length-1;return new THREE.Vector3(x,H(x,z)+(end?termH:cab),z);});
+    const tg=towerGeo(TH,gap), terg=terminalGeo(gap,termH);
+    L.p.forEach(([x,z],i)=>{
+      const y=H(x,z), end=i===0||i===L.p.length-1;
+      const nb=L.p[end?(i===0?1:i-1):i+1], pb=L.p[end?(i===0?1:i-1):i-1];
+      const yaw=end?Math.atan2(nb[0]-x,nb[1]-z):Math.atan2(nb[0]-pb[0],nb[1]-pb[1]);
+      const g2=(end?terg:tg).clone(); g2.rotateY(yaw); g2.translate(x,groundY(x,z,1.5)-0.2,z); if(!gond&&!end){cParts.push(g2);_chairTw.push([x,groundY(x,z,1.5)-0.2,z,yaw,cab]);} else tParts.push(g2);
+      towers.push([x,y,z,1,end?'station':'tower']);
+    });
+    const sides=[];
+    for(const side of [-1,1]){
+      const pts=[];
+      for(let i=0;i<tops.length-1;i++){const A=tops[i],B=tops[i+1];const d=B.clone().sub(A);const perp=new THREE.Vector3(-d.z,0,d.x).normalize().multiplyScalar(gap*side);
+        const len=d.length(), segs=Math.max(2,Math.ceil(len/8));
+        for(let k=0;k<segs;k++){const u=k/segs;pts.push(A.clone().lerp(B,u).add(perp).add(new THREE.Vector3(0,-4*u*(1-u)*Math.min(3.5,len/50),0)));}}
+      const last=tops[tops.length-1].clone();const d0=tops[tops.length-1].clone().sub(tops[tops.length-2]);last.add(new THREE.Vector3(-d0.z,0,d0.x).normalize().multiplyScalar(gap*side));pts.push(last);
+      {const cv=new THREE.CatmullRomCurve3(pts,false,'centripetal');const cm=new THREE.Mesh(new THREE.TubeGeometry(cv,pts.length*3,gond?0.032:0.026,6,false),cableSteel);cm.castShadow=false;scene.add(cm);}
+      const cum=[0];for(let i=1;i<pts.length;i++)cum.push(cum[i-1]+pts[i].distanceTo(pts[i-1]));
+      sides.push({pts,cum,len:cum[cum.length-1],dirSign:side<0?1:-1,up:side<0});
+    }
+    const spacing=gond?60:28, speed=gond?5.5:4.6, R=rng(L.n.length*31);
+    for(const sd of sides){const n=Math.floor(sd.len/spacing);for(let k=0;k<n;k++)riders.push({sd,s:k*spacing,speed:speed*sd.dirSign,gond,rider:!gond&&sd.up&&R()<0.55,col:[0xff7a1a,0xe23b3b,0x2f7de1,0x1fa37a,0xf2c230,0x8e44ad,0xf4f4f4,0x1d1f24][Math.floor(R()*8)]});}
+  }
+  // all towers and terminals as one mesh
+  const mergeT=parts=>{let total=0; parts.forEach(g=>total+=g.attributes.position.count);
+  const P=new Float32Array(total*3),Nn=new Float32Array(total*3),C=new Float32Array(total*3); let o=0;
+  for(const g of parts){P.set(g.attributes.position.array,o*3);Nn.set(g.attributes.normal.array,o*3);C.set(g.attributes.color.array,o*3);o+=g.attributes.position.count;}
+  const tg=new THREE.BufferGeometry(); tg.setAttribute('position',new THREE.BufferAttribute(P,3)); tg.setAttribute('normal',new THREE.BufferAttribute(Nn,3)); tg.setAttribute('color',new THREE.BufferAttribute(C,3));
+  const tm=new THREE.Mesh(tg,liftMat); tm.castShadow=true; tm.receiveShadow=true; scene.add(tm); return tm;};
+  mergeT(tParts); window._chairTwProc=cParts.length?mergeT(cParts):null;
+  const nc=riders.filter(r=>!r.gond).length, ng=riders.length-nc, nr=riders.filter(r=>r.rider).length;
+  window._chairs=new THREE.InstancedMesh(chairGeo(),liftMat,Math.max(1,nc));
+  window._cabs=new THREE.InstancedMesh(cabinGeo(),liftMat,Math.max(1,ng));
+  window._rtop=new THREE.InstancedMesh(seatedGeo('top'),new THREE.MeshStandardMaterial({vertexColors:true,roughness:0.75}),Math.max(1,nr*1));
+  window._rlow=new THREE.InstancedMesh(seatedGeo('low'),new THREE.MeshStandardMaterial({vertexColors:true,roughness:0.75}),Math.max(1,nr));
+  let ri=0; const cc=new THREE.Color(); riders.forEach(r=>{if(r.rider){_rtop.setColorAt(ri,cc.setHex(r.col));ri++;}});
+  for(const m of [_chairs,_cabs,_rtop,_rlow]){m.frustumCulled=false;m.castShadow=true;scene.add(m);}
+}
+const _rm=new THREE.Matrix4(),_rp=new THREE.Vector3(),_rq=new THREE.Quaternion(),_rs=new THREE.Vector3(1,1,1);
+// Blender-made models (glTF JSON served as .json): each mesh part becomes an InstancedMesh so hundreds of copies stay cheap
+async function gltfParts(url){const {GLTFLoader}=await import('three/addons/loaders/GLTFLoader.js'); const g=await new GLTFLoader().loadAsync(url); g.scene.updateMatrixWorld(true);
+  const out=[]; g.scene.traverse(o=>{if(o.isMesh){const geo=o.geometry.clone(); geo.applyMatrix4(o.matrixWorld); geo.userData.shared=true; out.push({geo,mat:o.material});}}); out.nodes={}; g.scene.traverse(o=>{if(o.name)out.nodes[o.name]=o;}); return out;}
+function instParts(parts,n){return parts.map(p=>{const m=new THREE.InstancedMesh(p.geo,p.mat,Math.max(1,n)); m.castShadow=true; m.receiveShadow=true; m.frustumCulled=false; scene.add(m); return m;});}
+let _chairModel=null;
+async function liftModels(){
+  try{const T=await gltfParts('lift/lift_tower.json'); const cy=T.nodes.cable_L?T.nodes.cable_L.position.y:11.95;
+    const ims=instParts(T,_chairTw.length), m4=new THREE.Matrix4(), q=new THREE.Quaternion(), sc=new THREE.Vector3();
+    _chairTw.forEach(([x,y,z,yaw,cab],i)=>{q.setFromAxisAngle(Y,yaw); sc.set(1,cab/cy,1); m4.compose(_rp.set(x,y,z),q,sc); ims.forEach(m=>m.setMatrixAt(i,m4));});
+    ims.forEach(m=>m.instanceMatrix.needsUpdate=true); if(window._chairTwProc)_chairTwProc.visible=false;}catch(e){console.warn('lift tower model not loaded',e);}
+  try{const C=await gltfParts('lift/lift_chair.json'); _chairModel=instParts(C,_chairs.count); _chairs.visible=false;}catch(e){console.warn('lift chair model not loaded',e);}
+}
+function updateLifts(dt){
+  let ic=0,ig=0,ir=0;
+  riders.forEach(r=>{const sd=r.sd; const de=Math.min(r.s,sd.len-r.s), det=r.gond?1:0.3+0.7*THREE.MathUtils.smoothstep(de,4,22); // detachable grips slow the chair to walking pace at the terminals
+    r.s=(r.s+r.speed*det*dt+sd.len)%sd.len;
+    let k=1;while(k<sd.cum.length-1&&sd.cum[k]<r.s)k++;
+    const A=sd.pts[k-1],B=sd.pts[k],u=(r.s-sd.cum[k-1])/Math.max(1e-6,sd.cum[k]-sd.cum[k-1]);
+    _rp.copy(A).lerp(B,u); const fwd=r.speed>0?1:-1; _rq.setFromAxisAngle(Y,Math.atan2((B.x-A.x)*fwd,(B.z-A.z)*fwd)); _rm.compose(_rp,_rq,_rs);
+    if(r.gond)_cabs.setMatrixAt(ig++,_rm); else {if(_chairModel)for(const m of _chairModel)m.setMatrixAt(ic,_rm); _chairs.setMatrixAt(ic++,_rm); if(r.rider){_rtop.setMatrixAt(ir,_rm);_rlow.setMatrixAt(ir,_rm);ir++;}}});
+  if(_chairModel)for(const m of _chairModel)m.instanceMatrix.needsUpdate=true;
+  _chairs.instanceMatrix.needsUpdate=_cabs.instanceMatrix.needsUpdate=_rtop.instanceMatrix.needsUpdate=_rlow.instanceMatrix.needsUpdate=true;
+}
+

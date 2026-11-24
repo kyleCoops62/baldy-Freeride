@@ -1,0 +1,56 @@
+// ---------- SYSTEMS: the frame every roadmap step plugs into ----------
+// BUS = events between systems (trick, crash, land, respawn, drop...). CLOCK = one game time for sun, lights, NPCs, lifts, traffic.
+// SYS = one slot per roadmap step: {step,name,status,init(),update(dt),settings:[...]} ; settings join the Settings screen once a system is live.
+const BUS={h:{},on(ev,f){(this.h[ev]||(this.h[ev]=[])).push(f);return f;},off(ev,f){const l=this.h[ev];if(l){const i=l.indexOf(f);if(i>=0)l.splice(i,1);}},
+  emit(ev,d){const l=this.h[ev];if(l)for(const f of l.slice()){try{f(d);}catch(e){console.error('[bus '+ev+']',e);}}}};
+const SYS=new Map();
+function system(id,def){const s=Object.assign({id,step:0,name:id,status:'planned',live:false,settings:[],init:null,update:null,started:false},def); SYS.set(id,s); return s;}
+function sysInit(){for(const s of SYS.values())if(s.live&&s.init&&!s.started){s.started=true;try{s.init();}catch(e){console.error('[sys '+s.id+']',e);s.live=false;}}}
+function sysUpdate(dt,playing){for(const s of SYS.values())if(s.live&&s.update){try{s.update(dt,playing);}catch(e){console.error('[sys '+s.id+']',e);s.live=false;}}}
+function sysSettings(L){for(const s of SYS.values())if(s.live)for(const it of s.settings)L.push(it);}
+function sysStore(key,def){let v={}; try{v=JSON.parse(localStorage.getItem(key)||'{}')||{};}catch(e){} const o=Object.assign({},def,v);
+  o.save=()=>{const c={};for(const k in def)c[k]=o[k];try{localStorage.setItem(key,JSON.stringify(c));}catch(e){}}; return o;}
+
+// ---- game clock (step 6 drives the sun from it; lifts, NPCs and traffic read it too) ----
+const CLOCK_DEF={mode:0,hour:13,speed:30}; // mode 0 fixed, 1 sped up, 2 real time
+const CLOCK=Object.assign(sysStore('baldy.clock',CLOCK_DEF),{t:0});
+CLOCK.now=()=>CLOCK.mode===2?(()=>{const d=new Date();return d.getHours()+d.getMinutes()/60+d.getSeconds()/3600;})():CLOCK.hour;
+system('cloth',{step:9,name:'Outfit cloth',status:'live',live:true,
+  settings:[['amount','Outfit movement overall',0,2,0.05],['wind','Wind blows the fabric back',0,3,0.05],['swing','Fabric swings with jumps, landings and carves',0,3,0.05],['flutter','Flutter at speed',0,3,0.05],['flare','Spins flare the jacket out',0,3,0.05],['stiff','Fabric stiffness',10,150,1],['bounce','Fabric damping (lower = bouncier)',0.1,1,0.02]]
+    .map(([k,lab,mn,mx,st])=>({g:'Rider · outfit movement',lab,mn,mx,st,get:()=>CLOTH[k],set:v=>{CLOTH[k]=v;CLOTH.save();},def:CLOTH_DEF[k]}))});
+system('clock',{step:6,name:'Game clock',status:'live (sun hookup in step 6)',live:true,
+  update(dt,playing){if(CLOCK.mode===1&&playing){CLOCK.hour=(CLOCK.hour+dt*CLOCK.speed/3600+24)%24;} CLOCK.t+=dt;},
+  settings:[{g:'Time of day',lab:'Clock (0 fixed · 1 sped up · 2 real time)',mn:0,mx:2,st:1,get:()=>CLOCK.mode,set:v=>{CLOCK.mode=v;CLOCK.save();},def:CLOCK_DEF.mode},
+            {g:'Time of day',lab:'Hour (fixed or start)',mn:0,mx:23.75,st:0.25,get:()=>CLOCK.hour,set:v=>{CLOCK.hour=v;CLOCK.save();},def:CLOCK_DEF.hour},
+            {g:'Time of day',lab:'Sped-up rate (game minutes per real minute)',mn:1,mx:240,st:1,get:()=>CLOCK.speed,set:v=>{CLOCK.speed=v;CLOCK.save();},def:CLOCK_DEF.speed}]});
+
+// ---- replay buffer (step 7: crash slow-mo, drone/replay cam, photo mode, clips all read this) ----
+const REPLAY_DEF={seconds:30,hz:30};
+const REPLAY=Object.assign(sysStore('baldy.replay',REPLAY_DEF),{buf:null,n:0,head:0,acc:0});
+// one frame = pos xyz, quat xyzw, speed, crouch, air flag = 10 floats
+REPLAY.alloc=()=>{REPLAY.n=Math.ceil(REPLAY.seconds*REPLAY.hz); REPLAY.buf=new Float32Array(REPLAY.n*10); REPLAY.head=0; REPLAY.count=0;};
+REPLAY.frame=(i)=>{const k=((REPLAY.head-1-i)%REPLAY.n+REPLAY.n)%REPLAY.n; return REPLAY.buf.subarray(k*10,k*10+10);}; // i=0 newest
+system('replay',{step:7,name:'Replay buffer',status:'recording (viewer in step 7)',live:true,init(){REPLAY.alloc();},
+  update(dt,playing){if(!playing||!REPLAY.buf)return; REPLAY.acc+=dt; const step=1/REPLAY.hz; if(REPLAY.acc<step)return; REPLAY.acc%=step;
+    const b=REPLAY.buf, o=REPLAY.head*10, q=skier.quaternion; b[o]=S.pos.x;b[o+1]=S.pos.y;b[o+2]=S.pos.z;b[o+3]=q.x;b[o+4]=q.y;b[o+5]=q.z;b[o+6]=q.w;b[o+7]=S.vel.length();b[o+8]=input.crouch?1:0;b[o+9]=S.ground?0:1;
+    REPLAY.head=(REPLAY.head+1)%REPLAY.n; REPLAY.count=Math.min(REPLAY.n,(REPLAY.count||0)+1);},
+  settings:[{g:'Replay',lab:'Seconds kept for replays',mn:5,mx:120,st:1,get:()=>REPLAY.seconds,set:v=>{REPLAY.seconds=v;REPLAY.save();REPLAY.alloc();},def:REPLAY_DEF.seconds}]});
+
+// ---- session stats + best scores (step 12 favorites, step 13 comps and judges score runs from these events) ----
+const STATS={run:{score:0,tricks:0,crashes:0,air:0,best:null,t0:0},best:sysStore('baldy.best',{score:0,trick:0,trickName:'',topMph:0,air:0})};
+system('stats',{step:13,name:'Run stats and best scores',status:'live (judging in step 13)',live:true,
+  init(){BUS.on('trick',d=>{const r=STATS.run;r.score+=d.total;r.tricks++;r.air=Math.max(r.air,d.air||0); const B=STATS.best;
+      if(d.total>B.trick){B.trick=d.total;B.trickName=d.name;} if((d.air||0)>B.air)B.air=d.air; if(S.score>B.score)B.score=S.score; B.save();});
+    BUS.on('crash',()=>{STATS.run.crashes++;});
+    BUS.on('drop',()=>{STATS.run={score:0,tricks:0,crashes:0,air:0,t0:CLOCK.t};});},
+  update(dt,playing){if(playing&&S.topMph>STATS.best.topMph+0.5){STATS.best.topMph=S.topMph; STATS.best.save();}}});
+
+// ---- slots for the rest of the plan: each fills in init/update/settings when its step is built ----
+for(const [id,step,name] of [
+  ['mac',2,'Mac build + GitHub backup + feel test course'],['lidar',3,'Lidar terrain: Baldy, then Dollar + jump customizer'],['perf',4,'60 fps pass, objects stay editable'],
+  ['rails',5,'Rails, boxes, corks, presses'],['weather',6,'Weather, night skiing, tower and groomer lights'],['ragdoll',7,'Ragdoll, crash slow-mo, drone cam, photo mode, MP4 clips'],
+  ['lifts',8,'Ridable lifts (real time or skip)'],['rider',9,'Blender rider + layered clothing'],
+  ['valley',10,'Wood River Valley terrain + backcountry'],['towns',10,'Towns, lodges, interiors (modular kit)'],['life',11,'Shops, townspeople, cars, wildlife, money'],
+  ['boot',12,'Bootpacking'],['music',12,'Music (code soundtrack, swap in your own)'],['keys',12,'Remappable keys'],['comps',13,'Comps + story mode with judges']])
+  if(!SYS.has(id))system(id,{step,name});
+

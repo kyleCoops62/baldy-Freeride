@@ -1,0 +1,68 @@
+// ---------- three setup ----------
+// quality tiers: Ultra is the default (heavy on purpose; lower tiers for weaker machines)
+const QUALITY={
+  low:   {name:'Low',   pr:1,    shadow:1024,shadowR:35, treeHi:0,  treeMid:500, treeFar:900, post:false,ao:false,fog:5000, patch:1},
+  medium:{name:'Medium',pr:1.25, shadow:2048,shadowR:50, treeHi:160,treeMid:700, treeFar:1500,post:true, ao:false,fog:7000, patch:1},
+  high:  {name:'High',  pr:1.5,  shadow:4096,shadowR:70, treeHi:320,treeMid:800, treeFar:2500,post:true, ao:true, fog:9000, patch:1},
+  ultra: {name:'Ultra', pr:2.5,  shadow:4096,shadowR:90, treeHi:520,treeMid:900, treeFar:3800,post:true, ao:true, fog:11000,patch:1}};
+let QK='ultra'; try{const q=localStorage.getItem('baldy.q');if(QUALITY[q])QK=q;}catch(e){}
+let Q=QUALITY[QK];
+const canvas=document.getElementById('c');
+const renderer=new THREE.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'});
+renderer.setPixelRatio(Math.min(devicePixelRatio,Q.pr));
+renderer.shadowMap.enabled=true; renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+renderer.toneMapping=THREE.ACESFilmicToneMapping; renderer.toneMappingExposure=0.62;
+const scene=new THREE.Scene();
+const SKY=new THREE.Color(0x9ec9ef);
+scene.background=SKY; scene.fog=new THREE.Fog(0xc9daec,600*TER.view,Q.fog*TER.view);
+// physically based sky (three.js Sky shader) and image-based light from a CC0 Poly Haven sky HDRI
+const sky=new Sky(); sky.scale.setScalar(20000); scene.add(sky);
+{const u=sky.material.uniforms; u.turbidity.value=3.2; u.rayleigh.value=1.1; u.mieCoefficient.value=0.004; u.mieDirectionalG.value=0.82;}
+function loadEnv(){try{const pm=new THREE.PMREMGenerator(renderer);
+  // CC0 Poly Haven sky, stored as RGBE in a PNG (top half: colour mantissa, bottom half: shared exponent)
+  fetch('tex/sky_rgbe.png').then(r=>r.blob()).then(b=>createImageBitmap(b,{colorSpaceConversion:'none',premultiplyAlpha:'none'})).then(bmp=>{
+    const w=bmp.width,h=bmp.height/2,cv=document.createElement('canvas');cv.width=w;cv.height=h*2;const cx=cv.getContext('2d');cx.drawImage(bmp,0,0);
+    const d=cx.getImageData(0,0,w,h*2).data,f=new Float32Array(w*h*4);
+    for(let i=0;i<w*h;i++){const e=Math.pow(2,d[(i+w*h)*4]-128)/255;f[i*4]=d[i*4]*e;f[i*4+1]=d[i*4+1]*e;f[i*4+2]=d[i*4+2]*e;f[i*4+3]=1;}
+    const t=new THREE.DataTexture(f,w,h,THREE.RGBAFormat,THREE.FloatType);t.mapping=THREE.EquirectangularReflectionMapping;t.flipY=false;t.needsUpdate=true;
+    scene.environment=pm.fromEquirectangular(t).texture;t.dispose();}).catch(()=>{});}catch(e){}}
+loadEnv();
+const camera=new THREE.PerspectiveCamera(TER.fov,1,0.1,12000);
+const hemi=new THREE.HemisphereLight(0xcfe4ff,0x8394ad,0.55); scene.add(hemi);
+const sun=new THREE.DirectionalLight(0xfff1dc,1.9);
+sun.castShadow=true; sun.shadow.mapSize.set(Q.shadow,Q.shadow); sun.shadow.radius=3; sun.shadow.normalBias=0.04;
+const sc=sun.shadow.camera; sc.left=-Q.shadowR;sc.right=Q.shadowR;sc.top=Q.shadowR;sc.bottom=-Q.shadowR;sc.near=1;sc.far=400; sun.shadow.bias=-0.0008;
+scene.add(sun); scene.add(sun.target);
+const SUNDIR=new THREE.Vector3(-0.29,0.545,0.79).normalize(); // Sun Valley, 43.7°N, mid-February ~1 pm: 33° high, SSW
+sky.material.uniforms.sunPosition.value.copy(SUNDIR); sun.color.set(0xfff0dc); sun.intensity=2.6;
+
+// post: ambient occlusion (GTAO), a soft bloom on bright snow glare, then tone mapping in the output pass
+let composer=null, gtao=null, bloom=null;
+// action-cam lens: rectilinear render -> equidistant fisheye, corners kept, centre magnified
+let fishPass=null;
+const FISH={uniforms:{tDiffuse:{value:null},k:{value:0.85},aspect:{value:1},tanV:{value:1}},
+  vertexShader:'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}',
+  fragmentShader:`uniform sampler2D tDiffuse;uniform float k,aspect,tanV;varying vec2 vUv;
+    void main(){vec2 sc=vec2(aspect,1.0)/sqrt(1.0+aspect*aspect); vec2 p=(vUv-0.5)*2.0*sc; float rho=length(p);
+      float tm=atan(tanV*sqrt(1.0+aspect*aspect)); float rin=mix(rho,tan(rho*tm)/tan(tm),k);
+      vec2 q=rho>1e-5?p*(rin/rho):p; vec2 uv=q/sc*0.5+0.5; vec3 c=texture2D(tDiffuse,uv).rgb;
+      c*=1.0-0.28*k*smoothstep(0.55,1.05,rho); gl_FragColor=vec4(c,1.0);}`};
+function setupPost(){
+  if(composer){composer.dispose();composer=null;}
+  if(!Q.post)return;
+  composer=new EffectComposer(renderer); composer.addPass(new RenderPass(scene,camera));
+  if(Q.ao){const sceneDepth=new THREE.DepthTexture(innerWidth,innerHeight); composer.renderTarget1.depthTexture=sceneDepth; composer.renderTarget2.depthTexture=sceneDepth;
+    gtao=new GTAOPass(scene,camera,innerWidth,innerHeight); gtao.setGBuffer(sceneDepth); gtao.setSceneClipBox(new THREE.Box3(new THREE.Vector3(-1,-1,-1),new THREE.Vector3(1,1,1))); {const r0=gtao.render.bind(gtao),R=120; gtao.render=(...a)=>{const p=camera.position,u=gtao.gtaoMaterial.uniforms; u.sceneBoxMin.value.set(p.x-R,p.y-R,p.z-R); u.sceneBoxMax.value.set(p.x+R,p.y+R,p.z+R); return r0(...a);};} gtao.updateGtaoMaterial({radius:1.2,distanceExponent:1.5,thickness:1.5,scale:1.0,samples:16,distanceFallOff:0.6}); gtao.blendIntensity=0.85; {const ss=gtao.setSize.bind(gtao); gtao.setSize=(w,h)=>ss(Math.ceil(w/2),Math.ceil(h/2));} composer.addPass(gtao);} else gtao=null;
+  bloom=new UnrealBloomPass(new THREE.Vector2(innerWidth,innerHeight),0.12,0.35,2.6); composer.addPass(bloom);
+  fishPass=new ShaderPass(FISH); fishPass.enabled=camMode===1; composer.addPass(fishPass);
+  composer.addPass(new OutputPass());
+  composer.setPixelRatio(renderer.getPixelRatio()); composer.setSize(innerWidth,innerHeight);
+}
+function setQuality(k){QK=k;Q=QUALITY[k];if(typeof DR!=='undefined')DR.pr=0;try{localStorage.setItem('baldy.q',k);}catch(e){}
+  renderer.setPixelRatio(Math.min(devicePixelRatio,Q.pr));
+  sun.shadow.mapSize.set(Q.shadow,Q.shadow); if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null;}
+  sc.left=-Q.shadowR;sc.right=Q.shadowR;sc.top=Q.shadowR;sc.bottom=-Q.shadowR;sc.updateProjectionMatrix();
+  scene.fog.far=Q.fog*TER.view; resize(); setupPost(); if(typeof updateChunks==='function')updateChunks(1,camera.position.x,camera.position.z,true);}
+function resize(){const w=innerWidth,h=innerHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();if(composer){composer.setPixelRatio(renderer.getPixelRatio());composer.setSize(w,h);}}
+addEventListener('resize',resize); resize(); setupPost();
+

@@ -1,0 +1,141 @@
+<meta charset="utf-8">
+<title>Baldy Freeride</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alfa+Slab+One&family=Archivo:wdth,wght@75..125,400..800&family=DM+Mono:wght@400;500&display=swap">
+<style>
+/*@css*/
+</style>
+
+<canvas id="c"></canvas>
+<div class="hud" id="stats">
+  <div class="gauge"><canvas id="gauge" width="360" height="360"></canvas>
+    <div class="gread"><span class="gnum" id="spd">0</span><span class="unit">mph</span><span class="kmh" id="spd2">0 km/h</span></div></div>
+  <div class="hrows">
+    <div class="hr"><span class="lab">Alt</span><span id="alt">—</span></div>
+    <div class="hr"><span class="lab">Vert</span><span id="vert">0 ft</span></div>
+    <div class="hr"><span class="lab">Snow</span><span id="surf">—</span></div>
+    <div class="hr"><span class="lab">Score</span><span id="score" class="sc">0</span></div>
+    <div class="hr run"><span class="lab">Run</span><span id="runname">—</span></div>
+  </div>
+</div>
+<div class="hud" id="mapwrap"><canvas id="map" width="400" height="400"></canvas><span class="mn">N</span></div>
+<div class="hud" id="msg"></div>
+<div class="hud" id="bal"><i id="balk"></i></div>
+<div class="hud" id="slowbar" title="Slow time (F)"><i id="slowk"></i></div>
+<div class="hud" id="hint"><span><kbd>A D</kbd>lean</span><span><kbd>W S</kbd>fore/aft · flip</span><span><kbd>Space</kbd>pop · tap in air: tuck</span><span><kbd>Shift</kbd>grab</span><span><kbd>E</kbd>pole</span><span><kbd>Q</kbd>revert</span><span><kbd>F</kbd>slow time</span><span><kbd>C</kbd>camera</span><span><kbd>H</kbd>heli</span><span><kbd>B</kbd>skis off</span><span><kbd>G</kbd>car</span><span><kbd>R</kbd>reset</span><span><kbd>V</kbd>record</span><span><kbd>U</kbd>speedo</span><span><kbd>K</kbd>keys</span><span><kbd>Esc</kbd>menu</span></div>
+<div class="touch" id="stick"><div id="knob"></div></div>
+<button class="touch" id="pop" aria-label="Hold to crouch, release to pop">POP</button>
+<button class="touch" id="fpbtn" aria-label="Switch camera">CAM</button>
+<button class="touch" id="grabbtn" aria-label="Hold to grab">GRAB</button>
+<button class="touch" id="helibtn" aria-label="Open helicopter map">HELI</button>
+<div id="tune" hidden><div class="tunehead"><b>Ski feel</b><span>` to close</span></div><div id="tunerows"></div>
+  <div class="tunefoot"><button class="ghost" id="tunereset">Defaults</button><button class="ghost" id="tuneclose">Close</button></div></div>
+<div id="heli" hidden>
+  <div class="heliwrap">
+    <div class="helihead"><div><h2>Helicopter drop</h2><p>Scroll or pinch to zoom, drag to pan, right-drag or Shift-drag to orbit, click to drop. Blue runs are groomers, black are expert, dashed are tree runs, red zones are cliffs, orange triangles are classic lines.</p></div>
+      <div class="hzbtns"><button class="ghost" id="hzin" aria-label="Zoom in">+</button><button class="ghost" id="hzout" aria-label="Zoom out">−</button><button class="ghost" id="h3rot2" aria-label="Rotate left">⟲</button><button class="ghost" id="h3rot" aria-label="Rotate right">⟳</button><button class="ghost" id="hzfit">Fit</button><button class="ghost" id="h3mode">Satellite</button><button class="ghost" id="h3dim">2D</button><button class="ghost" id="helicancel">Cancel</button></div></div>
+    <div id="heliview"><canvas id="heli3d"></canvas><div id="helilabels"></div></div><canvas id="helimap" width="1024" height="1024" hidden></canvas>
+    <div class="helifoot"><span id="helipt">Point at a spot to see its elevation</span><span id="helihint">Drag to pan · right-drag to orbit · scroll to zoom · M satellite · click to drop</span></div>
+  </div>
+</div>
+
+<div id="edui" hidden>
+  <div id="edbar"><b class="edlogo">Editor</b><div id="edtools"></div>
+    <span class="edsp"></span><button class="ghost" id="edundo" title="Ctrl+Z">Undo</button><button class="ghost" id="edredo" title="Ctrl+Y">Redo</button>
+    <button class="ghost" id="edimport">Import</button><input type="file" id="edfile" accept=".json,application/json" hidden><button class="ghost" id="edexport">Export</button>
+    <button class="ghost" id="edclear">Clear all</button><button class="ghost go" id="edplay" title="Drop in where the screen centre points">Ski it</button><button class="ghost" id="edexit">Exit</button></div>
+  <div id="edsculpt" class="edcard" hidden><header><h3>Sculpt snow</h3></header>
+    <div class="seg"><button data-mode="raise">Raise</button><button data-mode="lower">Lower</button><button data-mode="smooth">Smooth</button><button data-mode="flatten">Flatten</button></div>
+    <label>Brush size <input type="range" id="edbr" min="2" max="80" step="1"></label><label>Strength <input type="range" id="edbs" min="0.05" max="2" step="0.05"></label>
+    <p class="edhelp">Hold left click and drag to paint. Alt + wheel changes the size.</p></div>
+  <div id="edprops" class="edcard" hidden></div>
+  <div id="edkeys"><span><kbd>WASD</kbd>fly</span><span><kbd>Q E</kbd>down / up</span><span><kbd>Shift</kbd>fast</span><span><kbd>Right drag</kbd>look</span><span><kbd>Wheel</kbd>zoom</span><span><kbd>Click</kbd>place / select</span><span><kbd>Drag</kbd>move</span><span><kbd>R</kbd>rotate</span><span><kbd>Del</kbd>delete</span><span><kbd>Shift+click</kbd>place many</span><span><kbd>Esc</kbd>deselect / exit</span></div>
+  <div id="edtoast"></div>
+</div>
+<div id="menu">
+  <section class="card home scr" id="s-home">
+    <div id="sunslot"><svg class="sunlogo" id="sunsvg" viewBox="0 0 120 120" aria-hidden="true"><g class="rays" id="sunrays"></g><circle cx="60" cy="60" r="27" fill="#f6c445" stroke="#1c1915" stroke-width="2.5"/><path d="M47 55q4-4 8 0M65 55q4-4 8 0" fill="none" stroke="#1c1915" stroke-width="2.6" stroke-linecap="round"/><path d="M49 67q11 10 22 0" fill="none" stroke="#1c1915" stroke-width="2.8" stroke-linecap="round"/><circle cx="46" cy="63" r="3.2" fill="#e9893a" opacity=".55"/><circle cx="74" cy="63" r="3.2" fill="#e9893a" opacity=".55"/></svg></div>
+    <div class="eyebrow">Bald Mountain · Sun Valley, Idaho · 9,150 ft</div>
+    <h1>Baldy <span>Freeride</span></h1>
+    <div class="bigbtns">
+      <button class="big primary" id="b-resume" hidden><b>Resume</b><span>Back to your run</span></button>
+      <button class="big primary" id="b-start" disabled><b>Start</b><span id="loading">Loading the mountain…</span></button>
+      <button class="big" id="b-char"><b>Character</b><span>Outfit and skis</span></button>
+      <button class="big alt" id="b-set"><b>Settings</b><span>Tweak everything</span></button>
+      <button class="big" id="b-edit"><b>Editor</b><span>Build cliffs, kickers, hills · F4</span></button>
+    </div>
+    <details class="ctl"><summary>Controls</summary>
+      <div class="keys">
+        <kbd>A / D</kbd><span>Lean to turn</span>
+        <kbd>W / S</kbd><span>Weight forward or back, flips in the air</span>
+        <kbd>Space</kbd><span>Hold to crouch, release to pop. Hold to absorb landings.</span>
+        <kbd>Shift</kbd><span>Grab (with W/S/A/D for mute, tail, japan, blunt)</span>
+        <kbd>B · G · F4</kbd><span>Skis off to hike (bootpack) · get in or out of your car · editor</span>
+        <kbd>C · H · R · Esc</kbd><span>Camera (third person, helmet cam, first person) · helicopter · reset · menu</span>
+        <kbd>V</kbd><span>Record a clip (press again to save it)</span>
+      </div>
+      <p class="note">Gamepad and touch work too. Hold Space and lean to wind up a spin, then let go to pop. <button class="ghost" id="opentune" style="padding:2px 8px;font-size:12px">Tune feel</button></p>
+    </details>
+  </section>
+  <aside class="report" id="report" aria-label="Snow report"><h3><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><circle cx="10" cy="10" r="4.5" fill="#f6c445"/><g stroke="#f6c445" stroke-width="2" stroke-linecap="round"><path d="M10 1.5v2.5M10 16v2.5M1.5 10h2.5M16 10h2.5M4 4l1.8 1.8M14.2 14.2L16 16M4 16l1.8-1.8M14.2 5.8L16 4"/></g></svg>Snow report</h3><dl id="reportdl"></dl><p>Change any of it in Settings.</p></aside>
+  <section class="card wide scr" id="s-set" hidden>
+    <div class="scrhead"><button class="ghost" data-go="home">← Back</button><h2>Settings</h2><input id="setq" type="search" placeholder="Search settings" aria-label="Search settings"><button class="ghost" id="setall">Reset all</button><button class="ghost go" id="setrebuild" title="Reloads the game with your terrain settings">Rebuild world</button></div>
+    <div class="disp"><div class="qrow"><span>Quality</span><div class="seg" id="qseg"></div></div>
+    <div class="qrow"><span>Speedometer (U)</span><div class="seg" id="spdseg"><button data-v="1">Show</button><button data-v="0">Hide</button></div></div>
+    <div class="sunrow"><span>Sun logo</span><button class="ghost" id="sunpick" style="padding:3px 10px">Use my image</button><button class="ghost" id="sunreset" style="padding:3px 10px" hidden>Default</button><input type="file" id="sunfile" accept="image/*" hidden></div></div>
+    <div class="presets" id="presets"></div>
+    <div id="setgroups"></div>
+  </section>
+  <section class="card scr" id="s-maps" hidden>
+    <div class="scrhead"><button class="ghost" data-go="home">← Back</button><h2>Where to?</h2></div>
+    <div class="starts" id="starts">
+      <button class="start k-dd" id="go-summit"><b>Summit</b><span>9,120 ft · top to bottom</span></button>
+      <button class="start k-b" id="go-round"><b>Roundhouse</b><span>Top of the gondola</span></button>
+      <button class="start k-d" id="go-powder"><b>Powder stash</b><span>Deep, north-facing, off-piste</span></button>
+      <button class="start k-p" id="go-park"><b>Terrain park</b><span>Four tabletops, Small to XL</span></button>
+      <button class="start k-g" id="go-car"><b>Your car</b><span>River Run lot · G to get in or out</span></button>
+      <button class="start k-h" id="go-heli"><b>Helicopter</b><span>Pick any spot on the map</span></button>
+    </div>
+    <div class="eyebrow" style="margin-top:4px">Classic lines</div>
+    <div class="starts lines" id="linelist"></div>
+  </section>
+  <section class="card wide scr" id="s-char" hidden>
+    <div class="scrhead"><button class="ghost" data-go="home">← Back</button><h2>Character</h2><button class="ghost go" data-go="maps">Ride →</button></div>
+    <div class="menubody">
+      <div class="preview">
+        <canvas id="pv" width="600" height="720"></canvas>
+        <div class="pvlabel" id="pvlabel">Freeride · 180 cm</div>
+      </div>
+      <div class="panel">
+        <div class="tabs" role="tablist">
+          <button role="tab" class="tab" id="t-rider" aria-selected="true">Outfit</button>
+          <button role="tab" class="tab" id="t-skis" aria-selected="false">Skis</button>
+        </div>
+        <section id="p-rider" class="pane">
+          <div class="swrow"><span class="swlab">Jacket style</span><div class="seg" data-s="jstyle"></div></div>
+          <div class="swrow"><span class="swlab">Pants fit</span><div class="seg" data-s="fit"></div></div>
+          <div class="swrow"><span class="swlab">Headwear</span><div class="seg" data-s="hat"></div></div>
+          <div class="swrow"><span class="swlab">Goggles</span><div class="seg" data-s="gog"></div></div>
+          <div class="swrow"><span class="swlab">Backpack</span><div class="seg" data-s="pack"></div></div>
+          <div class="swrow"><span class="swlab">Jacket</span><div class="sw" data-k="jacket"></div></div>
+          <div class="swrow"><span class="swlab">Pants</span><div class="sw" data-k="pants"></div></div>
+          <div class="swrow"><span class="swlab">Helmet / hat</span><div class="sw" data-k="helmet"></div></div>
+          <div class="swrow"><span class="swlab">Goggle lens</span><div class="sw" data-k="lens"></div></div>
+          <div class="swrow"><span class="swlab">Gloves</span><div class="sw" data-k="gloves"></div></div>
+          <div class="swrow"><span class="swlab">Skin</span><div class="sw" data-k="skin"></div></div>
+          <button class="ghost" id="randomize">Randomize outfit</button>
+        </section>
+        <section id="p-skis" class="pane" hidden>
+          <div class="skilist" id="skilist"></div>
+        </section>
+      </div>
+    </div>
+  </section>
+</div>
+
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<script type="module">
+import * as THREE from 'three';
+//@js
+</script>

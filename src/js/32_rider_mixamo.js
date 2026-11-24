@@ -1,0 +1,168 @@
+// ---------- your character: a rigged glTF (converted from the uploaded FBX), dressed in fitted ski gear and driven by the physics body ----------
+// The procedural rider still computes the pose (springs, IK targets, grabs, pole plants); this retargets it onto the real skeleton.
+let MIX=null; window.__mix=()=>MIX; const MIXSRC='rider/rider.json';
+const _mA=new THREE.Matrix4(),_mB=new THREE.Matrix4(),_va=new THREE.Vector3(),_vb=new THREE.Vector3(),_vc=new THREE.Vector3(),_mq=new THREE.Quaternion(),_mq2=new THREE.Quaternion();
+const _jp=new THREE.Vector3(),_jk=new THREE.Vector3(),_jt=new THREE.Vector3(),_jh=new THREE.Vector3(),_jm=new THREE.Vector3();
+async function loadMixamo(){
+  try{
+    const {GLTFLoader}=await import('three/addons/loaders/GLTFLoader.js');
+    const SU=await import('three/addons/utils/SkeletonUtils.js');
+    const g=await new GLTFLoader().loadAsync(MIXSRC);
+    MIX={scene:g.scene,SU,shells:{}};
+    let body=null; g.scene.traverse(o=>{if(o.isSkinnedMesh&&o.name==='Body')body=o;});
+    if(!body)throw new Error('no Body mesh');
+    analyzeMix(body);
+    for(const R of [rider,pvRider,...((typeof NPC!=='undefined'&&NPC.pool)||[])])if(R&&!R.mix){attachMix(R); if(R.npcCol)npcColor(R);}
+    console.log('rider model ready');
+  }catch(e){console.warn('Rider model not loaded, using the built-in rider',e);}
+}
+// per-vertex regions from skin weights and bind-pose height (the model is in T-pose, so height separates arms from legs)
+function srcData(mesh,bg){
+  const geo=mesh.geometry, P=geo.attributes.position, SI=geo.attributes.skinIndex, SW=geo.attributes.skinWeight, n=P.count;
+  const wHand=new Float32Array(n),wHead=new Float32Array(n);
+  for(let i=0;i<n;i++)for(let k=0;k<4;k++){const j=SI.getComponent(i,k),w=SW.getComponent(i,k);if(bg[j]==='hand')wHand[i]+=w;else if(bg[j]==='head')wHead[i]+=w;}
+  const key=new Map(), canon=new Int32Array(n);
+  for(let i=0;i<n;i++){const k=Math.round(P.getX(i)*2e3)+','+Math.round(P.getY(i)*2e3)+','+Math.round(P.getZ(i)*2e3);if(!key.has(k))key.set(k,i);canon[i]=key.get(k);}
+  return {mesh,geo,wHand,wHead,canon};}
+function analyzeMix(body){
+  const geo=body.geometry, sk=body.skeleton, names=sk.bones.map(b=>b.name);
+  const grp=n=>/Hand(Thumb|Index|Middle|Ring|Pinky)|Hand$/.test(n)?'hand':/Foot|Toe/.test(n)?'foot':/^Head|Eye/.test(n)?'head':'other';
+  const bg=names.map(grp);
+  const P=geo.attributes.position, SI=geo.attributes.skinIndex, SW=geo.attributes.skinWeight, n=P.count;
+  const wHand=new Float32Array(n),wFoot=new Float32Array(n),wHead=new Float32Array(n);
+  for(let i=0;i<n;i++)for(let k=0;k<4;k++){const j=SI.getComponent(i,k),w=SW.getComponent(i,k);if(bg[j]==='hand')wHand[i]+=w;else if(bg[j]==='foot')wFoot[i]+=w;else if(bg[j]==='head')wHead[i]+=w;}
+  // bind-pose joint positions (model space)
+  MIX.scene.updateMatrixWorld(true);
+  const bp={}; for(const b of sk.bones){const v=new THREE.Vector3();b.getWorldPosition(v);bp[b.name]=v;}
+  // the body has no skin under the original clothes, so the original top and shorts are used as the base for the jacket and pants
+  MIX.src={body:srcData(body,bg)}; MIX.scene.traverse(o=>{if(o.isSkinnedMesh&&(o.name==='Tops'||o.name==='Bottoms'))MIX.src[o.name]=srcData(o,bg);});
+  // eye centre and head size for fitting the helmet and goggles
+  let eye=new THREE.Vector3(),ne=0; MIX.scene.traverse(o=>{if(o.isMesh&&o.name==='Eyes'){const p=o.geometry.attributes.position;for(let i=0;i<p.count;i++){eye.x+=p.getX(i);eye.y+=p.getY(i);eye.z+=p.getZ(i);ne++;}}});
+  eye.multiplyScalar(1/Math.max(1,ne));
+  const hb=new THREE.Box3(); for(let i=0;i<n;i++)if(wHead[i]>0.6)hb.expandByPoint(_va.fromBufferAttribute(P,i));
+  MIX.body=body; MIX.wHand=wHand; MIX.wFoot=wFoot; MIX.wHead=wHead; MIX.bp=bp; MIX.eye=eye; MIX.headBox=hb;
+  MIX.hipsY=bp.Hips.y; MIX.headY=bp.Head.y; MIX.neckY=bp.Neck.y;
+}
+// a garment is a shell grown out of the body along its normals, so it is skinned to the same bones and folds with them
+function buildShell(src,mask,thick,tint){
+  const geo=src.geo, P=geo.attributes.position, N=geo.attributes.normal, idx=geo.index.array, canon=src.canon, n=P.count;
+  const tris=[]; for(let t=0;t<idx.length;t+=3){const a=idx[t],b=idx[t+1],c=idx[t+2];if(mask[a]&&mask[b]&&mask[c])tris.push(a,b,c);}
+  // boundary (hems and cuffs): edges used by one triangle, on welded vertices
+  const ec=new Map(), ek=(a,b)=>a<b?a*1e6+b:b*1e6+a;
+  for(let t=0;t<tris.length;t+=3)for(let e=0;e<3;e++){const a=canon[tris[t+e]],b=canon[tris[t+(e+1)%3]];const k=ek(a,b);ec.set(k,(ec.get(k)||0)+1);}
+  const ring=new Uint8Array(n).fill(9), adj=new Map();
+  for(let t=0;t<tris.length;t+=3)for(let e=0;e<3;e++){const a=canon[tris[t+e]],b=canon[tris[t+(e+1)%3]];if(!adj.has(a))adj.set(a,[]);adj.get(a).push(b);if(ec.get(ek(a,b))===1){ring[a]=0;ring[b]=0;}}
+  for(let r=1;r<3;r++)for(const [a,l] of adj)if(ring[a]===r-1)for(const b of l)if(ring[b]>r)ring[b]=r;
+  const used=new Int32Array(n).fill(-1); let m=0; for(const v of tris)if(used[v]<0)used[v]=m++;
+  const pos=new Float32Array(m*3),nor=new Float32Array(m*3),uv=new Float32Array(m*2),si=new Uint16Array(m*4),sw=new Float32Array(m*4),col=new Float32Array(m*3);
+  const UV=geo.attributes.uv,SI=geo.attributes.skinIndex,SW=geo.attributes.skinWeight;
+  for(let v=0;v<n;v++){const o=used[v];if(o<0)continue;const c=canon[v];
+    const nx=N.getX(c),ny=N.getY(c),nz=N.getZ(c), x=P.getX(c),y=P.getY(c),z=P.getZ(c);
+    const r=ring[c], th=thick(x,y,z,c)+(r===0?0.006:r===1?0.004:0);
+    pos[o*3]=x+nx*th;pos[o*3+1]=y+ny*th;pos[o*3+2]=z+nz*th; nor[o*3]=nx;nor[o*3+1]=ny;nor[o*3+2]=nz;
+    uv[o*2]=UV.getX(v);uv[o*2+1]=UV.getY(v); for(let k=0;k<4;k++){si[o*4+k]=SI.getComponent(c,k);sw[o*4+k]=SW.getComponent(c,k);}
+    const tc=tint(x,y,z,c,r); col[o*3]=tc;col[o*3+1]=tc;col[o*3+2]=tc;}
+  const ix=new Uint32Array(tris.length); for(let i=0;i<tris.length;i++)ix[i]=used[tris[i]];
+  const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.BufferAttribute(pos,3)); g.setAttribute('normal',new THREE.BufferAttribute(nor,3));
+  g.setAttribute('uv',new THREE.BufferAttribute(uv,2)); g.setAttribute('skinIndex',new THREE.BufferAttribute(si,4)); g.setAttribute('skinWeight',new THREE.BufferAttribute(sw,4)); g.setAttribute('color',new THREE.BufferAttribute(col,3));
+  g.setIndex(new THREE.BufferAttribute(ix,1)); g.computeVertexNormals(); return g;
+}
+function mixOutfit(){
+  const k=prefs.jstyle+'|'+prefs.fit; if(MIX.shells[k])return MIX.shells[k];
+  const M=MIX, H=M.hipsY, B=M.src.body, T=M.src.Tops, Bo=M.src.Bottoms;
+  const hem=H-{shell:0.1,puffer:0.07,anorak:0.17,tall:0.27}[prefs.jstyle], waist=H+0.07, collar=M.headY-0.005, bootTop=0.235;
+  const fitK={slim:0.7,regular:1,baggy:1.9}[prefs.fit];
+  const jT={shell:0.017,puffer:0.032,anorak:0.021,tall:0.026}[prefs.jstyle];
+  const fold=(u,amt)=>amt*Math.pow(Math.abs(Math.sin(u)),3); // soft fabric folds: thin creases between rounded bulges
+  const pantsT=(y,x=0,z=0)=>(y>H-0.06?0.011:0.017*fitK+(y<0.5?0.012*(fitK-0.7)*(0.5-y)/0.26:0)
+      +fold(y*58+x*14+z*9,0.0045*fitK)*(y<0.36?1.6:Math.max(0.35,1-Math.abs(y-0.5)/0.12))); // folds stack over the boots and crease behind the knees
+  const isArm=(x,y)=>Math.abs(x)>0.2&&y>M.neckY-0.35;
+  const mk=(src,f)=>{const P=src.geo.attributes.position,n=P.count,m=new Uint8Array(n);for(let i=0;i<n;i++)m[i]=f(P.getX(i),P.getY(i),P.getZ(i),i)?1:0;return m;};
+  const jThick=(x,y,z)=>{let t=jT*(isArm(x,y)?(prefs.fit==='baggy'?1.35:1):1);
+      if(prefs.jstyle==='puffer'){const u=isArm(x,y)?Math.abs(x)/0.085:y/0.085; t+=0.013*Math.pow(Math.abs(Math.sin(u*Math.PI)),0.6);} // quilted baffles
+      if(isArm(x,y)){const ax=Math.abs(x); t+=fold(ax*62+z*16+y*11,0.0045*fitK)*(ax>0.55?1.5:ax>0.36&&ax<0.48?1.2:0.45);} // sleeve creases at the elbow, stacked at the cuff
+      else if(y<H+0.1)t+=fold(y*40+x*25,0.003*fitK); // hem drapes in loose folds
+      if(y<H-0.02)t=Math.max(t,pantsT(y)+0.012); // hem sits over the pants
+      if(y>collar-0.09&&!isArm(x,y))t+=0.012*(y-(collar-0.09))/0.09; // high collar stands off the neck
+      return t;};
+  // only real edges get a cuff band: hem, collar and wrists (not where two base meshes meet)
+  const edge=(x,y)=>y<hem+0.035||y>collar-0.05||Math.abs(x)>0.52;
+  const jTint=(x,y,z,c,r)=>{if(r<=1&&edge(x,y))return r===0?0.55:0.72;
+      if(!isArm(x,y)&&z>0&&Math.abs(x)<0.009&&y<collar-0.01&&(prefs.jstyle!=='anorak'||y>H+0.25))return 0.22; // zipper
+      if(!isArm(x,y)&&Math.abs(Math.abs(x)-0.075)<0.006&&z>0.02&&y>H+0.18&&y<H+0.42&&prefs.jstyle!=='tall')return 0.4; // chest pocket zips
+      if(isArm(x,y)&&Math.abs(z)<0.006)return 0.8; // sleeve seam
+      return 1;};
+  const pTint=(x,y,z,c,r)=>(r<=1&&(y<bootTop+0.05||y>waist-0.03))?(r===0?0.6:0.78):(Math.abs(x)<0.006&&z>0&&y>H-0.2?0.5:(Math.abs(z)<0.005&&y<H-0.1?0.82:1));
+  const out={jacket:[],pants:[],gloves:[]};
+  const bJ=mk(B,(x,y,z,i)=>B.wHand[i]<=0.12&&y>=hem&&y<collar&&B.wHead[i]<0.5);
+  const bP=mk(B,(x,y,z,i)=>y<waist&&y>bootTop-0.03&&B.wHand[i]<=0.12&&!isArm(x,y));
+  const bG=mk(B,(x,y,z,i)=>B.wHand[i]>0.02);
+  out.jacket.push(buildShell(B,bJ,jThick,jTint)); out.pants.push(buildShell(B,bP,(x,y,z)=>pantsT(y,x,z),pTint)); out.gloves.push(buildShell(B,bG,(x,y,z,c)=>0.006+0.016*Math.max(0,1-B.wHand[c]/0.6),(x,y,z,c,r)=>r<=1?0.6:1)); // gauntlet cuff over the sleeve
+  // face mask: a fleece gaiter grown from the lower face and neck, under the goggles
+  const eyeY=M.eye.y; out.mask=[buildShell(B,mk(B,(x,y,z,i)=>B.wHand[i]<0.1&&y>collar-0.07&&y<eyeY-0.028&&!isArm(x,y)),(x,y,z)=>0.007+(z<0?0.004:0),(x,y,z,c,r)=>r===0?0.7:1)];
+  if(T)out.jacket.push(buildShell(T,mk(T,(x,y)=>y>=hem&&y<collar),(x,y,z)=>jThick(x,y,z)-0.004,jTint));
+  if(T&&hem<T.geo.boundingBox?.min.y){} // the jacket hem can sit lower than the shirt: the body/shorts pieces fill it
+  if(Bo){out.pants.push(buildShell(Bo,mk(Bo,(x,y)=>y<waist),(x,y,z)=>pantsT(y,x,z)-0.004,pTint)); if(hem<H-0.06)out.jacket.push(buildShell(Bo,mk(Bo,(x,y)=>y>=hem),(x,y,z)=>jThick(x,y,z)-0.002,jTint));}
+  // what's left of the body: the face (under goggles and gaiter) and anything not covered
+  const P=B.geo.attributes.position, idx=B.geo.index.array, head=[], rest=[];
+  const cover=(i)=>bJ[i]||bP[i]||bG[i]||P.getY(i)<bootTop+0.01;
+  for(let t=0;t<idx.length;t+=3){const a=idx[t],b=idx[t+1],c=idx[t+2];if(cover(a)&&cover(b)&&cover(c))continue;(P.getY(a)>M.neckY+0.02?head:rest).push(a,b,c);}
+  return MIX.shells[k]={...out,head:new Uint32Array(head),rest:new Uint32Array(rest)};
+}
+function attachMix(R){
+  const inst=MIX.SU.clone(MIX.scene); const bones={}; let body=null,hair=null; const meshes=[];
+  inst.traverse(o=>{if(o.isBone)bones[o.name]=o; if(o.isSkinnedMesh){meshes.push(o);if(o.name==='Body')body=o;if(o.name==='Hair')hair=o;} if(o.isMesh){o.castShadow=true;o.receiveShadow=true;o.frustumCulled=false;}});
+  inst.updateMatrixWorld(true);
+  const bindWQ={},bindPos={}; for(const [k,b] of Object.entries(bones)){bindWQ[k]=b.getWorldQuaternion(new THREE.Quaternion());bindPos[k]=b.getWorldPosition(new THREE.Vector3());}
+  const M={root:inst,b:bones,bindWQ,bindPos,body,hair,WQ:{},P:{},shellMeshes:[],key:''};
+  // aim frames: primary = toward the child joint, secondary = which way the joint bends at bind
+  M.aim={}; const mk=(bn,child,hint)=>{const a=bones[child].position.clone().normalize(); const s=hint.clone().applyQuaternion(bindWQ[bn].clone().invert()); s.addScaledVector(a,-s.dot(a)).normalize(); const c=new THREE.Vector3().crossVectors(a,s);
+    M.aim[bn]=new THREE.Matrix4().makeBasis(a,s,c).transpose();};
+  for(const S of ['Left','Right']){mk(S+'UpLeg',S+'Leg',new THREE.Vector3(0,0,1));mk(S+'Leg',S+'Foot',new THREE.Vector3(0,0,1));
+    mk(S+'Arm',S+'ForeArm',new THREE.Vector3(0,0,-1));mk(S+'ForeArm',S+'Hand',new THREE.Vector3(0,0,-1));mk(S+'Hand',S+'HandMiddle1',new THREE.Vector3(0,-1,0));}
+  const len=(a)=>bones[a].position.length();
+  M.L={Left:[len('LeftLeg'),len('LeftFoot')],Right:[len('RightLeg'),len('RightFoot')]};
+  M.A={Left:[len('LeftForeArm'),len('LeftHand')],Right:[len('RightForeArm'),len('RightHand')]};
+  M.side={Left:Math.sign(bindPos.LeftUpLeg.x),Right:Math.sign(bindPos.RightUpLeg.x)};
+  const legLen=M.L.Left[0]+M.L.Left[1], hipDrop=bindPos.Hips.y-bindPos.LeftUpLeg.y;
+  M.ankleY=0.115; M.hipDY=M.ankleY+0.94*legLen+hipDrop-0.98;
+  M.armK=(M.A.Left[0]+M.A.Left[1])/(0.29+0.27);
+  // fingers wrap around the pole grip
+  for(const [k,b] of Object.entries(bones)){const m=/^(Left|Right)Hand(Thumb|Index|Middle|Ring|Pinky)([123])$/.exec(k); if(!m)continue;
+    const sgn=M.side[m[1]]; const dirW=bones[k].children[0]?bones[k].children[0].position.clone().applyQuaternion(bindWQ[k]).normalize():new THREE.Vector3(sgn,0,0);
+    const axisW=new THREE.Vector3().crossVectors(dirW,m[2]==='Thumb'?new THREE.Vector3(0,-0.6,0.8).normalize():new THREE.Vector3(0,-1,0)).normalize();
+    const axisL=axisW.applyQuaternion(bindWQ[k].clone().invert()); const ang=m[2]==='Thumb'?(m[3]==='1'?0.7:0.85):(m[3]==='1'?1.25:1.35);
+    b.quaternion.multiply(new THREE.Quaternion().setFromAxisAngle(axisL,ang));}
+  if(hair)hair.visible=false;
+  R.root.add(inst); R.mix=M;
+  // move the helmet, goggles, gaiter, beanie and hoods onto the head bone, fitted to this head
+  const hb=MIX.headBox, s=(hb.max.x-hb.min.x)/0.172, eye=MIX.eye;
+  const fit=new THREE.Group(); fit.position.set(eye.x,eye.y,hb.getCenter(_va).z+0.004); fit.scale.setScalar(s);
+  const fitM=new THREE.Matrix4().compose(fit.position,fit.quaternion,fit.scale).multiply(new THREE.Matrix4().makeTranslation(0,-0.105,0));
+  const hg=new THREE.Group(); hg.matrixAutoUpdate=true; const hm=new THREE.Matrix4().compose(bindPos.Head,bindWQ.Head,new THREE.Vector3(1,1,1)).invert().multiply(fitM);
+  hm.decompose(hg.position,hg.quaternion,hg.scale); bones.Head.add(hg);
+  for(const c of [...R.headG.children])hg.add(c); M.headGroup=hg; R.head.visible=false; R.headParts=R.headParts.filter(m=>m!==R.head);
+  // hood (down) and backpack onto the upper back
+  const sT=(bindPos.Neck.y-bindPos.Hips.y)/0.6; const tg=new THREE.Group();
+  const tm=new THREE.Matrix4().compose(bindPos.Spine1,bindWQ.Spine1,new THREE.Vector3(1,1,1)).invert().multiply(new THREE.Matrix4().compose(new THREE.Vector3(bindPos.Hips.x,bindPos.Hips.y-0.02,bindPos.Hips.z+0.02),new THREE.Quaternion(),new THREE.Vector3(sT*0.92,sT,0.74)));
+  tm.decompose(tg.position,tg.quaternion,tg.scale); bones.Spine1.add(tg); M.backGroup=tg;
+  const keep=new Set([R.st.hoodDown,...R.st.pack.on]); for(const c of [...R.torso.children])if(keep.has(c))tg.add(c);
+  // the built-in body parts are now hidden; skis, bindings, boots and poles stay
+  R.pelvis.visible=false; R.torso.visible=false; R.legs.forEach(L=>L.mesh.visible=false); R.arms.forEach(A=>{A.mesh.visible=false;A.glove.visible=false;});
+  // per-instance materials (vertex colours carry the zips, cuffs and seams; colours follow the customizer)
+  M.mat={jacket:MAT.jacketBody.clone(),puff:MAT.puffBody.clone(),pants:MAT.pants.clone(),gloves:MAT.gloves.clone(),mask:MAT.fleece.clone()}; M.mat.mask.vertexColors=true;
+  // the old cylinder gaiter is replaced by the fitted mask
+  for(const c of M.headGroup.children)if(c.material===MAT.fleece)c.visible=false; R.headParts=R.headParts.filter(m=>m.material!==MAT.fleece);
+  for(const m of [M.mat.jacket,M.mat.puff,M.mat.pants])m.vertexColors=true;
+  M.cloth=clothState(); clothShader(M.mat.jacket,M.cloth,0); clothShader(M.mat.puff,M.cloth,0); clothShader(M.mat.pants,M.cloth,1);
+  dressMix(R);
+}
+function dressMix(R){const M=R.mix; if(!M)return; const k=prefs.jstyle+'|'+prefs.fit; if(M.key===k)return; M.key=k;
+  const O=mixOutfit(); for(const m of M.shellMeshes)m.parent.remove(m); M.shellMeshes=[];
+  M.root.traverse(o=>{if(o.isMesh&&(o.name==='Tops'||o.name==='Bottoms'))o.visible=false;});
+  const add=(geo,mat,name)=>{const m=new THREE.SkinnedMesh(geo,mat);m.name=name;m.castShadow=true;m.receiveShadow=true;m.frustumCulled=false;M.body.parent.add(m);m.bind(M.body.skeleton,M.body.bindMatrix);M.shellMeshes.push(m);return m;};
+  O.jacket.forEach(g=>add(g,prefs.jstyle==='puffer'?M.mat.puff:M.mat.jacket,'Jacket')); O.pants.forEach(g=>add(g,M.mat.pants,'Pants')); O.gloves.forEach(g=>add(g,M.mat.gloves,'Gloves')); if(prefs.hat!=='hood'||true)O.mask.forEach(g=>add(g,M.mat.mask,'Mask'));
+  // the body keeps only what shows; the face is split off so first-person view can hide it
+  const g=MIX.src.body.geo.clone(); g.setIndex(new THREE.BufferAttribute(O.rest,1)); M.body.geometry=g;
+  const hgeo=MIX.src.body.geo.clone(); hgeo.setIndex(new THREE.BufferAttribute(O.head,1)); M.face=add(hgeo,M.body.material,'Face');
+}

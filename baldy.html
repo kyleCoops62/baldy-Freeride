@@ -520,6 +520,19 @@ import {GTAOPass} from 'three/addons/postprocessing/GTAOPass.js';
 import {OutputPass} from 'three/addons/postprocessing/OutputPass.js';
 import {ShaderPass} from 'three/addons/postprocessing/ShaderPass.js';
 
+// ---------- world, terrain-build and helmet-cam settings (saved in this browser; every value is in the Settings menu) ----------
+// player-tweakable world + park settings (saved in this browser)
+const WORLD_DEF={powDepth:1,crust:1,friction:1,gravity:1};
+// terrain build settings: read when the world is built, so changes apply on Rebuild
+const TER_DEF={relief:1,features:1,moguls:1,sastrugi:1,ripples:1,rockSlope:0.32,rockAmt:0.92,satBlend:0.55,treeDensity:1,treeSize:1,treeClear:35,view:1,fov:76};
+const TER=Object.assign({},TER_DEF); try{Object.assign(TER,JSON.parse(localStorage.getItem('baldy.terrain')||'{}'));}catch(e){}
+// helmet cam (body-mounted action-cam view): every value is a setting
+const CAM_DEF={fov:105,fisheye:0.5,pitch:38,roll:1,shake:1,up:0,fwd:0,stiff:40,near:0.03,airSteady:0.3,airPitch:42,airUp:2.3,airBack:1.1,mount:3,chestOut:0.1};
+const CAM=Object.assign({},CAM_DEF); try{Object.assign(CAM,JSON.parse(localStorage.getItem('baldy.cam')||'{}'));}catch(e){}
+if(CAM.mount!==3){for(const k of ['pitch','up','fwd','near','chestOut','airSteady'])CAM[k]=CAM_DEF[k]; CAM.mount=3;} // v19: back on the chest like the reference video, but strapped OUTSIDE the jacket with a tiny near clip, so your arms, gloves, knees and skis show whole
+if((CAM.v||0)<20){CAM.airSteady=CAM_DEF.airSteady;CAM.v=20;} // v20: the chest cam stays on your chest through flips, like a real chest mount
+let camMode=0; // 0 third person, 1 helmet cam, 2 eye-level first person
+const WORLD=Object.assign({},WORLD_DEF); try{Object.assign(WORLD,JSON.parse(localStorage.getItem('baldy.world')||'{}'));}catch(e){}
 // ---------- terrain data ----------
 const DEM={n:512,w:7650.63,h:7795.76,lat0:43.635,lat1:43.705,lon0:-114.45,lon1:-114.355};
 const N=DEM.n, W=DEM.w, Hd=DEM.h, DX=W/(N-1), DZ=Hd/(N-1), BASE=1700;
@@ -622,52 +635,7 @@ function buildMoguls(){
   for(let j=0;j<N;j++)for(let i=0;i<N;i++){const x=i*DX-W/2,z=j*DZ-Hd/2; normalAt(x,z,nv,DX);
     const deg=Math.acos(nv.y)*57.3; const t=Math.min(1,Math.max(0,(deg-24)/8)); mog[j*N+i]=t*Math.max(0,1-cov[j*N+i]*2.5);}
 }
-// ---------- terrain park: four real tabletop kickers (S, M, L, XL) on an open 18° fall line ----------
-// each kicker: curved takeoff to a steep lip, a short back wall, a flat deck (the "gap"), a rounded knuckle, then a steep landing
-const PARK={a:[172,-1066],b:[100,-1377],kickers:[],off:true}; // off: the four jumps are editor objects now (F4 to move or change them)
-const KICK=[{u0:38,lip:1.6,ang:24,gap:5,vIn:10.5,n:'Small'},{u0:95,lip:2.6,ang:27,gap:9,vIn:12,n:'Medium'},{u0:168,lip:3.6,ang:30,gap:13,vIn:14,n:'Large'},{u0:250,lip:4.6,ang:32,gap:17,vIn:15,n:'XL'}];
-function kickDims(){PARK.kickers.length=0;for(const K of KICK){const t=Math.tan(K.ang*Math.PI/180);K.Lt=2*K.lip/t;K.deck=K.lip*0.9;K.Lw=1.2;K.land=K.deck/Math.tan(13*Math.PI/180);K.hw=4+K.lip*0.9;K.end=K.Lt+K.Lw+K.gap+K.land+8;PARK.kickers.push([K.u0,K.lip]);}}
-// player-tweakable world + park settings (saved in this browser)
-const WORLD_DEF={powDepth:1,crust:1,friction:1,gravity:1};
-// terrain build settings: read when the world is built, so changes apply on Rebuild
-const TER_DEF={relief:1,features:1,moguls:1,sastrugi:1,ripples:1,rockSlope:0.32,rockAmt:0.92,satBlend:0.55,treeDensity:1,treeSize:1,treeClear:35,view:1,fov:76};
-const TER=Object.assign({},TER_DEF); try{Object.assign(TER,JSON.parse(localStorage.getItem('baldy.terrain')||'{}'));}catch(e){}
-// helmet cam (body-mounted action-cam view): every value is a setting
-const CAM_DEF={fov:105,fisheye:0.5,pitch:38,roll:1,shake:1,up:0,fwd:0,stiff:40,near:0.03,airSteady:0.3,airPitch:42,airUp:2.3,airBack:1.1,mount:3,chestOut:0.1};
-const CAM=Object.assign({},CAM_DEF); try{Object.assign(CAM,JSON.parse(localStorage.getItem('baldy.cam')||'{}'));}catch(e){}
-if(CAM.mount!==3){for(const k of ['pitch','up','fwd','near','chestOut','airSteady'])CAM[k]=CAM_DEF[k]; CAM.mount=3;} // v19: back on the chest like the reference video, but strapped OUTSIDE the jacket with a tiny near clip, so your arms, gloves, knees and skis show whole
-if((CAM.v||0)<20){CAM.airSteady=CAM_DEF.airSteady;CAM.v=20;} // v20: the chest cam stays on your chest through flips, like a real chest mount
-let camMode=0; // 0 third person, 1 helmet cam, 2 eye-level first person
-const WORLD=Object.assign({},WORLD_DEF); try{Object.assign(WORLD,JSON.parse(localStorage.getItem('baldy.world')||'{}'));}catch(e){}
-const KICK_DEF=KICK.map(K=>({...K}));
-try{const sv=JSON.parse(localStorage.getItem('baldy.park')||'null'); if(sv)sv.forEach((o,i)=>KICK[i]&&Object.assign(KICK[i],o));}catch(e){}
-kickDims();
-let parkDir=null;
-function initPark(){const dx=PARK.b[0]-PARK.a[0],dz=PARK.b[1]-PARK.a[1],l=Math.hypot(dx,dz);parkDir=[dx/l,dz/l];}
-function parkUV(x,z){const rx=x-PARK.a[0], rz=z-PARK.a[1];return [rx*parkDir[0]+rz*parkDir[1],-rx*parkDir[1]+rz*parkDir[0]];}
-function parkLip(x,z){ if(typeof ED!=='undefined'&&edLip(x,z))return true; if(!parkDir||!KICK.length)return false; const [u,vv]=parkUV(x,z); if(u<0||u>340)return false; const v=Math.abs(vv);
-  for(const K of KICK){const k=u-K.u0; if(v<K.hw&&((k>K.Lt-0.7&&k<K.Lt)||(Math.abs(k-(K.Lt+K.Lw+K.gap))<0.5)))return true;} return false;} // blue dye on lips and knuckles
-const sstep=(a,b,x)=>{const t=Math.min(1,Math.max(0,(x-a)/(b-a)));return t*t*(3-2*t);};
-function kickerProfile(K,k){
-  if(k<0)return 0;
-  if(k<K.Lt)return K.lip*(k/K.Lt)**2;                                   // curved transition up to the lip
-  const k2=k-K.Lt; if(k2<K.Lw)return K.lip+(K.deck-K.lip)*sstep(0,K.Lw,k2); // back of the lip steps down to the deck
-  const k3=k2-K.Lw; if(k3<K.gap)return K.deck;                           // flat deck
-  const k4=k3-K.gap, r=2.5, sl=K.deck/K.land;                            // rounded knuckle, then a steep landing
-  const drop=k4<r?sl*k4*k4/(2*r):sl*(k4-r/2); const h=K.deck-drop; if(h<-1)return 0;
-  return (h+Math.sqrt(h*h+0.3))/2-0.27*Math.max(0,1-(h+1));                 // soft transition into the runout
-}
-// speed check: a brushed run-in before each takeoff pulls you to that kicker's sweet-spot speed (never speeds you up)
-function parkCheck(x,z){ const ev=edSpeedCheck(x,z); if(ev)return ev; if(!parkDir||!KICK.length)return 0; const [u,vv]=parkUV(x,z); if(u<-5||u>340)return 0; const v=Math.abs(vv);
-  for(const K of KICK){const k=u-K.u0; if(k>-26&&k<-2&&v<K.hw+3)return K.vIn||0;} return 0;}
-function parkH(x,z){
-  if(!parkDir||PARK.off)return 0;
-  const [u,vv]=parkUV(x,z); if(u<-5||u>340)return 0; const v=Math.abs(vv); let h=0;
-  for(const K of KICK){const k=u-K.u0; if(k<0||k>K.end)continue; if(v>K.hw+1.6)continue;
-    let p=kickerProfile(K,k); if(v>K.hw){p*=1-sstep(0,1,(v-K.hw)/1.6);} // steep, shaped side walls
-    h=Math.max(h,p);}
-  return h;
-}
+// ---------- snow height: H() is the surface you ride (terrain + park + features + editor), Hb() the bare DEM, normals, lat/lon ----------
 function groundY(x,z,sinkMax=1.2){const h=H(x,z), lo=Hb(x,z)-0.45; return h-Math.min(sinkMax,Math.max(0,h-lo))*0.8-0.1;}
 function H(x,z){
   let h=Hb(x,z)+RES(x,z);
@@ -697,14 +665,48 @@ function normalAt(x,z,out=_n,e=3){
   return out.set(-hx,1,-hz).normalize();
 }
 function lonlat(lat,lon){return [ (lon-DEM.lon0)/(DEM.lon1-DEM.lon0)*W-W/2, (DEM.lat1-lat)/(DEM.lat1-DEM.lat0)*Hd-Hd/2 ];}
+// ---------- terrain park: four real tabletop kickers (S, M, L, XL) on an open 18° fall line ----------
+// each kicker: curved takeoff to a steep lip, a short back wall, a flat deck (the "gap"), a rounded knuckle, then a steep landing
+const PARK={a:[172,-1066],b:[100,-1377],kickers:[],off:true}; // off: the four jumps are editor objects now (F4 to move or change them)
+const KICK=[{u0:38,lip:1.6,ang:24,gap:5,vIn:10.5,n:'Small'},{u0:95,lip:2.6,ang:27,gap:9,vIn:12,n:'Medium'},{u0:168,lip:3.6,ang:30,gap:13,vIn:14,n:'Large'},{u0:250,lip:4.6,ang:32,gap:17,vIn:15,n:'XL'}];
+function kickDims(){PARK.kickers.length=0;for(const K of KICK){const t=Math.tan(K.ang*Math.PI/180);K.Lt=2*K.lip/t;K.deck=K.lip*0.9;K.Lw=1.2;K.land=K.deck/Math.tan(13*Math.PI/180);K.hw=4+K.lip*0.9;K.end=K.Lt+K.Lw+K.gap+K.land+8;PARK.kickers.push([K.u0,K.lip]);}}
+const KICK_DEF=KICK.map(K=>({...K}));
+try{const sv=JSON.parse(localStorage.getItem('baldy.park')||'null'); if(sv)sv.forEach((o,i)=>KICK[i]&&Object.assign(KICK[i],o));}catch(e){}
+kickDims();
+let parkDir=null;
+function initPark(){const dx=PARK.b[0]-PARK.a[0],dz=PARK.b[1]-PARK.a[1],l=Math.hypot(dx,dz);parkDir=[dx/l,dz/l];}
+function parkUV(x,z){const rx=x-PARK.a[0], rz=z-PARK.a[1];return [rx*parkDir[0]+rz*parkDir[1],-rx*parkDir[1]+rz*parkDir[0]];}
+function parkLip(x,z){ if(typeof ED!=='undefined'&&edLip(x,z))return true; if(!parkDir||!KICK.length)return false; const [u,vv]=parkUV(x,z); if(u<0||u>340)return false; const v=Math.abs(vv);
+  for(const K of KICK){const k=u-K.u0; if(v<K.hw&&((k>K.Lt-0.7&&k<K.Lt)||(Math.abs(k-(K.Lt+K.Lw+K.gap))<0.5)))return true;} return false;} // blue dye on lips and knuckles
+const sstep=(a,b,x)=>{const t=Math.min(1,Math.max(0,(x-a)/(b-a)));return t*t*(3-2*t);};
+function kickerProfile(K,k){
+  if(k<0)return 0;
+  if(k<K.Lt)return K.lip*(k/K.Lt)**2;                                   // curved transition up to the lip
+  const k2=k-K.Lt; if(k2<K.Lw)return K.lip+(K.deck-K.lip)*sstep(0,K.Lw,k2); // back of the lip steps down to the deck
+  const k3=k2-K.Lw; if(k3<K.gap)return K.deck;                           // flat deck
+  const k4=k3-K.gap, r=2.5, sl=K.deck/K.land;                            // rounded knuckle, then a steep landing
+  const drop=k4<r?sl*k4*k4/(2*r):sl*(k4-r/2); const h=K.deck-drop; if(h<-1)return 0;
+  return (h+Math.sqrt(h*h+0.3))/2-0.27*Math.max(0,1-(h+1));                 // soft transition into the runout
+}
+// speed check: a brushed run-in before each takeoff pulls you to that kicker's sweet-spot speed (never speeds you up)
+function parkCheck(x,z){ const ev=edSpeedCheck(x,z); if(ev)return ev; if(!parkDir||!KICK.length)return 0; const [u,vv]=parkUV(x,z); if(u<-5||u>340)return 0; const v=Math.abs(vv);
+  for(const K of KICK){const k=u-K.u0; if(k>-26&&k<-2&&v<K.hw+3)return K.vIn||0;} return 0;}
+function parkH(x,z){
+  if(!parkDir||PARK.off)return 0;
+  const [u,vv]=parkUV(x,z); if(u<-5||u>340)return 0; const v=Math.abs(vv); let h=0;
+  for(const K of KICK){const k=u-K.u0; if(k<0||k>K.end)continue; if(v>K.hw+1.6)continue;
+    let p=kickerProfile(K,k); if(v>K.hw){p*=1-sstep(0,1,(v-K.hw)/1.6);} // steep, shaped side walls
+    h=Math.max(h,p);}
+  return h;
+}
 
 // ---------- three setup ----------
 // quality tiers: Ultra is the default (heavy on purpose; lower tiers for weaker machines)
 const QUALITY={
-  low:   {name:'Low',   pr:1,    shadow:1024,shadowR:35, treeHi:0,  treeFar:900, post:false,ao:false,fog:5000, patch:1},
-  medium:{name:'Medium',pr:1.25, shadow:2048,shadowR:50, treeHi:160,treeFar:1500,post:true, ao:false,fog:7000, patch:1},
-  high:  {name:'High',  pr:1.5,  shadow:4096,shadowR:70, treeHi:320,treeFar:2500,post:true, ao:true, fog:9000, patch:1},
-  ultra: {name:'Ultra', pr:2.5,  shadow:4096,shadowR:90, treeHi:520,treeFar:3800,post:true, ao:true, fog:11000,patch:1}};
+  low:   {name:'Low',   pr:1,    shadow:1024,shadowR:35, treeHi:0,  treeMid:500, treeFar:900, post:false,ao:false,fog:5000, patch:1},
+  medium:{name:'Medium',pr:1.25, shadow:2048,shadowR:50, treeHi:160,treeMid:700, treeFar:1500,post:true, ao:false,fog:7000, patch:1},
+  high:  {name:'High',  pr:1.5,  shadow:4096,shadowR:70, treeHi:320,treeMid:800, treeFar:2500,post:true, ao:true, fog:9000, patch:1},
+  ultra: {name:'Ultra', pr:2.5,  shadow:4096,shadowR:90, treeHi:520,treeMid:900, treeFar:3800,post:true, ao:true, fog:11000,patch:1}};
 let QK='ultra'; try{const q=localStorage.getItem('baldy.q');if(QUALITY[q])QK=q;}catch(e){}
 let Q=QUALITY[QK];
 const canvas=document.getElementById('c');
@@ -751,13 +753,14 @@ function setupPost(){
   if(composer){composer.dispose();composer=null;}
   if(!Q.post)return;
   composer=new EffectComposer(renderer); composer.addPass(new RenderPass(scene,camera));
-  if(Q.ao){gtao=new GTAOPass(scene,camera,innerWidth,innerHeight); gtao.updateGtaoMaterial({radius:1.2,distanceExponent:1.5,thickness:1.5,scale:1.0,samples:16,distanceFallOff:0.6}); gtao.blendIntensity=0.85; composer.addPass(gtao);} else gtao=null;
+  if(Q.ao){const sceneDepth=new THREE.DepthTexture(innerWidth,innerHeight); composer.renderTarget1.depthTexture=sceneDepth; composer.renderTarget2.depthTexture=sceneDepth;
+    gtao=new GTAOPass(scene,camera,innerWidth,innerHeight); gtao.setGBuffer(sceneDepth); gtao.setSceneClipBox(new THREE.Box3(new THREE.Vector3(-1,-1,-1),new THREE.Vector3(1,1,1))); {const r0=gtao.render.bind(gtao),R=120; gtao.render=(...a)=>{const p=camera.position,u=gtao.gtaoMaterial.uniforms; u.sceneBoxMin.value.set(p.x-R,p.y-R,p.z-R); u.sceneBoxMax.value.set(p.x+R,p.y+R,p.z+R); return r0(...a);};} gtao.updateGtaoMaterial({radius:1.2,distanceExponent:1.5,thickness:1.5,scale:1.0,samples:16,distanceFallOff:0.6}); gtao.blendIntensity=0.85; {const ss=gtao.setSize.bind(gtao); gtao.setSize=(w,h)=>ss(Math.ceil(w/2),Math.ceil(h/2));} composer.addPass(gtao);} else gtao=null;
   bloom=new UnrealBloomPass(new THREE.Vector2(innerWidth,innerHeight),0.12,0.35,2.6); composer.addPass(bloom);
   fishPass=new ShaderPass(FISH); fishPass.enabled=camMode===1; composer.addPass(fishPass);
   composer.addPass(new OutputPass());
   composer.setPixelRatio(renderer.getPixelRatio()); composer.setSize(innerWidth,innerHeight);
 }
-function setQuality(k){QK=k;Q=QUALITY[k];try{localStorage.setItem('baldy.q',k);}catch(e){}
+function setQuality(k){QK=k;Q=QUALITY[k];if(typeof DR!=='undefined')DR.pr=0;try{localStorage.setItem('baldy.q',k);}catch(e){}
   renderer.setPixelRatio(Math.min(devicePixelRatio,Q.pr));
   sun.shadow.mapSize.set(Q.shadow,Q.shadow); if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null;}
   sc.left=-Q.shadowR;sc.right=Q.shadowR;sc.top=Q.shadowR;sc.bottom=-Q.shadowR;sc.updateProjectionMatrix();
@@ -888,27 +891,42 @@ function buildPatch(){
   g.setAttribute('color',new THREE.BufferAttribute(new Float32Array(n*n*3),3));
   g.setAttribute('uv',new THREE.BufferAttribute(new Float32Array(n*n*2),2));
   g.setAttribute('surf',new THREE.BufferAttribute(new Float32Array(n*n*3),3)); g.setAttribute('cuv',new THREE.BufferAttribute(new Float32Array(n*n*2),2));
+  g.setAttribute('normal',new THREE.BufferAttribute(new Float32Array(n*n*3),3));
   const idx=new Uint32Array(PS*PS*6); let p=0;
   for(let j=0;j<PS;j++)for(let i=0;i<PS;i++){const a=j*n+i,b=a+1,c=a+n,d=c+1;idx[p++]=a;idx[p++]=c;idx[p++]=b;idx[p++]=b;idx[p++]=c;idx[p++]=d;}
   g.setIndex(new THREE.BufferAttribute(idx,1));
   patch.mesh=new THREE.Mesh(g,snowMat); patch.mesh.receiveShadow=true; patch.mesh.frustumCulled=false; scene.add(patch.mesh);
+  patch.back=new THREE.Mesh(g.clone(),snowMat); patch.back.receiveShadow=true; patch.back.frustumCulled=false; patch.back.visible=false; scene.add(patch.back); patch.job=null;
 }
 function Hdisp(x,z){return H(x,z)+fineSnow(x,z)+0.02;}
-function updatePatch(x,z,force){
-  const snap=32, cx=Math.round(x/snap)*snap, cz=Math.round(z/snap)*snap;
-  if(!force&&cx===patch.cx&&cz===patch.cz)return; patch.cx=cx; patch.cz=cz;
-  const n=PS+1, g=patch.mesh.geometry, P=g.attributes.position.array, C=g.attributes.color.array, U=g.attributes.uv.array, nv=new THREE.Vector3(), tmp=new THREE.Color();
-  const x0=cx-PS*PSTEP/2, z0=cz-PS*PSTEP/2, SF=g.attributes.surf.array, CU=g.attributes.cuv.array;
-  // corduroy runs down the fall line at the patch centre
-  normalAt(cx,cz,nv,30); let fl=Math.atan2(nv.x,nv.z); const ca=Math.cos(fl), sa=Math.sin(fl);
-  for(let j=0;j<n;j++)for(let i=0;i<n;i++){const k=j*n+i, px=x0+i*PSTEP, pz=z0+j*PSTEP;
+// fill rows j0..j1 of a patch geometry centred on (cx,cz)
+function patchRows(g,cx,cz,ca,sa,j0,j1){
+  const n=PS+1, P=g.attributes.position.array, C=g.attributes.color.array, U=g.attributes.uv.array, nv=new THREE.Vector3(), tmp=new THREE.Color();
+  const x0=cx-PS*PSTEP/2, z0=cz-PS*PSTEP/2, SF=g.attributes.surf.array, CU=g.attributes.cuv.array, NN=g.attributes.normal.array;
+  for(let j=j0;j<j1;j++)for(let i=0;i<n;i++){const k=j*n+i, px=x0+i*PSTEP, pz=z0+j*PSTEP;
     // fade the detail out toward the edge so the patch blends into the far terrain
     const e=Math.min(i,j,PS-i,PS-j)/14, f=Math.min(1,e);
-    P[k*3]=px; P[k*3+1]=Hb(px,pz)+(H(px,pz)-Hb(px,pz)-parkH(px,pz)-edCover(px,pz)+fineSnow(px,pz)+0.02)*f-0.45*(1-f); // kickers have their own crisp mesh P[k*3+2]=pz; U[k*2]=px/5; U[k*2+1]=pz/5;
-    normalAt(px,pz,nv); terrainColor(px,pz,nv,tmp,TER.satBlend*(1-f)); C[k*3]=tmp.r; C[k*3+1]=tmp.g; C[k*3+2]=tmp.b;
+    P[k*3]=px; P[k*3+1]=Hb(px,pz)+(H(px,pz)-Hb(px,pz)-parkH(px,pz)-edCover(px,pz)+fineSnow(px,pz)+0.02)*f-0.45*(1-f); P[k*3+2]=pz; U[k*2]=px/5; U[k*2+1]=pz/5; // kickers have their own crisp mesh
+    normalAt(px,pz,nv); NN[k*3]=nv.x; NN[k*3+1]=nv.y; NN[k*3+2]=nv.z; terrainColor(px,pz,nv,tmp,TER.satBlend*(1-f)); C[k*3]=tmp.r; C[k*3+1]=tmp.g; C[k*3+2]=tmp.b;
     const gr=GROOM(px,pz), rx=px-cx, rz=pz-cz; SF[k*3]=Math.max(0,(gr-0.6)/0.4); SF[k*3+1]=Math.max(ROCKM(px,pz),Math.min(1,Math.max(0,(1-nv.y-0.32)*6))); SF[k*3+2]=(1-Math.min(1,gr*1.6))*(1-0.75*Math.min(1,POW(px,pz)/0.45));
     CU[k*2]=(rx*ca-rz*sa)/0.9; CU[k*2+1]=(rx*sa+rz*ca)/6;}
-  g.attributes.position.needsUpdate=g.attributes.color.needsUpdate=g.attributes.uv.needsUpdate=g.attributes.surf.needsUpdate=g.attributes.cuv.needsUpdate=true; g.computeVertexNormals();
+}
+function patchDone(g){g.attributes.position.needsUpdate=g.attributes.color.needsUpdate=g.attributes.uv.needsUpdate=g.attributes.surf.needsUpdate=g.attributes.cuv.needsUpdate=g.attributes.normal.needsUpdate=true;}
+function patchDir(cx,cz){const nv=new THREE.Vector3(); normalAt(cx,cz,nv,30); const fl=Math.atan2(nv.x,nv.z); return [Math.cos(fl),Math.sin(fl)];}
+function updatePatch(x,z,force){
+  const snap=32, cx=Math.round(x/snap)*snap, cz=Math.round(z/snap)*snap;
+  if(force){ // immediate (editor, settings, teleports): rebuild the visible patch now and drop any background job
+    patch.job=null; patch.cx=cx; patch.cz=cz; const [ca,sa]=patchDir(cx,cz); const g=patch.mesh.geometry; patchRows(g,cx,cz,ca,sa,0,PS+1); patchDone(g); return;}
+  if(!patch.job){ if(cx===patch.cx&&cz===patch.cz)return;
+    if(patch.cx>1e8){updatePatch(x,z,true);return;} // first build: do it now
+    const [ca,sa]=patchDir(cx,cz); patch.job={cx,cz,ca,sa,j:0,normals:false}; }
+  // background: a few rows per frame into the hidden mesh, ~3 ms budget, then normals, then swap
+  const J=patch.job, g=patch.back.geometry, t0=performance.now();
+  while(J.j<PS+1&&performance.now()-t0<3){const j1=Math.min(PS+1,J.j+8); patchRows(g,J.cx,J.cz,J.ca,J.sa,J.j,j1); J.j=j1;}
+  if(J.j<PS+1)return;
+  if(!J.normals){J.normals=true; return;} // normals on the next frame so the two costs don't stack
+  patchDone(g); const f=patch.mesh; patch.mesh=patch.back; patch.back=f; patch.mesh.visible=true; patch.back.visible=false;
+  patch.cx=J.cx; patch.cz=J.cz; patch.job=null;
 }
 
 // ski tracks: two thin grooves laid behind the skis
@@ -1056,6 +1074,7 @@ function buildTrees(avoid){
   for(const [geo,hex] of parts){const gg=geo.toNonIndexed();col.setHex(hex);
     P.push(...gg.attributes.position.array);Nn.push(...gg.attributes.normal.array);for(let i=0;i<gg.attributes.position.count;i++)C.push(col.r,col.g,col.b);}
   const tg=new THREE.BufferGeometry();tg.setAttribute('position',new THREE.Float32BufferAttribute(P,3));tg.setAttribute('normal',new THREE.Float32BufferAttribute(Nn,3));tg.setAttribute('color',new THREE.Float32BufferAttribute(C,3));
+  const tgLo=new THREE.ConeGeometry(2.3,10.5,5,1,true).translate(0,7.4,0).toNonIndexed(); {const n=tgLo.attributes.position.count,cc=new Float32Array(n*3),c2=new THREE.Color(0x2c4a3a); for(let i=0;i<n;i++){cc[i*3]=c2.r;cc[i*3+1]=c2.g;cc[i*3+2]=c2.b;} tgLo.setAttribute('color',new THREE.BufferAttribute(cc,3));}
   const mat=new THREE.MeshStandardMaterial({vertexColors:true,roughness:0.9,normalMap:TX.bark,normalScale:new THREE.Vector2(0.8,0.8),envMapIntensity:0.5});
   // split the forest into 256 m chunks and only draw the ones near the camera
   const byChunk=new Map();
@@ -1065,7 +1084,8 @@ function buildTrees(avoid){
     const tm=new THREE.InstancedMesh(tg,mat,list.length);
     list.forEach((t,i)=>{q.setFromAxisAngle(Y,t[0]*7.1);S.set(t[3],t[3]*(0.9+0.3*Math.sin(t[2])),t[3]);Pv.set(t[0],groundY(t[0],t[2])-0.25,t[2]);M.compose(Pv,q,S);tm.setMatrixAt(i,M);});
     tm.castShadow=true; tm.computeBoundingSphere(); tm.visible=false; scene.add(tm);
-    const [ci,cj]=k.split(',').map(Number); chunks.push({m:tm,list,hi:null,x:(ci+0.5)*CH-W/2,z:(cj+0.5)*CH-Hd/2});
+    const lo=new THREE.InstancedMesh(tgLo,mat,list.length); lo.instanceMatrix.array.set(tm.instanceMatrix.array); lo.castShadow=false; lo.computeBoundingSphere(); lo.visible=false; scene.add(lo);
+    const [ci,cj]=k.split(',').map(Number); chunks.push({m:tm,lo,list,hi:null,x:(ci+0.5)*CH-W/2,z:(cj+0.5)*CH-Hd/2});
   }
 }
 let chunkT=0;
@@ -1076,7 +1096,7 @@ function updateChunks(dt,cx,cz,force){chunkT+=dt;if(chunkT<0.4&&!force)return;ch
   for(const c of chunks){const d=Math.hypot(c.x-cx,c.z-cz), hi=d<Q.treeHi+CH*0.5;
     if(hi&&!c.hi&&built<(force?99:3)){buildHiChunk(c);built++;}
     const useHi=hi&&c.hi; if(c.hi)c.hi.forEach(m=>m.visible=useHi);
-    c.m.visible=!useHi&&d<Q.treeFar;}}
+    const mid=Q.treeMid??Q.treeFar; c.m.visible=!useHi&&d<mid; c.m.castShadow=d<Q.shadowR+CH; if(c.lo)c.lo.visible=!useHi&&d>=mid&&d<Q.treeFar;}}
 function nearTree(x,z){
   const gx=Math.floor(x/TG),gz=Math.floor(z/TG);
   for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++){const l=treeGrid.get((gx+a)+','+(gz+b));if(!l)continue;
@@ -1499,7 +1519,8 @@ function poseRider(R,c,fore,lean,t=0,grab=null,B=null){
     A.glove.position.copy(A.wr); A.glove.quaternion.setFromUnitVectors(_up,dir);
     const hand=_ik1.copy(A.wr).addScaledVector(dir,0.05);
     const tip=_ik2.set(sx*0.48,0.0,-0.5-0.15*c);
-    if(B&&B.pole>=0){const p=B.pole; if(p>0.2&&p<0.66)tip.set(sx*0.36,-0.97+0.42*c,0.55-1.3*(p-0.2));else if(p<=0.2)tip.set(sx*0.4,-0.4,0.75);}
+    if(R.walk&&R.walk.amp>0.005){const ph=R.walk.ph+(sx<0?Math.PI:0); tip.set(sx*0.36,-0.92+0.3*c,0.15-Math.cos(ph)*R.walk.amp*1.4*BOOTF.arms);} // poles swing and plant with each stride
+    else if(B&&B.pole>=0){const p=B.pole; if(p>0.2&&p<0.66)tip.set(sx*0.36,-0.97+0.42*c,0.55-1.3*(p-0.2));else if(p<=0.2)tip.set(sx*0.4,-0.4,0.75);}
     else if(B&&B.tp>=0&&Math.sign(sx)===Math.sign(B.tpS)){const p=B.tp, pl=Math.min(1,FEEL.plant||1);
       const T=p<0.25?_gt.set(sx*0.55,-0.5+0.4*c,0.8):p<0.7?_gt.set(sx*0.6,-0.97+0.42*c,0.85-1.6*(p-0.25)):_gt.set(sx*0.48,0,-0.5-0.15*c); tip.lerp(T,pl*(p<0.85?1:(1-p)/0.15));}
     if(B&&B.ar>0.3&&B.pole<0)tip.lerp(_gt.set(sx*0.7,-0.2,-0.6),Math.min(1,(B.ar-0.3)*1.2));
@@ -2463,8 +2484,11 @@ const BOOT_DEF={walk:1.5,run:2.7,climb:0.55,posthole:1.4,turn:2.4,cadence:1,stri
 const BOOTF=sysStore('baldy.boot',BOOT_DEF);
 const BOOT={on:false,t:0,back:null,amp:0};
 // your own skis (same model and topsheet) strapped A-frame to the pack, tips up
-function bootBackSkis(){ if(!BOOT.back){const g=new THREE.Group(); for(const s of [-1,1]){const k=new THREE.Mesh(rider.skis[0].geometry,rider.skis[0].material); k.rotation.set(-Math.PI/2,0,s*0.07); k.position.set(s*0.11,-0.05,0); k.castShadow=true; g.add(k);} skier.add(g); BOOT.back=g;}
-  const g=BOOT.back; for(const k of g.children)k.geometry=rider.skis[0].geometry; g.position.set(0,1.38,-0.3); g.rotation.x=-0.08; return g;}
+function bootBackSkis(){ if(!BOOT.back){const g=new THREE.Group(); for(const s of [-1,1]){const k=new THREE.Mesh(rider.skis[0].geometry,rider.skis[0].material); k.rotation.set(-Math.PI/2,0,0); const p=new THREE.Group(); p.rotation.z=-s*0.11; p.position.set(s*0.2,0,0); p.add(k); k.castShadow=true; g.add(p);}
+    // pack straps: two bands holding the skis to the pack, plus the pack itself
+    const strapM=MAT.strap||new THREE.MeshStandardMaterial({color:0x222222}); for(const y of [-0.25,0.12]){const st=new THREE.Mesh(new THREE.BoxGeometry(0.5,0.035,0.04),strapM); st.position.set(0,y,0.01); g.add(st);}
+    const pk=new THREE.Mesh(new THREE.BoxGeometry(0.3,0.42,0.14),MAT.strap||strapM); pk.position.set(0,-0.15,0.09); pk.castShadow=true; g.add(pk); skier.add(g); BOOT.back=g;}
+  const g=BOOT.back; g.traverse(k=>{if(k.isMesh&&k.material===rider.skis[0].material)k.geometry=rider.skis[0].geometry;}); g.position.set(0,1.3,-0.3); g.rotation.x=-0.08; return g;}
 function bootGear(on){ for(const k of rider.skis)k.visible=!on; for(const b of rider.bind||[])b.visible=!on; if(on)bootBackSkis().visible=true; else {if(BOOT.back)BOOT.back.visible=false; rider.walk=null; for(const L of rider.legs){L.ankle.copy(L.ank0); L.foot.position.set(0,0,0); L.foot.rotation.set(0,0,0);}}}
 // walk cycle: feet step heel-to-toe (no skating: stride matches your speed), swing foot lifts, arms swing opposite, hips bob
 const _wq=new THREE.Quaternion(), _wv=new THREE.Vector3();
@@ -3315,8 +3339,19 @@ function renderPreview(now){if(menu.hidden||document.getElementById('s-char').hi
 
 // ---------- loop ----------
 let last=performance.now(), timeK=1; const slowK=document.getElementById('slowk'), slowBar=document.getElementById('slowbar');
+const DYNRES=sysStore('baldy.dynres2',{on:0,target:60,floor:1}); // off by default: Kyle's rule is never lower quality for fps
+const DR={acc:0,n:0,t:0,pr:0};
+function dynRes(rawDt){ if(!DYNRES.on)return; const maxPr=Math.min(devicePixelRatio,Q.pr); if(!DR.pr)DR.pr=renderer.getPixelRatio();
+  DR.acc+=rawDt; DR.n++; DR.t+=rawDt; if(DR.t<0.75)return; const fps=DR.n/DR.acc; DR.acc=0; DR.n=0; DR.t=0;
+  let pr=DR.pr; if(fps<DYNRES.target-3)pr-=fps<DYNRES.target*0.75?0.25:0.1; else if(fps>DYNRES.target-0.5)pr+=0.05;
+  pr=Math.max(Math.min(DYNRES.floor,maxPr),Math.min(maxPr,pr)); if(Math.abs(pr-DR.pr)<0.01)return; DR.pr=pr; renderer.setPixelRatio(pr); resize(); }
+system('dynres',{step:4,name:'Hold 60 fps: dynamic resolution',status:'live',live:true,settings:[
+  {g:'Performance',lab:'Auto resolution to hold the frame rate (0 off · 1 on)',mn:0,mx:1,st:1,get:()=>DYNRES.on,set:v=>{DYNRES.on=v;DYNRES.save(); if(!v){DR.pr=0;renderer.setPixelRatio(Math.min(devicePixelRatio,Q.pr));resize();}},def:0},
+  {g:'Performance',lab:'Target frame rate',mn:30,mx:144,st:1,get:()=>DYNRES.target,set:v=>{DYNRES.target=v;DYNRES.save();},def:60},
+  {g:'Performance',lab:'Lowest resolution scale',mn:0.5,mx:2,st:0.05,get:()=>DYNRES.floor,set:v=>{DYNRES.floor=v;DYNRES.save();},def:1}]});
 function frame(now){
   requestAnimationFrame(frame);
+  dynRes(Math.max(0.001,(now-last)/1000));
   let dt=Math.min(0.05,(now-last)/1000); last=now;
   if(ED.on){edFrame(dt); if(composer)composer.render(); else renderer.render(scene,camera); return;}
   if(running&&!paused){
@@ -3365,6 +3400,7 @@ function frame(now){
    starts.powder=[bx,bz];}
   initPark(); starts.park=[PARK.a[0]-parkDir[0]*25,PARK.a[1]-parkDir[1]*25];
   buildMoguls(); buildTerrain(); buildRocks(); buildLifts(); liftModels(); buildTrees([...LINES.lines.map(l=>l.top),...LINES.runs.map(r=>[r.top[0]+3,r.top[1]+3]),starts.summit,starts.round,starts.park,starts.powder,...Array.from({length:13},(_,i)=>[PARK.a[0]+parkDir[0]*i*28,PARK.a[1]+parkDir[1]*i*28])]); buildMap(); buildSigns(); buildLineList(); edLoad(); carSpawn(); sysInit();
+  {if(chunks.length&&!chunks[0].hi)buildHiChunk(chunks[0]); const hidden=[]; scene.traverse(o=>{if((o.isMesh||o.isInstancedMesh)&&!o.visible){hidden.push(o);o.visible=true;}}); try{renderer.compile(scene,camera); renderer.shadowMap.needsUpdate=true; if(typeof composer!=="undefined"&&composer)composer.render(); else renderer.render(scene,camera);}catch(e){console.warn("precompile",e);} for(const o of hidden)o.visible=false;} // compile every shader (incl. shadow + post) now, not mid-ride
   document.getElementById('loading').textContent='Pick where to drop in'; document.getElementById('b-start').disabled=false;
   window.__game={spray,tracks:typeof updateTracks!=="undefined"?updateTracks:null,camReset:()=>{camInit=false;camInit2=false;S.camRel=null;hcInit=false;},setCam:m=>{camMode=m;input.fp=m===2;hcInit=false;},railTry,updateLifts,KICK_:()=>KICK,groundY,NPC,CAR,BOOT,bootToggle,carEnter,carNear,CARF,SYS,BUS,CLOCK,REPLAY,STATS,CAREER,RESORTS,JOBS,HOUSING,careerNextDay,careerHire,careerNew,ED,treeAt:i=>trees[i],towerAt:i=>towers[i],camera,park:()=>({PARK,parkDir,KICK,kickDims}),FEEL,setSkiType,SKIS,S,starts,input,start,step,H,heliDrop,openHeli,trees:()=>trees.length,riders:()=>riders.length,towers:()=>towers.length,upd:updateSkier,rider,skier,updCam:updateCamera,LINES:()=>LINES,startLine,HV:()=>HV,zoomAt:typeof zoomAt!=="undefined"?zoomAt:null};
 })();

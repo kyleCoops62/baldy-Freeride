@@ -83,11 +83,22 @@ v12: no edge catch, easier flips (flipUp 5.4), cliff zones red fill on maps. M1 
 - Lifts use Blender towers and chairs. Nearby NPCs are full riders. Ski topsheet art per model. Glove thumbs wrap the grip. Kicker lip faces are snow.
 - Chase cam: rises, pulls in (camAirIn) and pitches down on big airs; Close chase cam preset (sik-style). Cloth: wind, swing, spin flare, flutter.
 - AUDIT.md filled: 34 PASS, rest PART/TODO (see file).
+## v21 (2026-11-24) bootpack walk, modular source, Mac perf merge
+- Bootpack: bindings hidden, real skis A-frame on a pack with straps, upright on foot, heel-to-toe walk cycle (each boot finds the slope), arm + pole swing, hip bob; settings for each.
+- Source split into src/ (39 system files) + tools/build.py/unbuild.py/codemap.py, CODEMAP.md generated per build. tests/ holds the cloud test scripts.
+- Mac perf v2 merged: near detail patch actually draws (was z=0), tree LOD, time-sliced patch, shader warm-up, GTAO reuses scene depth, dynres opt-in (off). Ultra on Mac: carve 58, helmet 57, park 56 fps.
+
 ## Weak list (fix as we go; each ship clears some)
 - outfit motion is a spring approximation, not real cloth
 - car lighting/shading
 - editor object colors at the snow line
 - no roads (car drives on terrain)
 - edge change 0.31 s (target 0.25)
+- no boot prints when walking; knees a bit bent walking
+- Ultra 1% lows ~30 fps (close-up branch-card trees); Mac is working on it
+- helmet cam behind knees + ~45° roll on deep landings (Mac test)
+- landing recovery 0.75-0.9 s vs 0.4 s in video; squash 71% deep (Mac test)
+- pole push +0.8 m/s per push on Mac test (target 1+)
+- groomer ski sink ~0.15 m; small spine snaps linking turns (Mac test)
 - snow sticking on rider not built
 - headless capture can't measure Ultra fps (Mac run pending)
