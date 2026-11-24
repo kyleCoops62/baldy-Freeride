@@ -1,0 +1,15 @@
+import { chromium } from 'playwright-core';
+const url = process.argv[2];
+const browser = await chromium.launch({ channel: 'chrome', headless: false, args: ['--window-size=1300,820', '--disable-renderer-backgrounding', '--disable-backgrounding-occluded-windows'] });
+const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
+await page.goto(url); await page.evaluate(() => localStorage.setItem('baldy.q', 'ultra')); await page.reload();
+await page.waitForFunction(() => window.__game && window.__game.trees() > 0, null, { timeout: 180000 }); await page.waitForTimeout(3000);
+await page.evaluate(() => { const g = window.__game, L = g.LINES(); g.startLine(L.lines.find(l => /Warm Springs, summit/.test(l.t))); });
+await page.waitForTimeout(1500);
+const r = await page.evaluate(async () => { window.__hiT = []; window.__patchT = []; const ts = []; let flip = 0, n = 0; const end = performance.now() + 8000;
+  await new Promise(res => { const f = t => { ts.push(t); if (t > flip) { window.dispatchEvent(new KeyboardEvent('keyup', { code: n % 2 ? 'KeyD' : 'KeyA' })); window.dispatchEvent(new KeyboardEvent('keydown', { code: n % 2 ? 'KeyA' : 'KeyD' })); n++; flip = t + 600; } if (t < end) requestAnimationFrame(f); else res(); }; requestAnimationFrame(f); });
+  const d = ts.slice(1).map((t, i) => t - ts[i]); const spikes = d.filter(x => x > 50).length;
+  const sum = a => a.reduce((x, y) => x + y, 0);
+  return { frames: d.length, spikesOver50ms: spikes, worstMs: Math.round(Math.max(...d)), hiBuilds: window.__hiT.length, hiMaxMs: Math.round(Math.max(0, ...window.__hiT)), hiTotalMs: Math.round(sum(window.__hiT)), patchUpdates: window.__patchT.filter(x => x > 1).length, patchMaxMs: Math.round(Math.max(0, ...window.__patchT)), patchTotalMs: Math.round(sum(window.__patchT)) }; });
+console.log(JSON.stringify(r));
+await browser.close();
