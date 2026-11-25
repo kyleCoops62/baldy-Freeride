@@ -43,7 +43,37 @@ function cabinGeo(){
     [new THREE.CapsuleGeometry(1.0,0.4,6,12).scale(1.05,1.1,1.05).translate(0,-3.2,0),0xc93b2e],[new THREE.CylinderGeometry(1.08,1.08,0.75,16).translate(0,-2.95,0),0x24313d],
     [new THREE.BoxGeometry(1.6,0.12,1.6).translate(0,-1.7,0),DARK]]);
 }
-function seatedGeo(part){ // two simple seated riders; part 'top' takes the jacket color per instance
+// light ski for crowds (chair riders, far NPCs): sidecut outline, 18 stations, tip (and tail) turned up, ~150 tris
+function lowSki(L,twin){ const n=9, sh=new THREE.Shape(), P=[];
+  for(let i=0;i<=n;i++){const u=i/n, y=-L/2+u*L, w=(0.09+0.035*Math.pow(Math.abs(u-0.5)*2,2))*(u>0.94||(twin&&u<0.06)?0.7:1); P.push([w/2,y]);}
+  sh.moveTo(P[0][0],P[0][1]); for(const [x,y] of P)sh.lineTo(x,y); for(let i=P.length-1;i>=0;i--)sh.lineTo(-P[i][0],P[i][1]);
+  const g=new THREE.ExtrudeGeometry(sh,{depth:0.02,bevelEnabled:false,curveSegments:1}); g.rotateX(-Math.PI/2); g.rotateY(Math.PI);
+  const p=g.attributes.position; for(let i=0;i<p.count;i++){const u=(p.getZ(i)+L/2)/L; let r=0; if(u>0.85)r+=Math.pow((u-0.85)/0.15,2)*0.08; if(twin&&u<0.12)r+=Math.pow((0.12-u)/0.12,2)*0.06; p.setY(i,p.getY(i)+r);}
+  g.deleteAttribute('uv'); g.computeVertexNormals(); return g;}
+function seatedGeo(part){ // two seated riders per chair; part 'top' (jacket) takes the colour per instance, 'low' is helmet, gloves, pants, boots, skis
+  const top=[],low=[], C=(r,l,rs=10)=>new THREE.CapsuleGeometry(r,l,3,rs);
+  const ski=lowSki(1.72,1);
+  for(const x of [-0.55,0.55]){ const s=x>0?1:-1;
+    // jacket: torso leaning back into the seat, puffy hood, upper arms + forearms resting toward the bar
+    top.push([C(0.17,0.3).scale(1.2,1,0.82).rotateX(-0.16).translate(x,-2.08,-0.04),0xffffff],
+      [C(0.13,0.12).scale(1.25,0.8,0.9).rotateX(-0.2).translate(x,-1.86,-0.12),0xffffff],
+      [C(0.058,0.22,12).rotateZ(s*0.18).rotateX(-0.35).translate(x+s*0.23,-2.08,0.0),0xffffff],
+      [C(0.05,0.2,12).rotateX(-1.25).translate(x+s*0.25,-2.24,0.17),0xffffff],
+      [C(0.1,0.05).scale(1,0.8,1).translate(x,-1.93,-0.02),0xffffff]);
+    // helmet shell + goggles + face, gloves, pants, boots, skis (tips up)
+    low.push([new THREE.SphereGeometry(0.128,12,6,0,Math.PI*2,0,Math.PI*0.62).translate(x,-1.6,-0.01),0xe8e8e8],
+      [new THREE.CylinderGeometry(0.122,0.122,0.055,8,1,true,-0.9,1.8).translate(x,-1.64,0.0),0x1a1d22],
+      [new THREE.CylinderGeometry(0.124,0.124,0.04,8,1,true,-0.75,1.5).translate(x,-1.64,0.0),0xe0a23a],
+      [new THREE.SphereGeometry(0.1,10,7).scale(1,1.08,1).translate(x,-1.69,0.02),0xd9a888],
+      [C(0.045,0.05,12).translate(x+s*0.25,-2.3,0.3),0x1b1b1b],
+      [C(0.085,0.36).rotateX(Math.PI/2).translate(x-0.1,-2.42,0.16),0x23262c],[C(0.085,0.36).rotateX(Math.PI/2).translate(x+0.1,-2.42,0.16),0x23262c],
+      [C(0.072,0.34).rotateX(0.12).translate(x-0.1,-2.7,0.38),0x23262c],[C(0.072,0.34).rotateX(0.12).translate(x+0.1,-2.7,0.38),0x23262c],
+      [new THREE.BoxGeometry(0.11,0.17,0.3).translate(x-0.1,-2.95,0.47),0x2b2f35],[new THREE.BoxGeometry(0.11,0.17,0.3).translate(x+0.1,-2.95,0.47),0x2b2f35],
+      [ski.clone().translate(x-0.1,-3.05,0.5),0x14d2c8],[ski.clone().translate(x+0.1,-3.05,0.5),0x14d2c8]);}
+  return mergeColored(part==='top'?top:low);
+}
+// far chair riders: the old simple figures (riders more than LIFTR.near m from the camera)
+function seatedGeoLo(part){ // two simple seated riders; part 'top' takes the jacket color per instance
   const top=[],low=[];
   for(const x of [-0.55,0.55]){
     top.push([new THREE.CapsuleGeometry(0.17,0.32,4,10).scale(1.15,1,0.8).rotateX(-0.12).translate(x,-2.1,-0.02),0xffffff],[new THREE.CapsuleGeometry(0.05,0.3,4,8).rotateZ(x>0?-0.3:0.3).rotateX(-0.6).translate(x+(x>0?0.2:-0.2),-2.2,0.12),0xffffff]);
@@ -52,6 +82,7 @@ function seatedGeo(part){ // two simple seated riders; part 'top' takes the jack
       [new THREE.CapsuleGeometry(0.07,0.38,4,8).translate(x+0.1,-2.78,0.6),0x23262c],[new THREE.BoxGeometry(0.09,0.03,1.6).translate(x-0.1,-3.06,0.7),0x14d2c8],[new THREE.BoxGeometry(0.09,0.03,1.6).translate(x+0.1,-3.06,0.7),0x14d2c8]);}
   return mergeColored(part==='top'?top:low);
 }
+const LIFTR={near:140};
 function buildLifts(){
   liftW=LIFTS.map(L=>({n:L.n,c:L.c,p:L.p.map(([lon,lat])=>lonlat(lat,lon))}));
   const liftMat=new THREE.MeshStandardMaterial({vertexColors:true,roughness:0.55,metalness:0.35,envMapIntensity:0.7});
@@ -94,12 +125,13 @@ function buildLifts(){
   const nc=riders.filter(r=>!r.gond).length, ng=riders.length-nc, nr=riders.filter(r=>r.rider).length;
   window._chairs=new THREE.InstancedMesh(chairGeo(),liftMat,Math.max(1,nc));
   window._cabs=new THREE.InstancedMesh(cabinGeo(),liftMat,Math.max(1,ng));
-  window._rtop=new THREE.InstancedMesh(seatedGeo('top'),new THREE.MeshStandardMaterial({vertexColors:true,roughness:0.75}),Math.max(1,nr*1));
-  window._rlow=new THREE.InstancedMesh(seatedGeo('low'),new THREE.MeshStandardMaterial({vertexColors:true,roughness:0.75}),Math.max(1,nr));
-  let ri=0; const cc=new THREE.Color(); riders.forEach(r=>{if(r.rider){_rtop.setColorAt(ri,cc.setHex(r.col));ri++;}});
-  for(const m of [_chairs,_cabs,_rtop,_rlow]){m.frustumCulled=false;m.castShadow=true;scene.add(m);}
+  const rmat=new THREE.MeshStandardMaterial({vertexColors:true,roughness:0.75});
+  window._rtop=new THREE.InstancedMesh(seatedGeo('top'),rmat,Math.max(1,nr)); window._rlow=new THREE.InstancedMesh(seatedGeo('low'),rmat,Math.max(1,nr));
+  window._rtopF=new THREE.InstancedMesh(seatedGeoLo('top'),rmat,Math.max(1,nr)); window._rlowF=new THREE.InstancedMesh(seatedGeoLo('low'),rmat,Math.max(1,nr));
+  const cc=new THREE.Color(); for(const m of [_rtop,_rtopF])for(let i=0;i<Math.max(1,nr);i++)m.setColorAt(i,cc.setHex(0xffffff));
+  for(const m of [_chairs,_cabs,_rtop,_rlow,_rtopF,_rlowF]){m.frustumCulled=false;m.castShadow=true;scene.add(m);}
 }
-const _rm=new THREE.Matrix4(),_rp=new THREE.Vector3(),_rq=new THREE.Quaternion(),_rs=new THREE.Vector3(1,1,1);
+const _rcol=new THREE.Color(), _rm=new THREE.Matrix4(),_rp=new THREE.Vector3(),_rq=new THREE.Quaternion(),_rs=new THREE.Vector3(1,1,1);
 // Blender-made models (glTF JSON served as .json): each mesh part becomes an InstancedMesh so hundreds of copies stay cheap
 async function gltfParts(url){const {GLTFLoader}=await import('three/addons/loaders/GLTFLoader.js'); const g=await new GLTFLoader().loadAsync(url); g.scene.updateMatrixWorld(true);
   const out=[]; g.scene.traverse(o=>{if(o.isMesh){const geo=o.geometry.clone(); geo.applyMatrix4(o.matrixWorld); geo.userData.shared=true; out.push({geo,mat:o.material});}}); out.nodes={}; g.scene.traverse(o=>{if(o.name)out.nodes[o.name]=o;}); return out;}
@@ -113,14 +145,15 @@ async function liftModels(){
   try{const C=await gltfParts('lift/lift_chair.json'); _chairModel=instParts(C,_chairs.count); _chairs.visible=false;}catch(e){console.warn('lift chair model not loaded',e);}
 }
 function updateLifts(dt){
-  let ic=0,ig=0,ir=0;
+  let ic=0,ig=0,ir=0,irF=0;
   riders.forEach(r=>{const sd=r.sd; const de=Math.min(r.s,sd.len-r.s), det=r.gond?1:0.3+0.7*THREE.MathUtils.smoothstep(de,4,22); // detachable grips slow the chair to walking pace at the terminals
     r.s=(r.s+r.speed*det*dt+sd.len)%sd.len;
     let k=1;while(k<sd.cum.length-1&&sd.cum[k]<r.s)k++;
     const A=sd.pts[k-1],B=sd.pts[k],u=(r.s-sd.cum[k-1])/Math.max(1e-6,sd.cum[k]-sd.cum[k-1]);
     _rp.copy(A).lerp(B,u); const fwd=r.speed>0?1:-1; _rq.setFromAxisAngle(Y,Math.atan2((B.x-A.x)*fwd,(B.z-A.z)*fwd)); _rm.compose(_rp,_rq,_rs);
-    if(r.gond)_cabs.setMatrixAt(ig++,_rm); else {if(_chairModel)for(const m of _chairModel)m.setMatrixAt(ic,_rm); _chairs.setMatrixAt(ic++,_rm); if(r.rider){_rtop.setMatrixAt(ir,_rm);_rlow.setMatrixAt(ir,_rm);ir++;}}});
+    if(r.gond)_cabs.setMatrixAt(ig++,_rm); else {if(_chairModel)for(const m of _chairModel)m.setMatrixAt(ic,_rm); _chairs.setMatrixAt(ic++,_rm); if(r.rider){const near=_rp.distanceToSquared(camera.position)<LIFTR.near*LIFTR.near, T=near?_rtop:_rtopF, L=near?_rlow:_rlowF, k=near?ir++:irF++; T.setMatrixAt(k,_rm); L.setMatrixAt(k,_rm); if(T.instanceColor&&T.userData.c?.[k]!==r.col){T.setColorAt(k,_rcol.setHex(r.col)); (T.userData.c||(T.userData.c=[]))[k]=r.col; T.instanceColor.needsUpdate=true;}}}});
   if(_chairModel)for(const m of _chairModel)m.instanceMatrix.needsUpdate=true;
-  _chairs.instanceMatrix.needsUpdate=_cabs.instanceMatrix.needsUpdate=_rtop.instanceMatrix.needsUpdate=_rlow.instanceMatrix.needsUpdate=true;
+  _chairs.instanceMatrix.needsUpdate=_cabs.instanceMatrix.needsUpdate=true; _rtop.count=_rlow.count=ir; _rtopF.count=_rlowF.count=irF;
+  for(const m of [_rtop,_rlow,_rtopF,_rlowF])m.instanceMatrix.needsUpdate=true;
 }
 

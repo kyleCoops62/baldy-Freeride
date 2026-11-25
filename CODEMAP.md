@@ -48,10 +48,10 @@ rocks: fractured granite boulders (shared by the mountain scatter and the F4 edi
 - state/config: ROCK_DEF, ROCKGEO
 - functions: weldGeo, rockGeo, rockAssets, rockSnow, rockModels, buildRocks, updateRocks
 
-## 24_lifts.js (126 lines)
+## 24_lifts.js (159 lines)
 lifts (OpenStreetMap aerialway lines via Overture Maps)
-- state/config: STEEL
-- functions: nearLiftBox, mergeColored, towerGeo, terminalGeo, chairGeo, cabinGeo, seatedGeo, buildLifts, gltfParts, instParts, liftModels, updateLifts
+- state/config: STEEL, LIFTR
+- functions: nearLiftBox, mergeColored, towerGeo, terminalGeo, chairGeo, cabinGeo, lowSki, seatedGeo, seatedGeoLo, buildLifts, gltfParts, instParts, liftModels, updateLifts
 
 ## 26_helicopter.js (13 lines)
 helicopter
@@ -133,11 +133,11 @@ BOOTPACK: B takes your skis off (they go on your back), walk or hike anywhere, B
 - saved settings: baldy.boot
 - functions: bootBackSkis, bootGear, bootWalkPose, bootToggle, bootStep
 
-## 58_npc.js (50 lines)
+## 58_npc.js (64 lines)
 NPC SKIERS: people skiing the real runs, linking turns, then "riding up" to start another run
 - state/config: NPC_DEF, NPCF, NPC
 - saved settings: baldy.npc
-- functions: npcPaths, npcAt, npcMesh, npcSpawn, npcColor, npcPool, npcNear, npcInit, npcUpdate
+- functions: npcPaths, npcAt, npcGeo, npcMesh, npcSpawn, npcColor, npcPool, npcNear, npcInit, npcUpdate
 
 ## 60_editor_types.js (68 lines)
 EDITOR (F4 or menu): place cliffs, kickers, hills, rocks and trees; click any one to change just that one; sculpt the snow

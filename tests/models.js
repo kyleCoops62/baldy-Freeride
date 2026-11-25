@@ -13,7 +13,8 @@ const only=process.argv[2]&&process.argv[2]!=='all'?process.argv[2].split(','):n
  const shot=async(name,setup,settle=6000)=>{if(only&&!only.includes(name))return; try{const info=await p.evaluate(setup); await p.waitForTimeout(settle); await p.screenshot({path:'cap/'+pre+name+'.png',timeout:240000}); console.log(name,info||'');}catch(e){console.log(name,'ERR',e.message.slice(0,200));}};
  await shot('terminal',()=>{const G=__game;let t=null;for(let i=0;i<G.towers();i++){const q=G.towerAt(i);if(q[4]==='station'){t=q;break;}}__T.near(t[0]+30,t[2]+30);__T.look(t[0]+18,t[1]+7,t[2]+16,t[0],t[1]+3,t[2]);return t.slice(0,3).map(Math.round).join(',');},9000);
  await shot('tower',()=>{const t=_chairTw[5];__T.near(t[0]+10,t[2]+10);__T.look(t[0]+10,t[1]+4,t[2]+8,t[0],t[1]+6,t[2]);return '';},8000);
- await shot('chairs',()=>{const t=_chairTw[8];__T.near(t[0]+10,t[2]+10);__T.look(t[0]+12,t[1]+9,t[2]+12,t[0],t[1]+8,t[2]);return '';},8000);
+ await shot('chairs',()=>{const G=__game;const m=window._rtop;const M=new (G.camera.matrix.constructor)();const V=G.camera.position.constructor;const f=()=>{m.getMatrixAt(3,M);const c=new V(1.2,-1.7,2.6).applyMatrix4(M),t=new V(0,-2.35,0.2).applyMatrix4(M);__T.look(c.x,c.y,c.z,t.x,t.y,t.z);};f();const e=M.elements;__T.near(e[12]+8,e[14]+8);clearInterval(window.__fo);window.__fo=setInterval(f,10);return '';},6000);
+ await p.evaluate(()=>clearInterval(window.__fo));
  await shot('treesNear',()=>{const G=__game;const t=G.treeAt(Math.floor(G.trees()*0.37));__T.near(t[0]+14,t[2]+14);__T.look(t[0]+14,t[1]+3,t[2]+14,t[0],t[1]+5,t[2]);return '';},10000);
  await shot('treesMid',()=>{const G=__game;const t=G.treeAt(Math.floor(G.trees()*0.37));__T.near(t[0]+700,t[2]+700);__T.look(t[0]+60,t[1]+25,t[2]+60,t[0],t[1]+4,t[2]);return '';},10000);
  await p.waitForFunction(()=>window.__rocksReady,null,{timeout:200000}).catch(()=>console.log('rocks not ready'));
@@ -21,7 +22,8 @@ const only=process.argv[2]&&process.argv[2]!=='all'?process.argv[2].split(','):n
  await shot('kicker',()=>{const G=__game;G.start('park');const k=G.ED.objs.filter(o=>o.t==='kicker')[1];const s=Math.sin(k.rot),c=Math.cos(k.rot);const cx=k.x,cz=k.z;__T.look(cx+c*14,G.H(cx,cz)+4,cz-s*14,cx,G.H(cx,cz)+1,cz);return k.name;});
  await shot('rail',()=>{const G=__game;const o=G.ED.objs.find(o=>o.t==='rail');const a=o.rail.pts[0];__T.near(a.x+5,a.z+5);__T.look(a.x+4,a.y+1.8,a.z+4,a.x,a.y,a.z);return o.name;});
  await shot('car',()=>{const G=__game;G.start('car');const C=G.CAR;__T.look(C.x+5,G.H(C.x+5,C.z+3)+1.6,C.z+3,C.x,G.H(C.x,C.z)+0.7,C.z);return '';});
- await shot('npcFar',()=>{const G=__game;G.start('summit');const N=G.NPC;for(let i=0;i<30;i++)G.step(1/60);const vis=N.list.filter(n=>n.m.visible);const n=vis[0];const q=n.m.position;__T.look(q.x+5,q.y+2,q.z+5,q.x,q.y+1,q.z);return 'n='+vis.length;});
+ await shot('npcFar',()=>{const G=__game;G.start('summit');const N=G.NPC;const n=N.list.find(n=>n.m.visible)||N.list[0];window.__hold=true;const f=()=>{const q=n.m.position,fx=Math.sin(n.yaw),fz=Math.cos(n.yaw);__T.look(q.x+fx*3.2+fz*1.8,q.y+1.3,q.z+fz*3.2-fx*1.8,q.x,q.y+0.8,q.z);};f();clearInterval(window.__fo);window.__fo=setInterval(f,10);return 'vis='+N.list.filter(n=>n.m.visible).length;},4000);
+ await p.evaluate(()=>clearInterval(window.__fo));
  await shot('rockClose',()=>{const G=__game;const L=window._rocks;const r=L.slice().sort((a,b)=>b[2]-a[2])[3];const y=G.H(r[0],r[1]);__T.look(r[0]+r[2]*1.3,y+r[2]*0.7,r[1]+r[2]*1.1,r[0],y+r[2]*0.2,r[1]);return '';},5000);
  await shot('treeMidClose',()=>{const G=__game;const t=G.treeAt(Math.floor(G.trees()*0.37));__T.near(t[0]+700,t[2]+700);__T.look(t[0]+18,t[1]+8,t[2]+18,t[0],t[1]+6,t[2]);return '';},10000);
  await shot('editor',()=>{const G=__game;G.start('summit');const S=G.S,x=S.pos.x+25,z=S.pos.z+25,E=G.ED;let id=900;
