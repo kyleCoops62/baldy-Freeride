@@ -700,6 +700,8 @@ function kickRampAt(x,z){
   if(typeof ED!=='undefined'&&ED.grid.size){const l=ED.grid.get(EDK(Math.floor(x/32),Math.floor(z/32))); if(l)for(const o of l){if(o.t!=='kicker'||!o.K)continue; const [u,v]=edLocal(o,x,z); if(u>=0&&u<o.K.Lt+0.6&&Math.abs(v)<o.K.hw){_kr.K=o.K;_kr.u=u;_kr.ax=Math.sin(o.rot);_kr.az=Math.cos(o.rot);return _kr;}}}
   if(parkDir&&KICK.length&&!PARK.off){const [u,vv]=parkUV(x,z); for(const K of KICK){const k=u-K.u0; if(k>=0&&k<K.Lt+0.6&&Math.abs(vv)<K.hw){_kr.K=K;_kr.u=k;_kr.ax=parkDir[0];_kr.az=parkDir[1];return _kr;}}}
   return null;}
+// on a kicker transition, shrink a footprint so it never reaches past the lip (the snow under your skis, not the drop behind the lip)
+function rampFoot(x,z,e){const kr=kickRampAt(x,z); return kr&&kr.u<kr.K.Lt?Math.max(0.12,Math.min(e,(kr.K.Lt-kr.u)*0.9)):e;}
 // speed check: a brushed run-in before each takeoff pulls you to that kicker's sweet-spot speed (never speeds you up)
 function parkCheck(x,z){ const ev=edSpeedCheck(x,z); if(ev)return ev; if(!parkDir||!KICK.length)return 0; const [u,vv]=parkUV(x,z); if(u<-5||u>340)return 0; const v=Math.abs(vv);
   for(const K of KICK){const k=u-K.u0; if(k>-26&&k<-2&&v<K.hw+3)return K.vIn||0;} return 0;}
@@ -1971,12 +1973,12 @@ function dragK(){const alt=S.pos.y+BASE, rho=1.225*Math.exp(-alt/8500);
   return 0.5*rho*cda/MASS;}
 let g=9.81*WORLD.gravity; const MAXEDGE=THREE.MathUtils.degToRad(62);
 // every value that shapes how the skiing feels lives here; the tuning panel (` key) edits it live
-const FEEL_DEF={legReach:1,loose:1,foot:0.9,hopAir:0.3,lipPop:0.55,turn:1,leanEase:10,wipeTol:1,wipeTime:0.5,spin:1,airCtl:1,flip:1,pop:1,landClean:30,landCrash:60,pump:1,absorb:1,assist:0.45,bodyK:44,bodyD:0.52,inSmooth:1,drift:1.3,angul:1,camLag:1,slowmo:0.48,poleF:1,carveFlow:6,slowLen:4,slowRecharge:30,plant:1,plantTime:0.55,camFollowY:10,bite:1,powSink:0.45,powSpray:1,landSquash:1,squashTime:0.12,squashRise:0.15,squashDepth:0.45,edgeSnap:1.45,landSpray:1,carveSpray:1,legsTerrain:1,flipSpread:1,straighten:0.3,camAirUp:1.6,camAirIn:0.45,spinBase:6,headSteady:1,sprayAmt:1,camBack:6.5,camUp:2.4,landBurst:1,railBal:1,railFric:1,railCatch:1};
+const FEEL_DEF={bodyFoot:1.4,airFollow:1,legReach:1,loose:1,foot:0.9,hopAir:0.3,lipPop:0.55,turn:1,leanEase:10,wipeTol:1,wipeTime:0.5,spin:1,airCtl:1,flip:1,pop:1,landClean:30,landCrash:60,pump:1,absorb:1,assist:0.45,bodyK:44,bodyD:0.52,inSmooth:1,drift:1.3,angul:1,camLag:1,slowmo:0.48,poleF:1,carveFlow:6,slowLen:4,slowRecharge:30,plant:1,plantTime:0.55,camFollowY:10,bite:1,powSink:0.45,powSpray:1,landSquash:1,squashTime:0.12,squashRise:0.15,squashDepth:0.45,edgeSnap:1.45,landSpray:1,carveSpray:1,legsTerrain:1,flipSpread:1,straighten:0.3,camAirUp:1.6,camAirIn:0.45,spinBase:6,headSteady:1,sprayAmt:1,camBack:6.5,camUp:2.4,landBurst:1,railBal:1,railFric:1,railCatch:1};
 const FEEL_UI=[['turn','Turn speed',0.5,2,0.05],['leanEase','Lean responsiveness',3,15,0.5],['wipeTol','Wipeout tolerance',0.5,2.5,0.05],['wipeTime','Wipeout delay (s)',0.2,1.5,0.05],
   ['spin','Spin rate',0.5,2,0.05],['airCtl','Air control',0,2,0.05],['flip','Flip rate',0.5,2,0.05],['pop','Pop',0.5,2,0.05],
   ['landClean','Clean landing (°)',10,50,1],['landCrash','Crash landing (°)',40,85,1],['pump','Pumping',0,2,0.05],['absorb','Roller absorb',0,2,0.05],
   ['assist','Spin landing assist',0,1,0.05],['bodyK','Body stiffness',15,160,1],['bodyD','Body damping',0.2,1.4,0.05],['inSmooth','Input smoothing',0,2,0.05],
-  ['loose','Loose body linking turns (0 = old stiff, 2 = very loose)',0,2,0.05],['legReach','Legs soak up crests and rollers (0 = launch off every crest)',0,3,0.05],['foot','Ski footprint: how much of the snow the skis feel (m, lower = sharper lips and bumps)',0.4,3,0.05],['lipPop','Pop off a kicker lip (the ramp already throws you)',0,1.5,0.05],['hopAir','Small hops under this many seconds ride out like the snow (s)',0,0.6,0.02],['drift','End-of-turn drift',0,2,0.05],['angul','Angulation',0,2,0.05],['camLag','Camera lag',0,2,0.05],['slowmo','Slow-time speed',0.3,0.9,0.05],['poleF','Pole push strength',0.5,2.5,0.05],['camFollowY','Camera follows bumps (higher = more connected)',2,20,0.5],['bite','Skis bite into the snow',0,2,0.05],['powSink','How deep you ride in powder',0.1,1.2,0.05],['powSpray','Powder spray to the sides',0,2.5,0.05],['carveFlow','Carve snap (lower = more flowing)',3,25,0.5],['slowLen','Slow time lasts (s)',1,12,0.5],['slowRecharge','Slow time refill (s)',5,90,1],['plant','Turn pole plants',0,1.5,0.05],['plantTime','Pole plant length (s)',0.3,1.2,0.05],['landSquash','Landing knee squash',0,2,0.05],['squashTime','Landing squash hold (s)',0.02,0.6,0.02],['squashRise','Landing: time to stand back up (s)',0.05,0.8,0.01],['squashDepth','Landing squash depth',0.1,1,0.05],['edgeSnap','Edge-to-edge quickness',1,2,0.05],['landSpray','Landing spray burst',0,2.5,0.05],['carveSpray','Carving spray plume',0,2.5,0.05],['legsTerrain','Legs soak up bumps and rollers',0,2,0.05],['flipSpread','Big airs: flips spread over the air',0,1.5,0.05],['straighten','Sketchy landing: time to swing skis straight (s)',0.05,1,0.05],['camAirUp','Camera rises in the air (m)',0,4,0.1],['camAirIn','Camera pulls in on big airs',0,0.7,0.05],['spinBase','Wind-up spin speed',3,10,0.1],['headSteady','Head stays steady on your line',0,1.5,0.05],['sprayAmt','Snow spray amount (all)',0,3,0.05],['camBack','Camera distance behind (m)',2,14,0.1],['camUp','Camera height (m)',0.8,6,0.1],['landBurst','Powder landing explosion',0,3,0.05],['railBal','Rail balance room',0.4,3,0.05],['railFric','Rail and box friction',0,3,0.05],['railCatch','How easily you lock onto rails',0.3,3,0.05]];
+  ['loose','Loose body linking turns (0 = old stiff, 2 = very loose)',0,2,0.05],['bodyFoot','Body follows the snow shape (m, lower = tighter to ramps and bumps)',0.4,4,0.1],['airFollow','In the air, skis go from the lip angle to the landing slope (0 = stay at lip angle)',0,1.5,0.05],['legReach','Legs soak up crests and rollers (0 = launch off every crest)',0,3,0.05],['foot','Ski footprint: how much of the snow the skis feel (m, lower = sharper lips and bumps)',0.4,3,0.05],['lipPop','Pop off a kicker lip (the ramp already throws you)',0,1.5,0.05],['hopAir','Small hops under this many seconds ride out like the snow (s)',0,0.6,0.02],['drift','End-of-turn drift',0,2,0.05],['angul','Angulation',0,2,0.05],['camLag','Camera lag',0,2,0.05],['slowmo','Slow-time speed',0.3,0.9,0.05],['poleF','Pole push strength',0.5,2.5,0.05],['camFollowY','Camera follows bumps (higher = more connected)',2,20,0.5],['bite','Skis bite into the snow',0,2,0.05],['powSink','How deep you ride in powder',0.1,1.2,0.05],['powSpray','Powder spray to the sides',0,2.5,0.05],['carveFlow','Carve snap (lower = more flowing)',3,25,0.5],['slowLen','Slow time lasts (s)',1,12,0.5],['slowRecharge','Slow time refill (s)',5,90,1],['plant','Turn pole plants',0,1.5,0.05],['plantTime','Pole plant length (s)',0.3,1.2,0.05],['landSquash','Landing knee squash',0,2,0.05],['squashTime','Landing squash hold (s)',0.02,0.6,0.02],['squashRise','Landing: time to stand back up (s)',0.05,0.8,0.01],['squashDepth','Landing squash depth',0.1,1,0.05],['edgeSnap','Edge-to-edge quickness',1,2,0.05],['landSpray','Landing spray burst',0,2.5,0.05],['carveSpray','Carving spray plume',0,2.5,0.05],['legsTerrain','Legs soak up bumps and rollers',0,2,0.05],['flipSpread','Big airs: flips spread over the air',0,1.5,0.05],['straighten','Sketchy landing: time to swing skis straight (s)',0.05,1,0.05],['camAirUp','Camera rises in the air (m)',0,4,0.1],['camAirIn','Camera pulls in on big airs',0,0.7,0.05],['spinBase','Wind-up spin speed',3,10,0.1],['headSteady','Head stays steady on your line',0,1.5,0.05],['sprayAmt','Snow spray amount (all)',0,3,0.05],['camBack','Camera distance behind (m)',2,14,0.1],['camUp','Camera height (m)',0.8,6,0.1],['landBurst','Powder landing explosion',0,3,0.05],['railBal','Rail balance room',0.4,3,0.05],['railFric','Rail and box friction',0,3,0.05],['railCatch','How easily you lock onto rails',0.3,3,0.05]];
 const FEEL=Object.assign({},FEEL_DEF); try{Object.assign(FEEL,JSON.parse(localStorage.getItem('baldy.feel')||'{}'));}catch(e){}
 if(FEEL.squashTime===0.28)FEEL.squashTime=FEEL_DEF.squashTime; if(FEEL.assist===0.6)FEEL.assist=FEEL_DEF.assist; if(FEEL.leanEase===7)FEEL.leanEase=FEEL_DEF.leanEase; if(FEEL.spinBase===6.6)FEEL.spinBase=FEEL_DEF.spinBase; if(FEEL.bodyK===55)FEEL.bodyK=FEEL_DEF.bodyK; if(FEEL.bodyD===0.6)FEEL.bodyD=FEEL_DEF.bodyD; // v19: looser, more fluid body if(FEEL.slowmo===0.6)FEEL.slowmo=FEEL_DEF.slowmo; if(FEEL.carveFlow===8)FEEL.carveFlow=FEEL_DEF.carveFlow; if(FEEL.drift===1)FEEL.drift=FEEL_DEF.drift; // v10 defaults: slower slow-time, more drift
 const S={slowE:1,slowLock:0,wind:0,leanV:0,foreV:0,poleT:0,poleOn:false,revT:0,revDir:1,sinceLand:9,tLand:0,tLandK:0,assistQ:0,fluid:null,overT:0,wobT:0,airAdd:0,airAddF:0,sink:0,powder:0,crust:0,diveT:0,score:0,combo:0,comboT:99,spinV:0,flipV:0,yawRate:0,grab:null,airGrab:null,grabT:0,grabAmt:0,butterRot:0,surface:'',pos:new THREE.Vector3(),vel:new THREE.Vector3(),psi:0,ground:true,lean:0,fore:0,crouch:0,
@@ -2009,7 +2011,7 @@ const f=new THREE.Vector3(), s=new THREE.Vector3(), n=new THREE.Vector3(), tmp=n
 const qa=new THREE.Quaternion(), qb=new THREE.Quaternion();
 
 function groundQuat(out,leanV){
-  normalAt(S.pos.x,S.pos.z,n);
+  normalAt(S.pos.x,S.pos.z,n,rampFoot(S.pos.x,S.pos.z,FEEL.bodyFoot)); // body lies along the snow under the skis (was a 6 m average: flat on kicker ramps)
   out.setFromUnitVectors(Y,n);
   qa.setFromAxisAngle(Y,S.psi); out.multiply(qa);
   qb.setFromAxisAngle(Zv,THREE.MathUtils.clamp(leanV??(S.lean+(S.leanV||0)*0.06),-1.1,1.1)*MAXEDGE*0.75); out.multiply(qb);
@@ -2069,7 +2071,7 @@ function step(dt){
   if(railTry()){railStep(dt);return;}
 
   if(S.ground){
-    normalAt(S.pos.x,S.pos.z,n,FEEL.foot); // the snow under the skis, not a 6 m average: kickers launch at their real lip angle
+    normalAt(S.pos.x,S.pos.z,n,rampFoot(S.pos.x,S.pos.z,FEEL.foot)); // the snow under the skis, not a 6 m average: kickers launch at their real lip angle
     f.set(Math.sin(S.psi),0,Math.cos(S.psi)); f.addScaledVector(n,-f.dot(n)).normalize();
     s.crossVectors(f,n).normalize();
     const speed=S.vel.length(), N0=g*n.y;
@@ -2164,7 +2166,7 @@ function step(dt){
         const e=1.5, bs=((H(S.pos.x+ax*e,S.pos.z+az*e)-editH(S.pos.x+ax*e,S.pos.z+az*e)-parkH(S.pos.x+ax*e,S.pos.z+az*e))-(H(S.pos.x-ax*e,S.pos.z-az*e)-editH(S.pos.x-ax*e,S.pos.z-az*e)-parkH(S.pos.x-ax*e,S.pos.z-az*e)))/(2*e);
         const m=(bs+Math.tan(Math.atan(2*K0.lip/K0.Lt)))*along; // slope of the lip along your line (2·lip/Lt is the transition's end slope)
         const spd=S.vel.length(); S.vel.set(S.vel.x/vh,m,S.vel.z/vh).normalize().multiplyScalar(spd);
-        S.pos.y=Math.max(S.pos.y,H(S.pos.x,S.pos.z))+0.02;
+        S.pos.y=Math.max(S.pos.y,H(S.pos.x,S.pos.z))+0.02; S.toPitch=Math.atan(m); // skis leave pointing along the lip
         if(S.popQ){const v=S.vel.length()||1; n.set(0,1,0).addScaledVector(S.vel,-S.vel.y/(v*v)).normalize(); S.vel.addScaledVector(n,S.popQ); S.popImp=1; S.popQ=0; S.wind=S.popQW||S.wind; S.crouchHeld=false; takeoff('pop');}
         else takeoff('lip'); return;}}
     if(sp>6&&!(kr0&&u0<K0.Lt)){
@@ -2199,6 +2201,7 @@ function step(dt){
     qa.setFromAxisAngle(Xv,flipR*dt); S.qAir.multiply(qa);
     S.spin+=spinR*dt; S.flip+=flipR*dt; S.spinR=spinR; S.flipR=flipR;
     // landing assist: predict when you touch down and nudge the rotation so it finishes on a clean multiple
+    if(FEEL.assist<=0&&!S.crashed){if((S.tLandK-=dt)<=0){S.tLandK=0.05;S.tLand=predictLand();}else S.tLand-=dt; airFollowStep();}
     if(FEEL.assist>0&&!S.crashed){
       if((S.tLandK-=dt)<=0){S.tLandK=0.05; S.tLand=predictLand();}
       else S.tLand-=dt;
@@ -2209,6 +2212,7 @@ function step(dt){
         if(Math.abs(flipR)>1.2||Math.abs(S.flip)>1.2){const proj=S.flip+flipR*tl, tgt=Math.round(proj/(2*Math.PI)+0.12*Math.sign(flipR))*2*Math.PI, need=(tgt-S.flip)/tl;
           const k=Math.min(1,FEEL.assist*2.2*dt); S.flipV+=(need*I/gk-S.flipV)*k;}
       }
+      airFollowStep();
       // spotting: in the last moment you see the landing and your body pulls into line with the slope
       if(tl>0&&tl<0.42){const nl=normalAt(S.landX,S.landZ,tmp);const fw=tmp2.copy(Zv).applyQuaternion(S.qAir);fw.addScaledVector(nl,-fw.dot(nl));
         if(fw.lengthSq()>1e-4){fw.normalize(); const hv=_spot.set(S.vel.x,S.vel.y,S.vel.z); hv.addScaledVector(nl,-hv.dot(nl)); if(hv.lengthSq()>1)fw.lerp(hv.normalize().multiplyScalar(Math.sign(fw.dot(hv))||1),0.5*FEEL.assist).normalize();
@@ -2230,13 +2234,24 @@ function legsReach(h0){if(FEEL.legReach<=0)return false; const reach=(0.3+0.4*S.
 const tmp3=new THREE.Vector3(), _spot=new THREE.Vector3(), _o0=new THREE.Vector3(), _m4=new THREE.Matrix4(), _qs=new THREE.Quaternion(), _qf=new THREE.Quaternion();
 function predictLand(){let x=S.pos.x,y=S.pos.y,z=S.pos.z,vx=S.vel.x,vy=S.vel.y,vz=S.vel.z;const h=1/40;
   for(let t=h;t<4;t+=h){vy-=g*h;x+=vx*h;y+=vy*h;z+=vz*h;if(y<=H(x,z)){S.landX=x;S.landZ=z;return t;}}S.landX=x;S.landZ=z;return 9;}
+// rider pitch along the line of travel (nose-up positive), and a world-space pitch about the horizontal axis across that line
+function airPitchNow(){const vh=Math.hypot(S.vel.x,S.vel.z)||1, fw=tmp3.copy(Zv).applyQuaternion(S.qAir), sg=Math.sign(fw.x*S.vel.x+fw.z*S.vel.z)||1;
+  return Math.asin(THREE.MathUtils.clamp(fw.y*sg,-1,1));}
+function airPitch(d,dx,dz){_qf.setFromAxisAngle(tmp3.set(dz,0,-dx),-d); S.qAir.premultiply(_qf);}
+// natural air pitch: from the angle you left the snow at to the slope you will land on, spread over the flight (like a real skier's tips dropping to match the landing)
+function airFollowStep(){const vh=Math.hypot(S.vel.x,S.vel.z); if(FEEL.airFollow<=0||vh<1||S.ap0==null)return; const dx=S.vel.x/vh,dz=S.vel.z/vh, tl=Math.max(0.02,Math.min(S.tLand||9,9));
+  const e=1.2, lp=Math.atan((H(S.landX+dx*e,S.landZ+dz*e)-H(S.landX-dx*e,S.landZ-dz*e))/(2*e)), fr=Math.min(1,S.airT/(S.airT+tl)), s=fr*fr*(3-2*fr);
+  const tgt=S.ap0+(lp-S.ap0)*s, d=(tgt-S.apC)*Math.min(1.5,FEEL.airFollow); S.apC=tgt; airPitch(d,dx,dz);}
 function endButter(){const r=Math.abs(S.butterRot);S.butterRot=0;
   if(r>2.5){const deg=Math.round(r/Math.PI)*180;awardTrick(`${S.butterNose?'Nose':'Tail'} butter ${deg}`,deg*0.8+150,false);}}
 function takeoff(kind){
   const fwd=tmp2.set(Math.sin(S.psi),0,Math.cos(S.psi));
   S.switchTO=S.vel.dot(fwd)<-1;
   S.tLandK=0; const late=!S.ground; S.lipTO=kind==='lip'&&S.crouchHeld; S.ground=false; S.airT=0; if(!late){S.spin=0; S.flip=0;} S.grabT=0; S.airGrab=null; S.grab=null;
-  if(!late){groundQuat(S.qAir); S.qAir.multiply(qb.setFromAxisAngle(Zv,-S.lean*MAXEDGE*0.75));}
+  if(!late){groundQuat(S.qAir); S.qAir.multiply(qb.setFromAxisAngle(Zv,-S.lean*MAXEDGE*0.75));
+    const vh=Math.hypot(S.vel.x,S.vel.z); if(S.toPitch!=null&&vh>1){airPitch(S.toPitch-airPitchNow(),S.vel.x/vh,S.vel.z/vh);} // off a kicker: skis leave at the lip angle
+    S.ap0=S.apC=airPitchNow();}
+  S.toPitch=null;
   // wind-up: whatever rotation your body is carrying when you leave the snow
   // spin = rotation carried off the lip + the wind-up you coiled while crouched; flips = fore/aft weight at takeoff
   const isPop=kind==='pop';

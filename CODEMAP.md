@@ -18,10 +18,10 @@ terrain data
 snow height: H() is the surface you ride (terrain + park + features + editor), Hb() the bare DEM, normals, lat/lon
 - functions: groundY, H, fineSnow, Hb, COV, normalAt, lonlat
 
-## 14_park_kickers.js (41 lines)
+## 14_park_kickers.js (43 lines)
 terrain park: four real tabletop kickers (S, M, L, XL) on an open 18° fall line
 - state/config: PARK, KICK, KICK_DEF
-- functions: kickDims, initPark, parkUV, parkLip, kickerProfile, kickRampAt, parkCheck, parkH
+- functions: kickDims, initPark, parkUV, parkLip, kickerProfile, kickRampAt, rampFoot, parkCheck, parkH
 
 ## 15_testmap.js (51 lines)
 PHYSICS TEST MAP: a compact course built from the game's own pieces, for tuning feel fast (menu: Test map)
@@ -93,13 +93,13 @@ state
 - state/config: MASS, FEEL_DEF, FEEL_UI, FEEL, S, Y
 - functions: dragK, placeAt, respawn, flash, crash, groundQuat
 
-## 38_physics.js (209 lines)
+## 38_physics.js (211 lines)
 physics
 - functions: pickGrab, step, legsReach
 
-## 39_air_landing.js (85 lines)
+## 39_air_landing.js (96 lines)
 air and landing: predictLand, takeoff (spin/flip wind-up), land (judging, squash, powder burst), scoreAir, awardTrick
-- functions: predictLand, endButter, takeoff, land, scoreAir, awardTrick
+- functions: predictLand, airPitchNow, airPitch, airFollowStep, endButter, takeoff, land, scoreAir, awardTrick
 
 ## 40_body_pose.js (77 lines)
 visuals per frame

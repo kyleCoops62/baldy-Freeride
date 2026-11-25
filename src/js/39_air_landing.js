@@ -2,13 +2,24 @@
 const tmp3=new THREE.Vector3(), _spot=new THREE.Vector3(), _o0=new THREE.Vector3(), _m4=new THREE.Matrix4(), _qs=new THREE.Quaternion(), _qf=new THREE.Quaternion();
 function predictLand(){let x=S.pos.x,y=S.pos.y,z=S.pos.z,vx=S.vel.x,vy=S.vel.y,vz=S.vel.z;const h=1/40;
   for(let t=h;t<4;t+=h){vy-=g*h;x+=vx*h;y+=vy*h;z+=vz*h;if(y<=H(x,z)){S.landX=x;S.landZ=z;return t;}}S.landX=x;S.landZ=z;return 9;}
+// rider pitch along the line of travel (nose-up positive), and a world-space pitch about the horizontal axis across that line
+function airPitchNow(){const vh=Math.hypot(S.vel.x,S.vel.z)||1, fw=tmp3.copy(Zv).applyQuaternion(S.qAir), sg=Math.sign(fw.x*S.vel.x+fw.z*S.vel.z)||1;
+  return Math.asin(THREE.MathUtils.clamp(fw.y*sg,-1,1));}
+function airPitch(d,dx,dz){_qf.setFromAxisAngle(tmp3.set(dz,0,-dx),-d); S.qAir.premultiply(_qf);}
+// natural air pitch: from the angle you left the snow at to the slope you will land on, spread over the flight (like a real skier's tips dropping to match the landing)
+function airFollowStep(){const vh=Math.hypot(S.vel.x,S.vel.z); if(FEEL.airFollow<=0||vh<1||S.ap0==null)return; const dx=S.vel.x/vh,dz=S.vel.z/vh, tl=Math.max(0.02,Math.min(S.tLand||9,9));
+  const e=1.2, lp=Math.atan((H(S.landX+dx*e,S.landZ+dz*e)-H(S.landX-dx*e,S.landZ-dz*e))/(2*e)), fr=Math.min(1,S.airT/(S.airT+tl)), s=fr*fr*(3-2*fr);
+  const tgt=S.ap0+(lp-S.ap0)*s, d=(tgt-S.apC)*Math.min(1.5,FEEL.airFollow); S.apC=tgt; airPitch(d,dx,dz);}
 function endButter(){const r=Math.abs(S.butterRot);S.butterRot=0;
   if(r>2.5){const deg=Math.round(r/Math.PI)*180;awardTrick(`${S.butterNose?'Nose':'Tail'} butter ${deg}`,deg*0.8+150,false);}}
 function takeoff(kind){
   const fwd=tmp2.set(Math.sin(S.psi),0,Math.cos(S.psi));
   S.switchTO=S.vel.dot(fwd)<-1;
   S.tLandK=0; const late=!S.ground; S.lipTO=kind==='lip'&&S.crouchHeld; S.ground=false; S.airT=0; if(!late){S.spin=0; S.flip=0;} S.grabT=0; S.airGrab=null; S.grab=null;
-  if(!late){groundQuat(S.qAir); S.qAir.multiply(qb.setFromAxisAngle(Zv,-S.lean*MAXEDGE*0.75));}
+  if(!late){groundQuat(S.qAir); S.qAir.multiply(qb.setFromAxisAngle(Zv,-S.lean*MAXEDGE*0.75));
+    const vh=Math.hypot(S.vel.x,S.vel.z); if(S.toPitch!=null&&vh>1){airPitch(S.toPitch-airPitchNow(),S.vel.x/vh,S.vel.z/vh);} // off a kicker: skis leave at the lip angle
+    S.ap0=S.apC=airPitchNow();}
+  S.toPitch=null;
   // wind-up: whatever rotation your body is carrying when you leave the snow
   // spin = rotation carried off the lip + the wind-up you coiled while crouched; flips = fore/aft weight at takeoff
   const isPop=kind==='pop';

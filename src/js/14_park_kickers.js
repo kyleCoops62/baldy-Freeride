@@ -27,6 +27,8 @@ function kickRampAt(x,z){
   if(typeof ED!=='undefined'&&ED.grid.size){const l=ED.grid.get(EDK(Math.floor(x/32),Math.floor(z/32))); if(l)for(const o of l){if(o.t!=='kicker'||!o.K)continue; const [u,v]=edLocal(o,x,z); if(u>=0&&u<o.K.Lt+0.6&&Math.abs(v)<o.K.hw){_kr.K=o.K;_kr.u=u;_kr.ax=Math.sin(o.rot);_kr.az=Math.cos(o.rot);return _kr;}}}
   if(parkDir&&KICK.length&&!PARK.off){const [u,vv]=parkUV(x,z); for(const K of KICK){const k=u-K.u0; if(k>=0&&k<K.Lt+0.6&&Math.abs(vv)<K.hw){_kr.K=K;_kr.u=k;_kr.ax=parkDir[0];_kr.az=parkDir[1];return _kr;}}}
   return null;}
+// on a kicker transition, shrink a footprint so it never reaches past the lip (the snow under your skis, not the drop behind the lip)
+function rampFoot(x,z,e){const kr=kickRampAt(x,z); return kr&&kr.u<kr.K.Lt?Math.max(0.12,Math.min(e,(kr.K.Lt-kr.u)*0.9)):e;}
 // speed check: a brushed run-in before each takeoff pulls you to that kicker's sweet-spot speed (never speeds you up)
 function parkCheck(x,z){ const ev=edSpeedCheck(x,z); if(ev)return ev; if(!parkDir||!KICK.length)return 0; const [u,vv]=parkUV(x,z); if(u<-5||u>340)return 0; const v=Math.abs(vv);
   for(const K of KICK){const k=u-K.u0; if(k>-26&&k<-2&&v<K.hw+3)return K.vIn||0;} return 0;}

@@ -50,7 +50,7 @@ function step(dt){
   if(railTry()){railStep(dt);return;}
 
   if(S.ground){
-    normalAt(S.pos.x,S.pos.z,n,FEEL.foot); // the snow under the skis, not a 6 m average: kickers launch at their real lip angle
+    normalAt(S.pos.x,S.pos.z,n,rampFoot(S.pos.x,S.pos.z,FEEL.foot)); // the snow under the skis, not a 6 m average: kickers launch at their real lip angle
     f.set(Math.sin(S.psi),0,Math.cos(S.psi)); f.addScaledVector(n,-f.dot(n)).normalize();
     s.crossVectors(f,n).normalize();
     const speed=S.vel.length(), N0=g*n.y;
@@ -145,7 +145,7 @@ function step(dt){
         const e=1.5, bs=((H(S.pos.x+ax*e,S.pos.z+az*e)-editH(S.pos.x+ax*e,S.pos.z+az*e)-parkH(S.pos.x+ax*e,S.pos.z+az*e))-(H(S.pos.x-ax*e,S.pos.z-az*e)-editH(S.pos.x-ax*e,S.pos.z-az*e)-parkH(S.pos.x-ax*e,S.pos.z-az*e)))/(2*e);
         const m=(bs+Math.tan(Math.atan(2*K0.lip/K0.Lt)))*along; // slope of the lip along your line (2·lip/Lt is the transition's end slope)
         const spd=S.vel.length(); S.vel.set(S.vel.x/vh,m,S.vel.z/vh).normalize().multiplyScalar(spd);
-        S.pos.y=Math.max(S.pos.y,H(S.pos.x,S.pos.z))+0.02;
+        S.pos.y=Math.max(S.pos.y,H(S.pos.x,S.pos.z))+0.02; S.toPitch=Math.atan(m); // skis leave pointing along the lip
         if(S.popQ){const v=S.vel.length()||1; n.set(0,1,0).addScaledVector(S.vel,-S.vel.y/(v*v)).normalize(); S.vel.addScaledVector(n,S.popQ); S.popImp=1; S.popQ=0; S.wind=S.popQW||S.wind; S.crouchHeld=false; takeoff('pop');}
         else takeoff('lip'); return;}}
     if(sp>6&&!(kr0&&u0<K0.Lt)){
@@ -180,6 +180,7 @@ function step(dt){
     qa.setFromAxisAngle(Xv,flipR*dt); S.qAir.multiply(qa);
     S.spin+=spinR*dt; S.flip+=flipR*dt; S.spinR=spinR; S.flipR=flipR;
     // landing assist: predict when you touch down and nudge the rotation so it finishes on a clean multiple
+    if(FEEL.assist<=0&&!S.crashed){if((S.tLandK-=dt)<=0){S.tLandK=0.05;S.tLand=predictLand();}else S.tLand-=dt; airFollowStep();}
     if(FEEL.assist>0&&!S.crashed){
       if((S.tLandK-=dt)<=0){S.tLandK=0.05; S.tLand=predictLand();}
       else S.tLand-=dt;
@@ -190,6 +191,7 @@ function step(dt){
         if(Math.abs(flipR)>1.2||Math.abs(S.flip)>1.2){const proj=S.flip+flipR*tl, tgt=Math.round(proj/(2*Math.PI)+0.12*Math.sign(flipR))*2*Math.PI, need=(tgt-S.flip)/tl;
           const k=Math.min(1,FEEL.assist*2.2*dt); S.flipV+=(need*I/gk-S.flipV)*k;}
       }
+      airFollowStep();
       // spotting: in the last moment you see the landing and your body pulls into line with the slope
       if(tl>0&&tl<0.42){const nl=normalAt(S.landX,S.landZ,tmp);const fw=tmp2.copy(Zv).applyQuaternion(S.qAir);fw.addScaledVector(nl,-fw.dot(nl));
         if(fw.lengthSq()>1e-4){fw.normalize(); const hv=_spot.set(S.vel.x,S.vel.y,S.vel.z); hv.addScaledVector(nl,-hv.dot(nl)); if(hv.lengthSq()>1)fw.lerp(hv.normalize().multiplyScalar(Math.sign(fw.dot(hv))||1),0.5*FEEL.assist).normalize();
