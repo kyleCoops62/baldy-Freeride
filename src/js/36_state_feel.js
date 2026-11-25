@@ -43,11 +43,11 @@ const Y=new THREE.Vector3(0,1,0), Zv=new THREE.Vector3(0,0,1), Xv=new THREE.Vect
 const f=new THREE.Vector3(), s=new THREE.Vector3(), n=new THREE.Vector3(), tmp=new THREE.Vector3(), tmp2=new THREE.Vector3();
 const qa=new THREE.Quaternion(), qb=new THREE.Quaternion();
 
-function groundQuat(out){
+function groundQuat(out,leanV){
   normalAt(S.pos.x,S.pos.z,n);
   out.setFromUnitVectors(Y,n);
   qa.setFromAxisAngle(Y,S.psi); out.multiply(qa);
-  qb.setFromAxisAngle(Zv,THREE.MathUtils.clamp(S.lean+(S.leanV||0)*0.06,-1.1,1.1)*MAXEDGE*0.75); out.multiply(qb);
+  qb.setFromAxisAngle(Zv,THREE.MathUtils.clamp(leanV??(S.lean+(S.leanV||0)*0.06),-1.1,1.1)*MAXEDGE*0.75); out.multiply(qb);
   if(Math.abs(S.butterRot)>0.05){qb.setFromAxisAngle(Xv,S.fore>0?0.28:-0.28);out.multiply(qb);}
   return out;
 }

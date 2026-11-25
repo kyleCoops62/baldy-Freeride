@@ -28,10 +28,10 @@ PHYSICS TEST MAP: a compact course built from the game's own pieces, for tuning 
 - state/config: TESTMAP, TM
 - functions: tmLane, tmIdx, tmLaneH, tmH, buildTestWorld, tmGo, tmStarts, tmSeed
 
-## 16_render_setup.js (103 lines)
+## 16_render_setup.js (130 lines)
 three setup
 - state/config: QUALITY, QK, Q, SKY, SUNDIR, FISH
-- functions: loadEnv, fixDepthNormals, setupPost, setQuality, resize
+- functions: loadEnv, fixDepthNormals, halfDepthAO, setupPost, setQuality, resize
 
 ## 18_terrain_mesh.js (187 lines)
 snow surface textures, generated once: a tileable crust/ripple normal map and a sparse glitter map
@@ -72,7 +72,7 @@ rider model (shared materials, so the menu preview and the game always match)
 - state/config: MAT
 - functions: applyColors, roundBox, capsule, mesh, skiGeometry, skiTopsheet, makeTube, setTube, ik, buildRider, applyStyle
 
-## 31_rider_pose.js (61 lines)
+## 31_rider_pose.js (64 lines)
 rider pose: poseRider (2-bone IK for legs and arms, grabs GRABT, walk cycle from R.walk)
 - state/config: GRABT
 - functions: poseRider
@@ -101,7 +101,7 @@ physics
 air and landing: predictLand, takeoff (spin/flip wind-up), land (judging, squash, powder burst), scoreAir, awardTrick
 - functions: predictLand, endButter, takeoff, land, scoreAir, awardTrick
 
-## 40_body_pose.js (63 lines)
+## 40_body_pose.js (77 lines)
 visuals per frame
 - functions: fluidBody, updateSkier
 
@@ -135,7 +135,7 @@ WORLD + CAREER skeleton: many resorts, you roll into town broke and work your wa
 - saved settings: baldy.career, baldy.careerTune
 - functions: careerMoney, careerSpend, careerEarn, careerRep, careerJobsOpen, careerHire, careerMove, careerNextDay, careerSummary, careerNew
 
-## 54_cars.js (97 lines)
+## 54_cars.js (99 lines)
 CARS: your beat-up ski-bum wagon (G to get in or out). More cars, roads and town traffic plug into CARS later.
 - state/config: CAR_DEF, CARF, CAR
 - saved settings: baldy.car
@@ -208,7 +208,7 @@ menu tabs, customizer, ski picker, 3D preview
 - state/config: TABS, STATLAB
 - functions: showTab, buildSwatches, buildSkiList, buildStyles, setSpeedo, saveFeel, buildTune, toggleTune, renderPreview
 
-## 82_loop_init.js (68 lines)
+## 82_loop_init.js (77 lines)
 loop
 - state/config: DYNRES, DR
 - saved settings: baldy.dynres2

@@ -82,12 +82,39 @@ function fixDepthNormals(mat){
   // past ~30 m the 24-bit depth steps are as big as the AO radius and only add grain: fade AO out by 70 m
   f=f.replace('ao = pow(ao, scale);','ao = mix(ao, 1., smoothstep(30., 70., -viewPos.z));\n      ao = pow(ao, scale);');
   mat.fragmentShader=f; mat.needsUpdate=true;}
+// AO and its denoise run at half resolution but read the full-resolution depth buffer ~30 times per pixel; on the Mac
+// that alone was ~9 ms a frame at Ultra (measured with GPU timers). One cheap pass copies the exact depth texel each
+// half-res pixel uses into a small float texture, and both AO passes read that instead. Same depth values, same look.
+let aoDepthRT=null;
+function halfDepthAO(a,depthTex){
+  if(aoDepthRT)aoDepthRT.dispose();
+  aoDepthRT=new THREE.WebGLRenderTarget(1,1,{type:THREE.FloatType,format:THREE.RedFormat,minFilter:THREE.NearestFilter,magFilter:THREE.NearestFilter,depthBuffer:false});
+  const ds=new THREE.ShaderMaterial({uniforms:{tDepth:{value:depthTex}},depthTest:false,depthWrite:false,
+    vertexShader:'varying vec2 vUv; void main(){vUv=uv; gl_Position=vec4(position.xy,0.0,1.0);}',
+    fragmentShader:'uniform highp sampler2D tDepth; void main(){ ivec2 s=textureSize(tDepth,0); ivec2 p=min(ivec2(gl_FragCoord.xy)*2,s-1); gl_FragColor=vec4(texelFetch(tDepth,p,0).r,0.0,0.0,1.0);}'});
+  const rp=a.renderPass.bind(a), r0=a.render.bind(a), ss=a.setSize.bind(a);
+  a.setSize=(w,h)=>{ss(w,h); aoDepthRT.setSize(a.gtaoRenderTarget.width,a.gtaoRenderTarget.height);};
+  aoDepthRT.setSize(a.gtaoRenderTarget.width,a.gtaoRenderTarget.height);
+  // normals: the denoise rebuilt a normal from 9 depth taps for each of its 16 samples (144 taps a pixel). Build each
+  // pixel's normal once (same code as before) into a small float texture; AO and denoise read it.
+  aoNormRT=aoNormRT||new THREE.WebGLRenderTarget(1,1,{type:THREE.HalfFloatType,minFilter:THREE.NearestFilter,magFilter:THREE.NearestFilter,depthBuffer:false});
+  aoNormRT.setSize(a.gtaoRenderTarget.width,a.gtaoRenderTarget.height);
+  const gf=a.gtaoMaterial.fragmentShader, nm=new THREE.ShaderMaterial({uniforms:a.gtaoMaterial.uniforms,defines:{...a.gtaoMaterial.defines},vertexShader:a.gtaoMaterial.vertexShader,depthTest:false,depthWrite:false,
+    fragmentShader:gf.slice(0,gf.indexOf('void main()'))+'void main(){ vec2 sz=vec2(textureSize(tDepth,0)); vec2 sUv=(floor(vUv*sz)+0.5)/sz; float d=getDepth(sUv); gl_FragColor=d>=1.0?vec4(0.0,0.0,1.0,1.0):vec4(computeNormalFromDepth(sUv),1.0);}'});
+  for(const m of [a.gtaoMaterial,a.pdMaterial]){m.defines.NORMAL_VECTOR_TYPE=2; m.uniforms.tNormal.value=aoNormRT.texture; m.needsUpdate=true;}
+  a.setSize=(w,h)=>{ss(w,h); aoDepthRT.setSize(a.gtaoRenderTarget.width,a.gtaoRenderTarget.height); aoNormRT.setSize(a.gtaoRenderTarget.width,a.gtaoRenderTarget.height);};
+  a.render=(renderer,...rest)=>{ rp(renderer,ds,aoDepthRT);
+    a.gtaoMaterial.uniforms.tDepth.value=aoDepthRT.texture; a.pdMaterial.uniforms.tDepth.value=aoDepthRT.texture;
+    a.gtaoMaterial.uniforms.cameraProjectionMatrixInverse.value.copy(a.camera.projectionMatrixInverse);
+    rp(renderer,nm,aoNormRT); return r0(renderer,...rest);};
+}
+let aoNormRT=null;
 function setupPost(){
   if(composer){composer.dispose();composer=null;}
   if(!Q.post)return;
   composer=new EffectComposer(renderer); composer.addPass(new RenderPass(scene,camera));
   if(Q.ao){const sceneDepth=new THREE.DepthTexture(innerWidth,innerHeight); composer.renderTarget1.depthTexture=sceneDepth; composer.renderTarget2.depthTexture=sceneDepth;
-    gtao=new GTAOPass(scene,camera,innerWidth,innerHeight); gtao.setGBuffer(sceneDepth); gtao.setSceneClipBox(new THREE.Box3(new THREE.Vector3(-1,-1,-1),new THREE.Vector3(1,1,1))); {const r0=gtao.render.bind(gtao),R=80; gtao.render=(...a)=>{const p=camera.position,u=gtao.gtaoMaterial.uniforms; u.sceneBoxMin.value.set(p.x-R,p.y-R,p.z-R); u.sceneBoxMax.value.set(p.x+R,p.y+R,p.z+R); return r0(...a);};} gtao.updateGtaoMaterial({radius:1.2,distanceExponent:1.5,thickness:1.5,scale:1.0,samples:16,distanceFallOff:0.6}); gtao.blendIntensity=0.85; {const ss=gtao.setSize.bind(gtao); gtao.setSize=(w,h)=>ss(Math.ceil(w/2),Math.ceil(h/2));} fixDepthNormals(gtao.gtaoMaterial); fixDepthNormals(gtao.pdMaterial); composer.addPass(gtao);} else gtao=null;
+    gtao=new GTAOPass(scene,camera,innerWidth,innerHeight); gtao.setGBuffer(sceneDepth); gtao.setSceneClipBox(new THREE.Box3(new THREE.Vector3(-1,-1,-1),new THREE.Vector3(1,1,1))); {const r0=gtao.render.bind(gtao),R=80; gtao.render=(...a)=>{const p=camera.position,u=gtao.gtaoMaterial.uniforms; u.sceneBoxMin.value.set(p.x-R,p.y-R,p.z-R); u.sceneBoxMax.value.set(p.x+R,p.y+R,p.z+R); return r0(...a);};} gtao.updateGtaoMaterial({radius:1.2,distanceExponent:1.5,thickness:1.5,scale:1.0,samples:16,distanceFallOff:0.6}); gtao.blendIntensity=0.85; {const ss=gtao.setSize.bind(gtao); gtao.setSize=(w,h)=>ss(Math.ceil(w/2),Math.ceil(h/2));} fixDepthNormals(gtao.gtaoMaterial); fixDepthNormals(gtao.pdMaterial); halfDepthAO(gtao,sceneDepth); composer.addPass(gtao);} else gtao=null;
   bloom=new UnrealBloomPass(new THREE.Vector2(innerWidth,innerHeight),0.12,0.35,2.6); composer.addPass(bloom);
   fishPass=new ShaderPass(FISH); fishPass.enabled=camMode===1; composer.addPass(fishPass);
   composer.addPass(new OutputPass());
