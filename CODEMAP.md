@@ -23,10 +23,10 @@ terrain park: four real tabletop kickers (S, M, L, XL) on an open 18° fall line
 - state/config: PARK, KICK, KICK_DEF
 - functions: kickDims, initPark, parkUV, parkLip, kickerProfile, kickRampAt, rampFoot, parkCheck, parkH
 
-## 15_testmap.js (51 lines)
+## 15_testmap.js (61 lines)
 PHYSICS TEST MAP: a compact course built from the game's own pieces, for tuning feel fast (menu: Test map)
 - state/config: TESTMAP, TM
-- functions: tmLane, tmIdx, tmLaneH, tmH, buildTestWorld, tmGo, tmStarts, tmSeed
+- functions: tmLane, tmIdx, tmLaneH, tmH, buildTestWorld, tmGo, tmStarts, tmSeed, tmMarkers
 
 ## 16_render_setup.js (130 lines)
 three setup
