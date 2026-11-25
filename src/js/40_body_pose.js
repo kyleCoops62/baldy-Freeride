@@ -10,7 +10,6 @@ function fluidBody(dt){
   B.load=(B.load||1)+(Math.min(S.load,3)-(B.load||1))*Math.min(1,dt*5); // smoothed so load spikes don't jolt the legs
   let cT=S.crouch*0.8+Math.max(0,B.load-1)*0.18+Math.max(0,-S.flex)*0.25;
   B.air+=((S.ground?0:1)-B.air)*Math.min(1,dt*6);
-  if(S.ground&&!S.crashed&&FEEL.loose>0&&speed>6)cT+=FEEL.loose*0.16*Math.exp(-(((S.lean||0)/0.3)**2))*Math.min(1,(speed-6)/6); // loose: legs fold as you cross over between turns, then extend into the new one
   if(S.ground&&!S.crashed){B.curv=(B.curv||0)+((S.curvG||0)-(B.curv||0))*Math.min(1,dt*10); cT+=THREE.MathUtils.clamp(B.curv*0.32*FEEL.legsTerrain,-0.22,0.4);} // a compression pushes you down, a roller lets your legs extend
   if(S.squash>0){S.squashT+=dt; const T=FEEL.squashTime, e=S.squashT<T?1:Math.max(0,1-(S.squashT-T)/FEEL.squashRise); cT=Math.max(cT,0.15+FEEL.squashDepth*S.squash*e); B.sqE=S.squash*e; if(e<=0)S.squash=0;} else B.sqE=0;
   if(!S.ground&&!S.crashed&&!S.rail){const tl=S.tLand||1; cT=Math.max(cT,0.38+0.25*Math.min(1,Math.abs(S.spinR||0)/6)); if(tl<0.3)cT=Math.min(cT,0.18+0.6*tl);} // legs extend to meet the snow
@@ -18,10 +17,19 @@ function fluidBody(dt){
   const vy=S.vel.y, ay=THREE.MathUtils.clamp((vy-B.vy)/Math.max(dt,1e-3),-30,30); B.vy=vy; B.ayF=(B.ayF||0)+(ay-(B.ayF||0))*Math.min(1,dt*8); 
   if(S.landImp){B.cv+=Math.min(S.landImp,18)*0.32+(S.squash||0)*5.5; S.landImp=0;} // the snow shoves your hips down fast, then the legs push back up
   if(S.popImp){B.cv-=2.4; S.popImp=0;}
+  // loose linked turns (Kyle 11-25): read how fast you roll from edge to edge; through the cross-over the legs extend
+  // (unweight) and they flex again as the new turn loads, instead of holding one stiff crouch
+  const Lz=FEEL.loose||0; B.lr=(B.lr||0)+(((S.lean-(B.pl??S.lean))/Math.max(dt,1e-3))-(B.lr||0))*Math.min(1,dt*10); B.pl=S.lean;
+  B.xo=S.ground&&!S.crashed?Math.min(1,Math.abs(B.lr)/2.2)*Math.max(0,1-Math.abs(S.lean)/0.55):0;
+  cT-=Lz*0.16*B.xo;
   [B.c,B.cv]=spr(B.c,B.cv,cT); B.c=THREE.MathUtils.clamp(B.c,-0.12,1.15);
   [B.fore,B.fv]=spr(B.fore,B.fv,S.fore+(S.ground?0:-0.1)+(S.poleT>0?0.35:0)+0.45*(B.sqE||0),k*0.8); // absorbing a landing you fold forward over your boots, not sit back
   const L=S.ground?FEEL.loose:0, Lk=1/(1+0.8*L), Ld=d*(1-0.3*Math.min(1,L)); // looseness: softer, lazier upper-body springs that overshoot a touch when you link turns
-  [B.lean,B.lv]=spr(B.lean,B.lv,S.lean,k*1.3/(1+0.35*L));
+  [B.lean,B.lv]=spr(B.lean,B.lv,S.lean,k*1.3);
+  // hips swing across under you on a softer, less damped spring (a touch of overshoot), the chest follows them late,
+  // and the hands ride that lag instead of being bolted to the shoulders
+  B.hx=B.hx??S.lean; B.hxv=B.hxv||0; B.ch=B.ch??S.lean; B.chv=B.chv||0;
+  {const kh=k*1.0, kc=k*0.5; [B.hx,B.hxv]=spr(B.hx,B.hxv,S.lean,kh,2*0.6*Math.sqrt(kh)); [B.ch,B.chv]=spr(B.ch,B.chv,B.hx,kc,2*0.85*Math.sqrt(kc));} B.Lz=Lz; // hips ~10% overshoot, chest critically-ish damped and late
   // upper body: counter-rotates against the turn so the shoulders face down the hill; in the air the shoulders lead the spin
   const twT=S.ground?THREE.MathUtils.clamp(-(S.yawRate||0)*0.16*(1+2.2*L),-0.55-0.25*L,0.55+0.25*L):THREE.MathUtils.clamp((S.spinR||0)*0.07,-0.6,0.6)*(S.tLand<0.35?0.2:1);
   [B.tw,B.twv]=spr(B.tw,B.twv,twT,k*0.7*Lk,Ld);
@@ -47,7 +55,13 @@ function updateSkier(dt){
   // visual sink and root orientation blend (no snaps on tiny hops off rollers)
   S.visSink=(S.visSink||0)+((S.ground?Math.max(S.sink,0.3*Math.min(1,(S.powder||0)/0.35)):0)-(S.visSink||0))*Math.min(1,dt*9); skier.position.y+=fineSnow(S.pos.x,S.pos.z)*0.85-0.025*FEEL.bite-S.visSink*FEEL.powSink; // in powder the skis always ride a little under the surface, cutting through it
   if(BOOT.on){qSk.setFromAxisAngle(Y,S.psi); skier.quaternion.slerp(qSk,Math.min(1,dt*10));} // on foot you stand upright to gravity, not square to the slope
-  else if(S.ground){groundQuat(qSk); skier.quaternion.slerp(qSk,Math.min(1,dt*(S.sinceLand<0.25?22:10)));}
+  else if(S.ground){
+    // the whole body's tilt into the turn rides a damped spring instead of snapping with the edge input: the rider rolls
+    // across smoothly between linked turns (was up to ~650°/s at each edge change on the Mac test). Stiffer when loose=0.
+    const tgt=S.lean+(S.leanV||0)*0.06, kr=420-240*Math.min(1,FEEL.loose||0), dr=2*0.8*Math.sqrt(kr), h=Math.min(dt,1/30);
+    if(S.visLean===undefined||S.sinceLand<0.05){S.visLean=tgt;S.visLeanV=0;}
+    S.visLeanV+=(kr*(tgt-S.visLean)-dr*S.visLeanV)*h; S.visLean+=S.visLeanV*h;
+    groundQuat(qSk,S.visLean); skier.quaternion.slerp(qSk,Math.min(1,dt*(S.sinceLand<0.25?22:10)));}
   else skier.quaternion.slerp(S.qAir,Math.min(1,dt*(S.airT<0.25?14:30)));
   FLAP.value=Math.min(1,S.vel.length()/22); FLAPT.value=performance.now()/1000;
   const B=fluidBody(dt);

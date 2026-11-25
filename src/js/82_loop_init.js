@@ -32,7 +32,7 @@ function frame(now){
     } else if(CAR.in){carCam(dt);updateHUD(dt);} else {updateSkier(dt);updateCamera(dt);if(!BOOT.on)spray(dt);updateHUD(dt);}
     updAudio(running&&!paused);
     updateLifts(paused&&running?0:dt); updateHeli(dt); updateChunks(dt,camera.position.x,camera.position.z);
-    if(patch.mesh)updatePatch(running?S.pos.x:camera.position.x,running?S.pos.z:camera.position.z); if(running&&!paused&&!CAR.in&&!BOOT.on)updateTracks();
+    if(patch.mesh)updatePatch(running?S.pos.x:camera.position.x,running?S.pos.z:camera.position.z); if(running&&!paused&&!CAR.in&&!BOOT.on)updateTracks(); if(running&&!paused&&BOOT.on&&!CAR.in)updateBootPrints();
     sun.position.copy(S.pos).addScaledVector(SUNDIR,200); sun.target.position.copy(S.pos);
   }
   sysUpdate(dt,running&&!paused);
@@ -59,10 +59,19 @@ function frame(now){
    // pick the stash with the longest deep line below it (walk the fall line 200 m), not just the deepest single spot
    cand.sort((a,b)=>b[0]-a[0]); let bestL=-1; for(const [sc,x0,z0] of cand.slice(0,400)){let x=x0,z=z0,sum=0; for(let st=0;st<20;st++){const e=2, gx=Hb(x+e,z)-Hb(x-e,z), gz=Hb(x,z+e)-Hb(x,z-e), gl=Math.hypot(gx,gz)||1; x-=gx/gl*10; z-=gz/gl*10; sum+=Math.min(1,POW(x,z))*(1-ROCKM(x,z));} if(sum>bestL){bestL=sum;bx=x0;bz=z0;}}
    starts.powder=[bx,bz];}
-  initPark(); starts.park=[PARK.a[0]-parkDir[0]*25,PARK.a[1]-parkDir[1]*25]; if(TESTMAP)tmStarts();
+  initPark(); starts.park=[PARK.a[0]-parkDir[0]*25,PARK.a[1]-parkDir[1]*25]; if(TESTMAP){tmStarts();tmMarkers();}
   buildMoguls(); buildTerrain(); buildRocks(); buildLifts(); liftModels(); buildTrees([...LINES.lines.map(l=>l.top),...LINES.runs.map(r=>[r.top[0]+3,r.top[1]+3]),starts.summit,starts.round,starts.park,starts.powder,...Array.from({length:13},(_,i)=>[PARK.a[0]+parkDir[0]*i*28,PARK.a[1]+parkDir[1]*i*28])]); buildMap(); buildSigns(); buildLineList(); edLoad(); carSpawn(); sysInit();
-  {if(chunks.length&&!chunks[0].hi)buildHiChunk(chunks[0]); const hidden=[]; scene.traverse(o=>{if((o.isMesh||o.isInstancedMesh)&&!o.visible){hidden.push(o);o.visible=true;}}); try{renderer.compile(scene,camera); renderer.shadowMap.needsUpdate=true; if(typeof composer!=="undefined"&&composer)composer.render(); else renderer.render(scene,camera);}catch(e){console.warn("precompile",e);} for(const o of hidden)o.visible=false;} // compile every shader (incl. shadow + post) now, not mid-ride
+  {if(chunks.length&&!chunks[0].hi)buildHiChunk(chunks[0]); const hidden=[]; scene.traverse(o=>{if((o.isMesh||o.isInstancedMesh)&&!o.visible){hidden.push(o);o.visible=true;}}); try{renderer.compile(scene,camera);
+      // shadow-pass shaders only compile for things inside the sun's shadow box, and the helmet-cam lens pass only when on:
+      // aim the shadow box at the hi-detail tree chunk and switch the lens on for this one render (was a 170 ms stall on
+      // the first teleport / camera switch, measured on the Mac)
+      const sp=sun.position.clone(), st=sun.target.position.clone(), fe=typeof fishPass!=="undefined"&&fishPass?fishPass.enabled:null;
+      if(chunks.length){const c=chunks[0]; sun.target.position.set(c.x,H(c.x,c.z),c.z); sun.position.copy(sun.target.position).addScaledVector(SUNDIR,200); sun.target.updateMatrixWorld();}
+      if(fe!==null)fishPass.enabled=true;
+      renderer.shadowMap.needsUpdate=true; if(typeof composer!=="undefined"&&composer)composer.render(); else renderer.render(scene,camera);
+      sun.position.copy(sp); sun.target.position.copy(st); sun.target.updateMatrixWorld(); if(fe!==null)fishPass.enabled=fe;
+      renderer.shadowMap.needsUpdate=true; if(typeof composer!=="undefined"&&composer)composer.render(); else renderer.render(scene,camera);}catch(e){console.warn("precompile",e);} for(const o of hidden)o.visible=false;} // compile every shader (incl. shadow + post) now, not mid-ride
   document.getElementById('loading').textContent='Pick where to drop in'; document.getElementById('b-start').disabled=false;
-  window.__game={spray,edRebuildAll,renderer,scene,chunks,patch,patchAt:(x,z)=>updatePatch(x,z,true),treeList:()=>trees,tracks:typeof updateTracks!=="undefined"?updateTracks:null,camReset:()=>{camInit=false;camInit2=false;S.camRel=null;hcInit=false;},setCam:m=>{camMode=m;input.fp=m===2;hcInit=false;},railTry,updateLifts,KICK_:()=>KICK,groundY,NPC,CAR,BOOT,bootToggle,carEnter,carNear,CARF,SYS,BUS,CLOCK,REPLAY,STATS,CAREER,RESORTS,JOBS,HOUSING,careerNextDay,careerHire,careerNew,ED,treeAt:i=>trees[i],GROOM,FOREST,COV,scene:()=>scene,gtao:()=>gtao,drawnAt:drawnSnowY,towerAt:i=>towers[i],camera,park:()=>({PARK,parkDir,KICK,kickDims}),FEEL,setSkiType,SKIS,S,starts,input,start,step,H,heliDrop,openHeli,trees:()=>trees.length,riders:()=>riders.length,towers:()=>towers.length,upd:updateSkier,rider,skier,updCam:updateCamera,LINES:()=>LINES,startLine,HV:()=>HV,zoomAt:typeof zoomAt!=="undefined"?zoomAt:null};
+  window.__game={bootPrints:()=>bootPrints,spray,edRebuildAll,renderer,scene,chunks,patch,patchAt:(x,z)=>updatePatch(x,z,true),treeList:()=>trees,tracks:typeof updateTracks!=="undefined"?updateTracks:null,camReset:()=>{camInit=false;camInit2=false;S.camRel=null;hcInit=false;},setCam:m=>{camMode=m;input.fp=m===2;hcInit=false;},railTry,updateLifts,KICK_:()=>KICK,groundY,NPC,CAR,BOOT,bootToggle,carEnter,carNear,CARF,SYS,BUS,CLOCK,REPLAY,STATS,CAREER,RESORTS,JOBS,HOUSING,careerNextDay,careerHire,careerNew,ED,treeAt:i=>trees[i],GROOM,FOREST,COV,scene:()=>scene,gtao:()=>gtao,drawnAt:drawnSnowY,towerAt:i=>towers[i],camera,park:()=>({PARK,parkDir,KICK,kickDims}),FEEL,setSkiType,SKIS,S,starts,input,start,step,H,heliDrop,openHeli,trees:()=>trees.length,riders:()=>riders.length,towers:()=>towers.length,upd:updateSkier,rider,skier,updCam:updateCamera,LINES:()=>LINES,startLine,HV:()=>HV,zoomAt:typeof zoomAt!=="undefined"?zoomAt:null};
 })();
 requestAnimationFrame(frame);

@@ -18,20 +18,20 @@ terrain data
 snow height: H() is the surface you ride (terrain + park + features + editor), Hb() the bare DEM, normals, lat/lon
 - functions: groundY, H, fineSnow, Hb, COV, normalAt, lonlat
 
-## 14_park_kickers.js (41 lines)
+## 14_park_kickers.js (43 lines)
 terrain park: four real tabletop kickers (S, M, L, XL) on an open 18° fall line
 - state/config: PARK, KICK, KICK_DEF
-- functions: kickDims, initPark, parkUV, parkLip, kickerProfile, kickRampAt, parkCheck, parkH
+- functions: kickDims, initPark, parkUV, parkLip, kickerProfile, kickRampAt, rampFoot, parkCheck, parkH
 
-## 15_testmap.js (51 lines)
+## 15_testmap.js (61 lines)
 PHYSICS TEST MAP: a compact course built from the game's own pieces, for tuning feel fast (menu: Test map)
 - state/config: TESTMAP, TM
-- functions: tmLane, tmIdx, tmLaneH, tmH, buildTestWorld, tmGo, tmStarts, tmSeed
+- functions: tmLane, tmIdx, tmLaneH, tmH, buildTestWorld, tmGo, tmStarts, tmSeed, tmMarkers
 
-## 16_render_setup.js (103 lines)
+## 16_render_setup.js (130 lines)
 three setup
 - state/config: QUALITY, QK, Q, SKY, SUNDIR, FISH
-- functions: loadEnv, fixDepthNormals, setupPost, setQuality, resize
+- functions: loadEnv, fixDepthNormals, halfDepthAO, setupPost, setQuality, resize
 
 ## 18_terrain_mesh.js (187 lines)
 snow surface textures, generated once: a tileable crust/ripple normal map and a sparse glitter map
@@ -42,6 +42,11 @@ snow surface textures, generated once: a tileable crust/ripple normal map and a 
 ski tracks: two thin grooves laid behind the skis
 - state/config: TN
 - functions: trackBreak, updateTracks
+
+## 21_bootprints.js (17 lines)
+boot prints: alternating left/right prints pressed into the snow while you walk with skis off (deeper and darker in powder)
+- state/config: BPN
+- functions: updateBootPrints
 
 ## 22_trees.js (176 lines)
 trees
@@ -72,7 +77,7 @@ rider model (shared materials, so the menu preview and the game always match)
 - state/config: MAT
 - functions: applyColors, roundBox, capsule, mesh, skiGeometry, skiTopsheet, makeTube, setTube, ik, buildRider, applyStyle
 
-## 31_rider_pose.js (61 lines)
+## 31_rider_pose.js (64 lines)
 rider pose: poseRider (2-bone IK for legs and arms, grabs GRABT, walk cycle from R.walk)
 - state/config: GRABT
 - functions: poseRider
@@ -93,15 +98,15 @@ state
 - state/config: MASS, FEEL_DEF, FEEL_UI, FEEL, S, Y
 - functions: dragK, placeAt, respawn, flash, crash, groundQuat
 
-## 38_physics.js (204 lines)
+## 38_physics.js (211 lines)
 physics
 - functions: pickGrab, step, legsReach
 
-## 39_air_landing.js (85 lines)
+## 39_air_landing.js (96 lines)
 air and landing: predictLand, takeoff (spin/flip wind-up), land (judging, squash, powder burst), scoreAir, awardTrick
-- functions: predictLand, endButter, takeoff, land, scoreAir, awardTrick
+- functions: predictLand, airPitchNow, airPitch, airFollowStep, endButter, takeoff, land, scoreAir, awardTrick
 
-## 40_body_pose.js (63 lines)
+## 40_body_pose.js (77 lines)
 visuals per frame
 - functions: fluidBody, updateSkier
 
@@ -135,7 +140,7 @@ WORLD + CAREER skeleton: many resorts, you roll into town broke and work your wa
 - saved settings: baldy.career, baldy.careerTune
 - functions: careerMoney, careerSpend, careerEarn, careerRep, careerJobsOpen, careerHire, careerMove, careerNextDay, careerSummary, careerNew
 
-## 54_cars.js (97 lines)
+## 54_cars.js (99 lines)
 CARS: your beat-up ski-bum wagon (G to get in or out). More cars, roads and town traffic plug into CARS later.
 - state/config: CAR_DEF, CARF, CAR
 - saved settings: baldy.car
@@ -171,9 +176,9 @@ seeded rail gardens: bottom of Lower College and the top of Upper College (Saddl
 an object's height change reaches its neighbours' meshes too, so rebuild everything it overlaps
 - functions: edRefresh, edRebuildAll, edPatchSoon, edState, edApply, edDefaults, edPush, edUndo, edRedo, edExport, edEnter, edExit, edPick, edPickObj, edSelBox, edBrushRing, edSculpt, edFrame, edPanel, edDelete
 
-## 67_editor_ghost_kick.js (43 lines)
+## 67_editor_ghost_kick.js (46 lines)
 editor placement ghost, edLoad (Baldy or test-map save), kicker speed checks (kickSweet auto sweet spot) and lip dye
-- functions: edGhostUpdate, edLoad, edSpeedCheck, kickSweet, edLip
+- functions: edGhostUpdate, edLoad, edSpeedCheck, kLandAng, kickSweet, edLip
 
 ## 68_hud_minimap.js (76 lines)
 HUD + minimap
@@ -208,7 +213,7 @@ menu tabs, customizer, ski picker, 3D preview
 - state/config: TABS, STATLAB
 - functions: showTab, buildSwatches, buildSkiList, buildStyles, setSpeedo, saveFeel, buildTune, toggleTune, renderPreview
 
-## 82_loop_init.js (68 lines)
+## 82_loop_init.js (77 lines)
 loop
 - state/config: DYNRES, DR
 - saved settings: baldy.dynres2

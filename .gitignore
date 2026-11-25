@@ -2,3 +2,5 @@ mac/
 *.zip
 .DS_Store
 tools/forest/node_modules/
+tools/mac-test/node_modules/
+tools/mac-test/results/

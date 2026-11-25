@@ -100,6 +100,10 @@ v12: no edge catch, easier flips (flipUp 5.4), cliff zones red fill on maps. M1 
 - D mid/far forest LOD: layered drooping skirts with needle noise instead of stacked cones; editor trees use the forest branch-card conifers
 - Triangle budget per spot within noise of v21 (tests/tris.js, tests/models.js); Ultra fps on the Mac still to measure
 
+## v24 (2026-11-25) kicker lips + landings, loose turns, boot prints
+- Kicker lips (Kyle "kicker lips is messed up"): pop anywhere near the lip fires at the lip (no mid-air double jump); body follows the ramp (was flat on a 16° lip); skis leave at the lip angle and tip down to the landing slope through the air (was frozen flat, snapped at touchdown). Settings bodyFoot, airFollow.
+- Landings 14-23° sized to the jump (was 13° for all), softer lip pop (0.35), longer rounded bottom; popped landings 1-2 m equivalent fall height (v23 up to 3.8 m); 23/24 test jumps land on the steep part (Baldy + test map).
+- Loose body (Kyle "look looser linking turns"): one setting merging both versions: hips swing across, chest and arms follow late, spine twist 10° -> 20°; legs soak up crests (steep-lane hops 10 -> 2); boot prints; test map trail poles + lane signs; Mac: AO 4x cheaper, Ultra 60 fps.
 ## Weak list (fix as we go; each ship clears some)
 - Ultra fps with the new models not yet measured on the Mac (headless can't)
 - terminal hood glass band reads like an open slot; wagon nose a bit flat, lens-box headlights
@@ -108,12 +112,14 @@ v12: no edge catch, easier flips (flipUp 5.4), cliff zones red fill on maps. M1 
 - outfit motion is a spring approximation, not real cloth
 - editor object colors at the snow line
 - no roads (car drives on terrain)
-- no boot prints when walking; knees a bit bent walking
-- Ultra 1% lows: carving now 60/56.6 (fixed); helmet cam 1% low 44 and park jump 1% low 30 still short (Mac working on it)
+- (boot prints fixed v24) knees a bit bent walking
+- (fixed 11-25, Mac) Ultra steady 60: carving 60/56.5, helmet cam 60/56.4, park jump 59.9/46 (AO 4x cheaper, teleport shader stall gone); re-verify once the Mac is on power
 - groomer ski sink ~0.15 m; small spine snaps linking turns (Mac test)
 - snow sticking on rider not built
 - headless capture can't measure Ultra fps (Mac run pending)
 - helmet cam: ground view on steeps shows little horizon; skis disappear under deep powder (hands only)
 - rollers lane pops 1 s airs at 20+ m/s (physically right; absorb with Space) - check against refs
 - deep-landing ~45° roll in helmet cam not reproduced in cloud tests (needs Mac recheck)
-- test map lanes all look white from a distance (no lane colour cues)
+- popped airs on L/XL kickers still land like a ~2 m drop (landings cannot dig below the slope yet; a cut-in landing needs terrain mesh work)
+- small kicker: a late pop + spin lands 0.1 m into the rounded bottom
+- open-loop carve audit now clips a tree at 27 s (test path changed with the loose body, not a physics fault; test needs steering)
