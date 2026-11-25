@@ -22,11 +22,13 @@ function step(dt){
   {const press=input.crouch&&!S.spacePrev; S.spacePrev=input.crouch; if(press&&!S.ground)S.airTuck=true; if(!input.crouch||S.ground)S.airTuck=false;}
   if(input.crouch){S.crouch=Math.min(1,S.crouch+dt*(S.airTuck?6:2.2));S.crouchHeld=true;S.holdT=(S.holdT||0)+dt;}
   else {
-    if(S.crouchHeld&&(S.ground||(S.lipTO&&S.airT<0.18))&&!S.crashed&&(S.holdT||0)<1.6){ // a pop just after the lip still counts (late pop)
+    if(S.crouchHeld&&(S.ground||(S.lipTO&&S.airT<0.1))&&!S.crashed&&(S.holdT||0)<1.6){ // a pop just after the lip still counts (late pop)
       S.lipTO=false; // pop: timing it while the skis are loaded (in a transition or ramp) adds spring
-      normalAt(S.pos.x,S.pos.z,n);
-      const spring=1+Math.min(0.6,Math.max(0,S.load-1)*0.8);
-      S.popImp=1; S.vel.addScaledVector(n,(1.4+2.8*S.crouch)*SK.pop*FEEL.pop*spring*(1+0.3*Math.abs(S.lean))*(1-0.8*Math.min(0.5,S.sink))*(kickRampAt(S.pos.x,S.pos.z)?FEEL.lipPop:1)); takeoff('pop'); // crouch time and edge angle both load the ski
+      const spring=1+Math.min(0.6,Math.max(0,S.load-1)*0.8), kr=S.ground&&kickRampAt(S.pos.x,S.pos.z), onLip=kr||!S.ground;
+      const mag=(1.4+2.8*S.crouch)*SK.pop*FEEL.pop*spring*(1+0.3*Math.abs(S.lean))*(1-0.8*Math.min(0.5,S.sink))*(onLip?FEEL.lipPop:1);
+      if(kr&&kr.u<kr.K.Lt){S.popQ=mag; S.popQW=S.wind;} // popping on a kicker ramp: the pop fires at the lip itself, so early or late it is the same jump
+      else {if(S.ground)normalAt(S.pos.x,S.pos.z,n); else {const v=S.vel.length()||1; n.set(0,1,0).addScaledVector(S.vel,-S.vel.y/(v*v)).normalize();} // a late pop in the air pushes square to your flight, not to the snow behind the lip
+        S.popImp=1; S.vel.addScaledVector(n,mag); takeoff('pop');} // crouch time and edge angle both load the ski
       if(spring>1.25)S.goodPop=true;
     }
     S.crouchHeld=false; S.holdT=0; S.crouch=Math.max(0,S.crouch-dt*4);
@@ -115,7 +117,7 @@ function step(dt){
     if(S.sink>0.01){const pr=S.sink*(1.3+0.2*speed)/Math.pow(floatK,1.5)*(1+0.5*Math.max(0,S.fore));S.vel.addScaledVector(S.vel,-Math.min(1,pr*dt/Math.max(speed,0.5)));}
     if(Math.abs(vf)>0.05) S.vel.addScaledVector(f,-Math.sign(vf)*Math.min(Math.abs(vf),muLong*N0*dt));
     S.vel.addScaledVector(S.vel,-(dragK()*speed+deep*0.05*floaty)*dt);
-    {const vc=parkCheck(S.pos.x,S.pos.z); if(vc>0&&speed>vc){const sp=S.vel.length(); if(sp>0.1)S.vel.multiplyScalar(Math.max(vc,sp-Math.min(sp-vc,7*dt))/sp);}} // brushed speed-check run-in before each kicker
+    {const vc=parkCheck(S.pos.x,S.pos.z); if(vc>0&&speed>vc){const sp=S.vel.length(); if(sp>0.1)S.vel.multiplyScalar(Math.max(vc,sp-Math.min(sp-vc,12*dt))/sp);}} // brushed speed-check run-in before each kicker
     const vn=S.vel.dot(n); S.vel.addScaledVector(n,-vn);
     // off-piste chop knocks you around a little
     if(deep>0.3&&speed>8)S.fore+=(Math.random()-0.5)*deep*speed*0.006*floaty;
@@ -134,6 +136,7 @@ function step(dt){
     if(S.overT>FEEL.wipeTime){crash(mis>0?'Leaned too far into the turn for your speed':'Not leaning enough for that speed');return;}
     S.load=Math.sqrt(N0*N0+latAcc*latAcc)/g;
     const kr0=kickRampAt(S.pos.x,S.pos.z), u0=kr0&&kr0.u, K0=kr0&&kr0.K;
+    if(S.popQ&&!kr0)S.popQ=0;
     S.pos.addScaledVector(S.vel,dt);
     const sp=S.vel.length();
     // kicker lip: ride the transition to the very end, then leave along the lip's own angle (the snow under your skis there, not an average across the knuckle)
@@ -142,7 +145,9 @@ function step(dt){
         const e=1.5, bs=((H(S.pos.x+ax*e,S.pos.z+az*e)-editH(S.pos.x+ax*e,S.pos.z+az*e)-parkH(S.pos.x+ax*e,S.pos.z+az*e))-(H(S.pos.x-ax*e,S.pos.z-az*e)-editH(S.pos.x-ax*e,S.pos.z-az*e)-parkH(S.pos.x-ax*e,S.pos.z-az*e)))/(2*e);
         const m=(bs+Math.tan(Math.atan(2*K0.lip/K0.Lt)))*along; // slope of the lip along your line (2·lip/Lt is the transition's end slope)
         const spd=S.vel.length(); S.vel.set(S.vel.x/vh,m,S.vel.z/vh).normalize().multiplyScalar(spd);
-        S.pos.y=Math.max(S.pos.y,H(S.pos.x,S.pos.z))+0.02; takeoff('lip'); return;}}
+        S.pos.y=Math.max(S.pos.y,H(S.pos.x,S.pos.z))+0.02;
+        if(S.popQ){const v=S.vel.length()||1; n.set(0,1,0).addScaledVector(S.vel,-S.vel.y/(v*v)).normalize(); S.vel.addScaledVector(n,S.popQ); S.popImp=1; S.popQ=0; S.wind=S.popQW||S.wind; S.crouchHeld=false; takeoff('pop');}
+        else takeoff('lip'); return;}}
     if(sp>6&&!(kr0&&u0<K0.Lt)){
       tmp.set(S.vel.x,0,S.vel.z).normalize(); const st=3.5;
       const h0=H(S.pos.x,S.pos.z), h1=H(S.pos.x+tmp.x*st,S.pos.z+tmp.z*st), hm=H(S.pos.x-tmp.x*st,S.pos.z-tmp.z*st);

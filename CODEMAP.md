@@ -93,7 +93,7 @@ state
 - state/config: MASS, FEEL_DEF, FEEL_UI, FEEL, S, Y
 - functions: dragK, placeAt, respawn, flash, crash, groundQuat
 
-## 38_physics.js (204 lines)
+## 38_physics.js (209 lines)
 physics
 - functions: pickGrab, step, legsReach
 
@@ -171,7 +171,7 @@ seeded rail gardens: bottom of Lower College and the top of Upper College (Saddl
 an object's height change reaches its neighbours' meshes too, so rebuild everything it overlaps
 - functions: edRefresh, edRebuildAll, edPatchSoon, edState, edApply, edDefaults, edPush, edUndo, edRedo, edExport, edEnter, edExit, edPick, edPickObj, edSelBox, edBrushRing, edSculpt, edFrame, edPanel, edDelete
 
-## 67_editor_ghost_kick.js (43 lines)
+## 67_editor_ghost_kick.js (44 lines)
 editor placement ghost, edLoad (Baldy or test-map save), kicker speed checks (kickSweet auto sweet spot) and lip dye
 - functions: edGhostUpdate, edLoad, edSpeedCheck, kickSweet, edLip
 
