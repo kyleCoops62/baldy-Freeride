@@ -356,6 +356,7 @@ def box_uv(o):
     for f in bm.faces:
         t = 1.0
         if f.material_index < len(me.materials) and me.materials[f.material_index]:
+            if me.materials[f.material_index].get('own_uv'): continue
             t = me.materials[f.material_index].get('tile', 1.0)
         n = f.normal; ax = max(range(3), key=lambda i: abs(n[i]))
         for l in f.loops:
