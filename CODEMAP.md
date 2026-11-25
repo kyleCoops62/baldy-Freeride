@@ -43,6 +43,11 @@ ski tracks: two thin grooves laid behind the skis
 - state/config: TN
 - functions: trackBreak, updateTracks
 
+## 21_bootprints.js (17 lines)
+boot prints: alternating left/right prints pressed into the snow while you walk with skis off (deeper and darker in powder)
+- state/config: BPN
+- functions: updateBootPrints
+
 ## 22_trees.js (156 lines)
 trees
 - state/config: CH, TREEGEO

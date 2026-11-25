@@ -1075,6 +1075,23 @@ function updateTracks(){
   trackGeo.attributes.position.needsUpdate=true;
 }
 
+// ---------- boot prints: alternating left/right prints pressed into the snow while you walk with skis off (deeper and darker in powder) ----------
+const BPN=400, bootPrints={n:0,last:null,side:1};
+const bpGeo=new THREE.BufferGeometry(); bpGeo.setAttribute('position',new THREE.BufferAttribute(new Float32Array(BPN*4*3),3)); bpGeo.setAttribute('color',new THREE.BufferAttribute(new Float32Array(BPN*4*3),3));
+{const idx=[];for(let q=0;q<BPN;q++){const b=q*4;idx.push(b,b+2,b+1,b+1,b+2,b+3);}bpGeo.setIndex(idx);}
+const bpMesh=new THREE.Mesh(bpGeo,new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.DoubleSide,transparent:true,opacity:0.42,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}));
+bpMesh.frustumCulled=false; scene.add(bpMesh);
+function updateBootPrints(){
+  const p=S.pos, step=0.36*(typeof BOOTF!=='undefined'?BOOTF.stride:1);
+  if(bootPrints.last&&Math.hypot(p.x-bootPrints.last.x,p.z-bootPrints.last.z)<step)return;
+  bootPrints.last={x:p.x,z:p.z}; bootPrints.side=-bootPrints.side;
+  const fx=Math.sin(S.psi), fz=Math.cos(S.psi), rx=-fz, rz=fx, s=bootPrints.side*0.13, cx=p.x+rx*s, cz=p.z+rz*s;
+  const pd=Math.min(1,POW(cx,cz)/0.4), L=0.16, Wd=0.06+0.02*pd, k=bootPrints.n%BPN; bootPrints.n++;
+  const A=bpGeo.attributes.position.array, C=bpGeo.attributes.color.array, o=k*12;
+  [[-L,-Wd],[-L,Wd],[L,-Wd*1.1],[L,Wd*1.1]].forEach(([u,v],m)=>{const x=cx+fx*u+rx*v, z=cz+fz*u+rz*v; A[o+m*3]=x; A[o+m*3+1]=Hdisp(x,z)+0.012; A[o+m*3+2]=z;
+    const c=0.62-0.14*pd; C[o+m*3]=c*0.86; C[o+m*3+1]=c*0.92; C[o+m*3+2]=c*1.08;});
+  bpGeo.attributes.position.needsUpdate=true; bpGeo.attributes.color.needsUpdate=true;
+}
 // ---------- trees ----------
 let trees=[]; const treeGrid=new Map(); const TG=12;
 function rng(seed){return ()=>{seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
@@ -3537,7 +3554,7 @@ function frame(now){
     } else if(CAR.in){carCam(dt);updateHUD(dt);} else {updateSkier(dt);updateCamera(dt);if(!BOOT.on)spray(dt);updateHUD(dt);}
     updAudio(running&&!paused);
     updateLifts(paused&&running?0:dt); updateHeli(dt); updateChunks(dt,camera.position.x,camera.position.z);
-    if(patch.mesh)updatePatch(running?S.pos.x:camera.position.x,running?S.pos.z:camera.position.z); if(running&&!paused&&!CAR.in&&!BOOT.on)updateTracks();
+    if(patch.mesh)updatePatch(running?S.pos.x:camera.position.x,running?S.pos.z:camera.position.z); if(running&&!paused&&!CAR.in&&!BOOT.on)updateTracks(); if(running&&!paused&&BOOT.on&&!CAR.in)updateBootPrints();
     sun.position.copy(S.pos).addScaledVector(SUNDIR,200); sun.target.position.copy(S.pos);
   }
   sysUpdate(dt,running&&!paused);
@@ -3568,7 +3585,7 @@ function frame(now){
   buildMoguls(); buildTerrain(); buildRocks(); buildLifts(); liftModels(); buildTrees([...LINES.lines.map(l=>l.top),...LINES.runs.map(r=>[r.top[0]+3,r.top[1]+3]),starts.summit,starts.round,starts.park,starts.powder,...Array.from({length:13},(_,i)=>[PARK.a[0]+parkDir[0]*i*28,PARK.a[1]+parkDir[1]*i*28])]); buildMap(); buildSigns(); buildLineList(); edLoad(); carSpawn(); sysInit();
   {if(chunks.length&&!chunks[0].hi)buildHiChunk(chunks[0]); const hidden=[]; scene.traverse(o=>{if((o.isMesh||o.isInstancedMesh)&&!o.visible){hidden.push(o);o.visible=true;}}); try{renderer.compile(scene,camera); renderer.shadowMap.needsUpdate=true; if(typeof composer!=="undefined"&&composer)composer.render(); else renderer.render(scene,camera);}catch(e){console.warn("precompile",e);} for(const o of hidden)o.visible=false;} // compile every shader (incl. shadow + post) now, not mid-ride
   document.getElementById('loading').textContent='Pick where to drop in'; document.getElementById('b-start').disabled=false;
-  window.__game={spray,patch,patchAt:(x,z)=>updatePatch(x,z,true),treeList:()=>trees,tracks:typeof updateTracks!=="undefined"?updateTracks:null,camReset:()=>{camInit=false;camInit2=false;S.camRel=null;hcInit=false;},setCam:m=>{camMode=m;input.fp=m===2;hcInit=false;},railTry,updateLifts,KICK_:()=>KICK,groundY,NPC,CAR,BOOT,bootToggle,carEnter,carNear,CARF,SYS,BUS,CLOCK,REPLAY,STATS,CAREER,RESORTS,JOBS,HOUSING,careerNextDay,careerHire,careerNew,ED,treeAt:i=>trees[i],GROOM,FOREST,COV,scene:()=>scene,gtao:()=>gtao,drawnAt:drawnSnowY,towerAt:i=>towers[i],camera,park:()=>({PARK,parkDir,KICK,kickDims}),FEEL,setSkiType,SKIS,S,starts,input,start,step,H,heliDrop,openHeli,trees:()=>trees.length,riders:()=>riders.length,towers:()=>towers.length,upd:updateSkier,rider,skier,updCam:updateCamera,LINES:()=>LINES,startLine,HV:()=>HV,zoomAt:typeof zoomAt!=="undefined"?zoomAt:null};
+  window.__game={bootPrints:()=>bootPrints,spray,patch,patchAt:(x,z)=>updatePatch(x,z,true),treeList:()=>trees,tracks:typeof updateTracks!=="undefined"?updateTracks:null,camReset:()=>{camInit=false;camInit2=false;S.camRel=null;hcInit=false;},setCam:m=>{camMode=m;input.fp=m===2;hcInit=false;},railTry,updateLifts,KICK_:()=>KICK,groundY,NPC,CAR,BOOT,bootToggle,carEnter,carNear,CARF,SYS,BUS,CLOCK,REPLAY,STATS,CAREER,RESORTS,JOBS,HOUSING,careerNextDay,careerHire,careerNew,ED,treeAt:i=>trees[i],GROOM,FOREST,COV,scene:()=>scene,gtao:()=>gtao,drawnAt:drawnSnowY,towerAt:i=>towers[i],camera,park:()=>({PARK,parkDir,KICK,kickDims}),FEEL,setSkiType,SKIS,S,starts,input,start,step,H,heliDrop,openHeli,trees:()=>trees.length,riders:()=>riders.length,towers:()=>towers.length,upd:updateSkier,rider,skier,updCam:updateCamera,LINES:()=>LINES,startLine,HV:()=>HV,zoomAt:typeof zoomAt!=="undefined"?zoomAt:null};
 })();
 requestAnimationFrame(frame);
 </script>
