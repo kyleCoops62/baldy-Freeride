@@ -1,17 +1,6 @@
 // ---------- lifts (OpenStreetMap aerialway lines via Overture Maps) ----------
 let liftW=[]; const towers=[]; const liftBoxes=[]; const riders=[];
 function nearLiftBox(x,z){return liftBoxes.some(b=>x>b[0]&&x<b[1]&&z>b[2]&&z<b[3]);}
-function buildRocks(){
-  const R=rng(5), list=[], step=7;
-  for(let z=-Hd/2+30;z<Hd/2-30;z+=step)for(let x=-W/2+30;x<W/2-30;x+=step){
-    const px=x+(R()-0.5)*step, pz=z+(R()-0.5)*step, r=ROCKM(px,pz); if(r<0.45||R()>r*0.8)continue; list.push([px,pz,0.8+R()*2.6*r,R()]);}
-  const geo=new THREE.IcosahedronGeometry(1,2); const pa=geo.attributes.position;
-  for(let i=0;i<pa.count;i++){const x=pa.getX(i),y=pa.getY(i),z=pa.getZ(i);const k=0.75+0.5*vnoise(x*2+5,z*2+y*3);pa.setXYZ(i,x*k*1.2,y*k*0.7,z*k);} geo.computeVertexNormals();
-  const mat=new THREE.MeshStandardMaterial({color:0x6a645e,roughness:0.95,normalMap:TX.rock,normalScale:new THREE.Vector2(1.5,1.5),envMapIntensity:0.5});
-  const m=new THREE.InstancedMesh(geo,mat,Math.max(1,list.length)), M=new THREE.Matrix4(), q=new THREE.Quaternion(), e=new THREE.Euler();
-  list.forEach(([x,z,s,r],i)=>{q.setFromEuler(e.set(r*2,r*9,r*4));M.compose(new THREE.Vector3(x,groundY(x,z,1.5)-s*0.25,z),q,new THREE.Vector3(s,s,s));m.setMatrixAt(i,M);});
-  m.castShadow=m.receiveShadow=true; scene.add(m); return list.length;
-}
 // merge several (already transformed) geometries into one, baking a color per part
 function mergeColored(parts){
   const P=[],Nn=[],C=[],col=new THREE.Color();

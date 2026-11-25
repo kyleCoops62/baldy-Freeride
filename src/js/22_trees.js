@@ -71,7 +71,7 @@ function treeGeometry(v){
   g.computeBoundingSphere(); return g;}
 let TREEGEO=null, TREEMAT=null;
 function makeTreeAssets(){
-  TREEGEO=[]; for(let v=0;v<11;v++)TREEGEO.push(treeGeometry(v));
+  TREEGEO=[]; for(let v=0;v<11;v++){const g=treeGeometry(v); g.userData.shared=true; TREEGEO.push(g);}
   const bark=ntex('n_bark'); bark.repeat.set(2,1);
   const trunk=new THREE.MeshStandardMaterial({color:0x4a3c31,roughness:0.95,normalMap:bark,normalScale:new THREE.Vector2(1.2,1.2)});
   const snag=new THREE.MeshStandardMaterial({color:0x8d877e,roughness:0.95,normalMap:bark,normalScale:new THREE.Vector2(1.4,1.4)});
@@ -102,6 +102,25 @@ function buildHiChunk(c){
       col.setRGB(0.85+0.25*r,0.9+0.18*((r*7)%1),0.85+0.2*((r*13)%1)); m.setColorAt(i,col);});
     m.castShadow=true; m.receiveShadow=true; m.computeBoundingSphere(); scene.add(m); c.hi.push(m);}
 }
+// mid/far forest LOD: layered drooping skirts (lathe rings with clumped, scalloped edges) instead of stacked cones.
+// Vertex colours carry the snow: upward faces whiten, the shadowed undersides stay dark green.
+function skirtTree(tiers,seg,H0,base,rad,trunk,under=true){
+  const P=[],C=[],idx=[], g1=new THREE.Color(0x203a2c), g2=new THREE.Color(0x2f5240), snow=new THREE.Color(0xdde6ef), c=new THREE.Color();
+  const ring=(y,r,k,wob,col)=>{const b=P.length/3; for(let i=0;i<=seg;i++){const a=i/seg*6.283, rr=r*(1+wob*Math.sin(a*5+k*1.7)+wob*0.5*Math.sin(a*3-k));
+    P.push(Math.cos(a)*rr,y,Math.sin(a)*rr); C.push(col.r,col.g,col.b);} return b;};
+  const strip=(r0,r1)=>{for(let i=0;i<seg;i++)idx.push(r0+i,r0+i+1,r1+i,r0+i+1,r1+i+1,r1+i);};
+  // trunk
+  if(trunk){const t0=ring(0,trunk,0,0,c.setHex(0x4a3a2c)), t1=ring(base+1,trunk*0.6,0,0,c); strip(t0,t1);}
+  for(let k=0;k<tiers;k++){const h=k/tiers, yb=base+(H0-base)*h*0.92, yt=yb+(H0-base)/tiers*1.9, R=rad*Math.pow(1-h,0.9)+0.25;
+    // skirt: tight at the top of the tier, flaring out and sagging at the tips, lip curls under
+    const top=ring(yt,R*0.12,k,0,c.copy(g2).lerp(snow,0.55)), mid=ring(yt-(yt-yb)*0.45,R*0.62,k,0.08,c.copy(g2).lerp(snow,0.35)),
+      tip=ring(yb,R,k,0.16,c.copy(g1).lerp(snow,0.12)), und=ring(yb+0.35,R*0.55,k,0.1,c.copy(g1).multiplyScalar(0.7));
+    strip(top,mid); strip(mid,tip); if(under)strip(tip,und);}
+  const tipY=H0+0.6, tb=ring(H0-1.2,0.35,9,0,c.copy(g2).lerp(snow,0.5)), tt=ring(tipY,0.02,9,0,c.copy(snow)); strip(tb,tt);
+  const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(P,3)); g.setAttribute('color',new THREE.Float32BufferAttribute(C,3)); g.setIndex(idx);
+  g.computeVertexNormals(); return g;}
+function treeMidGeo(){return skirtTree(6,14,12.8,1.4,2.6,0.3);}
+function treeFarGeo(){return skirtTree(3,6,12.2,1.8,2.5,0,false);}
 function buildTrees(avoid){
   // forest density comes from ESA WorldCover (Sentinel satellite land cover, 10 m): one candidate every 8 m
   const R=rng(42), step=8;
@@ -114,14 +133,7 @@ function buildTrees(avoid){
     trees.push([px,H(px,pz),pz,(0.7+R()*0.7)*TER.treeSize,null,pickVariant(H(px,pz)+BASE,R),R()]);
   }
   trees.forEach((t,i)=>{const key=Math.floor(t[0]/TG)+','+Math.floor(t[2]/TG);(treeGrid.get(key)||treeGrid.set(key,[]).get(key)).push(i);});
-  const parts=[[new THREE.CylinderGeometry(0.22,0.34,3.2,7).translate(0,1.6,0),0x4a3a2c],
-    [new THREE.ConeGeometry(2.4,5.2,11).translate(0,5.2,0),0x2a4636],[new THREE.ConeGeometry(1.9,4.6,11).translate(0,7.9,0),0x30503e],
-    [new THREE.ConeGeometry(1.3,3.8,10).translate(0,10.6,0),0x3a5c48],[new THREE.ConeGeometry(0.75,2.2,9).translate(0,12.6,0),0xdfe8f0]];
-  const P=[],Nn=[],C=[],col=new THREE.Color();
-  for(const [geo,hex] of parts){const gg=geo.toNonIndexed();col.setHex(hex);
-    P.push(...gg.attributes.position.array);Nn.push(...gg.attributes.normal.array);for(let i=0;i<gg.attributes.position.count;i++)C.push(col.r,col.g,col.b);}
-  const tg=new THREE.BufferGeometry();tg.setAttribute('position',new THREE.Float32BufferAttribute(P,3));tg.setAttribute('normal',new THREE.Float32BufferAttribute(Nn,3));tg.setAttribute('color',new THREE.Float32BufferAttribute(C,3));
-  const tgLo=new THREE.ConeGeometry(2.3,10.5,5,1,true).translate(0,7.4,0).toNonIndexed(); {const n=tgLo.attributes.position.count,cc=new Float32Array(n*3),c2=new THREE.Color(0x2c4a3a); for(let i=0;i<n;i++){cc[i*3]=c2.r;cc[i*3+1]=c2.g;cc[i*3+2]=c2.b;} tgLo.setAttribute('color',new THREE.BufferAttribute(cc,3));}
+  const tg=treeMidGeo(), tgLo=treeFarGeo();
   const mat=new THREE.MeshStandardMaterial({vertexColors:true,roughness:0.9,normalMap:TX.bark,normalScale:new THREE.Vector2(0.8,0.8),envMapIntensity:0.5});
   // split the forest into 256 m chunks and only draw the ones near the camera
   const byChunk=new Map();
@@ -136,7 +148,7 @@ function buildTrees(avoid){
   }
 }
 let chunkT=0;
-function updateChunks(dt,cx,cz,force){chunkT+=dt;if(chunkT<0.4&&!force)return;chunkT=0;
+function updateChunks(dt,cx,cz,force){chunkT+=dt;if(chunkT<0.4&&!force)return;chunkT=0; updateRocks(cx,cz,force);
   // level of detail: full branch-card trees near you, simple cones further out, nothing past the far limit
   let built=0;
   for(const sg of signs){const v=Math.hypot(sg.x-cx,sg.z-cz)<260;sg.sp.visible=sg.post.visible=v;}

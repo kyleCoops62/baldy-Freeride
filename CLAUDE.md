@@ -10,13 +10,15 @@ Artifact: https://claude.ai/artifact/XqXMXpAHfuhJAAUKacQFFF (publish baldy.html 
   - Feel / physics: 36_state_feel (S state, FEEL_DEF settings + migrations, FEEL_UI rows), 38_physics (step, takeoff, land, scoreAir, predictLand, awardTrick), 62_rails (railTry/railStep/railOff).
   - Body + pose: 40_body_pose (fluidBody springs, updateSkier), 30_rider_model (buildRider proc parts, poseRider IK, skis/boots/bindings, R.feet/R.bind), 32_rider_mixamo (Mixamo load, outfit, driveMix retarget), 34_cloth (CLOTH settings, clothShader, clothStep), 28_skis (ski types SK).
   - Cameras: 44_cameras (updateCamera chase incl. big-air pull-in, helmetCam chest mount), settings in 11_settings_world_cam (CAM_DEF, TER_DEF, WORLD_DEF).
+  - Rocks: 23_rocks (Blender boulders models/rock_a..e + LOD1, procedural fallback, rockSnow shader, 256 m chunk LOD via updateRocks).
   - Snow/terrain: 12_terrain_data (DEM, POW, GROOM, moguls), 13_height (H/Hb/normalAt), 18_terrain_mesh (terrain mesh, textures, patch), 20_tracks, 42_spray, 22_trees.
   - Park/editor: 14_park_kickers (legacy KICK), 60_editor_types (ED_TYPES), 64_rail_gardens (seedRails), 66_editor_core (state/undo/export, picking, sculpt, ghost preview, edLoad).
   - World: 24_lifts (+Blender tower/chair models), 52_world_career, 54_cars, 56_bootpack (bootStep, bootWalkPose walk cycle, back skis), 58_npc (NPC + near full-rider pool).
   - UI: 68_hud_minimap, 70/72 heli maps, 74_input (keys), 76_menu, 78_settings (Settings UI, groups, presets), 80_menu_customizer, 10_ui_sun.
   - Frame + boot: 82_loop_init (frame loop, slow-mo, init, window.__game test hooks), 16_render_setup (QUALITY tiers, post, sky), 50_systems (system()/SYS/BUS/sysStore).
 ## Published files (this dir = published set)
-- baldy.html (built), baldy.png (DEM R*256+G dm, B tree cover), detail.png, features.png, sat.jpg, lines.json, rider/rider.json+tex, car/*.json, lift/*.json, park/*.json (artifact can't serve .glb/.gltf: publish glTF as .json with base64 buffer), tex/*.webp, tex/sky_rgbe.png. New asset dirs must be added to the Artifact files map.
+- baldy.html (built), baldy.png (DEM R*256+G dm, B tree cover), detail.png, features.png, sat.jpg, lines.json, rider/rider.json+tex, car/*.json, lift/*.json, park/*.json, models/*.json (Blender hero models from tools/blender, each with _lod1) (artifact can't serve .glb/.gltf: publish glTF as .json with base64 buffer), tex/*.webp, tex/sky_rgbe.png. New asset dirs must be added to the Artifact files map.
+- tools/blender/: bf_common.py (PBR texture gen, bevel, glTF+json export, LOD1, preview) + make_*.py per model; run on the Mac with ~/Applications/Blender.app/Contents/MacOS/Blender.
 - tools/: build.py, codemap.py, fbxparse.py + fbx2glb.py (FBX -> glb), features.py, lines.py, s2fetch.py, fetch_dem.py.
 - CREDITS.md: keep updated (USGS 3DEP via AWS terrain tiles, ESA WorldCover, Copernicus Sentinel-2, OSM/Overture, CC0 textures, Mixamo character, own Blender models).
 - AUDIT.md: every ask from Kyle as a pass check with status. GAME_PLAN.md: roadmap, versions, weak list.

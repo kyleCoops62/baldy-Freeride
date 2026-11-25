@@ -38,15 +38,20 @@ ski tracks: two thin grooves laid behind the skis
 - state/config: TN
 - functions: trackBreak, updateTracks
 
-## 22_trees.js (154 lines)
+## 22_trees.js (166 lines)
 trees
 - state/config: CH, TREEGEO
-- functions: rng, vnoise, distToLifts, pickVariant, branchTexture, treeGeometry, makeTreeAssets, buildHiChunk, buildTrees, updateChunks, nearTree
+- functions: rng, vnoise, distToLifts, pickVariant, branchTexture, treeGeometry, makeTreeAssets, buildHiChunk, skirtTree, treeMidGeo, treeFarGeo, buildTrees, updateChunks, nearTree
 
-## 24_lifts.js (137 lines)
+## 23_rocks.js (71 lines)
+rocks: fractured granite boulders (shared by the mountain scatter and the F4 editor)
+- state/config: ROCK_DEF, ROCKGEO
+- functions: weldGeo, rockGeo, rockAssets, rockSnow, rockModels, buildRocks, updateRocks
+
+## 24_lifts.js (126 lines)
 lifts (OpenStreetMap aerialway lines via Overture Maps)
 - state/config: STEEL
-- functions: nearLiftBox, buildRocks, mergeColored, towerGeo, terminalGeo, chairGeo, cabinGeo, seatedGeo, buildLifts, gltfParts, instParts, liftModels, updateLifts
+- functions: nearLiftBox, mergeColored, towerGeo, terminalGeo, chairGeo, cabinGeo, seatedGeo, buildLifts, gltfParts, instParts, liftModels, updateLifts
 
 ## 26_helicopter.js (13 lines)
 helicopter
@@ -134,7 +139,7 @@ NPC SKIERS: people skiing the real runs, linking turns, then "riding up" to star
 - saved settings: baldy.npc
 - functions: npcPaths, npcAt, npcMesh, npcSpawn, npcColor, npcPool, npcNear, npcInit, npcUpdate
 
-## 60_editor_types.js (71 lines)
+## 60_editor_types.js (68 lines)
 EDITOR (F4 or menu): place cliffs, kickers, hills, rocks and trees; click any one to change just that one; sculpt the snow
 - state/config: ED_TYPES, ED, EDK
 - functions: edLocal, edDims, edObjH, edRegrid, edSculptAt, editH, edCover, edDisposeMesh, edBuildMesh
