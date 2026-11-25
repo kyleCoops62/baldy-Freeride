@@ -56,7 +56,9 @@ async function carLoadModel(){ try{const {GLTFLoader}=await import('three/addons
   const root=gl.scene, body=root.getObjectByName('Body'); const wheels=[];
   for(const n of ['wheel_FL','wheel_FR','wheel_RL','wheel_RR']){const w=root.getObjectByName(n); if(!w)continue; const piv=new THREE.Group(), spin=new THREE.Group(); piv.position.copy(w.position); w.position.set(0,0,0); piv.add(spin); spin.add(w); body.parent.add(piv); wheels.push(spin);}
   root.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true; if(o.material&&o.material.name==='Glass'){o.material.transparent=true;o.material.opacity=0.75;}}});
-  const g=CAR.obj; while(g.children.length)g.remove(g.children[0]); g.add(root); if(wheels.length===4)CAR.wheels=wheels; carPose(0);}catch(e){console.warn('car model',e);}}
+  const g=CAR.obj; while(g.children.length)g.remove(g.children[0]); g.add(root); if(wheels.length===4)CAR.wheels=wheels; carPose(0);
+  // compile the car's paint/glass shaders in the background now, not on the first frame you see it (Mac: hitch at the powder start)
+  if(renderer.compileAsync)renderer.compileAsync(root,camera,scene).catch(()=>{});}catch(e){console.warn('car model',e);}}
 function carPose(dt){const s=Math.sin(CAR.yaw),c=Math.cos(CAR.yaw), fx=s,fz=c, rx=c,rz=-s;
   const hf=H(CAR.x+fx*1.5,CAR.z+fz*1.5), hb=H(CAR.x-fx*1.5,CAR.z-fz*1.5), hl=H(CAR.x-rx*0.86,CAR.z-rz*0.86), hr=H(CAR.x+rx*0.86,CAR.z+rz*0.86);
   const fs=fineSnow(CAR.x,CAR.z)*0.85, gy=Math.min((hf+hb+hl+hr)/4,(hf+hb)/2,(hl+hr)/2)+fs-0.09-Math.min(0.22,POW(CAR.x,CAR.z)*0.35), pitch=Math.atan2(hf-hb,3), roll=Math.atan2(hl-hr,1.72);

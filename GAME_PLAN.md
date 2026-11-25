@@ -97,7 +97,7 @@ v12: no edge catch, easier flips (flipUp 5.4), cliff zones red fill on maps. M1 
 - car lighting/shading
 - no roads (car drives on terrain)
 - no boot prints when walking; knees a bit bent walking
-- Ultra 1% lows: carving now 60/56.6 (fixed); helmet cam 1% low 44 and park jump 1% low 30 still short (Mac working on it)
+- (fixed 11-25, Mac) Ultra steady 60: carving 60/56.5, helmet cam 60/56.4, park jump 59.9/46 (AO 4x cheaper, teleport shader stall gone); re-verify once the Mac is on power
 - groomer ski sink ~0.15 m; small spine snaps linking turns (Mac test)
 - snow sticking on rider not built
 - headless capture can't measure Ultra fps (Mac run pending)

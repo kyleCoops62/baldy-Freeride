@@ -847,12 +847,39 @@ function fixDepthNormals(mat){
   // past ~30 m the 24-bit depth steps are as big as the AO radius and only add grain: fade AO out by 70 m
   f=f.replace('ao = pow(ao, scale);','ao = mix(ao, 1., smoothstep(30., 70., -viewPos.z));\n      ao = pow(ao, scale);');
   mat.fragmentShader=f; mat.needsUpdate=true;}
+// AO and its denoise run at half resolution but read the full-resolution depth buffer ~30 times per pixel; on the Mac
+// that alone was ~9 ms a frame at Ultra (measured with GPU timers). One cheap pass copies the exact depth texel each
+// half-res pixel uses into a small float texture, and both AO passes read that instead. Same depth values, same look.
+let aoDepthRT=null;
+function halfDepthAO(a,depthTex){
+  if(aoDepthRT)aoDepthRT.dispose();
+  aoDepthRT=new THREE.WebGLRenderTarget(1,1,{type:THREE.FloatType,format:THREE.RedFormat,minFilter:THREE.NearestFilter,magFilter:THREE.NearestFilter,depthBuffer:false});
+  const ds=new THREE.ShaderMaterial({uniforms:{tDepth:{value:depthTex}},depthTest:false,depthWrite:false,
+    vertexShader:'varying vec2 vUv; void main(){vUv=uv; gl_Position=vec4(position.xy,0.0,1.0);}',
+    fragmentShader:'uniform highp sampler2D tDepth; void main(){ ivec2 s=textureSize(tDepth,0); ivec2 p=min(ivec2(gl_FragCoord.xy)*2,s-1); gl_FragColor=vec4(texelFetch(tDepth,p,0).r,0.0,0.0,1.0);}'});
+  const rp=a.renderPass.bind(a), r0=a.render.bind(a), ss=a.setSize.bind(a);
+  a.setSize=(w,h)=>{ss(w,h); aoDepthRT.setSize(a.gtaoRenderTarget.width,a.gtaoRenderTarget.height);};
+  aoDepthRT.setSize(a.gtaoRenderTarget.width,a.gtaoRenderTarget.height);
+  // normals: the denoise rebuilt a normal from 9 depth taps for each of its 16 samples (144 taps a pixel). Build each
+  // pixel's normal once (same code as before) into a small float texture; AO and denoise read it.
+  aoNormRT=aoNormRT||new THREE.WebGLRenderTarget(1,1,{type:THREE.HalfFloatType,minFilter:THREE.NearestFilter,magFilter:THREE.NearestFilter,depthBuffer:false});
+  aoNormRT.setSize(a.gtaoRenderTarget.width,a.gtaoRenderTarget.height);
+  const gf=a.gtaoMaterial.fragmentShader, nm=new THREE.ShaderMaterial({uniforms:a.gtaoMaterial.uniforms,defines:{...a.gtaoMaterial.defines},vertexShader:a.gtaoMaterial.vertexShader,depthTest:false,depthWrite:false,
+    fragmentShader:gf.slice(0,gf.indexOf('void main()'))+'void main(){ vec2 sz=vec2(textureSize(tDepth,0)); vec2 sUv=(floor(vUv*sz)+0.5)/sz; float d=getDepth(sUv); gl_FragColor=d>=1.0?vec4(0.0,0.0,1.0,1.0):vec4(computeNormalFromDepth(sUv),1.0);}'});
+  for(const m of [a.gtaoMaterial,a.pdMaterial]){m.defines.NORMAL_VECTOR_TYPE=2; m.uniforms.tNormal.value=aoNormRT.texture; m.needsUpdate=true;}
+  a.setSize=(w,h)=>{ss(w,h); aoDepthRT.setSize(a.gtaoRenderTarget.width,a.gtaoRenderTarget.height); aoNormRT.setSize(a.gtaoRenderTarget.width,a.gtaoRenderTarget.height);};
+  a.render=(renderer,...rest)=>{ rp(renderer,ds,aoDepthRT);
+    a.gtaoMaterial.uniforms.tDepth.value=aoDepthRT.texture; a.pdMaterial.uniforms.tDepth.value=aoDepthRT.texture;
+    a.gtaoMaterial.uniforms.cameraProjectionMatrixInverse.value.copy(a.camera.projectionMatrixInverse);
+    rp(renderer,nm,aoNormRT); return r0(renderer,...rest);};
+}
+let aoNormRT=null;
 function setupPost(){
   if(composer){composer.dispose();composer=null;}
   if(!Q.post)return;
   composer=new EffectComposer(renderer); composer.addPass(new RenderPass(scene,camera));
   if(Q.ao){const sceneDepth=new THREE.DepthTexture(innerWidth,innerHeight); composer.renderTarget1.depthTexture=sceneDepth; composer.renderTarget2.depthTexture=sceneDepth;
-    gtao=new GTAOPass(scene,camera,innerWidth,innerHeight); gtao.setGBuffer(sceneDepth); gtao.setSceneClipBox(new THREE.Box3(new THREE.Vector3(-1,-1,-1),new THREE.Vector3(1,1,1))); {const r0=gtao.render.bind(gtao),R=80; gtao.render=(...a)=>{const p=camera.position,u=gtao.gtaoMaterial.uniforms; u.sceneBoxMin.value.set(p.x-R,p.y-R,p.z-R); u.sceneBoxMax.value.set(p.x+R,p.y+R,p.z+R); return r0(...a);};} gtao.updateGtaoMaterial({radius:1.2,distanceExponent:1.5,thickness:1.5,scale:1.0,samples:16,distanceFallOff:0.6}); gtao.blendIntensity=0.85; {const ss=gtao.setSize.bind(gtao); gtao.setSize=(w,h)=>ss(Math.ceil(w/2),Math.ceil(h/2));} fixDepthNormals(gtao.gtaoMaterial); fixDepthNormals(gtao.pdMaterial); composer.addPass(gtao);} else gtao=null;
+    gtao=new GTAOPass(scene,camera,innerWidth,innerHeight); gtao.setGBuffer(sceneDepth); gtao.setSceneClipBox(new THREE.Box3(new THREE.Vector3(-1,-1,-1),new THREE.Vector3(1,1,1))); {const r0=gtao.render.bind(gtao),R=80; gtao.render=(...a)=>{const p=camera.position,u=gtao.gtaoMaterial.uniforms; u.sceneBoxMin.value.set(p.x-R,p.y-R,p.z-R); u.sceneBoxMax.value.set(p.x+R,p.y+R,p.z+R); return r0(...a);};} gtao.updateGtaoMaterial({radius:1.2,distanceExponent:1.5,thickness:1.5,scale:1.0,samples:16,distanceFallOff:0.6}); gtao.blendIntensity=0.85; {const ss=gtao.setSize.bind(gtao); gtao.setSize=(w,h)=>ss(Math.ceil(w/2),Math.ceil(h/2));} fixDepthNormals(gtao.gtaoMaterial); fixDepthNormals(gtao.pdMaterial); halfDepthAO(gtao,sceneDepth); composer.addPass(gtao);} else gtao=null;
   bloom=new UnrealBloomPass(new THREE.Vector2(innerWidth,innerHeight),0.12,0.35,2.6); composer.addPass(bloom);
   fishPass=new ShaderPass(FISH); fishPass.enabled=camMode===1; composer.addPass(fishPass);
   composer.addPass(new OutputPass());
@@ -1606,8 +1633,10 @@ function poseRider(R,c,fore,lean,t=0,grab=null,B=null){
   // hips drop and move back as you crouch, forward when you drive your shins
   const ang=B?B.ang:0, tw=B?B.tw:0, sw=B?B.sw:0;
   // angulation: hips move into the hill and the upper body stays more upright than the legs
-  const P=_v1.set(lean*(0.05+0.07*ang),0.98-0.42*c,-0.07-0.14*c+fore*0.08);
-  const pitch=0.22+c*0.62+fore*0.28+sw*0.5, roll=-lean*0.2+lean*0.32*ang+sw*0.4;
+  // loose: hips follow their own swinging spring (B.hx) and the chest rolls with the late one (B.ch)
+  const Lz=B&&B.Lz!==undefined?B.Lz:0, hx=B&&B.hx!==undefined?B.hx:lean, chL=B&&B.ch!==undefined?B.ch:lean, rl=lean+(chL-lean)*Math.min(1,Lz*0.7);
+  const P=_v1.set(lean*(0.05+0.07*ang)+Lz*0.07*(hx-lean)+Lz*0.035*hx,0.98-0.42*c,-0.07-0.14*c+fore*0.08);
+  const pitch=0.22+c*0.62+fore*0.28+sw*0.5, roll=-rl*0.2+rl*0.32*ang+sw*0.4+Lz*(0.12*(hx-chL)+0.2*rl);
   _q.setFromEuler(_e.set(0.22+c*0.5+fore*0.2,0,-lean*0.2));
   R.pelvis.position.copy(P); R.pelvis.quaternion.copy(_q);
   const _qp=_q.clone();
@@ -1629,6 +1658,8 @@ function poseRider(R,c,fore,lean,t=0,grab=null,B=null){
     A.wr.set(sx*(0.3+0.04*c),0.17+Math.sin(t*2+sx)*0.01,0.3+0.06*c);
     if(R.walk&&R.walk.amp>0.005){const w=R.walk, ph=w.ph+(sx<0?Math.PI:0); A.wr.z+=-Math.cos(ph)*w.amp*0.9*BOOTF.arms-0.1; A.wr.y-=0.05+0.04*Math.abs(Math.sin(ph))*BOOTF.arms; A.wr.x-=sx*0.06;} // arms swing opposite the legs
     if(B){const ar=B.ar; A.wr.x+=sx*0.22*ar; A.wr.y+=0.2*ar+sx*lean*0.06; A.wr.z-=0.12*ar;
+      if(Lz>0&&B.pole<0){const ins=-Math.sign(lean)===Math.sign(sx)?Math.min(1,Math.abs(lean)/0.5):0, lag=chL-hx; // hands trail the chest's lag; the inside hand rides forward, ready to plant
+        A.wr.x+=Lz*0.16*lag; A.wr.y+=Lz*(0.05*ins-0.03*sx*lag); A.wr.z+=Lz*(0.07*ins-0.03*(1-ins)*Math.min(1,Math.abs(lean)/0.5));}
       if(B.wob>0){A.wr.y+=Math.sin(B.wob*17+sx*2)*0.12; A.wr.z+=Math.cos(B.wob*13+sx)*0.1;}
       if(B.pole>=0){const p=B.pole; // reach forward and up, plant, drive down and back past the hips, swing through
         const reach=p<0.28?p/0.28:p<0.62?1-(p-0.28)/0.34*1.6:-0.6+(p-0.62)/0.38*0.6;
@@ -1923,11 +1954,11 @@ function dragK(){const alt=S.pos.y+BASE, rho=1.225*Math.exp(-alt/8500);
   return 0.5*rho*cda/MASS;}
 let g=9.81*WORLD.gravity; const MAXEDGE=THREE.MathUtils.degToRad(62);
 // every value that shapes how the skiing feels lives here; the tuning panel (` key) edits it live
-const FEEL_DEF={foot:0.9,hopAir:0.3,lipPop:0.55,turn:1,leanEase:10,wipeTol:1,wipeTime:0.5,spin:1,airCtl:1,flip:1,pop:1,landClean:30,landCrash:60,pump:1,absorb:1,assist:0.45,bodyK:44,bodyD:0.52,inSmooth:1,drift:1.3,angul:1,camLag:1,slowmo:0.48,poleF:1,carveFlow:6,slowLen:4,slowRecharge:30,plant:1,plantTime:0.55,camFollowY:10,bite:1,powSink:0.45,powSpray:1,landSquash:1,squashTime:0.12,squashRise:0.15,squashDepth:0.45,edgeSnap:1.45,landSpray:1,carveSpray:1,legsTerrain:1,flipSpread:1,straighten:0.3,camAirUp:1.6,camAirIn:0.45,spinBase:6,headSteady:1,sprayAmt:1,camBack:6.5,camUp:2.4,landBurst:1,railBal:1,railFric:1,railCatch:1};
+const FEEL_DEF={foot:0.9,hopAir:0.3,lipPop:0.55,turn:1,leanEase:10,wipeTol:1,wipeTime:0.5,spin:1,airCtl:1,flip:1,pop:1,landClean:30,landCrash:60,pump:1,absorb:1,assist:0.45,bodyK:44,bodyD:0.52,inSmooth:1,drift:1.3,angul:1,camLag:1,slowmo:0.48,poleF:1,carveFlow:6,slowLen:4,slowRecharge:30,plant:1,plantTime:0.55,camFollowY:10,bite:1,powSink:0.45,powSpray:1,landSquash:1,squashTime:0.12,squashRise:0.15,squashDepth:0.45,edgeSnap:1.45,landSpray:1,carveSpray:1,legsTerrain:1,flipSpread:1,straighten:0.3,camAirUp:1.6,camAirIn:0.45,spinBase:6,headSteady:1,loose:1,sprayAmt:1,camBack:6.5,camUp:2.4,landBurst:1,railBal:1,railFric:1,railCatch:1};
 const FEEL_UI=[['turn','Turn speed',0.5,2,0.05],['leanEase','Lean responsiveness',3,15,0.5],['wipeTol','Wipeout tolerance',0.5,2.5,0.05],['wipeTime','Wipeout delay (s)',0.2,1.5,0.05],
   ['spin','Spin rate',0.5,2,0.05],['airCtl','Air control',0,2,0.05],['flip','Flip rate',0.5,2,0.05],['pop','Pop',0.5,2,0.05],
   ['landClean','Clean landing (°)',10,50,1],['landCrash','Crash landing (°)',40,85,1],['pump','Pumping',0,2,0.05],['absorb','Roller absorb',0,2,0.05],
-  ['assist','Spin landing assist',0,1,0.05],['bodyK','Body stiffness',15,160,1],['bodyD','Body damping',0.2,1.4,0.05],['inSmooth','Input smoothing',0,2,0.05],
+  ['assist','Spin landing assist',0,1,0.05],['bodyK','Body stiffness',15,160,1],['loose','Loose body linking turns (hips swing across, chest and arms follow late)',0,2,0.05],['bodyD','Body damping',0.2,1.4,0.05],['inSmooth','Input smoothing',0,2,0.05],
   ['foot','Ski footprint: how much of the snow the skis feel (m, lower = sharper lips and bumps)',0.4,3,0.05],['lipPop','Pop off a kicker lip (the ramp already throws you)',0,1.5,0.05],['hopAir','Small hops under this many seconds ride out like the snow (s)',0,0.6,0.02],['drift','End-of-turn drift',0,2,0.05],['angul','Angulation',0,2,0.05],['camLag','Camera lag',0,2,0.05],['slowmo','Slow-time speed',0.3,0.9,0.05],['poleF','Pole push strength',0.5,2.5,0.05],['camFollowY','Camera follows bumps (higher = more connected)',2,20,0.5],['bite','Skis bite into the snow',0,2,0.05],['powSink','How deep you ride in powder',0.1,1.2,0.05],['powSpray','Powder spray to the sides',0,2.5,0.05],['carveFlow','Carve snap (lower = more flowing)',3,25,0.5],['slowLen','Slow time lasts (s)',1,12,0.5],['slowRecharge','Slow time refill (s)',5,90,1],['plant','Turn pole plants',0,1.5,0.05],['plantTime','Pole plant length (s)',0.3,1.2,0.05],['landSquash','Landing knee squash',0,2,0.05],['squashTime','Landing squash hold (s)',0.02,0.6,0.02],['squashRise','Landing: time to stand back up (s)',0.05,0.8,0.01],['squashDepth','Landing squash depth',0.1,1,0.05],['edgeSnap','Edge-to-edge quickness',1,2,0.05],['landSpray','Landing spray burst',0,2.5,0.05],['carveSpray','Carving spray plume',0,2.5,0.05],['legsTerrain','Legs soak up bumps and rollers',0,2,0.05],['flipSpread','Big airs: flips spread over the air',0,1.5,0.05],['straighten','Sketchy landing: time to swing skis straight (s)',0.05,1,0.05],['camAirUp','Camera rises in the air (m)',0,4,0.1],['camAirIn','Camera pulls in on big airs',0,0.7,0.05],['spinBase','Wind-up spin speed',3,10,0.1],['headSteady','Head stays steady on your line',0,1.5,0.05],['sprayAmt','Snow spray amount (all)',0,3,0.05],['camBack','Camera distance behind (m)',2,14,0.1],['camUp','Camera height (m)',0.8,6,0.1],['landBurst','Powder landing explosion',0,3,0.05],['railBal','Rail balance room',0.4,3,0.05],['railFric','Rail and box friction',0,3,0.05],['railCatch','How easily you lock onto rails',0.3,3,0.05]];
 const FEEL=Object.assign({},FEEL_DEF); try{Object.assign(FEEL,JSON.parse(localStorage.getItem('baldy.feel')||'{}'));}catch(e){}
 if(FEEL.squashTime===0.28)FEEL.squashTime=FEEL_DEF.squashTime; if(FEEL.assist===0.6)FEEL.assist=FEEL_DEF.assist; if(FEEL.leanEase===7)FEEL.leanEase=FEEL_DEF.leanEase; if(FEEL.spinBase===6.6)FEEL.spinBase=FEEL_DEF.spinBase; if(FEEL.bodyK===55)FEEL.bodyK=FEEL_DEF.bodyK; if(FEEL.bodyD===0.6)FEEL.bodyD=FEEL_DEF.bodyD; // v19: looser, more fluid body if(FEEL.slowmo===0.6)FEEL.slowmo=FEEL_DEF.slowmo; if(FEEL.carveFlow===8)FEEL.carveFlow=FEEL_DEF.carveFlow; if(FEEL.drift===1)FEEL.drift=FEEL_DEF.drift; // v10 defaults: slower slow-time, more drift
@@ -1960,11 +1991,11 @@ const Y=new THREE.Vector3(0,1,0), Zv=new THREE.Vector3(0,0,1), Xv=new THREE.Vect
 const f=new THREE.Vector3(), s=new THREE.Vector3(), n=new THREE.Vector3(), tmp=new THREE.Vector3(), tmp2=new THREE.Vector3();
 const qa=new THREE.Quaternion(), qb=new THREE.Quaternion();
 
-function groundQuat(out){
+function groundQuat(out,leanV){
   normalAt(S.pos.x,S.pos.z,n);
   out.setFromUnitVectors(Y,n);
   qa.setFromAxisAngle(Y,S.psi); out.multiply(qa);
-  qb.setFromAxisAngle(Zv,THREE.MathUtils.clamp(S.lean+(S.leanV||0)*0.06,-1.1,1.1)*MAXEDGE*0.75); out.multiply(qb);
+  qb.setFromAxisAngle(Zv,THREE.MathUtils.clamp(leanV??(S.lean+(S.leanV||0)*0.06),-1.1,1.1)*MAXEDGE*0.75); out.multiply(qb);
   if(Math.abs(S.butterRot)>0.05){qb.setFromAxisAngle(Xv,S.fore>0?0.28:-0.28);out.multiply(qb);}
   return out;
 }
@@ -2272,9 +2303,18 @@ function fluidBody(dt){
   const vy=S.vel.y, ay=THREE.MathUtils.clamp((vy-B.vy)/Math.max(dt,1e-3),-30,30); B.vy=vy; B.ayF=(B.ayF||0)+(ay-(B.ayF||0))*Math.min(1,dt*8); 
   if(S.landImp){B.cv+=Math.min(S.landImp,18)*0.32+(S.squash||0)*5.5; S.landImp=0;} // the snow shoves your hips down fast, then the legs push back up
   if(S.popImp){B.cv-=2.4; S.popImp=0;}
+  // loose linked turns (Kyle 11-25): read how fast you roll from edge to edge; through the cross-over the legs extend
+  // (unweight) and they flex again as the new turn loads, instead of holding one stiff crouch
+  const Lz=FEEL.loose||0; B.lr=(B.lr||0)+(((S.lean-(B.pl??S.lean))/Math.max(dt,1e-3))-(B.lr||0))*Math.min(1,dt*10); B.pl=S.lean;
+  B.xo=S.ground&&!S.crashed?Math.min(1,Math.abs(B.lr)/2.2)*Math.max(0,1-Math.abs(S.lean)/0.55):0;
+  cT-=Lz*0.16*B.xo;
   [B.c,B.cv]=spr(B.c,B.cv,cT); B.c=THREE.MathUtils.clamp(B.c,-0.12,1.15);
   [B.fore,B.fv]=spr(B.fore,B.fv,S.fore+(S.ground?0:-0.1)+(S.poleT>0?0.35:0)+0.45*(B.sqE||0),k*0.8); // absorbing a landing you fold forward over your boots, not sit back
   [B.lean,B.lv]=spr(B.lean,B.lv,S.lean,k*1.3);
+  // hips swing across under you on a softer, less damped spring (a touch of overshoot), the chest follows them late,
+  // and the hands ride that lag instead of being bolted to the shoulders
+  B.hx=B.hx??S.lean; B.hxv=B.hxv||0; B.ch=B.ch??S.lean; B.chv=B.chv||0;
+  {const kh=k*1.0, kc=k*0.5; [B.hx,B.hxv]=spr(B.hx,B.hxv,S.lean,kh,2*0.6*Math.sqrt(kh)); [B.ch,B.chv]=spr(B.ch,B.chv,B.hx,kc,2*0.85*Math.sqrt(kc));} B.Lz=Lz; // hips ~10% overshoot, chest critically-ish damped and late
   // upper body: counter-rotates against the turn so the shoulders face down the hill; in the air the shoulders lead the spin
   const twT=S.ground?THREE.MathUtils.clamp(-(S.yawRate||0)*0.16,-0.55,0.55):THREE.MathUtils.clamp((S.spinR||0)*0.07,-0.6,0.6)*(S.tLand<0.35?0.2:1);
   [B.tw,B.twv]=spr(B.tw,B.twv,twT,k*0.7);
@@ -2300,7 +2340,13 @@ function updateSkier(dt){
   // visual sink and root orientation blend (no snaps on tiny hops off rollers)
   S.visSink=(S.visSink||0)+((S.ground?Math.max(S.sink,0.3*Math.min(1,(S.powder||0)/0.35)):0)-(S.visSink||0))*Math.min(1,dt*9); skier.position.y+=fineSnow(S.pos.x,S.pos.z)*0.85-0.025*FEEL.bite-S.visSink*FEEL.powSink; // in powder the skis always ride a little under the surface, cutting through it
   if(BOOT.on){qSk.setFromAxisAngle(Y,S.psi); skier.quaternion.slerp(qSk,Math.min(1,dt*10));} // on foot you stand upright to gravity, not square to the slope
-  else if(S.ground){groundQuat(qSk); skier.quaternion.slerp(qSk,Math.min(1,dt*(S.sinceLand<0.25?22:10)));}
+  else if(S.ground){
+    // the whole body's tilt into the turn rides a damped spring instead of snapping with the edge input: the rider rolls
+    // across smoothly between linked turns (was up to ~650°/s at each edge change on the Mac test). Stiffer when loose=0.
+    const tgt=S.lean+(S.leanV||0)*0.06, kr=420-240*Math.min(1,FEEL.loose||0), dr=2*0.8*Math.sqrt(kr), h=Math.min(dt,1/30);
+    if(S.visLean===undefined||S.sinceLand<0.05){S.visLean=tgt;S.visLeanV=0;}
+    S.visLeanV+=(kr*(tgt-S.visLean)-dr*S.visLeanV)*h; S.visLean+=S.visLeanV*h;
+    groundQuat(qSk,S.visLean); skier.quaternion.slerp(qSk,Math.min(1,dt*(S.sinceLand<0.25?22:10)));}
   else skier.quaternion.slerp(S.qAir,Math.min(1,dt*(S.airT<0.25?14:30)));
   FLAP.value=Math.min(1,S.vel.length()/22); FLAPT.value=performance.now()/1000;
   const B=fluidBody(dt);
@@ -2581,7 +2627,9 @@ async function carLoadModel(){ try{const {GLTFLoader}=await import('three/addons
   const root=gl.scene, body=root.getObjectByName('Body'); const wheels=[];
   for(const n of ['wheel_FL','wheel_FR','wheel_RL','wheel_RR']){const w=root.getObjectByName(n); if(!w)continue; const piv=new THREE.Group(), spin=new THREE.Group(); piv.position.copy(w.position); w.position.set(0,0,0); piv.add(spin); spin.add(w); body.parent.add(piv); wheels.push(spin);}
   root.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true; if(o.material&&o.material.name==='Glass'){o.material.transparent=true;o.material.opacity=0.75;}}});
-  const g=CAR.obj; while(g.children.length)g.remove(g.children[0]); g.add(root); if(wheels.length===4)CAR.wheels=wheels; carPose(0);}catch(e){console.warn('car model',e);}}
+  const g=CAR.obj; while(g.children.length)g.remove(g.children[0]); g.add(root); if(wheels.length===4)CAR.wheels=wheels; carPose(0);
+  // compile the car's paint/glass shaders in the background now, not on the first frame you see it (Mac: hitch at the powder start)
+  if(renderer.compileAsync)renderer.compileAsync(root,camera,scene).catch(()=>{});}catch(e){console.warn('car model',e);}}
 function carPose(dt){const s=Math.sin(CAR.yaw),c=Math.cos(CAR.yaw), fx=s,fz=c, rx=c,rz=-s;
   const hf=H(CAR.x+fx*1.5,CAR.z+fz*1.5), hb=H(CAR.x-fx*1.5,CAR.z-fz*1.5), hl=H(CAR.x-rx*0.86,CAR.z-rz*0.86), hr=H(CAR.x+rx*0.86,CAR.z+rz*0.86);
   const fs=fineSnow(CAR.x,CAR.z)*0.85, gy=Math.min((hf+hb+hl+hr)/4,(hf+hb)/2,(hl+hr)/2)+fs-0.09-Math.min(0.22,POW(CAR.x,CAR.z)*0.35), pitch=Math.atan2(hf-hb,3), roll=Math.atan2(hl-hr,1.72);
@@ -3555,7 +3603,16 @@ function frame(now){
    starts.powder=[bx,bz];}
   initPark(); starts.park=[PARK.a[0]-parkDir[0]*25,PARK.a[1]-parkDir[1]*25]; if(TESTMAP)tmStarts();
   buildMoguls(); buildTerrain(); buildRocks(); buildLifts(); liftModels(); buildTrees([...LINES.lines.map(l=>l.top),...LINES.runs.map(r=>[r.top[0]+3,r.top[1]+3]),starts.summit,starts.round,starts.park,starts.powder,...Array.from({length:13},(_,i)=>[PARK.a[0]+parkDir[0]*i*28,PARK.a[1]+parkDir[1]*i*28])]); buildMap(); buildSigns(); buildLineList(); edLoad(); carSpawn(); sysInit();
-  {if(chunks.length&&!chunks[0].hi)buildHiChunk(chunks[0]); const hidden=[]; scene.traverse(o=>{if((o.isMesh||o.isInstancedMesh)&&!o.visible){hidden.push(o);o.visible=true;}}); try{renderer.compile(scene,camera); renderer.shadowMap.needsUpdate=true; if(typeof composer!=="undefined"&&composer)composer.render(); else renderer.render(scene,camera);}catch(e){console.warn("precompile",e);} for(const o of hidden)o.visible=false;} // compile every shader (incl. shadow + post) now, not mid-ride
+  {if(chunks.length&&!chunks[0].hi)buildHiChunk(chunks[0]); const hidden=[]; scene.traverse(o=>{if((o.isMesh||o.isInstancedMesh)&&!o.visible){hidden.push(o);o.visible=true;}}); try{renderer.compile(scene,camera);
+      // shadow-pass shaders only compile for things inside the sun's shadow box, and the helmet-cam lens pass only when on:
+      // aim the shadow box at the hi-detail tree chunk and switch the lens on for this one render (was a 170 ms stall on
+      // the first teleport / camera switch, measured on the Mac)
+      const sp=sun.position.clone(), st=sun.target.position.clone(), fe=typeof fishPass!=="undefined"&&fishPass?fishPass.enabled:null;
+      if(chunks.length){const c=chunks[0]; sun.target.position.set(c.x,H(c.x,c.z),c.z); sun.position.copy(sun.target.position).addScaledVector(SUNDIR,200); sun.target.updateMatrixWorld();}
+      if(fe!==null)fishPass.enabled=true;
+      renderer.shadowMap.needsUpdate=true; if(typeof composer!=="undefined"&&composer)composer.render(); else renderer.render(scene,camera);
+      sun.position.copy(sp); sun.target.position.copy(st); sun.target.updateMatrixWorld(); if(fe!==null)fishPass.enabled=fe;
+      renderer.shadowMap.needsUpdate=true; if(typeof composer!=="undefined"&&composer)composer.render(); else renderer.render(scene,camera);}catch(e){console.warn("precompile",e);} for(const o of hidden)o.visible=false;} // compile every shader (incl. shadow + post) now, not mid-ride
   document.getElementById('loading').textContent='Pick where to drop in'; document.getElementById('b-start').disabled=false;
   window.__game={spray,patch,patchAt:(x,z)=>updatePatch(x,z,true),treeList:()=>trees,tracks:typeof updateTracks!=="undefined"?updateTracks:null,camReset:()=>{camInit=false;camInit2=false;S.camRel=null;hcInit=false;},setCam:m=>{camMode=m;input.fp=m===2;hcInit=false;},railTry,updateLifts,KICK_:()=>KICK,groundY,NPC,CAR,BOOT,bootToggle,carEnter,carNear,CARF,SYS,BUS,CLOCK,REPLAY,STATS,CAREER,RESORTS,JOBS,HOUSING,careerNextDay,careerHire,careerNew,ED,treeAt:i=>trees[i],GROOM,FOREST,COV,scene:()=>scene,gtao:()=>gtao,drawnAt:drawnSnowY,towerAt:i=>towers[i],camera,park:()=>({PARK,parkDir,KICK,kickDims}),FEEL,setSkiType,SKIS,S,starts,input,start,step,H,heliDrop,openHeli,trees:()=>trees.length,riders:()=>riders.length,towers:()=>towers.length,upd:updateSkier,rider,skier,updCam:updateCamera,LINES:()=>LINES,startLine,HV:()=>HV,zoomAt:typeof zoomAt!=="undefined"?zoomAt:null};
 })();

@@ -8,8 +8,10 @@ function poseRider(R,c,fore,lean,t=0,grab=null,B=null){
   // hips drop and move back as you crouch, forward when you drive your shins
   const ang=B?B.ang:0, tw=B?B.tw:0, sw=B?B.sw:0;
   // angulation: hips move into the hill and the upper body stays more upright than the legs
-  const P=_v1.set(lean*(0.05+0.07*ang),0.98-0.42*c,-0.07-0.14*c+fore*0.08);
-  const pitch=0.22+c*0.62+fore*0.28+sw*0.5, roll=-lean*0.2+lean*0.32*ang+sw*0.4;
+  // loose: hips follow their own swinging spring (B.hx) and the chest rolls with the late one (B.ch)
+  const Lz=B&&B.Lz!==undefined?B.Lz:0, hx=B&&B.hx!==undefined?B.hx:lean, chL=B&&B.ch!==undefined?B.ch:lean, rl=lean+(chL-lean)*Math.min(1,Lz*0.7);
+  const P=_v1.set(lean*(0.05+0.07*ang)+Lz*0.07*(hx-lean)+Lz*0.035*hx,0.98-0.42*c,-0.07-0.14*c+fore*0.08);
+  const pitch=0.22+c*0.62+fore*0.28+sw*0.5, roll=-rl*0.2+rl*0.32*ang+sw*0.4+Lz*(0.12*(hx-chL)+0.2*rl);
   _q.setFromEuler(_e.set(0.22+c*0.5+fore*0.2,0,-lean*0.2));
   R.pelvis.position.copy(P); R.pelvis.quaternion.copy(_q);
   const _qp=_q.clone();
@@ -31,6 +33,8 @@ function poseRider(R,c,fore,lean,t=0,grab=null,B=null){
     A.wr.set(sx*(0.3+0.04*c),0.17+Math.sin(t*2+sx)*0.01,0.3+0.06*c);
     if(R.walk&&R.walk.amp>0.005){const w=R.walk, ph=w.ph+(sx<0?Math.PI:0); A.wr.z+=-Math.cos(ph)*w.amp*0.9*BOOTF.arms-0.1; A.wr.y-=0.05+0.04*Math.abs(Math.sin(ph))*BOOTF.arms; A.wr.x-=sx*0.06;} // arms swing opposite the legs
     if(B){const ar=B.ar; A.wr.x+=sx*0.22*ar; A.wr.y+=0.2*ar+sx*lean*0.06; A.wr.z-=0.12*ar;
+      if(Lz>0&&B.pole<0){const ins=-Math.sign(lean)===Math.sign(sx)?Math.min(1,Math.abs(lean)/0.5):0, lag=chL-hx; // hands trail the chest's lag; the inside hand rides forward, ready to plant
+        A.wr.x+=Lz*0.16*lag; A.wr.y+=Lz*(0.05*ins-0.03*sx*lag); A.wr.z+=Lz*(0.07*ins-0.03*(1-ins)*Math.min(1,Math.abs(lean)/0.5));}
       if(B.wob>0){A.wr.y+=Math.sin(B.wob*17+sx*2)*0.12; A.wr.z+=Math.cos(B.wob*13+sx)*0.1;}
       if(B.pole>=0){const p=B.pole; // reach forward and up, plant, drive down and back past the hips, swing through
         const reach=p<0.28?p/0.28:p<0.62?1-(p-0.28)/0.34*1.6:-0.6+(p-0.62)/0.38*0.6;
