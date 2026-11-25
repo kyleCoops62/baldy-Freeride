@@ -1,0 +1,60 @@
+// ---------- rider pose: poseRider (2-bone IK for legs and arms, grabs GRABT, walk cycle from R.walk) ----------
+const _q=new THREE.Quaternion(),_e=new THREE.Euler(),_v1=new THREE.Vector3(),_v2=new THREE.Vector3(),_hint=new THREE.Vector3(),_up=new THREE.Vector3(0,1,0),_xax=new THREE.Vector3(1,0,0);
+const GRABT={Safety:[1,0.13,0.2,0.0],Mute:[-1,-0.13,0.18,0.35],Tail:[1,0.15,0.16,-0.5],Japan:[-1,0.13,0.3,0.25],Blunt:[1,0.13,0.14,-0.75]};
+const _gt=new THREE.Vector3();
+function poseRider(R,c,fore,lean,t=0,grab=null,B=null){
+  const gA=grab&&GRABT[grab.type]?grab.amt:0; if(gA>0)c=Math.max(c,1+0.3*gA);
+  const armK=R.armK||1, legK=R.legK||1, flare=R.flare||0;
+  // hips drop and move back as you crouch, forward when you drive your shins
+  const ang=B?B.ang:0, tw=B?B.tw:0, sw=B?B.sw:0;
+  // angulation: hips move into the hill and the upper body stays more upright than the legs
+  const P=_v1.set(lean*(0.05+0.07*ang),0.98-0.42*c,-0.07-0.14*c+fore*0.08);
+  const pitch=0.22+c*0.62+fore*0.28+sw*0.5, roll=-lean*0.2+lean*0.32*ang+sw*0.4;
+  _q.setFromEuler(_e.set(0.22+c*0.5+fore*0.2,0,-lean*0.2));
+  R.pelvis.position.copy(P); R.pelvis.quaternion.copy(_q);
+  const _qp=_q.clone();
+  _q.setFromEuler(_e.set(pitch,tw,roll,'YXZ'));
+  R.torso.position.copy(P); R.torso.quaternion.copy(_q);
+  // legs
+  for(const L of R.legs){
+    L.hip.set(L.sx*0.78,0,0).applyQuaternion(_qp).add(P);
+    _hint.set(L.sx*-0.15,0.1,1);
+    ik(L.hip,L.ankle,0.45,0.46,_hint,L.knee);
+    const bend=c; setTube(L.mesh.geometry,[L.hip,L.knee,L.ankle],u=>(0.092-0.018*u+0.012*Math.exp(-(((u-0.5)/0.08)**2))+0.006*bend*Math.exp(-(((u-0.5)/0.12)**2))*Math.sin(u*70))*legK+(u>0.78?(0.02+flare)*(u-0.78)/0.22:0)+0.004*Math.sin(u*31+L.sx*9)*legK,_xax);
+  }
+  // head looks down the hill even when the body bends over
+  R.headG.position.set(0,0.62,0.0).applyQuaternion(_q).add(P);
+  R.headG.quaternion.copy(_q).multiply(_q.clone().setFromEuler(_e.set(-pitch*0.85+0.08,-tw*0.75,-roll*0.6)));
+  // arms: hands forward and wide, elbows soft, poles trailing behind
+  for(const A of R.arms){const sx=A.sx;
+    A.sh.set(sx*0.2,0.5,-0.01).applyQuaternion(_q).add(P);
+    A.wr.set(sx*(0.3+0.04*c),0.17+Math.sin(t*2+sx)*0.01,0.3+0.06*c);
+    if(R.walk&&R.walk.amp>0.005){const w=R.walk, ph=w.ph+(sx<0?Math.PI:0); A.wr.z+=-Math.cos(ph)*w.amp*0.9*BOOTF.arms-0.1; A.wr.y-=0.05+0.04*Math.abs(Math.sin(ph))*BOOTF.arms; A.wr.x-=sx*0.06;} // arms swing opposite the legs
+    if(B){const ar=B.ar; A.wr.x+=sx*0.22*ar; A.wr.y+=0.2*ar+sx*lean*0.06; A.wr.z-=0.12*ar;
+      if(B.wob>0){A.wr.y+=Math.sin(B.wob*17+sx*2)*0.12; A.wr.z+=Math.cos(B.wob*13+sx)*0.1;}
+      if(B.pole>=0){const p=B.pole; // reach forward and up, plant, drive down and back past the hips, swing through
+        const reach=p<0.28?p/0.28:p<0.62?1-(p-0.28)/0.34*1.6:-0.6+(p-0.62)/0.38*0.6;
+        A.wr.z=0.3+0.32*reach; A.wr.y=0.17+0.22*Math.max(0,reach)-0.1*Math.max(0,-reach); A.wr.x=sx*(0.26+0.04*Math.max(0,-reach));}
+      else if(B.tp>=0&&Math.sign(sx)===Math.sign(B.tpS)){const p=B.tp, sw=p<0.3?p/0.3:1-(p-0.3)/0.7, pl=(FEEL.plant||1); // flick the wrist forward, plant, let the pole drag back
+        A.wr.z+=0.2*sw*pl; A.wr.y+=0.06*sw*pl; A.wr.x+=sx*0.04*sw*pl;}}
+    A.wr.applyQuaternion(_q).add(P);
+    if(gA>0){const g=GRABT[grab.type];
+      if(Math.sign(sx)===g[0])A.wr.lerp(_gt.set(g[1],g[2],g[3]),Math.min(1,gA*1.4));
+      else A.wr.lerp(_gt.set(sx*0.62,0.95,0.05),gA*0.8);}
+    _hint.set(sx*0.7,-0.3,-1).applyQuaternion(_q);
+    ik(A.sh,A.wr,0.29,0.27,_hint,A.el);
+    setTube(A.mesh.geometry,[A.sh,A.el,A.wr],u=>(0.074-0.016*u+0.006*Math.exp(-(((u-0.5)/0.1)**2))+0.005*Math.exp(-(((u-0.52)/0.12)**2))*Math.sin(u*62))*armK+(u>0.86?0.012*(u-0.86)/0.14:0),_xax);
+    const dir=_v2.subVectors(A.wr,A.el).normalize();
+    A.glove.position.copy(A.wr); A.glove.quaternion.setFromUnitVectors(_up,dir);
+    const hand=_ik1.copy(A.wr).addScaledVector(dir,0.05);
+    const tip=_ik2.set(sx*0.48,0.0,-0.5-0.15*c);
+    if(R.walk&&R.walk.amp>0.005){const ph=R.walk.ph+(sx<0?Math.PI:0); tip.set(sx*0.36,-0.92+0.3*c,0.15-Math.cos(ph)*R.walk.amp*1.4*BOOTF.arms);} // poles swing and plant with each stride
+    else if(B&&B.pole>=0){const p=B.pole; if(p>0.2&&p<0.66)tip.set(sx*0.36,-0.97+0.42*c,0.55-1.3*(p-0.2));else if(p<=0.2)tip.set(sx*0.4,-0.4,0.75);}
+    else if(B&&B.tp>=0&&Math.sign(sx)===Math.sign(B.tpS)){const p=B.tp, pl=Math.min(1,FEEL.plant||1);
+      const T=p<0.25?_gt.set(sx*0.55,-0.5+0.4*c,0.8):p<0.7?_gt.set(sx*0.6,-0.97+0.42*c,0.85-1.6*(p-0.25)):_gt.set(sx*0.48,0,-0.5-0.15*c); tip.lerp(T,pl*(p<0.85?1:(1-p)/0.15));}
+    if(B&&B.ar>0.3&&B.pole<0)tip.lerp(_gt.set(sx*0.7,-0.2,-0.6),Math.min(1,(B.ar-0.3)*1.2));
+    A.tip=(A.tip||new THREE.Vector3()).copy(tip);
+    const pd=tip.sub(hand).normalize();
+    A.pole.position.copy(hand); A.pole.quaternion.setFromUnitVectors(_up,pd.negate());
+  }
+}

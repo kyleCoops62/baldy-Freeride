@@ -62,10 +62,15 @@ ski types
 - state/config: SKIS, PALETTE, STYLES, SK
 - functions: savePrefs
 
-## 30_rider_model.js (245 lines)
+## 30_rider_model.js (186 lines)
 rider model (shared materials, so the menu preview and the game always match)
-- state/config: MAT, GRABT
-- functions: applyColors, roundBox, capsule, mesh, skiGeometry, skiTopsheet, makeTube, setTube, ik, buildRider, applyStyle, poseRider
+- state/config: MAT
+- functions: applyColors, roundBox, capsule, mesh, skiGeometry, skiTopsheet, makeTube, setTube, ik, buildRider, applyStyle
+
+## 31_rider_pose.js (60 lines)
+rider pose: poseRider (2-bone IK for legs and arms, grabs GRABT, walk cycle from R.walk)
+- state/config: GRABT
+- functions: poseRider
 
 ## 32_rider_mixamo.js (168 lines)
 your character: a rigged glTF (converted from the uploaded FBX), dressed in fitted ski gear and driven by the physics body
@@ -83,9 +88,13 @@ state
 - state/config: MASS, FEEL_DEF, FEEL_UI, FEEL, S, Y
 - functions: dragK, placeAt, respawn, flash, crash, groundQuat
 
-## 38_physics.js (283 lines)
+## 38_physics.js (199 lines)
 physics
-- functions: pickGrab, step, predictLand, endButter, takeoff, land, scoreAir, awardTrick
+- functions: pickGrab, step
+
+## 39_air_landing.js (85 lines)
+air and landing: predictLand, takeoff (spin/flip wind-up), land (judging, squash, powder burst), scoreAir, awardTrick
+- functions: predictLand, endButter, takeoff, land, scoreAir, awardTrick
 
 ## 40_body_pose.js (60 lines)
 visuals per frame
@@ -153,9 +162,13 @@ rails and boxes: Blender models + their slide line, ridden by railStep()
 seeded rail gardens: bottom of Lower College and the top of Upper College (Saddle)
 - functions: seedRails
 
-## 66_editor_core.js (167 lines)
+## 66_editor_core.js (125 lines)
 an object's height change reaches its neighbours' meshes too, so rebuild everything it overlaps
-- functions: edRefresh, edRebuildAll, edPatchSoon, edState, edApply, edDefaults, edPush, edUndo, edRedo, edExport, edEnter, edExit, edPick, edPickObj, edSelBox, edBrushRing, edSculpt, edFrame, edPanel, edDelete, edGhostUpdate, edLoad, edSpeedCheck, kickSweet, edLip
+- functions: edRefresh, edRebuildAll, edPatchSoon, edState, edApply, edDefaults, edPush, edUndo, edRedo, edExport, edEnter, edExit, edPick, edPickObj, edSelBox, edBrushRing, edSculpt, edFrame, edPanel, edDelete
+
+## 67_editor_ghost_kick.js (43 lines)
+editor placement ghost, edLoad (Baldy or test-map save), kicker speed checks (kickSweet auto sweet spot) and lip dye
+- functions: edGhostUpdate, edLoad, edSpeedCheck, kickSweet, edLip
 
 ## 68_hud_minimap.js (76 lines)
 HUD + minimap

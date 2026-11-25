@@ -1596,6 +1596,7 @@ function applyStyle(R){if(!R||!R.st)return;
   if(R.mix){dressMix(R); for(const parts of Object.values(R.st.jstyle))parts.forEach(m=>{if(m!==R.st.hoodDown)m.visible=false;}); R.torso.visible=false;}
   R.armK={shell:1,puffer:1.22,anorak:1.08,tall:1.12}[prefs.jstyle]; R.legK={slim:0.84,regular:1,baggy:1.28}[prefs.fit]; R.flare=prefs.fit==='baggy'?0.035:0;
 }
+// ---------- rider pose: poseRider (2-bone IK for legs and arms, grabs GRABT, walk cycle from R.walk) ----------
 const _q=new THREE.Quaternion(),_e=new THREE.Euler(),_v1=new THREE.Vector3(),_v2=new THREE.Vector3(),_hint=new THREE.Vector3(),_up=new THREE.Vector3(0,1,0),_xax=new THREE.Vector3(1,0,0);
 const GRABT={Safety:[1,0.13,0.2,0.0],Mute:[-1,-0.13,0.18,0.35],Tail:[1,0.15,0.16,-0.5],Japan:[-1,0.13,0.3,0.25],Blunt:[1,0.13,0.14,-0.75]};
 const _gt=new THREE.Vector3();
@@ -2167,6 +2168,7 @@ function step(dt){
     if(S.pos.y<=h){S.pos.y=h;land();}
   }
 }
+// ---------- air and landing: predictLand, takeoff (spin/flip wind-up), land (judging, squash, powder burst), scoreAir, awardTrick ----------
 const tmp3=new THREE.Vector3(), _spot=new THREE.Vector3(), _o0=new THREE.Vector3(), _m4=new THREE.Matrix4(), _qs=new THREE.Quaternion(), _qf=new THREE.Quaternion();
 function predictLand(){let x=S.pos.x,y=S.pos.y,z=S.pos.z,vx=S.vel.x,vy=S.vel.y,vz=S.vel.z;const h=1/40;
   for(let t=h;t<4;t+=h){vy-=g*h;x+=vx*h;y+=vy*h;z+=vz*h;if(y<=H(x,z)){S.landX=x;S.landZ=z;return t;}}S.landX=x;S.landZ=z;return 9;}
@@ -2979,6 +2981,7 @@ function edDelete(o){edPush(); edDisposeMesh(o); ED.objs=ED.objs.filter(q=>q!==o
   document.getElementById('edplay').onclick=()=>edExit(true); document.getElementById('edexit').onclick=()=>edExit(false);
   document.getElementById('b-edit').onclick=()=>edEnter();
 })();
+// ---------- editor placement ghost, edLoad (Baldy or test-map save), kicker speed checks (kickSweet auto sweet spot) and lip dye ----------
 // ---- placement preview: a see-through copy of the object follows the cursor before you click ----
 const edGhostMat=new THREE.MeshStandardMaterial({color:0xf2d39a,emissive:0x6a4a10,emissiveIntensity:0.35,roughness:0.85}); // solid preview: you see the jump's real shape before you drop it
 let edGhostM=null, edGhostKey='';

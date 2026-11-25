@@ -88,17 +88,20 @@ v12: no edge catch, easier flips (flipUp 5.4), cliff zones red fill on maps. M1 
 - Source split into src/ (39 system files) + tools/build.py/unbuild.py/codemap.py, CODEMAP.md generated per build. tests/ holds the cloud test scripts.
 - Mac perf v2 merged: near detail patch actually draws (was z=0), tree LOD, time-sliced patch, shader warm-up, GTAO reuses scene depth, dynres opt-in (off). Ultra on Mac: carve 58, helmet 57, park 56 fps.
 
+## v23 (2026-11-25) physics test map, real kicker lips, groomers, solid editor kickers
+- Physics test map (menu, keys 1-0): 10 lanes in pitch order 10-38° (green, park S-XL + 7 rails, rollers, blue, glade, moguls, powder, black, cliffs 3/6/10 m, steep), ridges between lanes.
+- Kickers leave at the real lip angle (was a 6 m average of the snow); speed checks fit each jump (16/16 test jumps land in the landing); crest hops ride out instead of scrubbing 40% speed; ski footprint, hop, lip pop are settings.
+- Edge change 0.24 s, pole +1.5 m/s, landing squash back up ~0.5 s; groomers clear of trees from aerial photo + fall-through fix (Mac); editor kickers solid with lit preview; chest cam tips up in deep crouch.
 ## Weak list (fix as we go; each ship clears some)
 - outfit motion is a spring approximation, not real cloth
 - car lighting/shading
-- editor object colors at the snow line
 - no roads (car drives on terrain)
-- edge change 0.31 s (target 0.25)
 - no boot prints when walking; knees a bit bent walking
 - Ultra 1% lows: carving now 60/56.6 (fixed); helmet cam 1% low 44 and park jump 1% low 30 still short (Mac working on it)
-- helmet cam behind knees + ~45° roll on deep landings (Mac test)
-- landing recovery 0.75-0.9 s vs 0.4 s in video; squash 71% deep (Mac test)
-- pole push +0.8 m/s per push on Mac test (target 1+)
 - groomer ski sink ~0.15 m; small spine snaps linking turns (Mac test)
 - snow sticking on rider not built
 - headless capture can't measure Ultra fps (Mac run pending)
+- helmet cam: ground view on steeps shows little horizon; skis disappear under deep powder (hands only)
+- rollers lane pops 1 s airs at 20+ m/s (physically right; absorb with Space) - check against refs
+- deep-landing ~45° roll in helmet cam not reproduced in cloud tests (needs Mac recheck)
+- test map lanes all look white from a distance (no lane colour cues)

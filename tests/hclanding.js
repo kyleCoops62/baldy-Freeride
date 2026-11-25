@@ -1,0 +1,20 @@
+const {chromium}=require('playwright');
+const only=process.argv[2]?process.argv[2].split(','):null;
+(async()=>{const b=await chromium.launch({args:['--use-gl=swiftshader','--enable-unsafe-swiftshader']});const p=await b.newPage({viewport:{width:1280,height:720}});
+ await p.route('**/three@0.160.0/build/three.module.js',r=>r.fulfill({path:'npm/package/build/three.module.js',contentType:'text/javascript'}));
+ await p.route('**/three@0.160.0/examples/jsm/**',r=>{const f=r.request().url().split('/examples/jsm/')[1];r.fulfill({path:'npm/package/examples/jsm/'+f,contentType:'text/javascript'});});
+ await p.route('**/fonts.googleapis.com/**',r=>r.fulfill({body:'',contentType:'text/css'}));
+ p.on('pageerror',e=>console.log('pageerror',e.message));
+ await p.goto('http://localhost:8765/baldy.html?map=test');
+ await p.waitForFunction(()=>!document.getElementById('b-start').disabled,null,{timeout:240000});
+ const big=process.argv[2]||'6';
+ await p.evaluate((big)=>{const G=__game,S=G.S;G.LINES().lines[6]&&G.startLine(G.LINES().lines[6]);window.__hold=true;G.setCam(1);
+   const dt=1/360;for(let i=0;i<720;i++)G.step(dt); S.pos.y+=+big; S.ground=false; S.airT=0.5; S.vel.y=0;
+   window.__adv=sec=>{const n=Math.round(sec/dt);for(let i=0;i<n;i++){G.step(dt);if(i%6==5){G.upd(1/60);G.updCam(1/60);G.spray(1/60);}}};
+   G.camReset(); for(let i=0;i<20;i++){G.upd(1/60);G.updCam(1/60);} },big);
+ let landed=-1;
+ for(let i=0;i<90&&!(landed>=0&&i-landed>14);i++){const s=await p.evaluate(()=>{window.__adv(1/30);const G=__game,S=G.S,c=G.camera;const e=new G.camera.rotation.constructor().setFromQuaternion(c.quaternion,'YXZ');
+    return {g:S.ground,txt:`gnd ${S.ground?1:0} pitch ${(e.x*57.3).toFixed(0)} roll ${(e.z*57.3).toFixed(0)} camY-snow ${(c.position.y-G.H(c.position.x,c.position.z)).toFixed(2)} crouch ${(S.fluid?S.fluid.c:0).toFixed(2)} sq ${(S.squash||0).toFixed(2)} sink ${(S.sink||0).toFixed(2)}`};});
+   if(s.g&&landed<0)landed=i; console.log(i,s.txt);
+   if(landed>=0&&i-landed<12&&(i-landed)%2==0){await p.screenshot({path:`strip/hc_${String(i-landed).padStart(2,'0')}.png`,timeout:240000});}}
+ await b.close();})();
