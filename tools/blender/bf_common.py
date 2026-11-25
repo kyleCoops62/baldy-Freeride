@@ -438,7 +438,7 @@ def decimate_to(o, target):
     apply_mods(o); return o
 
 
-def ship(name, nodes, empties=(), ratio=0.25, view=(1.0, 0.55, 1.2), lens=35, lod_keep_detail=False, preview_target=None, extra_preview=None):
+def ship(name, nodes, empties=(), parents=None, ratio=0.25, view=(1.0, 0.55, 1.2), lens=35, lod_keep_detail=False, preview_target=None, extra_preview=None):
     """nodes: dict nodeName -> list of part objects. Exports <name>.gltf/.json (+ _lod1) and the preview.
     empties: list of (name, location) markers exported with both files. Returns (full_tris, lod_tris)."""
     lodparts = {}
@@ -446,13 +446,17 @@ def ship(name, nodes, empties=(), ratio=0.25, view=(1.0, 0.55, 1.2), lens=35, lo
         v = [apply_mods(p) for p in v if p is not None]; nodes[k] = v
         lodparts[k] = [duplicate(p) for p in v if lod_keep_detail or not p.get('detail')]
         for p in lodparts[k]: p.hide_render = True
+    ems = []; E = {}
+    for en, loc in empties:
+        e = link(bpy.data.objects.new(en, None)); e.location = loc; e.empty_display_size = 0.5; ems.append(e); E[en] = e
+    parents = parents or {}
+    def reparent(k, o):
+        if k in parents:
+            e = E[parents[k]]; o.data.transform(Matrix.Translation(-e.location)); o.parent = e; o.location = (0, 0, 0)
     full = {}
     for k, v in nodes.items():
-        o = join(v, k); box_uv(o); weighted(o); full[k] = o
-    ems = []
-    for en, loc in empties:
-        e = link(bpy.data.objects.new(en, None)); e.location = loc; e.empty_display_size = 0.5; ems.append(e)
-    ft = export(name, list(full.values()) + ems)
+        o = join(v, k); box_uv(o); weighted(o); reparent(k, o); full[k] = o
+    ft = export(name, [o for o in full.values() if o.parent is None] + ems)
     preview(name, list(full.values()), view=view, lens=lens, target=preview_target)
     if extra_preview: extra_preview(full)
     for o in full.values(): bpy.data.objects.remove(o)
@@ -462,8 +466,8 @@ def ship(name, nodes, empties=(), ratio=0.25, view=(1.0, 0.55, 1.2), lens=35, lo
     for k, v in lodparts.items():
         if not v: continue
         for p in v: p.hide_render = False
-        o = join(v, k); box_uv(o); decimate_to(o, int(tris(o) * r)); weighted(o); lods.append(o)
-    lt = export(name + '_lod1', lods + ems)
+        o = join(v, k); box_uv(o); decimate_to(o, int(tris(o) * r)); weighted(o); reparent(k, o); lods.append(o)
+    lt = export(name + '_lod1', [o for o in lods if o.parent is None] + ems)
     return ft, lt
 
 
@@ -472,7 +476,13 @@ def duplicate(o):
 
 
 # ------------------------------------------------------------------ preview render
-def preview(name, objs, view=(1.0, 0.55, 1.2), lens=35, target=None, margin=1.15, res=(1400, 900), ground=True):
+def look_rot(eye, at):
+    """Camera rotation looking from eye to at with game +Y as screen up."""
+    f = (Vector(at) - Vector(eye)).normalized(); r = f.cross(Vector((0, 1, 0))).normalized(); u = r.cross(f)
+    return Matrix((r, u, -f)).transposed().to_euler()
+
+
+def preview(name, objs, view=(1.0, 0.55, 1.2), lens=35, target=None, margin=1.15, res=(1400, 900), ground=True, dist=None):
     sc = bpy.context.scene
     pts = []
     for o in objs:
@@ -485,13 +495,13 @@ def preview(name, objs, view=(1.0, 0.55, 1.2), lens=35, target=None, margin=1.15
         bm = bmesh.new(); bmesh.ops.create_grid(bm, x_segments=1, y_segments=1, size=max(60, rad * 8))
         bmesh.ops.rotate(bm, matrix=Matrix.Rotation(-math.pi / 2, 3, 'X'), verts=bm.verts)
         g = _new('Ground', bm, mat('PreviewSnow', (0.93, 0.95, 0.99), 0.55, tex=tex_snow(), tile=3.0)); box_uv(g)
-    d = Vector(view).normalized(); dist = rad * margin / math.tan(math.atan(18 / lens))
+    d = Vector(view).normalized(); dist = dist or rad * margin / math.tan(math.atan(18 / lens))
     cam_d = bpy.data.cameras.new('cam'); cam_d.lens = lens; cam_d.clip_end = 2000
     cam = link(bpy.data.objects.new('cam', cam_d)); cam.location = c + d * dist
-    cam.rotation_euler = (c - cam.location).to_track_quat('-Z', 'Y').to_euler(); sc.camera = cam
+    cam.rotation_euler = look_rot(cam.location, c); sc.camera = cam
     sun_d = bpy.data.lights.new('sun', 'SUN'); sun_d.energy = 4.5; sun_d.angle = math.radians(2)
     sun = link(bpy.data.objects.new('sun', sun_d))
-    sun.rotation_euler = (Vector((0, 0, 0)) - Vector((0.6, 1.0, 0.5))).to_track_quat('-Z', 'Y').to_euler()
+    sun.rotation_euler = look_rot(Vector((0.6, 1.0, 0.5)), Vector((0, 0, 0)))
     w = bpy.data.worlds.new('Sky'); sc.world = w; w.use_nodes = True
     bg = w.node_tree.nodes['Background']; bg.inputs['Color'].default_value = (0.52, 0.68, 0.95, 1); bg.inputs['Strength'].default_value = 1.0
     sc.render.engine = 'BLENDER_EEVEE'
