@@ -19,7 +19,7 @@ function kickerProfile(K,k){
   const k3=k2-K.Lw; if(k3<K.gap)return K.deck;                           // flat deck
   const k4=k3-K.gap, r=2.5, sl=K.deck/K.land;                            // rounded knuckle, then a steep landing
   const drop=k4<r?sl*k4*k4/(2*r):sl*(k4-r/2); const h=K.deck-drop; if(h<-1)return 0;
-  return (h+Math.sqrt(h*h+0.3))/2-0.27*Math.max(0,1-(h+1));                 // soft transition into the runout
+  const q=0.3+0.4*K.deck; return (h+Math.sqrt(h*h+q))/2-0.27*Math.max(0,1-(h+1)); // rounded transition into the runout, longer on big jumps                 // soft transition into the runout
 }
 // which kicker transition you are on: {K,u,ax,az} with u along the kicker and (ax,az) its direction, or null. Used to leave the lip at its real angle.
 const _kr={K:null,u:0,ax:0,az:1};

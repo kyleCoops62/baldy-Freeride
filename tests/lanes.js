@@ -12,7 +12,7 @@ const only=process.argv[2]?process.argv[2].split(','):null;
   const run=(sec,f)=>{const dt=1/360,n=Math.round(sec/dt);for(let i=0;i<n;i++){f&&f(i*dt);G.step(dt);}};
   G.LINES().lines.forEach((L,i)=>{if(process_only&&!process_only.includes(i))return;for(const mode of ['carve','straight']){G.startLine(L);window.__hold=true;Object.assign(I,{lean:0,fore:0,crouch:false,pole:false,revert:false,grab:false});S.crashed=0;
     let xs=[];let cr=0,was=0,maxSp=0,minOff=9,through=0,airs=[],airT=0,wasAir=false,lands=[];
-    run(30,t=>{I.lean=mode==='carve'?(Math.floor(t/0.6)%2?0.7:-0.7):0; if(mode==='straight'){const xc=-350+(i+0.5)*70, pt=Math.max(-0.3,Math.min(0.3,(xc-S.pos.x)*0.04)); let e=S.psi-pt; e=Math.atan2(Math.sin(e),Math.cos(e)); I.lean=Math.max(-0.6,Math.min(0.6,e*3));}
+    run(30,t=>{I.lean=mode==='carve'?(Math.floor(t/0.6)%2?0.7:-0.7):0; if(mode==='straight'){const xc=-350+(i+0.5)*70, pt=Math.max(-0.3,Math.min(0.3,(xc-S.pos.x)*0.04)); let e=S.psi-pt; e=Math.atan2(Math.sin(e),Math.cos(e)); I.lean=S.ground?Math.max(-0.6,Math.min(0.6,e*3)):0;}
       if(S.crashed>0&&!was)cr++; was=S.crashed>0; maxSp=Math.max(maxSp,S.vel.length());
       if(Math.round(t*360)%720==0)xs.push(S.pos.x.toFixed(0)+'/'+(S.pos.z+500).toFixed(0)); const g=G.H(S.pos.x,S.pos.z); if(S.ground)minOff=Math.min(minOff,S.pos.y-g); if(S.pos.y<g-0.6)through++;
       const air=!S.ground&&!S.rail; if(air)airT+=1/360; if(wasAir&&!air){if(airT>0.25)airs.push(airT.toFixed(2)+'s@'+(S.pos.z+500).toFixed(0));airT=0;} wasAir=air;});

@@ -23,22 +23,24 @@ function edGhostUpdate(){const placing=ED.on&&ED_TYPES[ED.tool]&&ED.mouse&&!ED.d
     geo=new THREE.BufferGeometry(); geo.setAttribute('position',new THREE.BufferAttribute(pos,3)); geo.setIndex(idx);}
   geo.computeVertexNormals(); edGhostM=new THREE.Mesh(geo,edGhostMat); edGhostM.renderOrder=8; edGhostM.castShadow=true; scene.add(edGhostM);}
 
-function edLoad(){let s=null; try{s=localStorage.getItem(TESTMAP?'baldy.edits.test'+TM.ver:'baldy.edits');}catch(e){} if(s)edApply(s);
+function edLoad(){let s=null; try{s=localStorage.getItem(TESTMAP?'baldy.edits.test'+TM.ver:'baldy.edits');}catch(e){} if(s){edApply(s); let mig=0; for(const o of ED.objs)if(o.t==='kicker'&&o.p&&o.p.landAng===13){o.p.landAng=kLandAng(o.p.lip); mig=1;} if(mig){edRebuildAll(); edSave();}} // v24: landings were 13° (thudding); 20° matches the flight
   if(TESTMAP&&!ED.parkSeeded){tmSeed(); edRebuildAll(); edSave();}
   if(!ED.parkSeeded&&parkDir){const rot=Math.atan2(parkDir[0],parkDir[1]);
-    for(const K of KICK){const o={id:ED.nextId++,t:'kicker',x:PARK.a[0]+parkDir[0]*K.u0,z:PARK.a[1]+parkDir[1]*K.u0,rot,name:'Park '+K.n,p:Object.assign(edDefaults('kicker'),{lip:K.lip,ang:K.ang,gap:K.gap,width:+(2*(4+K.lip*0.9)).toFixed(1),landAng:13,vIn:K.vIn})}; ED.objs.push(o);}
+    for(const K of KICK){const o={id:ED.nextId++,t:'kicker',x:PARK.a[0]+parkDir[0]*K.u0,z:PARK.a[1]+parkDir[1]*K.u0,rot,name:'Park '+K.n,p:Object.assign(edDefaults('kicker'),{lip:K.lip,ang:K.ang,gap:K.gap,width:+(2*(4+K.lip*0.9)).toFixed(1),landAng:kLandAng(K.lip),vIn:K.vIn})}; ED.objs.push(o);}
     ED.parkSeeded=true; edRebuildAll(); edSave();}
   seedRails(); loadRailModels();}
 // run-in speed check and lip dye for every editor kicker that has them
 function edSpeedCheck(x,z){ if(!ED.grid.size)return 0; const l=ED.grid.get(EDK(Math.floor(x/32),Math.floor(z/32))); if(!l)return 0; let vc=0;
   for(const o of l){if(o.t!=='kicker'||!(o.p.vIn>0))continue; const [u,v]=edLocal(o,x,z); if(u>-26&&u<-2&&Math.abs(v)<o.K.hw+3){const t=o.p.auto?kickSweet(o):o.p.vIn; vc=vc?Math.min(vc,t):t;}} return vc;}
 // sweet-spot run-in speed: flies a rider off this lip (same gravity and air drag as the game) and finds the speed that lands a bit past the knuckle without popping, so a pop still lands in the landing
+// landing steepness that suits a jump's size: bigger jumps fly steeper, so their landings are steeper (relative to the slope they sit on)
+function kLandAng(lip){return Math.round(Math.min(23,Math.max(14,10+2.8*lip))*2)/2;}
 function kickSweet(o){const K=o.K; if(K.vs)return K.vs; const ax=Math.sin(o.rot), az=Math.cos(o.rot), P=u=>[o.x+ax*u,o.z+az*u], hb=u=>{const [x,z]=P(u); return H(x,z)-editH(x,z)-parkH(x,z);}, hf=u=>{const [x,z]=P(u); return H(x,z);};
-  const sl=(hb(K.Lt+0.5)-hb(K.Lt-1.5))/2, m=sl+2*K.lip/K.Lt, c=1/Math.hypot(1,m), y0=hb(K.Lt)+K.lip, kn=K.Lt+K.Lw+K.gap, want=kn+K.land*0.4;
-  const pv=(1.4+2.8*0.8)*FEEL.pop*FEEL.lipPop*0.5; // half a typical pop: the sweet spot sits between a no-pop and a popped jump
+  const sl=(hb(K.Lt+0.5)-hb(K.Lt-1.5))/2, m=sl+2*K.lip/K.Lt, c=1/Math.hypot(1,m), y0=hb(K.Lt)+K.lip, kn=K.Lt+K.Lw+K.gap, want=kn+0.3+Math.min(2.5,0.28*K.land)+0.7*Math.max(0,K.lip-1.6); // bigger jumps lose more on the long ramp than the simple flight below models (fitted on both maps) // a straight air with no pop lands just past the rounded knuckle, so a popped one still lands on the steep part
+  const pv=0;
   const fly=v=>{let u=K.Lt,y=y0,vu=v*c-pv*m*c,vy=v*m*c+pv*c; const h=1/120; for(let t=0;t<6;t+=h){const sp=Math.hypot(vu,vy), d=dragK()*sp*h; vu-=vu*d; vy-=vy*d+g*h; u+=vu*h; y+=vy*h; if(u>K.Lt+K.Lw&&y<=hf(u))return u;} return u;};
   let lo=2,hi=35; for(let i=0;i<30;i++){const mid=(lo+hi)/2; if(fly(mid)<want)lo=mid; else hi=mid;}
-  const vLip=(lo+hi)/2, drop=hb(-2)-hb(K.Lt); K.vs=Math.sqrt(Math.max(1,vLip*vLip+2*g*(K.lip-drop)))*1.04; return K.vs;}
+  const vLip=(lo+hi)/2, drop=hb(-2)-hb(K.Lt); K.vs=Math.sqrt(Math.max(1,vLip*vLip+2*g*(K.lip-drop)))*1.07; return K.vs;} // ×1.07 for ramp friction and drag the simple flight leaves out
 function edLip(x,z){ if(!ED.grid.size)return false; const l=ED.grid.get(EDK(Math.floor(x/32),Math.floor(z/32))); if(!l)return false;
   for(const o of l){if(o.t!=='kicker')continue; const K=o.K, [u,v]=edLocal(o,x,z); if(Math.abs(v)<K.hw&&((u>K.Lt-0.7&&u<K.Lt)||Math.abs(u-(K.Lt+K.Lw+K.gap))<0.5))return true;} return false;}
 
