@@ -18,15 +18,15 @@ terrain data
 snow height: H() is the surface you ride (terrain + park + features + editor), Hb() the bare DEM, normals, lat/lon
 - functions: groundY, H, fineSnow, Hb, COV, normalAt, lonlat
 
-## 14_park_kickers.js (35 lines)
+## 14_park_kickers.js (41 lines)
 terrain park: four real tabletop kickers (S, M, L, XL) on an open 18° fall line
 - state/config: PARK, KICK, KICK_DEF
-- functions: kickDims, initPark, parkUV, parkLip, kickerProfile, parkCheck, parkH
+- functions: kickDims, initPark, parkUV, parkLip, kickerProfile, kickRampAt, parkCheck, parkH
 
-## 15_testmap.js (44 lines)
+## 15_testmap.js (51 lines)
 PHYSICS TEST MAP: a compact course built from the game's own pieces, for tuning feel fast (menu: Test map)
 - state/config: TESTMAP, TM
-- functions: tmLane, tmLaneH, tmH, buildTestWorld, tmStarts, tmSeed
+- functions: tmLane, tmIdx, tmLaneH, tmH, buildTestWorld, tmGo, tmStarts, tmSeed
 
 ## 16_render_setup.js (103 lines)
 three setup
@@ -83,7 +83,7 @@ state
 - state/config: MASS, FEEL_DEF, FEEL_UI, FEEL, S, Y
 - functions: dragK, placeAt, respawn, flash, crash, groundQuat
 
-## 38_physics.js (272 lines)
+## 38_physics.js (283 lines)
 physics
 - functions: pickGrab, step, predictLand, endButter, takeoff, land, scoreAir, awardTrick
 
@@ -153,9 +153,9 @@ rails and boxes: Blender models + their slide line, ridden by railStep()
 seeded rail gardens: bottom of Lower College and the top of Upper College (Saddle)
 - functions: seedRails
 
-## 66_editor_core.js (161 lines)
+## 66_editor_core.js (167 lines)
 an object's height change reaches its neighbours' meshes too, so rebuild everything it overlaps
-- functions: edRefresh, edRebuildAll, edPatchSoon, edState, edApply, edDefaults, edPush, edUndo, edRedo, edExport, edEnter, edExit, edPick, edPickObj, edSelBox, edBrushRing, edSculpt, edFrame, edPanel, edDelete, edGhostUpdate, edLoad, edSpeedCheck, edLip
+- functions: edRefresh, edRebuildAll, edPatchSoon, edState, edApply, edDefaults, edPush, edUndo, edRedo, edExport, edEnter, edExit, edPick, edPickObj, edSelBox, edBrushRing, edSculpt, edFrame, edPanel, edDelete, edGhostUpdate, edLoad, edSpeedCheck, kickSweet, edLip
 
 ## 68_hud_minimap.js (76 lines)
 HUD + minimap
@@ -172,7 +172,7 @@ helicopter map
 - saved settings: baldy.map3d
 - functions: h3Fit, w2px, buildHeli3D, h3CamPos, h3Pick, h3Visible, renderHeli3D, h3Zoom, h3Clamp, heliReadout, setHeliView, heliDrop
 
-## 74_input.js (47 lines)
+## 74_input.js (48 lines)
 input
 - functions: moveStick, cycleCam, readInput
 

@@ -26,7 +26,7 @@ function step(dt){
       S.lipTO=false; // pop: timing it while the skis are loaded (in a transition or ramp) adds spring
       normalAt(S.pos.x,S.pos.z,n);
       const spring=1+Math.min(0.6,Math.max(0,S.load-1)*0.8);
-      S.popImp=1; S.vel.addScaledVector(n,(1.4+2.8*S.crouch)*SK.pop*FEEL.pop*spring*(1+0.3*Math.abs(S.lean))*(1-0.8*Math.min(0.5,S.sink))); takeoff('pop'); // crouch time and edge angle both load the ski
+      S.popImp=1; S.vel.addScaledVector(n,(1.4+2.8*S.crouch)*SK.pop*FEEL.pop*spring*(1+0.3*Math.abs(S.lean))*(1-0.8*Math.min(0.5,S.sink))*(kickRampAt(S.pos.x,S.pos.z)?FEEL.lipPop:1)); takeoff('pop'); // crouch time and edge angle both load the ski
       if(spring>1.25)S.goodPop=true;
     }
     S.crouchHeld=false; S.holdT=0; S.crouch=Math.max(0,S.crouch-dt*4);
@@ -48,7 +48,7 @@ function step(dt){
   if(railTry()){railStep(dt);return;}
 
   if(S.ground){
-    normalAt(S.pos.x,S.pos.z,n);
+    normalAt(S.pos.x,S.pos.z,n,FEEL.foot); // the snow under the skis, not a 6 m average: kickers launch at their real lip angle
     f.set(Math.sin(S.psi),0,Math.cos(S.psi)); f.addScaledVector(n,-f.dot(n)).normalize();
     s.crossVectors(f,n).normalize();
     const speed=S.vel.length(), N0=g*n.y;
@@ -133,9 +133,17 @@ function step(dt){
     S.bal=S.overT/FEEL.wipeTime; S.balShow=THREE.MathUtils.clamp(mis/lim,-1.15,1.15);
     if(S.overT>FEEL.wipeTime){crash(mis>0?'Leaned too far into the turn for your speed':'Not leaning enough for that speed');return;}
     S.load=Math.sqrt(N0*N0+latAcc*latAcc)/g;
+    const kr0=kickRampAt(S.pos.x,S.pos.z), u0=kr0&&kr0.u, K0=kr0&&kr0.K;
     S.pos.addScaledVector(S.vel,dt);
     const sp=S.vel.length();
-    if(sp>6){
+    // kicker lip: ride the transition to the very end, then leave along the lip's own angle (the snow under your skis there, not an average across the knuckle)
+    if(K0&&u0<K0.Lt){const kr=kickRampAt(S.pos.x,S.pos.z);
+      if(!kr||kr.u>=K0.Lt){const ax=kr0.ax,az=kr0.az, vh=Math.hypot(S.vel.x,S.vel.z)||1, along=(S.vel.x*ax+S.vel.z*az)/vh;
+        const e=1.5, bs=((H(S.pos.x+ax*e,S.pos.z+az*e)-editH(S.pos.x+ax*e,S.pos.z+az*e)-parkH(S.pos.x+ax*e,S.pos.z+az*e))-(H(S.pos.x-ax*e,S.pos.z-az*e)-editH(S.pos.x-ax*e,S.pos.z-az*e)-parkH(S.pos.x-ax*e,S.pos.z-az*e)))/(2*e);
+        const m=(bs+Math.tan(Math.atan(2*K0.lip/K0.Lt)))*along; // slope of the lip along your line (2·lip/Lt is the transition's end slope)
+        const spd=S.vel.length(); S.vel.set(S.vel.x/vh,m,S.vel.z/vh).normalize().multiplyScalar(spd);
+        S.pos.y=Math.max(S.pos.y,H(S.pos.x,S.pos.z))+0.02; takeoff('lip'); return;}}
+    if(sp>6&&!(kr0&&u0<K0.Lt)){
       tmp.set(S.vel.x,0,S.vel.z).normalize(); const st=3.5;
       const h0=H(S.pos.x,S.pos.z), h1=H(S.pos.x+tmp.x*st,S.pos.z+tmp.z*st), hm=H(S.pos.x-tmp.x*st,S.pos.z-tmp.z*st);
       const d2=(h1-2*h0+hm)/(st*st), d1=(h1-hm)/(2*st); S.curvG=THREE.MathUtils.clamp(d2*sp*sp/g,-1.5,1.5);
@@ -144,7 +152,7 @@ function step(dt){
       const curv=Math.min(2.5,Math.abs(d2)*sp*sp), extending=!input.crouch&&S.crouch>0.05;
       if((d2>0&&extending)||(d2<0&&input.crouch))S.vel.addScaledVector(f,curv*0.35*FEEL.pump*dt);
       // absorbing: crouching over a roller keeps you on the snow instead of launching
-      if(-d2*sp*sp>g*(1+d1*d1)*(1+0.9*S.crouch*FEEL.absorb)){S.pos.y=h0+0.02;takeoff('lip');return;}
+            if(-d2*sp*sp>g*(1+d1*d1)*(1+0.9*S.crouch*FEEL.absorb)){S.pos.y=h0+0.02;takeoff('lip');return;}
     }
     if(sp<=6)S.curvG=0;
     S.pos.y=H(S.pos.x,S.pos.z);
@@ -214,8 +222,10 @@ function takeoff(kind){
   if(Math.abs(S.butterRot)>0.01)endButter();
 }
 function land(){
-  normalAt(S.pos.x,S.pos.z,n);
+  normalAt(S.pos.x,S.pos.z,n,Math.max(FEEL.foot,1.2));
   const vn=S.vel.dot(n); let impact=-vn; S.vel.addScaledVector(n,-vn);
+  // a hop off a crest or roller just rides out: the body follows the snow, no landing judgement or powder stop
+  const hop=S.airT<FEEL.hopAir&&Math.abs(S.spin)<0.6&&Math.abs(S.flip)<0.6&&impact<9;
   S.ground=true; S.flexV-=Math.min(impact,12)*0.6; S.sinceLand=0; S.landImp=(S.landImp||0)+impact;
   S.squash=Math.max(S.squash||0,Math.min(1,0.25+impact/11)*FEEL.landSquash); S.squashT=0; // hips drop a third to a half of standing height, then come back up
   S.puff=Math.max(S.puff||0,Math.min(1.2,impact/10)*FEEL.landSpray);
@@ -228,10 +238,11 @@ function land(){
   const lp=POW(S.pos.x,S.pos.z), soft=Math.min(1,lp/0.5);
   const fg=SK.forgive*(1+0.35*soft), absorb=Math.min(1,S.crouch+0.6*soft), grabbing=S.grabAmt>0.5;
   const impact0=impact; impact*=1-0.55*soft; // a deep landing spreads the stop over half a metre of snow
-  if(lp>0.12){S.sink=lp*0.7;S.vel.multiplyScalar(1-0.18*soft);S.puff=Math.max(S.puff||0,Math.min(2.2,(impact0/8+soft*0.9)*FEEL.landBurst));} // powder landings explode: a white cloud that swallows your legs
+  if(lp>0.12&&!hop){S.sink=lp*0.7;S.vel.multiplyScalar(1-0.18*soft);S.puff=Math.max(S.puff||0,Math.min(2.2,(impact0/8+soft*0.9)*FEEL.landBurst));} // powder landings explode: a white cloud that swallows your legs
   S.grab=null; S.grabAmt=0;
   // landings are judged on the angle to the slope: within ~30° rides out clean, 30–60° is sketchy, past that you go down
   const fA=Math.pow(fg,0.35), clean=FEEL.landClean*fA, bad=FEEL.landCrash*fA;
+  if(hop){S.squash=Math.min(S.squash,0.15+impact/30); S.goodPop=false; return;}
   const ang=Math.max(tilt,sideways)+(grabbing?10:0);
   if(tilt>bad) return crash(`Landed ${Math.round(tilt)}° off balance`);
   if(sideways>bad) return crash(`Landed ${Math.round(sideways)}° sideways`);
