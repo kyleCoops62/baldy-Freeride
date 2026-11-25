@@ -55,8 +55,9 @@ function updateSkier(dt){
   // ski flex: load bends the ski into reverse camber, impacts make the tips chatter
   S.flexV+=(-(S.load-1)*0.5-S.flex)*120*dt - S.flexV*9*dt; S.flex+=S.flexV*dt;
   const amp=THREE.MathUtils.clamp(-S.flex,-0.6,1.2)*0.06+(S.ground?Math.abs(S.lean)*0.03:0);
+  const tipUp=S.ground?(S.visSink||0)*FEEL.powSink*1.1:0; // in deep snow the tips plane up and slice out of the surface
   skis.forEach(sk=>{const a=sk.geometry.attributes.position,b=sk.geometry.userData.base;
-    const hl=sk.geometry.userData.len/2;for(let i=0;i<a.count;i++){const u=b[i*3+2]/hl;a.array[i*3+1]=b[i*3+1]+amp*u*u;}
+    const hl=sk.geometry.userData.len/2;for(let i=0;i<a.count;i++){const u=b[i*3+2]/hl;a.array[i*3+1]=b[i*3+1]+amp*u*u+(u>0?tipUp*u*u*u:0);}
     a.needsUpdate=true;});
 }
 

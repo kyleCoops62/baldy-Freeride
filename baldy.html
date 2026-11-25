@@ -528,7 +528,7 @@ const WORLD_DEF={powDepth:1,crust:1,friction:1,gravity:1};
 const TER_DEF={relief:1,features:1,moguls:1,sastrugi:1,ripples:1,rockSlope:0.32,rockAmt:0.92,satBlend:0.55,treeDensity:1,treeSize:1,treeClear:35,view:1,fov:76};
 const TER=Object.assign({},TER_DEF); try{Object.assign(TER,JSON.parse(localStorage.getItem('baldy.terrain')||'{}'));}catch(e){}
 // helmet cam (body-mounted action-cam view): every value is a setting
-const CAM_DEF={crouchUp:24,fov:105,fisheye:0.5,pitch:38,roll:1,shake:1,up:0,fwd:0,stiff:40,near:0.03,airSteady:0.3,airPitch:42,airUp:2.3,airBack:1.1,mount:3,chestOut:0.1};
+const CAM_DEF={steepUp:18,crouchUp:24,fov:105,fisheye:0.5,pitch:38,roll:1,shake:1,up:0,fwd:0,stiff:40,near:0.03,airSteady:0.3,airPitch:42,airUp:2.3,airBack:1.1,mount:3,chestOut:0.1};
 const CAM=Object.assign({},CAM_DEF); try{Object.assign(CAM,JSON.parse(localStorage.getItem('baldy.cam')||'{}'));}catch(e){}
 if(CAM.mount!==3){for(const k of ['pitch','up','fwd','near','chestOut','airSteady'])CAM[k]=CAM_DEF[k]; CAM.mount=3;} // v19: back on the chest like the reference video, but strapped OUTSIDE the jacket with a tiny near clip, so your arms, gloves, knees and skis show whole
 if((CAM.v||0)<20){CAM.airSteady=CAM_DEF.airSteady;CAM.v=20;} // v20: the chest cam stays on your chest through flips, like a real chest mount
@@ -2311,8 +2311,9 @@ function updateSkier(dt){
   // ski flex: load bends the ski into reverse camber, impacts make the tips chatter
   S.flexV+=(-(S.load-1)*0.5-S.flex)*120*dt - S.flexV*9*dt; S.flex+=S.flexV*dt;
   const amp=THREE.MathUtils.clamp(-S.flex,-0.6,1.2)*0.06+(S.ground?Math.abs(S.lean)*0.03:0);
+  const tipUp=S.ground?(S.visSink||0)*FEEL.powSink*1.1:0; // in deep snow the tips plane up and slice out of the surface
   skis.forEach(sk=>{const a=sk.geometry.attributes.position,b=sk.geometry.userData.base;
-    const hl=sk.geometry.userData.len/2;for(let i=0;i<a.count;i++){const u=b[i*3+2]/hl;a.array[i*3+1]=b[i*3+1]+amp*u*u;}
+    const hl=sk.geometry.userData.len/2;for(let i=0;i<a.count;i++){const u=b[i*3+2]/hl;a.array[i*3+1]=b[i*3+1]+amp*u*u+(u>0?tipUp*u*u*u:0);}
     a.needsUpdate=true;});
 }
 
@@ -2385,6 +2386,8 @@ function helmetCam(dt,sp){
   // in the air the mount floats up and steadies on your line of travel, so spins and flips read as your body and skis turning under you, not the world whipping round
   hcAir+=((!S.ground&&!S.crashed&&S.airT>0.12?1:0)-hcAir)*Math.min(1,dt*(S.ground?9:5));
   if(hcAir>0.001){_he.setFromQuaternion(skier.quaternion,'YXZ'); const ty=_he.y; _hq.setFromAxisAngle(Y,ty+Math.PI).multiply(_hq3.setFromAxisAngle(Xv,-CAM.airPitch*Math.PI/180)); _hq2.slerp(_hq,hcAir*CAM.airSteady);}
+  // on steep ground the chest faces into the hill; tip the mount up so the slope ahead stays in view
+  if(S.ground&&CAM.steepUp>0){const sl=Math.acos(Math.min(1,normalAt(S.pos.x,S.pos.z,_hcv).y))*180/Math.PI; const k=Math.max(0,Math.min(1,(sl-12)/26))*(1-hcAir); if(k>0)_hq2.multiply(_hq3.setFromAxisAngle(Xv,k*CAM.steepUp*Math.PI/180));}
   // a deep crouch (landing squash, tuck) folds your chest over your knees; the mount tips back up so you still see your skis and the slope, not your thighs
   {const c=Math.max(0,Math.min(1,S.fluid?S.fluid.c:0)); if(c>0.3)_hq2.multiply(_hq3.setFromAxisAngle(Xv,(c-0.3)/0.7*CAM.crouchUp*Math.PI/180));}
   // action-cam chatter: speed and rough snow shake the mount a little
@@ -3356,7 +3359,7 @@ function settingsList(){const L=[], fu=Object.fromEntries(FEEL_UI.map(r=>[r[0],r
   T2('view','View distance',0.4,2.5,0.05,()=>{scene.fog.near=600*TER.view;scene.fog.far=Q.fog*TER.view;}); T2('fov','Field of view (°)',45,95,1,()=>{camera.fov=TER.fov;camera.updateProjectionMatrix();});
   const C2=(k,lab,mn,mx,st)=>L.push({g:'Helmet cam (C to switch)',lab,mn,mx,st,get:()=>CAM[k],set:v=>{CAM[k]=v;try{localStorage.setItem('baldy.cam',JSON.stringify(CAM));}catch(e){}},def:CAM_DEF[k]});
   C2('fov','Lens width (°)',60,150,1); C2('fisheye','Fisheye bend',0,1,0.05); C2('pitch','Mount tilt down (°)',-10,70,1); C2('roll','Horizon tilts with body',0,1,0.05);
-  C2('shake','Shake',0,3,0.05); C2('stiff','Mount stiffness',4,80,1); C2('near','Hide body closer than (m)',0.01,0.8,0.01); C2('airSteady','Steady view in the air',0,1,0.05); C2('airPitch','Air view tilt down (°)',0,80,1); C2('crouchUp','Tilt up in a deep crouch or landing (°)',0,50,1);
+  C2('shake','Shake',0,3,0.05); C2('stiff','Mount stiffness',4,80,1); C2('near','Hide body closer than (m)',0.01,0.8,0.01); C2('airSteady','Steady view in the air',0,1,0.05); C2('airPitch','Air view tilt down (°)',0,80,1); C2('steepUp','Tilt up on steep slopes (°)',0,40,1); C2('crouchUp','Tilt up in a deep crouch or landing (°)',0,50,1);
   C2('chestOut','Mount distance in front of chest (m)',0.05,0.5,0.01); C2('up','Mount height (m)',-0.6,0.4,0.01); C2('fwd','Mount forward (m)',-0.5,0.5,0.01);
   const A2=(k,lab,mn,mx,st)=>L.push({g:'Sound',lab,mn,mx,st,get:()=>AUD[k],set:v=>{AUD[k]=v;try{localStorage.setItem('baldy.audio',JSON.stringify(AUD));}catch(e){}},def:AUD_DEF[k]});
   A2('master','Master volume',0,1.5,0.05); A2('wind','Wind',0,2,0.05); A2('snow','Snow under skis',0,2,0.05); A2('helmetMuffle','Helmet cam muffle',0,1,0.05);

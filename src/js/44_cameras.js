@@ -45,6 +45,8 @@ function helmetCam(dt,sp){
   // in the air the mount floats up and steadies on your line of travel, so spins and flips read as your body and skis turning under you, not the world whipping round
   hcAir+=((!S.ground&&!S.crashed&&S.airT>0.12?1:0)-hcAir)*Math.min(1,dt*(S.ground?9:5));
   if(hcAir>0.001){_he.setFromQuaternion(skier.quaternion,'YXZ'); const ty=_he.y; _hq.setFromAxisAngle(Y,ty+Math.PI).multiply(_hq3.setFromAxisAngle(Xv,-CAM.airPitch*Math.PI/180)); _hq2.slerp(_hq,hcAir*CAM.airSteady);}
+  // on steep ground the chest faces into the hill; tip the mount up so the slope ahead stays in view
+  if(S.ground&&CAM.steepUp>0){const sl=Math.acos(Math.min(1,normalAt(S.pos.x,S.pos.z,_hcv).y))*180/Math.PI; const k=Math.max(0,Math.min(1,(sl-12)/26))*(1-hcAir); if(k>0)_hq2.multiply(_hq3.setFromAxisAngle(Xv,k*CAM.steepUp*Math.PI/180));}
   // a deep crouch (landing squash, tuck) folds your chest over your knees; the mount tips back up so you still see your skis and the slope, not your thighs
   {const c=Math.max(0,Math.min(1,S.fluid?S.fluid.c:0)); if(c>0.3)_hq2.multiply(_hq3.setFromAxisAngle(Xv,(c-0.3)/0.7*CAM.crouchUp*Math.PI/180));}
   // action-cam chatter: speed and rough snow shake the mount a little

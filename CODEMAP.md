@@ -96,7 +96,7 @@ physics
 air and landing: predictLand, takeoff (spin/flip wind-up), land (judging, squash, powder burst), scoreAir, awardTrick
 - functions: predictLand, endButter, takeoff, land, scoreAir, awardTrick
 
-## 40_body_pose.js (62 lines)
+## 40_body_pose.js (63 lines)
 visuals per frame
 - functions: fluidBody, updateSkier
 
@@ -105,7 +105,7 @@ spray particles (soft round snow puffs)
 - state/config: PN
 - functions: puffTex, spray
 
-## 44_cameras.js (62 lines)
+## 44_cameras.js (64 lines)
 camera
 - functions: updateCamera, helmetCam
 
