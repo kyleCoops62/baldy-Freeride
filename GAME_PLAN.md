@@ -21,7 +21,7 @@ Status keys: D=done P=partial T=todo. Update after each milestone; don't reread 
 ## Terrain
 - D DEM 512² (baldy.png), detail.png 4m, features.png (sat rock, feature height, snow type), sat.jpg Sentinel-2, lines.json (101 OSM runs, 13 classic lines), run signs, cornices/pillows/spines/lips, windpack/sastrugi
 - P every run as accurate as possible (OSM+DEM; no true lidar access, USGS TNM blocked)
-- T Dollar Mtn (lidar/DEM, 3 big jumps below Half Dollar, smaller jumps, steep run) + deep jump customization mode
+- P Dollar Mtn (D v25: 3DEP DEM map, 3 big jumps, small line, rails, jump customizer; T: lifts, lodge, Half Dollar features, superpipe)
 - T far scenery M2 (Kyle 11-23): extend map to whole Wood River Valley (topo DEM + Sentinel-2): Ketchum, Sun Valley, Hailey, Bellevue towns; lodges (River Run, Warm Springs, Roundhouse, Seattle Ridge, Lookout) modeled from satellite footprints
 - T valley scope (Kyle 11-23): towns walkable up close w/ lots of detail + enterable shops (gear/clothing tied to customizer), NPC townspeople, things to do; lodges walkable interiors (Roundhouse, Seattle Ridge, Warm Springs, River Run, Lookout); backcountry hills around valley skiable
 - D v12 park: KICK S/M/L/XL tabletops (kickerProfile), crisp 20cm kicker meshes (buildKickers; patch subtracts parkH), speed-check run-ins (parkCheck, K.vIn) so pop lands sweet spot; corridor trees cleared. P rework (Kyle 11-23): mix of sizes S..XL, real kickers (shaped ramp, sharp lip, flat deck/knuckle, steep landing), never bumps; same rule for Dollar. T rails/boxes
@@ -96,6 +96,13 @@ v12: no edge catch, easier flips (flipUp 5.4), cliff zones red fill on maps. M1 
 - Kicker lips (Kyle "kicker lips is messed up"): pop anywhere near the lip fires at the lip (no mid-air double jump); body follows the ramp (was flat on a 16° lip); skis leave at the lip angle and tip down to the landing slope through the air (was frozen flat, snapped at touchdown). Settings bodyFoot, airFollow.
 - Landings 14-23° sized to the jump (was 13° for all), softer lip pop (0.35), longer rounded bottom; popped landings 1-2 m equivalent fall height (v23 up to 3.8 m); 23/24 test jumps land on the steep part (Baldy + test map).
 - Loose body (Kyle "look looser linking turns"): one setting merging both versions: hips swing across, chest and arms follow late, spine twist 10° -> 20°; legs soak up crests (steep-lane hops 10 -> 2); boot prints; test map trail poles + lane signs; Mac: AO 4x cheaper, Ultra 60 fps.
+## v25 (2026-11-25) Dollar Mountain + jump customizer, landings that fit the jump
+- Dollar Mountain (menu button or ?map=dollar): real USGS 3DEP elevation (tools/dollar), runs traced down the real fall lines with groomed lanes, gully trees; Big Jump Line (3 tables, 14-20 m decks), small line + rail garden on the South Slope; all editor objects with auto speed checks.
+- Jump customizer: J on the jump ahead (or select a kicker in F4): grouped settings (takeoff, deck + knuckle, landing incl. cut-in, run-in, walls), 6 presets, live flight arcs (straight, full pop, too fast) with air time, height and landing hardness.
+- Landings: M 24°, L 28°, XL 32° (were 14-23°), cut into the slope 45% of lip, knuckle radius 0.8 x lip, smooth 8-12 m bottoms (a 0.9 m step at every landing bottom fixed), leaning into a spin no longer adds lip pop. 42/42 test jumps on test map, Baldy park and Dollar land on the landing; popped airs 0.8-1.6 m equivalent drop (were up to 2.0).
+- Kickers render as white snow (crisp editor meshes were wound upside down and lit only by the blue sky fill); sloped side walls (wallAng); no seam step at the box edge.
+- Models PR #1 (Mac): fps cost cut ~half (rock far LOD, near-only rock shadows, very-far tree band, lighter mid trees); hood windows; wagon nose/headlights/grille. Ultra on the Mac: riding Baldy 59.5 / Dollar 59.4 fps, 1% low ~54; customizer 60.
+- Reference: played cork7 (Rail Yard) for feel: quick edge-to-edge carves with strong inclination, spray off the tails, low level chase cam, flat pop ~0.7 s air, instant spin response.
 ## Weak list (fix as we go; each ship clears some)
 - outfit motion is a spring approximation, not real cloth
 - car lighting/shading
@@ -108,6 +115,10 @@ v12: no edge catch, easier flips (flipUp 5.4), cliff zones red fill on maps. M1 
 - helmet cam: ground view on steeps shows little horizon; skis disappear under deep powder (hands only)
 - rollers lane pops 1 s airs at 20+ m/s (physically right; absorb with Space) - check against refs
 - deep-landing ~45° roll in helmet cam not reproduced in cloud tests (needs Mac recheck)
-- popped airs on L/XL kickers still land like a ~2 m drop (landings cannot dig below the slope yet; a cut-in landing needs terrain mesh work)
-- small kicker: a late pop + spin lands 0.1 m into the rounded bottom
+- (fixed v25) popped airs on L/XL kickers landed like a ~2 m drop; now 0.8-1.6 m
+- (fixed v25) small kicker late pop + spin landing in the rounded bottom
+- Dollar: no chairlifts, lodge or base buildings yet (hike or use menu starts); off-piste between the groomed lanes holds deep powder (real Dollar is groomed wall to wall); trail names are original, not the real ones; jump positions are fitted to the terrain, not surveyed
+- jump customizer preview reads popped landings ~0.3 m harder than the game does (conservative); 2 m/s too fast overshoots read as very hard (true, but no warning in-game yet)
+- Dollar big 1 spun pop lands at 1.6 m drop (rest <=1.5)
+- lift base on a warm Air: ~45-50 fps uncapped at the terminals in both v24 and v25 (near branch-card trees ~1/3 of the frame); riding is 59.5
 - open-loop carve audit now clips a tree at 27 s (test path changed with the loose body, not a physics fault; test needs steering)

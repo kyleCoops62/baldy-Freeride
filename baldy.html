@@ -962,7 +962,7 @@ function dollarLayers(){
     forA[k]=Math.round(255*Math.min(0.85,clear*(gully*0.9+0.25*low*low)*(0.6+0.4*vnoise(x*0.02,z*0.02))));}
 }
 function dollarStarts(){const P=DL.paths, at=(p,d)=>p[Math.min(p.length-1,Math.round(d/8))];
-  starts.summit=DL.summit.slice(); starts.round=at(P.north,250); starts.powder=at(P.west,0); starts.small=at(P.south,Math.max(0,dlJumpStart(P.south)-60)); starts.park=at(P.park,Math.max(0,dlJumpStart(P.park)-70));}
+  starts.summit=at(P.north,40); starts.round=at(P.north,250); starts.powder=at(P.west,0); starts.small=at(P.south,Math.max(0,dlJumpStart(P.south)-60)); starts.park=at(P.park,Math.max(0,dlJumpStart(P.park)-70));}
 // where the big-jump line starts: first point past the steep top where the slope settles under 16°
 function dlJumpStart(p){for(let i=20;i<p.length-40;i++)if(dlPitch(p,i)<16&&dlPitch(p,i+12)<16)return i*8; return 200;}
 function dollarSeed(){ED.objs.length=0; const add=(t,x,z,rot,p,name)=>{const o={id:ED.nextId++,t,x,z,rot,name,p:Object.assign(edDefaults(t),p)}; ED.objs.push(o); return o;};
