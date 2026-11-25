@@ -1,5 +1,5 @@
 // ---------- settings: every tuned number is a player setting (search, per-row + per-group reset, presets) ----------
-const FEEL_GROUPS={Turning:['loose','turn','leanEase','edgeSnap','carveFlow','drift','angul','inSmooth'],'Snow contact':['foot','hopAir','lipPop'],'Balance and crashes':['wipeTol','wipeTime','landClean','landCrash'],
+const FEEL_GROUPS={Turning:['loose','turn','leanEase','edgeSnap','carveFlow','drift','angul','inSmooth'],'Snow contact':['legReach','foot','hopAir','lipPop'],'Balance and crashes':['wipeTol','wipeTime','landClean','landCrash'],
   Air:['pop','spinBase','spin','flip','flipSpread','airCtl','assist'],Landing:['landSquash','squashTime','squashRise','squashDepth','landSpray','landBurst','straighten'],Body:['bodyK','bodyD','headSteady','legsTerrain','pump','absorb'],Camera:['camBack','camUp','camLag','camFollowY','camAirUp','camAirIn'],Snow:['bite','powSink','powSpray','carveSpray','sprayAmt'],Rails:['railBal','railFric','railCatch'],Abilities:['slowmo','slowLen','slowRecharge','poleF'],Poles:['plant','plantTime']};
 function settingsList(){const L=[], fu=Object.fromEntries(FEEL_UI.map(r=>[r[0],r]));
   for(const [grp,keys] of Object.entries(FEEL_GROUPS))for(const k of keys){const r=fu[k]; if(r)L.push({g:'Ski feel · '+grp,lab:r[1],mn:r[2],mx:r[3],st:r[4],get:()=>FEEL[k],set:v=>{FEEL[k]=v;saveFeel();},def:FEEL_DEF[k]});}

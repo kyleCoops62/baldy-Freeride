@@ -152,7 +152,7 @@ function step(dt){
       const curv=Math.min(2.5,Math.abs(d2)*sp*sp), extending=!input.crouch&&S.crouch>0.05;
       if((d2>0&&extending)||(d2<0&&input.crouch))S.vel.addScaledVector(f,curv*0.35*FEEL.pump*dt);
       // absorbing: crouching over a roller keeps you on the snow instead of launching
-            if(-d2*sp*sp>g*(1+d1*d1)*(1+0.9*S.crouch*FEEL.absorb)){S.pos.y=h0+0.02;takeoff('lip');return;}
+            if(-d2*sp*sp>g*(1+d1*d1)*(1+0.9*S.crouch*FEEL.absorb)&&!legsReach(h0)){S.pos.y=h0+0.02;takeoff('lip');return;}
     }
     if(sp<=6)S.curvG=0;
     S.pos.y=H(S.pos.x,S.pos.z);
@@ -197,3 +197,8 @@ function step(dt){
     if(S.pos.y<=h){S.pos.y=h;land();}
   }
 }
+
+// legs as suspension: over a crest, fly the path you would take for a moment; if the snow never drops further below it than your legs can extend (more when you came in crouched), the skis stay on the snow
+function legsReach(h0){if(FEEL.legReach<=0)return false; const reach=(0.3+0.4*S.crouch)*FEEL.legReach, h=1/60; let x=S.pos.x,y=h0,z=S.pos.z,vx=S.vel.x,vy=S.vel.y,vz=S.vel.z, gap=0;
+  for(let t=h;t<=0.36;t+=h){vy-=g*h; x+=vx*h; y+=vy*h; z+=vz*h; const d=H(x,z)-y; if(d>=0)return true; gap=Math.max(gap,-d); if(gap>reach)return false;}
+  return true;}
