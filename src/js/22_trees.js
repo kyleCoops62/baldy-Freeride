@@ -105,16 +105,16 @@ function buildHiChunk(c){
 // mid/far forest LOD: layered drooping skirts (lathe rings with clumped, scalloped edges) instead of stacked cones.
 // Vertex colours carry the snow: upward faces whiten, the shadowed undersides stay dark green.
 function skirtTree(tiers,seg,H0,base,rad,trunk,under=true){
-  const P=[],C=[],idx=[], g1=new THREE.Color(0x203a2c), g2=new THREE.Color(0x2f5240), snow=new THREE.Color(0xdde6ef), c=new THREE.Color();
+  const P=[],C=[],idx=[], g1=new THREE.Color(0x0a2213), g2=new THREE.Color(0x15381f), snow=new THREE.Color(0xdde6ef), c=new THREE.Color();
   const ring=(y,r,k,wob,col)=>{const b=P.length/3; for(let i=0;i<=seg;i++){const a=i/seg*6.283, rr=r*(1+wob*Math.sin(a*5+k*1.7)+wob*0.5*Math.sin(a*3-k));
-    P.push(Math.cos(a)*rr,y,Math.sin(a)*rr); C.push(col.r,col.g,col.b);} return b;};
+    const j=1+wob*0.9*Math.sin(a*11+k*3.1); P.push(Math.cos(a)*rr,y,Math.sin(a)*rr); C.push(col.r*j,col.g*j,col.b*j);} return b;};
   const strip=(r0,r1)=>{for(let i=0;i<seg;i++)idx.push(r0+i,r0+i+1,r1+i,r0+i+1,r1+i+1,r1+i);};
   // trunk
   if(trunk){const t0=ring(0,trunk,0,0,c.setHex(0x4a3a2c)), t1=ring(base+1,trunk*0.6,0,0,c); strip(t0,t1);}
-  for(let k=0;k<tiers;k++){const h=k/tiers, yb=base+(H0-base)*h*0.92, yt=yb+(H0-base)/tiers*1.9, R=rad*Math.pow(1-h,0.9)+0.25;
-    // skirt: tight at the top of the tier, flaring out and sagging at the tips, lip curls under
-    const top=ring(yt,R*0.12,k,0,c.copy(g2).lerp(snow,0.55)), mid=ring(yt-(yt-yb)*0.45,R*0.62,k,0.08,c.copy(g2).lerp(snow,0.35)),
-      tip=ring(yb,R,k,0.16,c.copy(g1).lerp(snow,0.12)), und=ring(yb+0.35,R*0.55,k,0.1,c.copy(g1).multiplyScalar(0.7));
+  for(let k=0;k<tiers;k++){const h=k/tiers, yb=base+(H0-base)*h*0.94, th=(H0-base)/tiers, yt=yb+th*1.35, R=rad*Math.pow(1-h,0.85)+0.3;
+    // skirt: tight at the top of the tier, flaring out and sagging at the tips, lip curls back under (distinct whorls of branches)
+    const top=ring(yt,R*0.14,k,0,c.copy(g2).lerp(snow,0.32)), mid=ring(yt-(yt-yb)*0.55,R*0.66,k,0.1,c.copy(g2).lerp(snow,0.18)),
+      tip=ring(yb,R,k,0.2,c.copy(g1).lerp(snow,0.06)), und=ring(yb+th*0.4,R*0.45,k,0.12,c.copy(g1).multiplyScalar(0.55));
     strip(top,mid); strip(mid,tip); if(under)strip(tip,und);}
   const tipY=H0+0.6, tb=ring(H0-1.2,0.35,9,0,c.copy(g2).lerp(snow,0.5)), tt=ring(tipY,0.02,9,0,c.copy(snow)); strip(tb,tt);
   const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(P,3)); g.setAttribute('color',new THREE.Float32BufferAttribute(C,3)); g.setIndex(idx);
@@ -134,7 +134,14 @@ function buildTrees(avoid){
   }
   trees.forEach((t,i)=>{const key=Math.floor(t[0]/TG)+','+Math.floor(t[2]/TG);(treeGrid.get(key)||treeGrid.set(key,[]).get(key)).push(i);});
   const tg=treeMidGeo(), tgLo=treeFarGeo();
-  const mat=new THREE.MeshStandardMaterial({vertexColors:true,roughness:0.9,normalMap:TX.bark,normalScale:new THREE.Vector2(0.8,0.8),envMapIntensity:0.5});
+  const mat=new THREE.MeshStandardMaterial({vertexColors:true,roughness:0.95,envMapIntensity:0.25});
+  // needle clumps: world-space noise darkens/lightens the skirts so they read as foliage, not plastic
+  mat.onBeforeCompile=sh=>{sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vTw;').replace('#include <begin_vertex>','#include <begin_vertex>\nvTw=position*vec3(1.0,0.6,1.0);');
+    sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vTw;').replace('#include <color_fragment>',`#include <color_fragment>
+      { vec3 q=vTw*1.6, i=floor(q), f=fract(q); f=f*f*(3.0-2.0*f);
+        #define TH(p) fract(sin(dot(p,vec3(12.99,78.23,37.72)))*43758.5)
+        float n=mix(mix(mix(TH(i),TH(i+vec3(1,0,0)),f.x),mix(TH(i+vec3(0,1,0)),TH(i+vec3(1,1,0)),f.x),f.y),mix(mix(TH(i+vec3(0,0,1)),TH(i+vec3(1,0,1)),f.x),mix(TH(i+vec3(0,1,1)),TH(i+vec3(1,1,1)),f.x),f.y),f.z);
+        diffuseColor.rgb*=mix(0.7,1.15,n); }`);};
   // split the forest into 256 m chunks and only draw the ones near the camera
   const byChunk=new Map();
   trees.forEach(t=>{const k=Math.floor((t[0]+W/2)/CH)+','+Math.floor((t[2]+Hd/2)/CH);(byChunk.get(k)||byChunk.set(k,[]).get(k)).push(t);});
@@ -154,8 +161,9 @@ function updateChunks(dt,cx,cz,force){chunkT+=dt;if(chunkT<0.4&&!force)return;ch
   for(const sg of signs){const v=Math.hypot(sg.x-cx,sg.z-cz)<260;sg.sp.visible=sg.post.visible=v;}
   for(const c of chunks){const d=Math.hypot(c.x-cx,c.z-cz), hi=d<Q.treeHi+CH*0.5;
     if(hi&&!c.hi&&built<(force?99:3)){buildHiChunk(c);built++;}
-    const useHi=hi&&c.hi; if(c.hi)c.hi.forEach(m=>m.visible=useHi);
-    const mid=Q.treeMid??Q.treeFar; c.m.visible=!useHi&&d<mid; c.m.castShadow=d<Q.shadowR+CH; if(c.lo)c.lo.visible=!useHi&&d>=mid&&d<Q.treeFar;}}
+    const F=window.__treeLOD; // test hook: 'mid' or 'far' forces that LOD everywhere
+    const useHi=hi&&c.hi&&!F; if(c.hi)c.hi.forEach(m=>m.visible=useHi);
+    const mid=F==='mid'?1e9:F==='far'?0:Q.treeMid??Q.treeFar; c.m.visible=!useHi&&d<mid; c.m.castShadow=d<Q.shadowR+CH; if(c.lo)c.lo.visible=!useHi&&d>=mid&&d<Q.treeFar;}}
 function nearTree(x,z){
   const gx=Math.floor(x/TG),gz=Math.floor(z/TG);
   for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++){const l=treeGrid.get((gx+a)+','+(gz+b));if(!l)continue;

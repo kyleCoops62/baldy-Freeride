@@ -87,7 +87,7 @@ function buildLifts(){
   liftW=LIFTS.map(L=>({n:L.n,c:L.c,p:L.p.map(([lon,lat])=>lonlat(lat,lon))}));
   const liftMat=new THREE.MeshStandardMaterial({vertexColors:true,roughness:0.55,metalness:0.35,envMapIntensity:0.7});
   const cableSteel=new THREE.MeshStandardMaterial({color:0x2a2f35,roughness:0.35,metalness:0.9});
-  const tParts=[], cParts=[]; window._chairTw=[];
+  const tParts=[], cParts=[], termParts=[]; window._chairTw=[]; window._terms=[];
   for(const L of liftW){
     const gond=L.c==='gondola', TH=gond?17:11.5, gap=gond?2.8:2.4, cab=TH-0.95, termH=6.4;
     const xs=L.p.map(p=>p[0]), zs=L.p.map(p=>p[1]);
@@ -98,7 +98,7 @@ function buildLifts(){
       const y=H(x,z), end=i===0||i===L.p.length-1;
       const nb=L.p[end?(i===0?1:i-1):i+1], pb=L.p[end?(i===0?1:i-1):i-1];
       const yaw=end?Math.atan2(nb[0]-x,nb[1]-z):Math.atan2(nb[0]-pb[0],nb[1]-pb[1]);
-      const g2=(end?terg:tg).clone(); g2.rotateY(yaw); g2.translate(x,groundY(x,z,1.5)-0.2,z); if(!gond&&!end){cParts.push(g2);_chairTw.push([x,groundY(x,z,1.5)-0.2,z,yaw,cab]);} else tParts.push(g2);
+      const g2=(end?terg:tg).clone(); g2.rotateY(yaw); g2.translate(x,groundY(x,z,1.5)-0.2,z); if(!gond&&!end){cParts.push(g2);_chairTw.push([x,groundY(x,z,1.5)-0.2,z,yaw,cab]);} else if(end){termParts.push(g2); _terms.push([x,groundY(x,z,1.5)-0.2,z,yaw,gond?1:0]);} else tParts.push(g2);
       towers.push([x,y,z,1,end?'station':'tower']);
     });
     const sides=[];
@@ -121,7 +121,7 @@ function buildLifts(){
   for(const g of parts){P.set(g.attributes.position.array,o*3);Nn.set(g.attributes.normal.array,o*3);C.set(g.attributes.color.array,o*3);o+=g.attributes.position.count;}
   const tg=new THREE.BufferGeometry(); tg.setAttribute('position',new THREE.BufferAttribute(P,3)); tg.setAttribute('normal',new THREE.BufferAttribute(Nn,3)); tg.setAttribute('color',new THREE.BufferAttribute(C,3));
   const tm=new THREE.Mesh(tg,liftMat); tm.castShadow=true; tm.receiveShadow=true; scene.add(tm); return tm;};
-  mergeT(tParts); window._chairTwProc=cParts.length?mergeT(cParts):null;
+  mergeT(tParts); window._chairTwProc=cParts.length?mergeT(cParts):null; window._termProc=termParts.length?mergeT(termParts):null;
   const nc=riders.filter(r=>!r.gond).length, ng=riders.length-nc, nr=riders.filter(r=>r.rider).length;
   window._chairs=new THREE.InstancedMesh(chairGeo(),liftMat,Math.max(1,nc));
   window._cabs=new THREE.InstancedMesh(cabinGeo(),liftMat,Math.max(1,ng));
@@ -137,14 +137,32 @@ async function gltfParts(url){const {GLTFLoader}=await import('three/addons/load
   const out=[]; g.scene.traverse(o=>{if(o.isMesh){const geo=o.geometry.clone(); geo.applyMatrix4(o.matrixWorld); geo.userData.shared=true; out.push({geo,mat:o.material});}}); out.nodes={}; g.scene.traverse(o=>{if(o.name)out.nodes[o.name]=o;}); return out;}
 function instParts(parts,n){return parts.map(p=>{const m=new THREE.InstancedMesh(p.geo,p.mat,Math.max(1,n)); m.castShadow=true; m.receiveShadow=true; m.frustumCulled=false; scene.add(m); return m;});}
 let _chairModel=null;
-async function liftModels(){
+// Blender terminals (models/lift_terminal_drive|gondola + _lod1): full detail within TERM.near m of the camera, LOD1 beyond; the bullwheel spins
+const TERM={near:260, kinds:null, spin:0};
+async function termModels(){ const {GLTFLoader}=await import('three/addons/loaders/GLTFLoader.js'), L=new GLTFLoader();
+  const load=async url=>{const g=await L.loadAsync(url); g.scene.updateMatrixWorld(true); const out=[];
+    g.scene.traverse(o=>{if(!o.isMesh)return; let w=false; for(let p=o;p;p=p.parent)if(p.name==='bullwheel')w=true; const geo=o.geometry.clone(); geo.applyMatrix4(o.matrixWorld); out.push({geo,mat:o.material,w});}); return out;};
+  const kinds=[];
+  for(const [k,name] of [[0,'lift_terminal_drive'],[1,'lift_terminal_gondola']]){const n=_terms.filter(t=>t[4]===k).length; if(!n){kinds.push(null);continue;}
+    const [hi,lo]=await Promise.all([load('models/'+name+'.json'),load('models/'+name+'_lod1.json')]);
+    const mk=parts=>parts.map(p=>{const m=new THREE.InstancedMesh(p.geo,p.mat,n); m.count=0; m.castShadow=m.receiveShadow=true; m.frustumCulled=false; m.userData.w=p.w; scene.add(m); return m;});
+    kinds.push({hi:mk(hi),lo:mk(lo),r:k?2.8:2.4});}
+  TERM.kinds=kinds; if(window._termProc)_termProc.visible=false; window.__termReady=1; }
+const _tm=new THREE.Matrix4(), _tw=new THREE.Matrix4();
+function updateTerms(dt){ if(!TERM.kinds)return; TERM.spin+=dt;
+  for(let k=0;k<2;k++){const K=TERM.kinds[k]; if(!K)continue; let nh=0,nl=0;
+    for(const [x,y,z,yaw,g] of _terms){ if(g!==k)continue; const near=(x-camera.position.x)**2+(z-camera.position.z)**2<TERM.near*TERM.near;
+      _tm.makeRotationY(yaw).setPosition(x,y,z); _tw.makeRotationY(TERM.spin*(k?5.5:4.6)/K.r).premultiply(_tm);
+      const set=near?K.hi:K.lo, i=near?nh++:nl++; for(const m of set)m.setMatrixAt(i,m.userData.w?_tw:_tm);}
+    for(const m of K.hi){m.count=nh; m.visible=nh>0; m.instanceMatrix.needsUpdate=true;} for(const m of K.lo){m.count=nl; m.visible=nl>0; m.instanceMatrix.needsUpdate=true;}}}
+async function liftModels(){ termModels().catch(e=>console.warn('terminal models not loaded',e));
   try{const T=await gltfParts('lift/lift_tower.json'); const cy=T.nodes.cable_L?T.nodes.cable_L.position.y:11.95;
     const ims=instParts(T,_chairTw.length), m4=new THREE.Matrix4(), q=new THREE.Quaternion(), sc=new THREE.Vector3();
     _chairTw.forEach(([x,y,z,yaw,cab],i)=>{q.setFromAxisAngle(Y,yaw); sc.set(1,cab/cy,1); m4.compose(_rp.set(x,y,z),q,sc); ims.forEach(m=>m.setMatrixAt(i,m4));});
     ims.forEach(m=>m.instanceMatrix.needsUpdate=true); if(window._chairTwProc)_chairTwProc.visible=false;}catch(e){console.warn('lift tower model not loaded',e);}
   try{const C=await gltfParts('lift/lift_chair.json'); _chairModel=instParts(C,_chairs.count); _chairs.visible=false;}catch(e){console.warn('lift chair model not loaded',e);}
 }
-function updateLifts(dt){
+function updateLifts(dt){ updateTerms(dt);
   let ic=0,ig=0,ir=0,irF=0;
   riders.forEach(r=>{const sd=r.sd; const de=Math.min(r.s,sd.len-r.s), det=r.gond?1:0.3+0.7*THREE.MathUtils.smoothstep(de,4,22); // detachable grips slow the chair to walking pace at the terminals
     r.s=(r.s+r.speed*det*dt+sd.len)%sd.len;

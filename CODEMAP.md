@@ -38,7 +38,7 @@ ski tracks: two thin grooves laid behind the skis
 - state/config: TN
 - functions: trackBreak, updateTracks
 
-## 22_trees.js (166 lines)
+## 22_trees.js (174 lines)
 trees
 - state/config: CH, TREEGEO
 - functions: rng, vnoise, distToLifts, pickVariant, branchTexture, treeGeometry, makeTreeAssets, buildHiChunk, skirtTree, treeMidGeo, treeFarGeo, buildTrees, updateChunks, nearTree
@@ -48,10 +48,10 @@ rocks: fractured granite boulders (shared by the mountain scatter and the F4 edi
 - state/config: ROCK_DEF, ROCKGEO
 - functions: weldGeo, rockGeo, rockAssets, rockSnow, rockModels, buildRocks, updateRocks
 
-## 24_lifts.js (159 lines)
+## 24_lifts.js (177 lines)
 lifts (OpenStreetMap aerialway lines via Overture Maps)
-- state/config: STEEL, LIFTR
-- functions: nearLiftBox, mergeColored, towerGeo, terminalGeo, chairGeo, cabinGeo, lowSki, seatedGeo, seatedGeoLo, buildLifts, gltfParts, instParts, liftModels, updateLifts
+- state/config: STEEL, LIFTR, TERM
+- functions: nearLiftBox, mergeColored, towerGeo, terminalGeo, chairGeo, cabinGeo, lowSki, seatedGeo, seatedGeoLo, buildLifts, gltfParts, instParts, termModels, updateTerms, liftModels, updateLifts
 
 ## 26_helicopter.js (13 lines)
 helicopter

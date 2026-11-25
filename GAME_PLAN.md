@@ -88,9 +88,19 @@ v12: no edge catch, easier flips (flipUp 5.4), cliff zones red fill on maps. M1 
 - Source split into src/ (39 system files) + tools/build.py/unbuild.py/codemap.py, CODEMAP.md generated per build. tests/ holds the cloud test scripts.
 - Mac perf v2 merged: near detail patch actually draws (was z=0), tree LOD, time-sliced patch, shader warm-up, GTAO reuses scene depth, dynres opt-in (off). Ultra on Mac: carve 58, helmet 57, park 56 fps.
 
+## v22-models (2026-11-25) less blocky, way more detail (Kyle: "not just smoother but way higher detail")
+- D Blender hero models (tools/blender, Mac): chairlift drive terminal (43k tris, hood over incoming line, operator hut, spinning bullwheel), gondola station (66k, glass hall), station wagon (43k, roof box, interior), 5 granite boulders (4k); each with _lod1 (~25%) swapped by distance (TERM.near 260 m, ROCK_DEF.hiDist 320 m)
+- D rocks: 23_rocks.js, snow settles on upward faces (rockSnow), 256 m chunks; procedural fractured fallback until the models load
+- D chair riders: helmet, goggles, gloves, boots, real skis within 140 m (LIFTR.near), simple figures beyond; far NPC skiers: merged 1-draw-call figure in ski stance
+- D mid/far forest LOD: layered drooping skirts with needle noise instead of stacked cones; editor trees use the forest branch-card conifers
+- Triangle budget per spot within noise of v21 (tests/tris.js, tests/models.js); Ultra fps on the Mac still to measure
+
 ## Weak list (fix as we go; each ship clears some)
+- Ultra fps with the new models not yet measured on the Mac (headless can't)
+- terminal hood glass band reads like an open slot; wagon nose a bit flat, lens-box headlights
+- kicker side walls are vertical (sharp box edges); rails/boxes and lift towers fine
+- no snow on the car roof / terminal hood beyond what's modeled; buildings (lodges) still not placed
 - outfit motion is a spring approximation, not real cloth
-- car lighting/shading
 - editor object colors at the snow line
 - no roads (car drives on terrain)
 - edge change 0.31 s (target 0.25)
