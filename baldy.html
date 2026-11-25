@@ -528,7 +528,7 @@ const WORLD_DEF={powDepth:1,crust:1,friction:1,gravity:1};
 const TER_DEF={relief:1,features:1,moguls:1,sastrugi:1,ripples:1,rockSlope:0.32,rockAmt:0.92,satBlend:0.55,treeDensity:1,treeSize:1,treeClear:35,view:1,fov:76};
 const TER=Object.assign({},TER_DEF); try{Object.assign(TER,JSON.parse(localStorage.getItem('baldy.terrain')||'{}'));}catch(e){}
 // helmet cam (body-mounted action-cam view): every value is a setting
-const CAM_DEF={fov:105,fisheye:0.5,pitch:38,roll:1,shake:1,up:0,fwd:0,stiff:40,near:0.03,airSteady:0.3,airPitch:42,airUp:2.3,airBack:1.1,mount:3,chestOut:0.1};
+const CAM_DEF={crouchUp:24,fov:105,fisheye:0.5,pitch:38,roll:1,shake:1,up:0,fwd:0,stiff:40,near:0.03,airSteady:0.3,airPitch:42,airUp:2.3,airBack:1.1,mount:3,chestOut:0.1};
 const CAM=Object.assign({},CAM_DEF); try{Object.assign(CAM,JSON.parse(localStorage.getItem('baldy.cam')||'{}'));}catch(e){}
 if(CAM.mount!==3){for(const k of ['pitch','up','fwd','near','chestOut','airSteady'])CAM[k]=CAM_DEF[k]; CAM.mount=3;} // v19: back on the chest like the reference video, but strapped OUTSIDE the jacket with a tiny near clip, so your arms, gloves, knees and skis show whole
 if((CAM.v||0)<20){CAM.airSteady=CAM_DEF.airSteady;CAM.v=20;} // v20: the chest cam stays on your chest through flips, like a real chest mount
@@ -2380,6 +2380,8 @@ function helmetCam(dt,sp){
   // in the air the mount floats up and steadies on your line of travel, so spins and flips read as your body and skis turning under you, not the world whipping round
   hcAir+=((!S.ground&&!S.crashed&&S.airT>0.12?1:0)-hcAir)*Math.min(1,dt*(S.ground?9:5));
   if(hcAir>0.001){_he.setFromQuaternion(skier.quaternion,'YXZ'); const ty=_he.y; _hq.setFromAxisAngle(Y,ty+Math.PI).multiply(_hq3.setFromAxisAngle(Xv,-CAM.airPitch*Math.PI/180)); _hq2.slerp(_hq,hcAir*CAM.airSteady);}
+  // a deep crouch (landing squash, tuck) folds your chest over your knees; the mount tips back up so you still see your skis and the slope, not your thighs
+  {const c=Math.max(0,Math.min(1,S.fluid?S.fluid.c:0)); if(c>0.3)_hq2.multiply(_hq3.setFromAxisAngle(Xv,(c-0.3)/0.7*CAM.crouchUp*Math.PI/180));}
   // action-cam chatter: speed and rough snow shake the mount a little
   hcT+=dt; const sh=CAM.shake*Math.min(1,sp/28)*(0.6+0.8*Math.min(1,S.skid||0)+(S.ground?0:-0.5)), a=0.006*Math.max(0,sh);
   _he.set(a*(Math.sin(hcT*37.1)+0.6*Math.sin(hcT*61.7)),a*0.6*Math.sin(hcT*43.3),a*(Math.sin(hcT*29.9+1)+0.5*Math.sin(hcT*71.3)),'XYZ'); _hq2.multiply(_hq3.setFromEuler(_he)); _he.order='YXZ';
@@ -2388,7 +2390,7 @@ function helmetCam(dt,sp){
     // the chest's real facing (from the shoulders and spine), so a tuck or a twisted wind-up never buries the lens in the jacket
     B.LeftArm.getWorldPosition(_hcR); B.RightArm.getWorldPosition(_hcU); _hcR.sub(_hcU); (B.Neck||B.Head).getWorldPosition(_hcU); _hcU.sub(camPos).normalize();
     _hcF.crossVectors(_hcR,_hcU).normalize(); _hcv.set(0,0,1).applyQuaternion(skier.quaternion); if(_hcF.dot(_hcv)<0)_hcF.negate();
-    _hcv.copy(_hcF).multiplyScalar(CAM.chestOut+0.02+CAM.fwd+(0.05+0.07*hcAir)*Math.min(1,S.crouch||0)).addScaledVector(_hcU,0.06+CAM.up);} else {head.getWorldPosition(camPos); _hcv.set(0,-0.3+CAM.up,0.2+CAM.chestOut+CAM.fwd).applyQuaternion(skier.quaternion);} _hcv.add(camPos); // chest harness on the outside of the jacket: you see your arms, poles, knees and ski tips, and nothing slices through the lens
+    _hcv.copy(_hcF).multiplyScalar(CAM.chestOut+0.02+CAM.fwd+(0.05+0.07*hcAir)*Math.min(1,S.crouch||0)).addScaledVector(_hcU,0.06+CAM.up+0.08*Math.max(0,Math.min(1,(S.fluid?S.fluid.c:0)-0.3)));} else {head.getWorldPosition(camPos); _hcv.set(0,-0.3+CAM.up,0.2+CAM.chestOut+CAM.fwd).applyQuaternion(skier.quaternion);} _hcv.add(camPos); // chest harness on the outside of the jacket: you see your arms, poles, knees and ski tips, and nothing slices through the lens
   // in the air the mount stays strapped to your chest (moving it back or up drags the lens through your head or body in a spin)
   camera.position.copy(_hcv);
   {const out=hcAir*CAM.airSteady>0.45; head.visible=goggles.visible=out; if(out)camera.layers.enable(3);} // floated up above you: show your head and pack again
@@ -3348,7 +3350,7 @@ function settingsList(){const L=[], fu=Object.fromEntries(FEEL_UI.map(r=>[r[0],r
   T2('view','View distance',0.4,2.5,0.05,()=>{scene.fog.near=600*TER.view;scene.fog.far=Q.fog*TER.view;}); T2('fov','Field of view (°)',45,95,1,()=>{camera.fov=TER.fov;camera.updateProjectionMatrix();});
   const C2=(k,lab,mn,mx,st)=>L.push({g:'Helmet cam (C to switch)',lab,mn,mx,st,get:()=>CAM[k],set:v=>{CAM[k]=v;try{localStorage.setItem('baldy.cam',JSON.stringify(CAM));}catch(e){}},def:CAM_DEF[k]});
   C2('fov','Lens width (°)',60,150,1); C2('fisheye','Fisheye bend',0,1,0.05); C2('pitch','Mount tilt down (°)',-10,70,1); C2('roll','Horizon tilts with body',0,1,0.05);
-  C2('shake','Shake',0,3,0.05); C2('stiff','Mount stiffness',4,80,1); C2('near','Hide body closer than (m)',0.01,0.8,0.01); C2('airSteady','Steady view in the air',0,1,0.05); C2('airPitch','Air view tilt down (°)',0,80,1);
+  C2('shake','Shake',0,3,0.05); C2('stiff','Mount stiffness',4,80,1); C2('near','Hide body closer than (m)',0.01,0.8,0.01); C2('airSteady','Steady view in the air',0,1,0.05); C2('airPitch','Air view tilt down (°)',0,80,1); C2('crouchUp','Tilt up in a deep crouch or landing (°)',0,50,1);
   C2('chestOut','Mount distance in front of chest (m)',0.05,0.5,0.01); C2('up','Mount height (m)',-0.6,0.4,0.01); C2('fwd','Mount forward (m)',-0.5,0.5,0.01);
   const A2=(k,lab,mn,mx,st)=>L.push({g:'Sound',lab,mn,mx,st,get:()=>AUD[k],set:v=>{AUD[k]=v;try{localStorage.setItem('baldy.audio',JSON.stringify(AUD));}catch(e){}},def:AUD_DEF[k]});
   A2('master','Master volume',0,1.5,0.05); A2('wind','Wind',0,2,0.05); A2('snow','Snow under skis',0,2,0.05); A2('helmetMuffle','Helmet cam muffle',0,1,0.05);

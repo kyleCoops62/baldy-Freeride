@@ -12,7 +12,7 @@ function settingsList(){const L=[], fu=Object.fromEntries(FEEL_UI.map(r=>[r[0],r
   T2('view','View distance',0.4,2.5,0.05,()=>{scene.fog.near=600*TER.view;scene.fog.far=Q.fog*TER.view;}); T2('fov','Field of view (°)',45,95,1,()=>{camera.fov=TER.fov;camera.updateProjectionMatrix();});
   const C2=(k,lab,mn,mx,st)=>L.push({g:'Helmet cam (C to switch)',lab,mn,mx,st,get:()=>CAM[k],set:v=>{CAM[k]=v;try{localStorage.setItem('baldy.cam',JSON.stringify(CAM));}catch(e){}},def:CAM_DEF[k]});
   C2('fov','Lens width (°)',60,150,1); C2('fisheye','Fisheye bend',0,1,0.05); C2('pitch','Mount tilt down (°)',-10,70,1); C2('roll','Horizon tilts with body',0,1,0.05);
-  C2('shake','Shake',0,3,0.05); C2('stiff','Mount stiffness',4,80,1); C2('near','Hide body closer than (m)',0.01,0.8,0.01); C2('airSteady','Steady view in the air',0,1,0.05); C2('airPitch','Air view tilt down (°)',0,80,1);
+  C2('shake','Shake',0,3,0.05); C2('stiff','Mount stiffness',4,80,1); C2('near','Hide body closer than (m)',0.01,0.8,0.01); C2('airSteady','Steady view in the air',0,1,0.05); C2('airPitch','Air view tilt down (°)',0,80,1); C2('crouchUp','Tilt up in a deep crouch or landing (°)',0,50,1);
   C2('chestOut','Mount distance in front of chest (m)',0.05,0.5,0.01); C2('up','Mount height (m)',-0.6,0.4,0.01); C2('fwd','Mount forward (m)',-0.5,0.5,0.01);
   const A2=(k,lab,mn,mx,st)=>L.push({g:'Sound',lab,mn,mx,st,get:()=>AUD[k],set:v=>{AUD[k]=v;try{localStorage.setItem('baldy.audio',JSON.stringify(AUD));}catch(e){}},def:AUD_DEF[k]});
   A2('master','Master volume',0,1.5,0.05); A2('wind','Wind',0,2,0.05); A2('snow','Snow under skis',0,2,0.05); A2('helmetMuffle','Helmet cam muffle',0,1,0.05);
