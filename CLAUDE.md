@@ -16,7 +16,7 @@ Artifact: https://claude.ai/artifact/XqXMXpAHfuhJAAUKacQFFF (publish baldy.html 
   - UI: 68_hud_minimap, 70/72 heli maps, 74_input (keys), 76_menu, 78_settings (Settings UI, groups, presets), 80_menu_customizer, 10_ui_sun.
   - Frame + boot: 82_loop_init (frame loop, slow-mo, init, window.__game test hooks), 16_render_setup (QUALITY tiers, post, sky), 50_systems (system()/SYS/BUS/sysStore).
 ## Published files (this dir = published set)
-- baldy.html (built), baldy.png (DEM R*256+G dm, B tree cover), detail.png, features.png, sat.jpg, lines.json, rider/rider.json+tex, car/*.json, lift/*.json, park/*.json (artifact can't serve .glb/.gltf: publish glTF as .json with base64 buffer), tex/*.webp, tex/sky_rgbe.png. New asset dirs must be added to the Artifact files map.
+- baldy.html (built), baldy.png (DEM R*256+G dm, B tree cover), detail.png, forest.png (4 m conifer canopy from NAIP aerial photo, groomers forced open; tools/forest/make_forest.mjs), features.png, sat.jpg, lines.json, rider/rider.json+tex, car/*.json, lift/*.json, park/*.json (artifact can't serve .glb/.gltf: publish glTF as .json with base64 buffer), tex/*.webp, tex/sky_rgbe.png. New asset dirs must be added to the Artifact files map.
 - tools/: build.py, codemap.py, fbxparse.py + fbx2glb.py (FBX -> glb), features.py, lines.py, s2fetch.py, fetch_dem.py.
 - CREDITS.md: keep updated (USGS 3DEP via AWS terrain tiles, ESA WorldCover, Copernicus Sentinel-2, OSM/Overture, CC0 textures, Mixamo character, own Blender models).
 - AUDIT.md: every ask from Kyle as a pass check with status. GAME_PLAN.md: roadmap, versions, weak list.

@@ -107,7 +107,9 @@ function buildTrees(avoid){
   const R=rng(42), step=8;
   for(let z=-Hd/2+20;z<Hd/2-20;z+=step)for(let x=-W/2+20;x<W/2-20;x+=step){
     const px=x+(R()-0.5)*step, pz=z+(R()-0.5)*step;
-    const c=COV(px,pz); if(c<0.08){R();continue;}
+    const c=Math.min(1,FOREST(px,pz)*1.3); if(c<0.08){R();continue;}
+    // never on a groomer: the trunk spot and the canopy edge (~2.5 m) must both be off the groomed run
+    if(GROOM(px,pz)>0.2||GROOM(px+2.5,pz)>0.2||GROOM(px-2.5,pz)>0.2||GROOM(px,pz+2.5)>0.2||GROOM(px,pz-2.5)>0.2){R();continue;}
     if(R()>c*0.42*TER.treeDensity) continue;
     if(avoid.some(a=>Math.hypot(a[0]-px,a[1]-pz)<TER.treeClear)) continue;
     if(nearLiftBox(px,pz)&&distToLifts(px,pz)<9) continue; // lift lines are cut through the forest

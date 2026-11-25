@@ -47,12 +47,47 @@ const FISH={uniforms:{tDiffuse:{value:null},k:{value:0.85},aspect:{value:1},tanV
       float tm=atan(tanV*sqrt(1.0+aspect*aspect)); float rin=mix(rho,tan(rho*tm)/tan(tm),k);
       vec2 q=rho>1e-5?p*(rin/rho):p; vec2 uv=q/sc*0.5+0.5; vec3 c=texture2D(tDiffuse,uv).rgb;
       c*=1.0-0.28*k*smoothstep(0.55,1.05,rho); gl_FragColor=vec4(c,1.0);}`};
+// GTAO builds its normals from the depth buffer (no second scene render). three's version differences depth 1 texel apart,
+// and at 50-150 m the 24-bit depth only moves every few mm, so smooth groomers got screen-aligned stripes and grey blocks.
+// Root fix: difference over a baseline that grows with distance (1 texel close up, up to 8 far away), so the depth
+// step is always small next to the real slope; still picks the side without an edge, like the original.
+function fixDepthNormals(mat){
+  const a=mat.fragmentShader.indexOf('vec3 computeNormalFromDepth('); if(a<0)return;
+  const b=mat.fragmentShader.indexOf('return normalize(cross(dpdx, dpdy));',a); if(b<0)return;
+  const e=mat.fragmentShader.indexOf('}',b)+1;
+  mat.fragmentShader=mat.fragmentShader.slice(0,a)+`vec3 computeNormalFromDepth(const vec2 uv) {
+      vec2 size = vec2(textureSize(tDepth, 0));
+      ivec2 p = ivec2(uv * size);
+      float c0 = fetchDepth(p);
+      vec3 ce = getViewPosition(uv, c0).xyz;
+      int k = int(clamp(-ce.z / 18.0, 1.0, 8.0));
+      ivec2 dx = ivec2(k, 0), dy = ivec2(0, k);
+      float l1 = fetchDepth(p - dx), l2 = fetchDepth(p - 2 * dx), r1 = fetchDepth(p + dx), r2 = fetchDepth(p + 2 * dx);
+      float b1 = fetchDepth(p - dy), b2 = fetchDepth(p - 2 * dy), t1 = fetchDepth(p + dy), t2 = fetchDepth(p + 2 * dy);
+      float dl = abs((2.0 * l1 - l2) - c0), dr = abs((2.0 * r1 - r2) - c0), db = abs((2.0 * b1 - b2) - c0), dt = abs((2.0 * t1 - t2) - c0);
+      vec2 ox = vec2(float(k) / size.x, 0.0), oy = vec2(0.0, float(k) / size.y);
+      vec3 dpdx = (dl < dr) ? ce - getViewPosition(uv - ox, l1).xyz : getViewPosition(uv + ox, r1).xyz - ce;
+      vec3 dpdy = (db < dt) ? ce - getViewPosition(uv - oy, b1).xyz : getViewPosition(uv + oy, t1).xyz - ce;
+      return normalize(cross(dpdx, dpdy));
+    }`+mat.fragmentShader.slice(e);
+  // AO renders at half resolution: each half-res pixel centre falls exactly between two full-res depth texels, so the
+  // nearest fetch flips left/right from column to column while the position is rebuilt at the in-between uv. On a grazing
+  // groomer that 1-texel mismatch is a big depth error, which made the screen-aligned stripes and grey blocks.
+  // Snap every depth lookup's uv to the centre of the texel it actually reads.
+  const SN='(floor(UV * vec2(textureSize(tDepth, 0))) + 0.5) / vec2(textureSize(tDepth, 0))';
+  let f=mat.fragmentShader;
+  f=f.replace('float depth = getDepth(vUv.xy);','vec2 sUv = '+SN.replaceAll('UV','vUv')+';\n      float depth = getDepth(sUv);');
+  f=f.replaceAll('getViewPosition(vUv, depth)','getViewPosition(sUv, depth)').replaceAll('getViewNormal(vUv)','getViewNormal(sUv)');
+  f=f.replace('float sampleSceneDepth = getDepth(sampleUv);','sampleUv = '+SN.replaceAll('UV','sampleUv')+';\n      float sampleSceneDepth = getDepth(sampleUv);');
+  // past ~30 m the 24-bit depth steps are as big as the AO radius and only add grain: fade AO out by 70 m
+  f=f.replace('ao = pow(ao, scale);','ao = mix(ao, 1., smoothstep(30., 70., -viewPos.z));\n      ao = pow(ao, scale);');
+  mat.fragmentShader=f; mat.needsUpdate=true;}
 function setupPost(){
   if(composer){composer.dispose();composer=null;}
   if(!Q.post)return;
   composer=new EffectComposer(renderer); composer.addPass(new RenderPass(scene,camera));
   if(Q.ao){const sceneDepth=new THREE.DepthTexture(innerWidth,innerHeight); composer.renderTarget1.depthTexture=sceneDepth; composer.renderTarget2.depthTexture=sceneDepth;
-    gtao=new GTAOPass(scene,camera,innerWidth,innerHeight); gtao.setGBuffer(sceneDepth); gtao.setSceneClipBox(new THREE.Box3(new THREE.Vector3(-1,-1,-1),new THREE.Vector3(1,1,1))); {const r0=gtao.render.bind(gtao),R=120; gtao.render=(...a)=>{const p=camera.position,u=gtao.gtaoMaterial.uniforms; u.sceneBoxMin.value.set(p.x-R,p.y-R,p.z-R); u.sceneBoxMax.value.set(p.x+R,p.y+R,p.z+R); return r0(...a);};} gtao.updateGtaoMaterial({radius:1.2,distanceExponent:1.5,thickness:1.5,scale:1.0,samples:16,distanceFallOff:0.6}); gtao.blendIntensity=0.85; {const ss=gtao.setSize.bind(gtao); gtao.setSize=(w,h)=>ss(Math.ceil(w/2),Math.ceil(h/2));} composer.addPass(gtao);} else gtao=null;
+    gtao=new GTAOPass(scene,camera,innerWidth,innerHeight); gtao.setGBuffer(sceneDepth); gtao.setSceneClipBox(new THREE.Box3(new THREE.Vector3(-1,-1,-1),new THREE.Vector3(1,1,1))); {const r0=gtao.render.bind(gtao),R=80; gtao.render=(...a)=>{const p=camera.position,u=gtao.gtaoMaterial.uniforms; u.sceneBoxMin.value.set(p.x-R,p.y-R,p.z-R); u.sceneBoxMax.value.set(p.x+R,p.y+R,p.z+R); return r0(...a);};} gtao.updateGtaoMaterial({radius:1.2,distanceExponent:1.5,thickness:1.5,scale:1.0,samples:16,distanceFallOff:0.6}); gtao.blendIntensity=0.85; {const ss=gtao.setSize.bind(gtao); gtao.setSize=(w,h)=>ss(Math.ceil(w/2),Math.ceil(h/2));} fixDepthNormals(gtao.gtaoMaterial); fixDepthNormals(gtao.pdMaterial); composer.addPass(gtao);} else gtao=null;
   bloom=new UnrealBloomPass(new THREE.Vector2(innerWidth,innerHeight),0.12,0.35,2.6); composer.addPass(bloom);
   fishPass=new ShaderPass(FISH); fishPass.enabled=camMode===1; composer.addPass(fishPass);
   composer.addPass(new OutputPass());
