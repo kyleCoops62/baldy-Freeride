@@ -15,4 +15,4 @@ with tempfile.NamedTemporaryFile('w',suffix='.mjs',delete=False) as t: t.write(m
 r=subprocess.run(['node','--check',t.name],capture_output=True,text=True); os.unlink(t.name)
 if r.returncode: print(r.stderr); sys.exit(1)
 print('built',dst,len(out),'bytes, syntax OK')
-subprocess.run([sys.executable,os.path.join(root,'tools','codemap.py')])
+subprocess.run([sys.executable,os.path.join(root,'tools','codemap.py')],capture_output=True)

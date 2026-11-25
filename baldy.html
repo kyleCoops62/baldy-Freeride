@@ -455,6 +455,7 @@ body.editing .hud,body.editing .touch,body.editing #tune{display:none!important}
       <button class="start k-p" id="go-park"><b>Terrain park</b><span>Four tabletops, Small to XL</span></button>
       <button class="start k-g" id="go-car"><b>Your car</b><span>River Run lot · G to get in or out</span></button>
       <button class="start k-h" id="go-heli"><b>Helicopter</b><span>Pick any spot on the map</span></button>
+      <button class="start k-g" id="go-test"><b>Physics test map</b><span>Ten lanes: groomers, steeps, moguls, rollers, powder, trees, park, cliffs</span></button>
     </div>
     <div class="eyebrow" style="margin-top:4px">Classic lines</div>
     <div class="starts lines" id="linelist"></div>
@@ -541,6 +542,7 @@ const LIFTS=[{"n":"Broadway","c":"chair_lift","p":[[-114.372594,43.652233],[-114
 const msgEl=document.getElementById('msg');
 
 async function loadDEM(){
+  if(TESTMAP){buildTestWorld();return;} // physics test map: synthetic lanes instead of Baldy
   const r=await fetch('baldy.png'); if(!r.ok) throw new Error('baldy.png '+r.status);
   const blob=await r.blob();
   const bmp=await createImageBitmap(blob,{colorSpaceConversion:'none',premultiplyAlpha:'none'});
@@ -700,6 +702,50 @@ function parkH(x,z){
   return h;
 }
 
+// ---------- PHYSICS TEST MAP: a compact course built from the game's own pieces, for tuning feel fast (menu: Test map) ----------
+// Ten lanes side by side, each one surface or feature, all starting at the same height and dropping 160 m, then a shared flat runout.
+// Same height field, snow, editor objects (kickers, rails, cliffs) and physics as Baldy, so whatever is tuned here carries over.
+const TESTMAP=(()=>{try{return new URLSearchParams(location.search).get('map')==='test'||localStorage.getItem('baldy.map')==='test';}catch(e){return false;}})();
+const TM={top:-500, drop:160, w:70, x0:-350,
+  lanes:[
+    {n:'Green groomer 10°',p:10,groom:1},
+    {n:'Blue groomer 20°',p:20,groom:1},
+    {n:'Black groomer 30°',p:30,groom:1},
+    {n:'Steep 38°',p:38,groom:0,st:0},
+    {n:'Mogul run 24°',p:24,groom:0.5},
+    {n:'Rollers 18°',p:18,groom:1,roll:1},
+    {n:'Deep powder 26°',p:26,groom:0,st:3},
+    {n:'Tree glade 22°',p:22,groom:0,st:3,trees:0.55},
+    {n:'Park 12°: kickers S to XL, rails',p:12,groom:1,park:1},
+    {n:'Cliffs 34°: 3, 6, 10 m',p:34,groom:0,st:3,cliffs:1}]};
+if(TESTMAP)LIFTS.length=0; // no lifts on the test map
+function tmLane(x){return Math.max(0,Math.min(TM.lanes.length-1,Math.floor((x-TM.x0)/TM.w)));}
+function tmLaneH(L,z){const t=Math.tan(L.p*Math.PI/180), d=Math.max(0,z-TM.top); return 300-Math.min(d*t,TM.drop)-Math.max(0,d-TM.drop/t)*0.02;}
+// lanes blend over 18 m at their edges so neighbours meet in a smooth ridge or gully
+function tmH(x,z){const f=(x-TM.x0)/TM.w-0.5, i=Math.floor(f), a=Math.max(0,Math.min(1,(f-i-0.5)/(18/TM.w)+0.5)), s=a*a*(3-2*a);
+  const L0=TM.lanes[Math.max(0,Math.min(TM.lanes.length-1,i))], L1=TM.lanes[Math.max(0,Math.min(TM.lanes.length-1,i+1))];
+  let h=tmLaneH(L0,z)*(1-s)+tmLaneH(L1,z)*s; if(z<TM.top)h+=(TM.top-z)*0.15; return h;}
+function buildTestWorld(){
+  hgt=new Float32Array(N*N); cov=new Float32Array(N*N);
+  for(let j=0;j<N;j++)for(let i=0;i<N;i++){const x=i*DX-W/2,z=j*DZ-Hd/2,k=j*N+i; hgt[k]=tmH(x,z); const L=TM.lanes[tmLane(x)]; cov[k]=(L.trees&&z>TM.top+30&&Math.abs(x-(TM.x0+(tmLane(x)+0.5)*TM.w))<TM.w*0.42)?L.trees:0;}
+  res=new Float32Array(RW*RH); rockA=new Uint8Array(RW*RH); groomA=new Uint8Array(RW*RH); featA=new Float32Array(RW*RH); stA=new Uint8Array(RW*RH); srA=new Uint8Array(RW*RH); satA=new Uint8Array(RW*RH*3);
+  for(let j=0;j<RH;j++)for(let i=0;i<RW;i++){const k=j*RW+i, x=(i+0.5)/RW*W-W/2, z=(j+0.5)/RH*Hd-Hd/2, li=tmLane(x), L=TM.lanes[li];
+    const inLane=Math.abs(x-(TM.x0+(li+0.5)*TM.w))<TM.w*0.45&&z>TM.top-10;
+    groomA[k]=Math.round((inLane?L.groom:0.2)*255); stA[k]=inLane&&L.st!=null?L.st:0;
+    // rollers: 1.6 m swells every 28 m down the lane (added to the coarse height as fine detail)
+    if(inLane&&L.roll&&z>TM.top+40&&z<TM.top+40+TM.drop/Math.tan(L.p*Math.PI/180))res[k]=1.6*Math.sin((z-TM.top)/28*2*Math.PI);
+    const tr=cov[Math.min(N-1,Math.round((z+Hd/2)/DZ))*N+Math.min(N-1,Math.round((x+W/2)/DX))]>0.3;
+    satA[k*3]=tr?70:236; satA[k*3+1]=tr?86:240; satA[k*3+2]=tr?72:246;}
+  LINES={runs:TM.lanes.map((L,i)=>{const x=TM.x0+(i+0.5)*TM.w, bz=TM.top+TM.drop/Math.tan(L.p*Math.PI/180); return {n:L.n,k:'run',top:[x,TM.top+12],bot:[x,bz],drop:TM.drop,segs:[[[x,TM.top+12],[x,bz]]]};}),lines:[]};
+  buildPowder();}
+function tmStarts(){const s=i=>[TM.x0+(i+0.5)*TM.w,TM.top+12]; starts.summit=s(2); starts.round=s(1); starts.powder=s(6); starts.park=s(8);}
+// the test lanes' features are ordinary editor objects (F4 to move or tweak any of them)
+function tmSeed(){const add=(t,x,z,p,name)=>{const o={id:ED.nextId++,t,x,z,rot:0,name,p:Object.assign(edDefaults(t),p)}; ED.objs.push(o); return o;};
+  const lx=i=>TM.x0+(i+0.5)*TM.w, pz=d=>TM.top+d;
+  [[1.6,24,5,10.5,'S'],[2.6,27,9,12,'M'],[3.6,30,13,14,'L'],[4.6,32,17,16,'XL']].forEach(([lip,ang,gap,vIn,n],k)=>add('kicker',lx(8),pz(150+k*150),{lip,ang,gap,width:+(2*(4+lip*0.9)).toFixed(1),landAng:13,vIn},'Test '+n));
+  [0,1,2,3,4,5,6].forEach((kind,k)=>add('rail',lx(8)+(k%2?7:-7),pz(TM.drop/Math.tan(12*Math.PI/180)+40+k*22),{kind,follow:1},'Test rail '+kind));
+  [[3,60],[6,150],[10,250]].forEach(([h,d])=>add('cliff',lx(9),pz(d),{h,w:40,face:80,top:20},'Test cliff '+h+' m'));
+  ED.parkSeeded=true; ED.railSeeded=true;}
 // ---------- three setup ----------
 // quality tiers: Ultra is the default (heavy on purpose; lower tiers for weaker machines)
 const QUALITY={
@@ -1796,14 +1842,14 @@ function dragK(){const alt=S.pos.y+BASE, rho=1.225*Math.exp(-alt/8500);
   return 0.5*rho*cda/MASS;}
 let g=9.81*WORLD.gravity; const MAXEDGE=THREE.MathUtils.degToRad(62);
 // every value that shapes how the skiing feels lives here; the tuning panel (` key) edits it live
-const FEEL_DEF={turn:1,leanEase:10,wipeTol:1,wipeTime:0.5,spin:1,airCtl:1,flip:1,pop:1,landClean:30,landCrash:60,pump:1,absorb:1,assist:0.45,bodyK:44,bodyD:0.52,inSmooth:1,drift:1.3,angul:1,camLag:1,slowmo:0.48,poleF:1,carveFlow:6,slowLen:4,slowRecharge:30,plant:1,plantTime:0.55,camFollowY:10,bite:1,powSink:0.45,powSpray:1,landSquash:1,squashTime:0.28,landSpray:1,carveSpray:1,legsTerrain:1,flipSpread:1,straighten:0.3,camAirUp:1.6,camAirIn:0.45,spinBase:6,headSteady:1,sprayAmt:1,camBack:6.5,camUp:2.4,landBurst:1,railBal:1,railFric:1,railCatch:1};
+const FEEL_DEF={turn:1,leanEase:10,wipeTol:1,wipeTime:0.5,spin:1,airCtl:1,flip:1,pop:1,landClean:30,landCrash:60,pump:1,absorb:1,assist:0.45,bodyK:44,bodyD:0.52,inSmooth:1,drift:1.3,angul:1,camLag:1,slowmo:0.48,poleF:1,carveFlow:6,slowLen:4,slowRecharge:30,plant:1,plantTime:0.55,camFollowY:10,bite:1,powSink:0.45,powSpray:1,landSquash:1,squashTime:0.12,squashRise:0.22,squashDepth:0.45,edgeSnap:1.45,landSpray:1,carveSpray:1,legsTerrain:1,flipSpread:1,straighten:0.3,camAirUp:1.6,camAirIn:0.45,spinBase:6,headSteady:1,sprayAmt:1,camBack:6.5,camUp:2.4,landBurst:1,railBal:1,railFric:1,railCatch:1};
 const FEEL_UI=[['turn','Turn speed',0.5,2,0.05],['leanEase','Lean responsiveness',3,15,0.5],['wipeTol','Wipeout tolerance',0.5,2.5,0.05],['wipeTime','Wipeout delay (s)',0.2,1.5,0.05],
   ['spin','Spin rate',0.5,2,0.05],['airCtl','Air control',0,2,0.05],['flip','Flip rate',0.5,2,0.05],['pop','Pop',0.5,2,0.05],
   ['landClean','Clean landing (°)',10,50,1],['landCrash','Crash landing (°)',40,85,1],['pump','Pumping',0,2,0.05],['absorb','Roller absorb',0,2,0.05],
   ['assist','Spin landing assist',0,1,0.05],['bodyK','Body stiffness',15,160,1],['bodyD','Body damping',0.2,1.4,0.05],['inSmooth','Input smoothing',0,2,0.05],
-  ['drift','End-of-turn drift',0,2,0.05],['angul','Angulation',0,2,0.05],['camLag','Camera lag',0,2,0.05],['slowmo','Slow-time speed',0.3,0.9,0.05],['poleF','Pole push strength',0.5,2.5,0.05],['camFollowY','Camera follows bumps (higher = more connected)',2,20,0.5],['bite','Skis bite into the snow',0,2,0.05],['powSink','How deep you ride in powder',0.1,1.2,0.05],['powSpray','Powder spray to the sides',0,2.5,0.05],['carveFlow','Carve snap (lower = more flowing)',3,25,0.5],['slowLen','Slow time lasts (s)',1,12,0.5],['slowRecharge','Slow time refill (s)',5,90,1],['plant','Turn pole plants',0,1.5,0.05],['plantTime','Pole plant length (s)',0.3,1.2,0.05],['landSquash','Landing knee squash',0,2,0.05],['squashTime','Landing squash time (s)',0.1,0.6,0.02],['landSpray','Landing spray burst',0,2.5,0.05],['carveSpray','Carving spray plume',0,2.5,0.05],['legsTerrain','Legs soak up bumps and rollers',0,2,0.05],['flipSpread','Big airs: flips spread over the air',0,1.5,0.05],['straighten','Sketchy landing: time to swing skis straight (s)',0.05,1,0.05],['camAirUp','Camera rises in the air (m)',0,4,0.1],['camAirIn','Camera pulls in on big airs',0,0.7,0.05],['spinBase','Wind-up spin speed',3,10,0.1],['headSteady','Head stays steady on your line',0,1.5,0.05],['sprayAmt','Snow spray amount (all)',0,3,0.05],['camBack','Camera distance behind (m)',2,14,0.1],['camUp','Camera height (m)',0.8,6,0.1],['landBurst','Powder landing explosion',0,3,0.05],['railBal','Rail balance room',0.4,3,0.05],['railFric','Rail and box friction',0,3,0.05],['railCatch','How easily you lock onto rails',0.3,3,0.05]];
+  ['drift','End-of-turn drift',0,2,0.05],['angul','Angulation',0,2,0.05],['camLag','Camera lag',0,2,0.05],['slowmo','Slow-time speed',0.3,0.9,0.05],['poleF','Pole push strength',0.5,2.5,0.05],['camFollowY','Camera follows bumps (higher = more connected)',2,20,0.5],['bite','Skis bite into the snow',0,2,0.05],['powSink','How deep you ride in powder',0.1,1.2,0.05],['powSpray','Powder spray to the sides',0,2.5,0.05],['carveFlow','Carve snap (lower = more flowing)',3,25,0.5],['slowLen','Slow time lasts (s)',1,12,0.5],['slowRecharge','Slow time refill (s)',5,90,1],['plant','Turn pole plants',0,1.5,0.05],['plantTime','Pole plant length (s)',0.3,1.2,0.05],['landSquash','Landing knee squash',0,2,0.05],['squashTime','Landing squash hold (s)',0.02,0.6,0.02],['squashRise','Landing: time to stand back up (s)',0.05,0.8,0.01],['squashDepth','Landing squash depth',0.1,1,0.05],['edgeSnap','Edge-to-edge quickness',1,2,0.05],['landSpray','Landing spray burst',0,2.5,0.05],['carveSpray','Carving spray plume',0,2.5,0.05],['legsTerrain','Legs soak up bumps and rollers',0,2,0.05],['flipSpread','Big airs: flips spread over the air',0,1.5,0.05],['straighten','Sketchy landing: time to swing skis straight (s)',0.05,1,0.05],['camAirUp','Camera rises in the air (m)',0,4,0.1],['camAirIn','Camera pulls in on big airs',0,0.7,0.05],['spinBase','Wind-up spin speed',3,10,0.1],['headSteady','Head stays steady on your line',0,1.5,0.05],['sprayAmt','Snow spray amount (all)',0,3,0.05],['camBack','Camera distance behind (m)',2,14,0.1],['camUp','Camera height (m)',0.8,6,0.1],['landBurst','Powder landing explosion',0,3,0.05],['railBal','Rail balance room',0.4,3,0.05],['railFric','Rail and box friction',0,3,0.05],['railCatch','How easily you lock onto rails',0.3,3,0.05]];
 const FEEL=Object.assign({},FEEL_DEF); try{Object.assign(FEEL,JSON.parse(localStorage.getItem('baldy.feel')||'{}'));}catch(e){}
-if(FEEL.assist===0.6)FEEL.assist=FEEL_DEF.assist; if(FEEL.leanEase===7)FEEL.leanEase=FEEL_DEF.leanEase; if(FEEL.spinBase===6.6)FEEL.spinBase=FEEL_DEF.spinBase; if(FEEL.bodyK===55)FEEL.bodyK=FEEL_DEF.bodyK; if(FEEL.bodyD===0.6)FEEL.bodyD=FEEL_DEF.bodyD; // v19: looser, more fluid body if(FEEL.slowmo===0.6)FEEL.slowmo=FEEL_DEF.slowmo; if(FEEL.carveFlow===8)FEEL.carveFlow=FEEL_DEF.carveFlow; if(FEEL.drift===1)FEEL.drift=FEEL_DEF.drift; // v10 defaults: slower slow-time, more drift
+if(FEEL.squashTime===0.28)FEEL.squashTime=FEEL_DEF.squashTime; if(FEEL.assist===0.6)FEEL.assist=FEEL_DEF.assist; if(FEEL.leanEase===7)FEEL.leanEase=FEEL_DEF.leanEase; if(FEEL.spinBase===6.6)FEEL.spinBase=FEEL_DEF.spinBase; if(FEEL.bodyK===55)FEEL.bodyK=FEEL_DEF.bodyK; if(FEEL.bodyD===0.6)FEEL.bodyD=FEEL_DEF.bodyD; // v19: looser, more fluid body if(FEEL.slowmo===0.6)FEEL.slowmo=FEEL_DEF.slowmo; if(FEEL.carveFlow===8)FEEL.carveFlow=FEEL_DEF.carveFlow; if(FEEL.drift===1)FEEL.drift=FEEL_DEF.drift; // v10 defaults: slower slow-time, more drift
 const S={slowE:1,slowLock:0,wind:0,leanV:0,foreV:0,poleT:0,poleOn:false,revT:0,revDir:1,sinceLand:9,tLand:0,tLandK:0,assistQ:0,fluid:null,overT:0,wobT:0,airAdd:0,airAddF:0,sink:0,powder:0,crust:0,diveT:0,score:0,combo:0,comboT:99,spinV:0,flipV:0,yawRate:0,grab:null,airGrab:null,grabT:0,grabAmt:0,butterRot:0,surface:'',pos:new THREE.Vector3(),vel:new THREE.Vector3(),psi:0,ground:true,lean:0,fore:0,crouch:0,
   qAir:new THREE.Quaternion(),spin:0,flip:0,airT:0,crashed:0,crashSpin:new THREE.Vector3(),bal:0,
   safe:{pos:new THREE.Vector3(),psi:0},safeT:0,flexV:0,flex:0,load:1,skid:0,topY:0,vert:0,lastY:0,impactFlash:0};
@@ -1851,7 +1897,7 @@ function pickGrab(){const l=S.lean,f=S.fore;
 function step(dt){
   // lean eases in and out (exponential approach) so linked turns flow instead of snapping edge to edge
   // lean follows a critically damped spring: no snap at the start of an edge change, no lag at the end
-  {const rel=Math.abs(input.lean)<Math.abs(S.lean)-0.05&&Math.sign(input.lean||S.lean)===Math.sign(S.lean); const w=FEEL.leanEase*(input.analog?1.8:1)*1.55/Math.max(0.35,FEEL.inSmooth)*(rel?0.62:1);
+  {const rel=Math.abs(input.lean)<Math.abs(S.lean)-0.05&&Math.sign(input.lean||S.lean)===Math.sign(S.lean); const w=FEEL.leanEase*(input.analog?1.8:1)*1.55/Math.max(0.35,FEEL.inSmooth)*(rel?0.62:1)*(Math.abs(input.lean)>0.3&&Math.sign(input.lean)!==Math.sign(S.lean)&&Math.abs(S.lean)>0.05?FEEL.edgeSnap:1); // edge-to-edge crossovers are quicker than small corrections
    if(FEEL.inSmooth<0.05){const ek=1-Math.exp(-dt*FEEL.leanEase*(input.analog?1.8:1));S.lean+=(input.lean-S.lean)*ek;S.fore+=(input.fore-S.fore)*ek;S.leanV=S.foreV=0;}
    else{S.leanV+=(w*w*(input.lean-S.lean)-2*w*S.leanV)*dt; S.lean+=S.leanV*dt; S.foreV+=(w*w*(input.fore-S.fore)-2*w*S.foreV)*dt; S.fore+=S.foreV*dt;
      S.lean=THREE.MathUtils.clamp(S.lean,-1.1,1.1); S.fore=THREE.MathUtils.clamp(S.fore,-1.1,1.1);}}
@@ -1917,7 +1963,7 @@ function step(dt){
     // double pole: plant both poles ahead and push; it works best slow, and fades out once you're faster than your arms
     if(input.pole&&S.poleT<=0&&S.revT<=0){S.poleT=0.72;}
     if(S.poleT>0){const ph=1-S.poleT/0.72; S.poleT-=dt;
-      if(ph>0.24&&ph<0.66){const eff=Math.max(0,1-Math.max(0,vf)/13)*(S.sink>0.2?0.8:1); const pa=(S.fore<-0.5?3.6:5.6)*FEEL.poleF*eff*Math.sin((ph-0.24)/0.42*Math.PI);
+      if(ph>0.24&&ph<0.66){const eff=Math.max(0,1-Math.max(0,vf)/13)*(S.sink>0.2?0.8:1); const pa=(S.fore<-0.5?7:11)*FEEL.poleF*eff*Math.sin((ph-0.24)/0.42*Math.PI);
         S.vel.addScaledVector(f,pa*dt*(vf<-0.5?-1:1));}}
     let kc=smooth01(0.08,0.3,ae)*(1-0.35*deep*floaty)*(butter?0:1);
     // carve radius: the sidecut sets the tightest arc (R·cos edge, tighter as the ski bends under load);
@@ -2127,7 +2173,7 @@ function fluidBody(dt){
   let cT=S.crouch*0.8+Math.max(0,B.load-1)*0.18+Math.max(0,-S.flex)*0.25;
   B.air+=((S.ground?0:1)-B.air)*Math.min(1,dt*6);
   if(S.ground&&!S.crashed){B.curv=(B.curv||0)+((S.curvG||0)-(B.curv||0))*Math.min(1,dt*10); cT+=THREE.MathUtils.clamp(B.curv*0.32*FEEL.legsTerrain,-0.22,0.4);} // a compression pushes you down, a roller lets your legs extend
-  if(S.squash>0){S.squashT+=dt; const T=FEEL.squashTime, e=S.squashT<T?1:Math.max(0,1-(S.squashT-T)/0.4); cT=Math.max(cT,0.15+0.7*S.squash*e); B.sqE=S.squash*e; if(e<=0)S.squash=0;} else B.sqE=0;
+  if(S.squash>0){S.squashT+=dt; const T=FEEL.squashTime, e=S.squashT<T?1:Math.max(0,1-(S.squashT-T)/FEEL.squashRise); cT=Math.max(cT,0.15+FEEL.squashDepth*S.squash*e); B.sqE=S.squash*e; if(e<=0)S.squash=0;} else B.sqE=0;
   if(!S.ground&&!S.crashed&&!S.rail){const tl=S.tLand||1; cT=Math.max(cT,0.38+0.25*Math.min(1,Math.abs(S.spinR||0)/6)); if(tl<0.3)cT=Math.min(cT,0.18+0.6*tl);} // legs extend to meet the snow
   // the ground moving up under you pushes your hips down into a squat (terrain absorption)
   const vy=S.vel.y, ay=THREE.MathUtils.clamp((vy-B.vy)/Math.max(dt,1e-3),-30,30); B.vy=vy; B.ayF=(B.ayF||0)+(ay-(B.ayF||0))*Math.min(1,dt*8); 
@@ -2610,13 +2656,14 @@ function edSculptAt(x,z){ if(!ED.sculpt.size)return 0; const gx=x/2, gz=z/2, i=M
 function editH(x,z){ let h=edSculptAt(x,z); if(!ED.grid.size)return h; const l=ED.grid.get(EDK(Math.floor(x/32),Math.floor(z/32))); if(l)for(const o of l)h+=edObjH(o,x,z); return h;}
 // under crisp objects the 1.5 m detail patch drops out of the way so the object's own 25 cm mesh shows
 function edCover(x,z){ if(!ED.grid.size)return 0; const l=ED.grid.get(EDK(Math.floor(x/32),Math.floor(z/32))); if(!l)return 0; let c=0;
-  for(const o of l){if(!ED_TYPES[o.t].crisp)continue; const [u,v]=edLocal(o,x,z), b=o.box; if(u>b[0]&&u<b[1]&&v>b[2]&&v<b[3])c+=Math.max(0,edObjH(o,x,z))+0.25;} return c;}
+  for(const o of l){if(!ED_TYPES[o.t].crisp)continue; const [u,v]=edLocal(o,x,z), b=o.box; if(u>b[0]&&u<b[1]&&v>b[2]&&v<b[3])c+=Math.max(0,edObjH(o,x,z))+0.6;} return c;}
+const _kWall=new THREE.Color(0x9fb2c8);
 
 // ---- meshes: one per object, rebuilt when that object changes ----
 const edRockMat=new THREE.MeshStandardMaterial({color:0x6a645e,roughness:0.95,envMapIntensity:0.5});
 const edTreeMats=[new THREE.MeshStandardMaterial({color:0x1f3d2b,roughness:0.9}),new THREE.MeshStandardMaterial({color:0x2b4a2a,roughness:0.9}),new THREE.MeshStandardMaterial({color:0xe9eef4,roughness:0.8})];
 const edTrunk=new THREE.MeshStandardMaterial({color:0x4a3a2c,roughness:0.9});
-const edSelMat=new THREE.MeshBasicMaterial({color:0xeea93a,wireframe:true,transparent:true,opacity:0.55,depthTest:false});
+const edSelMat=new THREE.MeshBasicMaterial({color:0xeea93a,wireframe:true,transparent:true,opacity:0.5});
 function edDisposeMesh(o){const m=ED.meshes.get(o.id); if(!m)return; scene.remove(m); m.traverse(c=>{if(c.geometry&&!c.geometry.userData.shared)c.geometry.dispose();}); ED.meshes.delete(o.id);
   if(o.tree){o.tree[0]=1e9;o.tree[2]=1e9;}}
 function edBuildMesh(o){edDisposeMesh(o); const g=new THREE.Group(); g.userData.edId=o.id; const p=o.p;
@@ -2624,7 +2671,7 @@ function edBuildMesh(o){edDisposeMesh(o); const g=new THREE.Group(); g.userData.
     const fn=normalAt(o.x,o.z,new THREE.Vector3(),30), fl=Math.atan2(fn.x,fn.z), fc=Math.cos(fl), fs=Math.sin(fl); const pos=new Float32Array(n*3),col=new Float32Array(n*3),uv=new Float32Array(n*2),sf=new Float32Array(n*3),cu=new Float32Array(n*2), nv3=new THREE.Vector3(), tc=new THREE.Color(), s=Math.sin(o.rot), c=Math.cos(o.rot);
     for(let j=0;j<nv;j++)for(let i=0;i<nu;i++){const k=j*nu+i,u=b[0]+i*du,v=b[2]+j*du, x=o.x+u*s+v*c, z=o.z+u*c-v*s, oh=edObjH(o,x,z);
       pos[k*3]=x;pos[k*3+1]=H(x,z)+(Math.abs(oh)>0.04?0.045:-0.04);pos[k*3+2]=z;uv[k*2]=x/5;uv[k*2+1]=z/5;
-      normalAt(x,z,nv3,0.2); terrainColor(x,z,nv3,tc,0); col[k*3]=tc.r;col[k*3+1]=tc.g;col[k*3+2]=tc.b;
+      normalAt(x,z,nv3,0.2); terrainColor(x,z,nv3,tc,0); if(o.t==='kicker'&&Math.abs(oh)>0.04){const wall=Math.min(1,Math.max(0,(0.85-nv3.y)*3)); tc.lerp(_kWall,0.55*wall).multiplyScalar(0.94);} col[k*3]=tc.r;col[k*3+1]=tc.g;col[k*3+2]=tc.b; // kickers read as solid shaped snow: walls a shade darker, the deck a touch grey
       const gr=GROOM(x,z), st=1-nv3.y; sf[k*3]=o.t==='kicker'?0.9:Math.max(0,(gr-0.6)/0.4); sf[k*3+1]=o.t==='cliff'?Math.min(1,Math.max(0,(st-0.3)*4)):o.t==='kicker'?0:Math.max(ROCKM(x,z),Math.min(1,Math.max(0,(st-0.32)*6))); sf[k*3+2]=o.t==='kicker'?0:(1-Math.min(1,gr*1.6))*(1-0.75*Math.min(1,POW(x,z)/0.45)); const rx=x-o.x, rz=z-o.z; cu[k*2]=(rx*fc-rz*fs)/0.9; cu[k*2+1]=(rx*fs+rz*fc)/6;}
     const idx=new Uint32Array((nu-1)*(nv-1)*6); let q=0; for(let j=0;j<nv-1;j++)for(let i=0;i<nu-1;i++){const a=j*nu+i,bb=a+1,cc=a+nu,d=cc+1;idx[q++]=a;idx[q++]=cc;idx[q++]=bb;idx[q++]=bb;idx[q++]=cc;idx[q++]=d;}
     const geo=new THREE.BufferGeometry(); geo.setAttribute('position',new THREE.BufferAttribute(pos,3));geo.setAttribute('color',new THREE.BufferAttribute(col,3));geo.setAttribute('uv',new THREE.BufferAttribute(uv,2));
@@ -2725,7 +2772,7 @@ function edApply(str){let d; try{d=JSON.parse(str);}catch(e){return false;} if(!
   for(const o of ED.objs)edDisposeMesh(o); ED.objs=d.objs.filter(o=>ED_TYPES[o.t]).map(o=>({id:o.id,t:o.t,x:+o.x,z:+o.z,rot:+o.rot||0,name:o.name,p:Object.assign(edDefaults(o.t),o.p||{})})); if(d.park!==undefined)ED.parkSeeded=!!d.park; if(d.rails!==undefined)ED.railSeeded=!!d.rails;
   ED.nextId=Math.max(1,...ED.objs.map(o=>o.id+1)); ED.sculpt=new Map(d.sculpt||[]); ED.sel=null; edRebuildAll(); edPanel(); return true;}
 function edDefaults(t){const r={}; for(const [k,a] of Object.entries(ED_TYPES[t].p))r[k]=a[0]; return r;}
-let edSaveT=0; function edSave(){clearTimeout(edSaveT); edSaveT=setTimeout(()=>{try{localStorage.setItem('baldy.edits',edState());}catch(e){}},400);}
+let edSaveT=0; function edSave(){clearTimeout(edSaveT); edSaveT=setTimeout(()=>{try{localStorage.setItem(TESTMAP?'baldy.edits.test':'baldy.edits',edState());}catch(e){}},400);}
 function edPush(){ED.undo.push(edState()); if(ED.undo.length>80)ED.undo.shift(); ED.redo.length=0;}
 function edUndo(){if(!ED.undo.length)return; ED.redo.push(edState()); edApply(ED.undo.pop()); edSave();}
 function edRedo(){if(!ED.redo.length)return; ED.undo.push(edState()); edApply(ED.redo.pop()); edSave();}
@@ -2840,7 +2887,7 @@ function edDelete(o){edPush(); edDisposeMesh(o); ED.objs=ED.objs.filter(q=>q!==o
   document.getElementById('b-edit').onclick=()=>edEnter();
 })();
 // ---- placement preview: a see-through copy of the object follows the cursor before you click ----
-const edGhostMat=new THREE.MeshBasicMaterial({color:0xeea93a,transparent:true,opacity:0.42,depthWrite:false,side:THREE.DoubleSide});
+const edGhostMat=new THREE.MeshStandardMaterial({color:0xf2d39a,emissive:0x6a4a10,emissiveIntensity:0.35,roughness:0.85}); // solid preview: you see the jump's real shape before you drop it
 let edGhostM=null, edGhostKey='';
 ED.ghostRot=0;
 function edGhostUpdate(){const placing=ED.on&&ED_TYPES[ED.tool]&&ED.mouse&&!ED.drag;
@@ -2861,9 +2908,10 @@ function edGhostUpdate(){const placing=ED.on&&ED_TYPES[ED.tool]&&ED.mouse&&!ED.d
       pos[k*3]=x; pos[k*3+1]=H(x,z)+oh+(Math.abs(oh)>0.04?0.06:-0.3); pos[k*3+2]=z;}
     const idx=[]; for(let j=0;j<nv-1;j++)for(let i=0;i<nu-1;i++){const a=j*nu+i; idx.push(a,a+nu,a+1,a+1,a+nu,a+nu+1);}
     geo=new THREE.BufferGeometry(); geo.setAttribute('position',new THREE.BufferAttribute(pos,3)); geo.setIndex(idx);}
-  edGhostM=new THREE.Mesh(geo,edGhostMat); edGhostM.renderOrder=8; scene.add(edGhostM);}
+  geo.computeVertexNormals(); edGhostM=new THREE.Mesh(geo,edGhostMat); edGhostM.renderOrder=8; edGhostM.castShadow=true; scene.add(edGhostM);}
 
-function edLoad(){let s=null; try{s=localStorage.getItem('baldy.edits');}catch(e){} if(s)edApply(s);
+function edLoad(){let s=null; try{s=localStorage.getItem(TESTMAP?'baldy.edits.test':'baldy.edits');}catch(e){} if(s)edApply(s);
+  if(TESTMAP&&!ED.parkSeeded){tmSeed(); edRebuildAll(); edSave();}
   if(!ED.parkSeeded&&parkDir){const rot=Math.atan2(parkDir[0],parkDir[1]);
     for(const K of KICK){const o={id:ED.nextId++,t:'kicker',x:PARK.a[0]+parkDir[0]*K.u0,z:PARK.a[1]+parkDir[1]*K.u0,rot,name:'Park '+K.n,p:Object.assign(edDefaults('kicker'),{lip:K.lip,ang:K.ang,gap:K.gap,width:+(2*(4+K.lip*0.9)).toFixed(1),landAng:13,vIn:K.vIn})}; ED.objs.push(o);}
     ED.parkSeeded=true; edRebuildAll(); edSave();}
@@ -3189,8 +3237,8 @@ document.getElementById('b-start').onclick=()=>showScreen('maps');
 document.getElementById('b-char').onclick=()=>showScreen('char');
 document.getElementById('b-set').onclick=()=>showScreen('set');
 // ---------- settings: every tuned number is a player setting (search, per-row + per-group reset, presets) ----------
-const FEEL_GROUPS={Turning:['turn','leanEase','carveFlow','drift','angul','inSmooth'],'Balance and crashes':['wipeTol','wipeTime','landClean','landCrash'],
-  Air:['pop','spinBase','spin','flip','flipSpread','airCtl','assist'],Landing:['landSquash','squashTime','landSpray','landBurst','straighten'],Body:['bodyK','bodyD','headSteady','legsTerrain','pump','absorb'],Camera:['camBack','camUp','camLag','camFollowY','camAirUp','camAirIn'],Snow:['bite','powSink','powSpray','carveSpray','sprayAmt'],Rails:['railBal','railFric','railCatch'],Abilities:['slowmo','slowLen','slowRecharge','poleF'],Poles:['plant','plantTime']};
+const FEEL_GROUPS={Turning:['turn','leanEase','edgeSnap','carveFlow','drift','angul','inSmooth'],'Balance and crashes':['wipeTol','wipeTime','landClean','landCrash'],
+  Air:['pop','spinBase','spin','flip','flipSpread','airCtl','assist'],Landing:['landSquash','squashTime','squashRise','squashDepth','landSpray','landBurst','straighten'],Body:['bodyK','bodyD','headSteady','legsTerrain','pump','absorb'],Camera:['camBack','camUp','camLag','camFollowY','camAirUp','camAirIn'],Snow:['bite','powSink','powSpray','carveSpray','sprayAmt'],Rails:['railBal','railFric','railCatch'],Abilities:['slowmo','slowLen','slowRecharge','poleF'],Poles:['plant','plantTime']};
 function settingsList(){const L=[], fu=Object.fromEntries(FEEL_UI.map(r=>[r[0],r]));
   for(const [grp,keys] of Object.entries(FEEL_GROUPS))for(const k of keys){const r=fu[k]; if(r)L.push({g:'Ski feel · '+grp,lab:r[1],mn:r[2],mx:r[3],st:r[4],get:()=>FEEL[k],set:v=>{FEEL[k]=v;saveFeel();},def:FEEL_DEF[k]});}
   const W2=(k,lab,mn,mx,st,after)=>L.push({g:'Snow and world',lab,mn,mx,st,get:()=>WORLD[k],set:v=>{WORLD[k]=v;saveWorld();after&&after();},def:WORLD_DEF[k]});
@@ -3276,6 +3324,10 @@ function start(where){
   flash({summit:'Summit',round:'Roundhouse',park:'Terrain park',powder:'Powder stash',car:'River Run lot'}[where],where==='park'?'Tuck to the first jump, pop at the lip':where==='powder'?'Keep your speed up and sit back a touch to float':'Lean to start moving',1800);
 }
 document.getElementById('go-summit').onclick=()=>start('summit');
+// physics test map: a separate small world (reloads the page); the same button takes you back to Baldy
+{const b=document.getElementById('go-test'); if(TESTMAP){b.querySelector('b').textContent='Back to Baldy'; b.querySelector('span').textContent='Leave the test map';
+   for(const [id,t] of [['go-summit','Black groomer 30°'],['go-round','Blue groomer 20°'],['go-powder','Deep powder 26°'],['go-park','Park lane: kickers S to XL, rails']]){const e=document.getElementById(id); if(e)e.querySelector('span').textContent=t;}}
+ b.onclick=()=>{try{localStorage.setItem('baldy.map',TESTMAP?'baldy':'test');}catch(e){} const u=new URL(location.href); u.searchParams.delete('map'); location.href=u.toString();};}
 document.getElementById('go-car').onclick=()=>{start('car'); carEnter();};
 document.getElementById('go-round').onclick=()=>start('round');
 document.getElementById('go-park').onclick=()=>start('park');
@@ -3398,11 +3450,11 @@ function frame(now){
    // pick the stash with the longest deep line below it (walk the fall line 200 m), not just the deepest single spot
    cand.sort((a,b)=>b[0]-a[0]); let bestL=-1; for(const [sc,x0,z0] of cand.slice(0,400)){let x=x0,z=z0,sum=0; for(let st=0;st<20;st++){const e=2, gx=Hb(x+e,z)-Hb(x-e,z), gz=Hb(x,z+e)-Hb(x,z-e), gl=Math.hypot(gx,gz)||1; x-=gx/gl*10; z-=gz/gl*10; sum+=Math.min(1,POW(x,z))*(1-ROCKM(x,z));} if(sum>bestL){bestL=sum;bx=x0;bz=z0;}}
    starts.powder=[bx,bz];}
-  initPark(); starts.park=[PARK.a[0]-parkDir[0]*25,PARK.a[1]-parkDir[1]*25];
+  initPark(); starts.park=[PARK.a[0]-parkDir[0]*25,PARK.a[1]-parkDir[1]*25]; if(TESTMAP)tmStarts();
   buildMoguls(); buildTerrain(); buildRocks(); buildLifts(); liftModels(); buildTrees([...LINES.lines.map(l=>l.top),...LINES.runs.map(r=>[r.top[0]+3,r.top[1]+3]),starts.summit,starts.round,starts.park,starts.powder,...Array.from({length:13},(_,i)=>[PARK.a[0]+parkDir[0]*i*28,PARK.a[1]+parkDir[1]*i*28])]); buildMap(); buildSigns(); buildLineList(); edLoad(); carSpawn(); sysInit();
   {if(chunks.length&&!chunks[0].hi)buildHiChunk(chunks[0]); const hidden=[]; scene.traverse(o=>{if((o.isMesh||o.isInstancedMesh)&&!o.visible){hidden.push(o);o.visible=true;}}); try{renderer.compile(scene,camera); renderer.shadowMap.needsUpdate=true; if(typeof composer!=="undefined"&&composer)composer.render(); else renderer.render(scene,camera);}catch(e){console.warn("precompile",e);} for(const o of hidden)o.visible=false;} // compile every shader (incl. shadow + post) now, not mid-ride
   document.getElementById('loading').textContent='Pick where to drop in'; document.getElementById('b-start').disabled=false;
-  window.__game={spray,tracks:typeof updateTracks!=="undefined"?updateTracks:null,camReset:()=>{camInit=false;camInit2=false;S.camRel=null;hcInit=false;},setCam:m=>{camMode=m;input.fp=m===2;hcInit=false;},railTry,updateLifts,KICK_:()=>KICK,groundY,NPC,CAR,BOOT,bootToggle,carEnter,carNear,CARF,SYS,BUS,CLOCK,REPLAY,STATS,CAREER,RESORTS,JOBS,HOUSING,careerNextDay,careerHire,careerNew,ED,treeAt:i=>trees[i],towerAt:i=>towers[i],camera,park:()=>({PARK,parkDir,KICK,kickDims}),FEEL,setSkiType,SKIS,S,starts,input,start,step,H,heliDrop,openHeli,trees:()=>trees.length,riders:()=>riders.length,towers:()=>towers.length,upd:updateSkier,rider,skier,updCam:updateCamera,LINES:()=>LINES,startLine,HV:()=>HV,zoomAt:typeof zoomAt!=="undefined"?zoomAt:null};
+  window.__game={spray,patch,patchAt:(x,z)=>updatePatch(x,z,true),treeList:()=>trees,GROOM,SATL,scene,tracks:typeof updateTracks!=="undefined"?updateTracks:null,camReset:()=>{camInit=false;camInit2=false;S.camRel=null;hcInit=false;},setCam:m=>{camMode=m;input.fp=m===2;hcInit=false;},railTry,updateLifts,KICK_:()=>KICK,groundY,NPC,CAR,BOOT,bootToggle,carEnter,carNear,CARF,SYS,BUS,CLOCK,REPLAY,STATS,CAREER,RESORTS,JOBS,HOUSING,careerNextDay,careerHire,careerNew,ED,treeAt:i=>trees[i],towerAt:i=>towers[i],camera,park:()=>({PARK,parkDir,KICK,kickDims}),FEEL,setSkiType,SKIS,S,starts,input,start,step,H,heliDrop,openHeli,trees:()=>trees.length,riders:()=>riders.length,towers:()=>towers.length,upd:updateSkier,rider,skier,updCam:updateCamera,LINES:()=>LINES,startLine,HV:()=>HV,zoomAt:typeof zoomAt!=="undefined"?zoomAt:null};
 })();
 requestAnimationFrame(frame);
 </script>

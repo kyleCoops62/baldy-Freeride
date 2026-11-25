@@ -11,7 +11,7 @@ function fluidBody(dt){
   let cT=S.crouch*0.8+Math.max(0,B.load-1)*0.18+Math.max(0,-S.flex)*0.25;
   B.air+=((S.ground?0:1)-B.air)*Math.min(1,dt*6);
   if(S.ground&&!S.crashed){B.curv=(B.curv||0)+((S.curvG||0)-(B.curv||0))*Math.min(1,dt*10); cT+=THREE.MathUtils.clamp(B.curv*0.32*FEEL.legsTerrain,-0.22,0.4);} // a compression pushes you down, a roller lets your legs extend
-  if(S.squash>0){S.squashT+=dt; const T=FEEL.squashTime, e=S.squashT<T?1:Math.max(0,1-(S.squashT-T)/0.4); cT=Math.max(cT,0.15+0.7*S.squash*e); B.sqE=S.squash*e; if(e<=0)S.squash=0;} else B.sqE=0;
+  if(S.squash>0){S.squashT+=dt; const T=FEEL.squashTime, e=S.squashT<T?1:Math.max(0,1-(S.squashT-T)/FEEL.squashRise); cT=Math.max(cT,0.15+FEEL.squashDepth*S.squash*e); B.sqE=S.squash*e; if(e<=0)S.squash=0;} else B.sqE=0;
   if(!S.ground&&!S.crashed&&!S.rail){const tl=S.tLand||1; cT=Math.max(cT,0.38+0.25*Math.min(1,Math.abs(S.spinR||0)/6)); if(tl<0.3)cT=Math.min(cT,0.18+0.6*tl);} // legs extend to meet the snow
   // the ground moving up under you pushes your hips down into a squat (terrain absorption)
   const vy=S.vel.y, ay=THREE.MathUtils.clamp((vy-B.vy)/Math.max(dt,1e-3),-30,30); B.vy=vy; B.ayF=(B.ayF||0)+(ay-(B.ayF||0))*Math.min(1,dt*8); 

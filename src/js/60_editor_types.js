@@ -36,13 +36,14 @@ function edSculptAt(x,z){ if(!ED.sculpt.size)return 0; const gx=x/2, gz=z/2, i=M
 function editH(x,z){ let h=edSculptAt(x,z); if(!ED.grid.size)return h; const l=ED.grid.get(EDK(Math.floor(x/32),Math.floor(z/32))); if(l)for(const o of l)h+=edObjH(o,x,z); return h;}
 // under crisp objects the 1.5 m detail patch drops out of the way so the object's own 25 cm mesh shows
 function edCover(x,z){ if(!ED.grid.size)return 0; const l=ED.grid.get(EDK(Math.floor(x/32),Math.floor(z/32))); if(!l)return 0; let c=0;
-  for(const o of l){if(!ED_TYPES[o.t].crisp)continue; const [u,v]=edLocal(o,x,z), b=o.box; if(u>b[0]&&u<b[1]&&v>b[2]&&v<b[3])c+=Math.max(0,edObjH(o,x,z))+0.25;} return c;}
+  for(const o of l){if(!ED_TYPES[o.t].crisp)continue; const [u,v]=edLocal(o,x,z), b=o.box; if(u>b[0]&&u<b[1]&&v>b[2]&&v<b[3])c+=Math.max(0,edObjH(o,x,z))+0.6;} return c;}
+const _kWall=new THREE.Color(0x9fb2c8);
 
 // ---- meshes: one per object, rebuilt when that object changes ----
 const edRockMat=new THREE.MeshStandardMaterial({color:0x6a645e,roughness:0.95,envMapIntensity:0.5});
 const edTreeMats=[new THREE.MeshStandardMaterial({color:0x1f3d2b,roughness:0.9}),new THREE.MeshStandardMaterial({color:0x2b4a2a,roughness:0.9}),new THREE.MeshStandardMaterial({color:0xe9eef4,roughness:0.8})];
 const edTrunk=new THREE.MeshStandardMaterial({color:0x4a3a2c,roughness:0.9});
-const edSelMat=new THREE.MeshBasicMaterial({color:0xeea93a,wireframe:true,transparent:true,opacity:0.55,depthTest:false});
+const edSelMat=new THREE.MeshBasicMaterial({color:0xeea93a,wireframe:true,transparent:true,opacity:0.5});
 function edDisposeMesh(o){const m=ED.meshes.get(o.id); if(!m)return; scene.remove(m); m.traverse(c=>{if(c.geometry&&!c.geometry.userData.shared)c.geometry.dispose();}); ED.meshes.delete(o.id);
   if(o.tree){o.tree[0]=1e9;o.tree[2]=1e9;}}
 function edBuildMesh(o){edDisposeMesh(o); const g=new THREE.Group(); g.userData.edId=o.id; const p=o.p;
@@ -50,7 +51,7 @@ function edBuildMesh(o){edDisposeMesh(o); const g=new THREE.Group(); g.userData.
     const fn=normalAt(o.x,o.z,new THREE.Vector3(),30), fl=Math.atan2(fn.x,fn.z), fc=Math.cos(fl), fs=Math.sin(fl); const pos=new Float32Array(n*3),col=new Float32Array(n*3),uv=new Float32Array(n*2),sf=new Float32Array(n*3),cu=new Float32Array(n*2), nv3=new THREE.Vector3(), tc=new THREE.Color(), s=Math.sin(o.rot), c=Math.cos(o.rot);
     for(let j=0;j<nv;j++)for(let i=0;i<nu;i++){const k=j*nu+i,u=b[0]+i*du,v=b[2]+j*du, x=o.x+u*s+v*c, z=o.z+u*c-v*s, oh=edObjH(o,x,z);
       pos[k*3]=x;pos[k*3+1]=H(x,z)+(Math.abs(oh)>0.04?0.045:-0.04);pos[k*3+2]=z;uv[k*2]=x/5;uv[k*2+1]=z/5;
-      normalAt(x,z,nv3,0.2); terrainColor(x,z,nv3,tc,0); col[k*3]=tc.r;col[k*3+1]=tc.g;col[k*3+2]=tc.b;
+      normalAt(x,z,nv3,0.2); terrainColor(x,z,nv3,tc,0); if(o.t==='kicker'&&Math.abs(oh)>0.04){const wall=Math.min(1,Math.max(0,(0.85-nv3.y)*3)); tc.lerp(_kWall,0.55*wall).multiplyScalar(0.94);} col[k*3]=tc.r;col[k*3+1]=tc.g;col[k*3+2]=tc.b; // kickers read as solid shaped snow: walls a shade darker, the deck a touch grey
       const gr=GROOM(x,z), st=1-nv3.y; sf[k*3]=o.t==='kicker'?0.9:Math.max(0,(gr-0.6)/0.4); sf[k*3+1]=o.t==='cliff'?Math.min(1,Math.max(0,(st-0.3)*4)):o.t==='kicker'?0:Math.max(ROCKM(x,z),Math.min(1,Math.max(0,(st-0.32)*6))); sf[k*3+2]=o.t==='kicker'?0:(1-Math.min(1,gr*1.6))*(1-0.75*Math.min(1,POW(x,z)/0.45)); const rx=x-o.x, rz=z-o.z; cu[k*2]=(rx*fc-rz*fs)/0.9; cu[k*2+1]=(rx*fs+rz*fc)/6;}
     const idx=new Uint32Array((nu-1)*(nv-1)*6); let q=0; for(let j=0;j<nv-1;j++)for(let i=0;i<nu-1;i++){const a=j*nu+i,bb=a+1,cc=a+nu,d=cc+1;idx[q++]=a;idx[q++]=cc;idx[q++]=bb;idx[q++]=bb;idx[q++]=cc;idx[q++]=d;}
     const geo=new THREE.BufferGeometry(); geo.setAttribute('position',new THREE.BufferAttribute(pos,3));geo.setAttribute('color',new THREE.BufferAttribute(col,3));geo.setAttribute('uv',new THREE.BufferAttribute(uv,2));

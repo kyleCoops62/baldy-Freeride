@@ -9,7 +9,7 @@ function edApply(str){let d; try{d=JSON.parse(str);}catch(e){return false;} if(!
   for(const o of ED.objs)edDisposeMesh(o); ED.objs=d.objs.filter(o=>ED_TYPES[o.t]).map(o=>({id:o.id,t:o.t,x:+o.x,z:+o.z,rot:+o.rot||0,name:o.name,p:Object.assign(edDefaults(o.t),o.p||{})})); if(d.park!==undefined)ED.parkSeeded=!!d.park; if(d.rails!==undefined)ED.railSeeded=!!d.rails;
   ED.nextId=Math.max(1,...ED.objs.map(o=>o.id+1)); ED.sculpt=new Map(d.sculpt||[]); ED.sel=null; edRebuildAll(); edPanel(); return true;}
 function edDefaults(t){const r={}; for(const [k,a] of Object.entries(ED_TYPES[t].p))r[k]=a[0]; return r;}
-let edSaveT=0; function edSave(){clearTimeout(edSaveT); edSaveT=setTimeout(()=>{try{localStorage.setItem('baldy.edits',edState());}catch(e){}},400);}
+let edSaveT=0; function edSave(){clearTimeout(edSaveT); edSaveT=setTimeout(()=>{try{localStorage.setItem(TESTMAP?'baldy.edits.test':'baldy.edits',edState());}catch(e){}},400);}
 function edPush(){ED.undo.push(edState()); if(ED.undo.length>80)ED.undo.shift(); ED.redo.length=0;}
 function edUndo(){if(!ED.undo.length)return; ED.redo.push(edState()); edApply(ED.undo.pop()); edSave();}
 function edRedo(){if(!ED.redo.length)return; ED.undo.push(edState()); edApply(ED.redo.pop()); edSave();}
@@ -124,7 +124,7 @@ function edDelete(o){edPush(); edDisposeMesh(o); ED.objs=ED.objs.filter(q=>q!==o
   document.getElementById('b-edit').onclick=()=>edEnter();
 })();
 // ---- placement preview: a see-through copy of the object follows the cursor before you click ----
-const edGhostMat=new THREE.MeshBasicMaterial({color:0xeea93a,transparent:true,opacity:0.42,depthWrite:false,side:THREE.DoubleSide});
+const edGhostMat=new THREE.MeshStandardMaterial({color:0xf2d39a,emissive:0x6a4a10,emissiveIntensity:0.35,roughness:0.85}); // solid preview: you see the jump's real shape before you drop it
 let edGhostM=null, edGhostKey='';
 ED.ghostRot=0;
 function edGhostUpdate(){const placing=ED.on&&ED_TYPES[ED.tool]&&ED.mouse&&!ED.drag;
@@ -145,9 +145,10 @@ function edGhostUpdate(){const placing=ED.on&&ED_TYPES[ED.tool]&&ED.mouse&&!ED.d
       pos[k*3]=x; pos[k*3+1]=H(x,z)+oh+(Math.abs(oh)>0.04?0.06:-0.3); pos[k*3+2]=z;}
     const idx=[]; for(let j=0;j<nv-1;j++)for(let i=0;i<nu-1;i++){const a=j*nu+i; idx.push(a,a+nu,a+1,a+1,a+nu,a+nu+1);}
     geo=new THREE.BufferGeometry(); geo.setAttribute('position',new THREE.BufferAttribute(pos,3)); geo.setIndex(idx);}
-  edGhostM=new THREE.Mesh(geo,edGhostMat); edGhostM.renderOrder=8; scene.add(edGhostM);}
+  geo.computeVertexNormals(); edGhostM=new THREE.Mesh(geo,edGhostMat); edGhostM.renderOrder=8; edGhostM.castShadow=true; scene.add(edGhostM);}
 
-function edLoad(){let s=null; try{s=localStorage.getItem('baldy.edits');}catch(e){} if(s)edApply(s);
+function edLoad(){let s=null; try{s=localStorage.getItem(TESTMAP?'baldy.edits.test':'baldy.edits');}catch(e){} if(s)edApply(s);
+  if(TESTMAP&&!ED.parkSeeded){tmSeed(); edRebuildAll(); edSave();}
   if(!ED.parkSeeded&&parkDir){const rot=Math.atan2(parkDir[0],parkDir[1]);
     for(const K of KICK){const o={id:ED.nextId++,t:'kicker',x:PARK.a[0]+parkDir[0]*K.u0,z:PARK.a[1]+parkDir[1]*K.u0,rot,name:'Park '+K.n,p:Object.assign(edDefaults('kicker'),{lip:K.lip,ang:K.ang,gap:K.gap,width:+(2*(4+K.lip*0.9)).toFixed(1),landAng:13,vIn:K.vIn})}; ED.objs.push(o);}
     ED.parkSeeded=true; edRebuildAll(); edSave();}

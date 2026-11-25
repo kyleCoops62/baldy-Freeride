@@ -6,6 +6,7 @@ const LIFTS=[{"n":"Broadway","c":"chair_lift","p":[[-114.372594,43.652233],[-114
 const msgEl=document.getElementById('msg');
 
 async function loadDEM(){
+  if(TESTMAP){buildTestWorld();return;} // physics test map: synthetic lanes instead of Baldy
   const r=await fetch('baldy.png'); if(!r.ok) throw new Error('baldy.png '+r.status);
   const blob=await r.blob();
   const bmp=await createImageBitmap(blob,{colorSpaceConversion:'none',premultiplyAlpha:'none'});

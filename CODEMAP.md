@@ -9,7 +9,7 @@ the sun: original drawn mark; player can swap in their own image (kept only in t
 world, terrain-build and helmet-cam settings (saved in this browser; every value is in the Settings menu)
 - state/config: WORLD_DEF, TER_DEF, TER, CAM_DEF, CAM, WORLD
 
-## 12_terrain_data.js (102 lines)
+## 12_terrain_data.js (103 lines)
 terrain data
 - state/config: DEM, N, LIFTS, RW
 - functions: loadDEM, FEAT, STYPE, SAT, samp4, GROOM, ROCKM, buildPowder, sampN, offPiste, POW, CRUST, RES, MOG, buildMoguls
@@ -22,6 +22,11 @@ snow height: H() is the surface you ride (terrain + park + features + editor), H
 terrain park: four real tabletop kickers (S, M, L, XL) on an open 18° fall line
 - state/config: PARK, KICK, KICK_DEF
 - functions: kickDims, initPark, parkUV, parkLip, kickerProfile, parkCheck, parkH
+
+## 15_testmap.js (44 lines)
+PHYSICS TEST MAP: a compact course built from the game's own pieces, for tuning feel fast (menu: Test map)
+- state/config: TESTMAP, TM
+- functions: tmLane, tmLaneH, tmH, buildTestWorld, tmStarts, tmSeed
 
 ## 16_render_setup.js (68 lines)
 three setup
@@ -134,7 +139,7 @@ NPC SKIERS: people skiing the real runs, linking turns, then "riding up" to star
 - saved settings: baldy.npc
 - functions: npcPaths, npcAt, npcMesh, npcSpawn, npcColor, npcPool, npcNear, npcInit, npcUpdate
 
-## 60_editor_types.js (71 lines)
+## 60_editor_types.js (72 lines)
 EDITOR (F4 or menu): place cliffs, kickers, hills, rocks and trees; click any one to change just that one; sculpt the snow
 - state/config: ED_TYPES, ED, EDK
 - functions: edLocal, edDims, edObjH, edRegrid, edSculptAt, editH, edCover, edDisposeMesh, edBuildMesh
@@ -148,7 +153,7 @@ rails and boxes: Blender models + their slide line, ridden by railStep()
 seeded rail gardens: bottom of Lower College and the top of Upper College (Saddle)
 - functions: seedRails
 
-## 66_editor_core.js (160 lines)
+## 66_editor_core.js (161 lines)
 an object's height change reaches its neighbours' meshes too, so rebuild everything it overlaps
 - functions: edRefresh, edRebuildAll, edPatchSoon, edState, edApply, edDefaults, edPush, edUndo, edRedo, edExport, edEnter, edExit, edPick, edPickObj, edSelBox, edBrushRing, edSculpt, edFrame, edPanel, edDelete, edGhostUpdate, edLoad, edSpeedCheck, edLip
 
@@ -175,7 +180,7 @@ input
 menu
 - functions: showScreen
 
-## 78_settings.js (93 lines)
+## 78_settings.js (97 lines)
 settings: every tuned number is a player setting (search, per-row + per-group reset, presets)
 - state/config: FEEL_GROUPS, PRESETS
 - functions: settingsList, saveWorld, savePark, buildSettings, flashSet, fillReport, setPaused, lineEntry, startLine, buildLineList, buildSigns, start
