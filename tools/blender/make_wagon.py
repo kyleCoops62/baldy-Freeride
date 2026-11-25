@@ -42,13 +42,13 @@ def smooth(a, b, x):
 
 def station(z):
     """Cross-section ring (20 points) at z, plus the greenhouse blend g."""
-    if z > 1.78: u = min(1, (z - 1.78) / (L2 + 0.04 - 1.78)); hw = HW0 * (1 - u ** 2.6) ** (1 / 2.6)
+    if z > 1.62: u = min(1, (z - 1.62) / (L2 + 0.04 - 1.62)); hw = HW0 * (1 - u ** 2.1) ** (1 / 2.1)
     elif z < -1.95: u = min(1, (-z - 1.95) / (L2 + 0.04 - 1.95)); hw = HW0 * (1 - u ** 2.6) ** (1 / 2.6)
     else: hw = HW0
     yb = 0.20 + 0.16 * smooth(1.70, 2.18, z) + 0.17 * smooth(1.85, 2.18, -z)
     ybelt = 0.96 + 0.05 * min(1, max(0, -z / 2.0))
     if z > 0.92:   # hood
-        yh = 0.96 - 0.12 * ((min(z, 1.95) - 0.92) / 1.03) ** 1.3 - (0.17 * ((z - 1.95) / 0.23) ** 2 if z > 1.95 else 0)
+        yh = 0.96 - 0.12 * ((min(z, 1.95) - 0.92) / 1.03) ** 1.3 - (0.24 * ((z - 1.90) / 0.28) ** 1.8 if z > 1.90 else 0)
     elif z < -2.06:
         yh = ybelt - 0.05 * smooth(2.06, 2.2, -z)
     else:
@@ -156,10 +156,59 @@ p, nn = side(-1, 0.86, -1.62)
 if p: add(surf_box(p, nn, (0.17, 0.14, 0.006), PAINT, out=0.0, bev=0.02, detail=True)); seam([side(-1, 0.86 + 0.075 * math.sin(a), -1.62 + 0.09 * math.cos(a)) for a in [i / 16 * math.tau for i in range(17)]], r=0.003)
 
 # ------------------------------------------------------------ lights, grille, plates, bumpers
+LENS = mat('HeadLens', (0.9, 0.93, 0.95), 0.02, 0.0, alpha=0.3, coat=1.0)
+BOWL = mat('HeadBowl', (0.78, 0.79, 0.8), 0.12, 1.0)
+
+
+def wrap_hit(x, y, sx):
+    """Surface point seen from a direction that turns from straight ahead to the side as |x| grows (front corners)."""
+    w = smooth(0.35, 0.86, abs(x)) * 0.9; d = Vector((-sx * w, 0, -1)).normalized()
+    return hit(Vector((x, y, 1.9)) - d * 3.0, d)
+
+
+def patch(xs, ys, sx, out, m, name='patch'):
+    rows = []
+    for x in xs:
+        row = []
+        for y in ys:
+            hp, hn = wrap_hit(x, y, sx)
+            if hp is None: return None
+            row.append(hp + hn * out)
+        rows.append(row)
+    o = loft(rows, m, cap0=False, cap1=False, closed=False, name=name); return o
+
+
+def outline(xs, ys, sx, out, r, m):
+    loop = [(x, ys[0]) for x in xs] + [(xs[-1], y) for y in ys[1:]] + [(x, ys[-1]) for x in reversed(xs[:-1])] + [(xs[0], y) for y in reversed(ys[1:-1])]
+    pts = [wrap_hit(x, y, sx) for x, y in loop]
+    pts = [hp + hn * out for hp, hn in pts if hp is not None]
+    if len(pts) > 3: add(tube(pts, r, TRIM, verts=6, closed=True, detail=True))
+
+
+def lin(a, b, n): return [a + (b - a) * i / (n - 1) for i in range(n)]
+
+
 for sx in (-1, 1):
-    p, nn = front(sx * 0.58, 0.72)
-    add(surf_box(p, nn, (0.4, 0.17, 0.05), CHROME, out=-0.024, bev=0.02))               # reflector housing
-    add(surf_box(p, nn, (0.38, 0.15, 0.05), HEAD, out=-0.014, bev=0.022, segs=3))       # lens
+    # headlight: swept-back cluster that wraps the front corner, chrome bowl + twin projectors under a clear lens
+    hx = [sx * v for v in lin(0.40, 0.80, 9)]
+    hy_in, hy_out = lin(0.64, 0.78, 5), lin(0.66, 0.76, 5)
+    hy = lambda x: [a + (b - a) * smooth(0.4, 0.8, abs(x)) for a, b in zip(hy_in, hy_out)]
+    rows_b, rows_l = [], []
+    for x in hx:
+        rb, rl = [], []
+        for y in hy(x):
+            hp, hn = wrap_hit(x, y, sx)
+            if hp is None: break
+            rb.append(hp - hn * 0.004); rl.append(hp + hn * 0.008)
+        if len(rb) == 5: rows_b.append(rb); rows_l.append(rl)
+    if len(rows_b) > 2:
+        add(loft(rows_b, BOWL, cap0=False, cap1=False, closed=False, name='hbowl'))
+        add(loft(rows_l, LENS, cap0=False, cap1=False, closed=False, name='hlens'))
+        loop = [r[0] for r in rows_l] + rows_l[-1][1:] + [r[-1] for r in reversed(rows_l[:-1])] + rows_l[0][1:-1][::-1]
+        add(tube(loop, 0.009, TRIM, verts=6, closed=True, detail=True))
+    for px in (0.50, 0.63):                                                              # projector lenses
+        hp, hn = wrap_hit(sx * px, 0.71, sx)
+        if hp: add(cyl(0.045, 0.02, hp + hn * 0.002, HEAD, axis=hn, verts=20, bev=0.006, detail=True))
     p2, n2 = front(sx * 0.64, 0.39)
     add(cyl(0.05, 0.05, p2 + n2 * 0.005, CHROME, axis=n2, verts=16, bev=0.01, detail=True))
     add(cyl(0.042, 0.02, p2 + n2 * 0.03, HEAD, axis=n2, verts=16, detail=True))
@@ -178,12 +227,19 @@ for sx in (-1, 1):
     for z in (0.12, -1.02):                                                              # door handles
         ph, nh = side(sx, 0.88, z)
         if ph: add(surf_box(ph, nh, (0.15, 0.035, 0.03), CHROME, out=0.012, bev=0.012, up=(0, 1, 0), detail=True))
-pg, ngr = front(0.0, 0.66)
-add(surf_box(pg, ngr, (0.66, 0.13, 0.05), TRIM, out=-0.005, bev=0.03))                   # grille
-for k in range(3):
-    add(surf_box(pg + Vector((0, -0.035 + k * 0.035, 0)), ngr, (0.6, 0.012, 0.03), CHROME, out=0.018, bev=0.004, detail=True))
-pi, ni = front(0.0, 0.36)
-add(surf_box(pi, ni, (0.86, 0.1, 0.05), TRIM, out=-0.02, bev=0.02))                    # lower intake
+# grille: dark recessed mesh between the lights with a painted surround bar and slim chrome slats; lower intake the same
+gx, gy = lin(-0.36, 0.36, 9), lin(0.60, 0.74, 4)
+g = patch(gx, gy, 1, -0.006, TRIM, 'grille')
+if g: add(g); outline(gx, gy, 1, 0.004, 0.012, TRIM)
+for y in (0.635, 0.67, 0.705):
+    pts = [wrap_hit(x, y, 1) for x in lin(-0.34, 0.34, 9)]
+    add(tube([hp + hn * 0.006 for hp, hn in pts if hp], 0.008, CHROME, verts=6, detail=True))
+ix, iy = lin(-0.46, 0.46, 11), lin(0.30, 0.41, 3)
+g = patch(ix, iy, 1, -0.01, TRIM, 'intake')
+if g: add(g); outline(ix, iy, 1, 0.003, 0.014, TRIM)
+for x in lin(-0.4, 0.4, 9):                                                              # intake mesh bars
+    pts = [wrap_hit(x, y, 1) for y in lin(0.305, 0.405, 3)]
+    add(tube([hp + hn * 0.002 for hp, hn in pts if hp], 0.006, TRIM, verts=4, detail=True))
 pf, nf = front(0.0, 0.5); add(surf_box(pf, nf, (0.52, 0.12, 0.012), PLATE, out=0.012, bev=0.004, detail=True))
 pr, nr = back(0.0, 0.64); add(surf_box(pr, nr, (0.52, 0.12, 0.012), PLATE, out=0.006, bev=0.004, detail=True))
 pc, nc = back(0.0, 0.79); add(surf_box(pc, nc, (0.7, 0.04, 0.02), CHROME, out=0.006, bev=0.006, detail=True))  # hatch garnish

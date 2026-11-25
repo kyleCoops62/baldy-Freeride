@@ -1,7 +1,7 @@
 // ---------- rocks: fractured granite boulders (shared by the mountain scatter and the F4 editor) ----------
 // each shape is a sphere pushed in by a handful of random cut planes (soft-min, so the fracture faces meet in slightly
 // rounded edges instead of razor facets), then roughened with two octaves of noise. Welded so normals stay smooth.
-const ROCK_DEF={variants:5, detail:4, loDetail:2, hiDist:320, cuts:9, round:0.07, rough:0.06};
+const ROCK_DEF={variants:5, detail:4, loDetail:2, hiDist:180, lo2Dist:600, cuts:9, round:0.07, rough:0.06}; // lo2Dist: past this the boulders use an 80-tri shape (a boulder is a few px there)
 let ROCKGEO=null; const ROCKCH=[];
 function weldGeo(g){const p=g.attributes.position, map=new Map(), P=[], idx=[];
   for(let i=0;i<p.count;i++){const k=Math.round(p.getX(i)*1e4)+','+Math.round(p.getY(i)*1e4)+','+Math.round(p.getZ(i)*1e4);
@@ -18,11 +18,11 @@ function rockGeo(seed,flat=0.7,detail=ROCK_DEF.detail){
     pa.setXYZ(i,d.x*r*1.15,d.y*r*flat,d.z*r);}
   g.computeVertexNormals(); g.computeBoundingSphere(); return g;}
 function rockAssets(){ if(ROCKGEO)return ROCKGEO;
-  const geos=[], lo=[]; for(let v=0;v<ROCK_DEF.variants;v++){const g=rockGeo(v+1,0.62+0.12*(v%3)), l=rockGeo(v+1,0.62+0.12*(v%3),ROCK_DEF.loDetail); g.userData.shared=l.userData.shared=true; geos.push(g); lo.push(l);}
+  const geos=[], lo=[], lo2=[]; for(let v=0;v<ROCK_DEF.variants;v++){const g=rockGeo(v+1,0.62+0.12*(v%3)), l=rockGeo(v+1,0.62+0.12*(v%3),ROCK_DEF.loDetail), l2=rockGeo(v+1,0.62+0.12*(v%3),1); g.userData.shared=l.userData.shared=l2.userData.shared=true; geos.push(g); lo.push(l); lo2.push(l2);}
   // granite: grey with a warm lichen tint in the cracks (darker where the surface faces away from the sky)
   const mat=new THREE.MeshStandardMaterial({color:0x7a746c,roughness:0.93,normalMap:TX.rock,normalScale:new THREE.Vector2(1.3,1.3),envMapIntensity:0.5});
-  rockSnow(mat);
-  return ROCKGEO={geos,lo,mat};}
+  mat.name='RockProc'; rockSnow(mat);
+  return ROCKGEO={geos,lo,lo2,mat};}
   // per-pixel: smooth value-noise mottling, lichen-brown underneath, and snow settled on every upward face
 function rockSnow(mat,mottle=1){ mat.customProgramCacheKey=()=>'rock'+mottle;
   mat.onBeforeCompile=sh=>{ sh.fragmentShader='#define MOTTLE '+mottle+'\n'+sh.fragmentShader;
@@ -58,14 +58,15 @@ function buildRocks(){
   // 256 m chunks: full-detail rocks (~5k tris) near you, the same shapes at ~300 tris further out
   const A=rockAssets(), byC=new Map(); list.forEach(t=>{const k=Math.floor((t[0]+W/2)/CH)+','+Math.floor((t[1]+Hd/2)/CH);(byC.get(k)||byC.set(k,[]).get(k)).push(t);});
   const M=new THREE.Matrix4(), q=new THREE.Quaternion(), e=new THREE.Euler(), sc=new THREE.Vector3(), pv=new THREE.Vector3();
-  for(const [k,L] of byC){const byV=A.geos.map(()=>[]); L.forEach(t=>byV[Math.floor(t[3]*977)%A.geos.length].push(t)); const ch={hi:[],lo:[]};
-    byV.forEach((VL,v)=>{if(!VL.length)return; const hi=new THREE.InstancedMesh(A.geos[v],A.mat,VL.length), lo=new THREE.InstancedMesh(A.lo[v],A.mat,VL.length);
+  for(const [k,L] of byC){const byV=A.geos.map(()=>[]); L.forEach(t=>byV[Math.floor(t[3]*977)%A.geos.length].push(t)); const ch={hi:[],lo:[],lo2:[]};
+    byV.forEach((VL,v)=>{if(!VL.length)return; const hi=new THREE.InstancedMesh(A.geos[v],A.mat,VL.length), lo=new THREE.InstancedMesh(A.lo[v],A.mat,VL.length), lo2=new THREE.InstancedMesh(A.lo2[v],A.mat,VL.length); lo2.instanceMatrix=lo.instanceMatrix;
       VL.forEach(([x,z,s,r],i)=>{q.setFromEuler(e.set((r-0.5)*0.5,r*9,(r*3%1-0.5)*0.4)); sc.set(s,s*(0.85+0.3*(r*7%1)),s*(0.85+0.3*(r*5%1))); M.compose(pv.set(x,groundY(x,z,1.5)-s*0.22,z),q,sc); hi.setMatrixAt(i,M); lo.setMatrixAt(i,M);});
-      for(const m of [hi,lo]){m.castShadow=m.receiveShadow=true; m.computeBoundingSphere(); m.visible=false; scene.add(m);} ch.hi.push(hi); ch.lo.push(lo);});
+      for(const m of [hi,lo]){m.castShadow=m.receiveShadow=true; m.computeBoundingSphere(); m.visible=false; scene.add(m);} lo2.castShadow=false; lo2.receiveShadow=true; lo2.computeBoundingSphere(); lo2.visible=false; scene.add(lo2); ch.hi.push(hi); ch.lo.push(lo); ch.lo2.push(lo2);});
     const [ci,cj]=k.split(',').map(Number); ch.x=(ci+0.5)*CH-W/2; ch.z=(cj+0.5)*CH-Hd/2; ROCKCH.push(ch);}
   window._rocks=list; rockModels(); return list.length;
 }
 let rockC=[1e9,1e9];
 function updateRocks(cx,cz,force){ if(!force&&Math.hypot(cx-rockC[0],cz-rockC[1])<20)return; rockC=[cx,cz];
   for(const c of ROCKCH){const d=Math.hypot(c.x-cx,c.z-cz), hi=d<ROCK_DEF.hiDist+CH*0.5, far=d>(Q.treeFar||3000);
-    c.hi.forEach(m=>m.visible=hi); c.lo.forEach(m=>{m.visible=!hi&&!far; m.castShadow=d<Q.shadowR+CH;});}}
+    const mid=d<ROCK_DEF.lo2Dist+CH*0.5, sh=d<Q.shadowR+CH; // only chunks the sun's 90 m shadow box can reach cast shadows
+    c.hi.forEach(m=>{m.visible=hi; m.castShadow=sh;}); c.lo.forEach(m=>{m.visible=!hi&&mid; m.castShadow=sh;}); c.lo2.forEach(m=>m.visible=!hi&&!mid&&!far);}}

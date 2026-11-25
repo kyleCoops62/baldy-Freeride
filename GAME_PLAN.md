@@ -105,8 +105,8 @@ v12: no edge catch, easier flips (flipUp 5.4), cliff zones red fill on maps. M1 
 - Landings 14-23° sized to the jump (was 13° for all), softer lip pop (0.35), longer rounded bottom; popped landings 1-2 m equivalent fall height (v23 up to 3.8 m); 23/24 test jumps land on the steep part (Baldy + test map).
 - Loose body (Kyle "look looser linking turns"): one setting merging both versions: hips swing across, chest and arms follow late, spine twist 10° -> 20°; legs soak up crests (steep-lane hops 10 -> 2); boot prints; test map trail poles + lane signs; Mac: AO 4x cheaper, Ultra 60 fps.
 ## Weak list (fix as we go; each ship clears some)
-- Ultra fps with the new models not yet measured on the Mac (headless can't)
-- terminal hood glass band reads like an open slot; wagon nose a bit flat, lens-box headlights
+- (measured 11-25, Mac) the models cost ~4-6 fps at the lift base; cut with rock far LOD (4.0M -> 1.25M tris), rock shadows only near, a very-far tree band (30 tris), lighter mid trees; remaining models cost ~2-3 fps (tools/mac-test/ab_models.mjs). The lift base itself is ~45-50 fps on Ultra in BOTH v24 and this branch on a warm Air: near branch-card trees (to 520 m) are ~1/3 of the frame
+- (fixed 11-25) terminal hood glass band now four framed windows; wagon nose rounded with swept projector headlights and a real grille
 - kicker side walls are vertical (sharp box edges); rails/boxes and lift towers fine
 - no snow on the car roof / terminal hood beyond what's modeled; buildings (lodges) still not placed
 - outfit motion is a spring approximation, not real cloth

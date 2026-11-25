@@ -119,8 +119,11 @@ function skirtTree(tiers,seg,H0,base,rad,trunk,under=true){
   const tipY=H0+0.6, tb=ring(H0-1.2,0.35,9,0,c.copy(g2).lerp(snow,0.5)), tt=ring(tipY,0.02,9,0,c.copy(snow)); strip(tb,tt);
   const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(P,3)); g.setAttribute('color',new THREE.Float32BufferAttribute(C,3)); g.setIndex(idx);
   g.computeVertexNormals(); return g;}
-function treeMidGeo(){return skirtTree(6,14,12.8,1.4,2.6,0.3);}
+function treeMidGeo(){return skirtTree(5,10,12.8,1.4,2.6,0.3);} // 520-900 m: ~35 px tall, 10 sides is plenty (was 6x14, 730 tris)
 function treeFarGeo(){return skirtTree(3,6,12.2,1.8,2.5,0,false);}
+// very far (> TREEVF of the far limit, a tree is under ~10 px): one 5-sided skirt + tip with the same colours, 30 tris instead of 84
+function treeVFarGeo(){return skirtTree(1,5,11.5,1.5,2.4,0,false);}
+const TREEVF={at:0.5}; // fraction of Q.treeFar where the very-far trees take over
 function buildTrees(avoid){
   // forest density comes from ESA WorldCover (Sentinel satellite land cover, 10 m): one candidate every 8 m
   const R=rng(42), step=8;
@@ -135,15 +138,19 @@ function buildTrees(avoid){
     trees.push([px,H(px,pz),pz,(0.7+R()*0.7)*TER.treeSize,null,pickVariant(H(px,pz)+BASE,R),R()]);
   }
   trees.forEach((t,i)=>{const key=Math.floor(t[0]/TG)+','+Math.floor(t[2]/TG);(treeGrid.get(key)||treeGrid.set(key,[]).get(key)).push(i);});
-  const tg=treeMidGeo(), tgLo=treeFarGeo();
-  const mat=new THREE.MeshStandardMaterial({vertexColors:true,roughness:0.95,envMapIntensity:0.25});
+  const tg=treeMidGeo(), tgLo=treeFarGeo(), tgV=treeVFarGeo();
+  const mat=new THREE.MeshStandardMaterial({vertexColors:true,roughness:0.95,envMapIntensity:0.25}); mat.name='TreeLOD';
   // needle clumps: world-space noise darkens/lightens the skirts so they read as foliage, not plastic
-  mat.onBeforeCompile=sh=>{sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vTw;').replace('#include <begin_vertex>','#include <begin_vertex>\nvTw=position*vec3(1.0,0.6,1.0);');
-    sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vTw;').replace('#include <color_fragment>',`#include <color_fragment>
-      { vec3 q=vTw*1.6, i=floor(q), f=fract(q); f=f*f*(3.0-2.0*f);
+  // (per vertex: same clumps at mid/far range for a fraction of the cost; per-pixel noise over the whole far forest cost ~3 fps on the Mac)
+  mat.onBeforeCompile=sh=>{sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying float vNz;').replace('#include <begin_vertex>',`#include <begin_vertex>
+      { vec3 q=position*vec3(1.6,0.96,1.6); vec3 wq=q; 
+        #ifdef USE_INSTANCING
+          wq+=instanceMatrix[3].xyz*0.37;
+        #endif
+        vec3 i=floor(wq), f=fract(wq); f=f*f*(3.0-2.0*f);
         #define TH(p) fract(sin(dot(p,vec3(12.99,78.23,37.72)))*43758.5)
-        float n=mix(mix(mix(TH(i),TH(i+vec3(1,0,0)),f.x),mix(TH(i+vec3(0,1,0)),TH(i+vec3(1,1,0)),f.x),f.y),mix(mix(TH(i+vec3(0,0,1)),TH(i+vec3(1,0,1)),f.x),mix(TH(i+vec3(0,1,1)),TH(i+vec3(1,1,1)),f.x),f.y),f.z);
-        diffuseColor.rgb*=mix(0.7,1.15,n); }`);};
+        vNz=mix(mix(mix(TH(i),TH(i+vec3(1,0,0)),f.x),mix(TH(i+vec3(0,1,0)),TH(i+vec3(1,1,0)),f.x),f.y),mix(mix(TH(i+vec3(0,0,1)),TH(i+vec3(1,0,1)),f.x),mix(TH(i+vec3(0,1,1)),TH(i+vec3(1,1,1)),f.x),f.y),f.z); }`);
+    sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying float vNz;').replace('#include <color_fragment>','#include <color_fragment>\n diffuseColor.rgb*=mix(0.7,1.15,vNz);');};
   // split the forest into 256 m chunks and only draw the ones near the camera
   const byChunk=new Map();
   trees.forEach(t=>{const k=Math.floor((t[0]+W/2)/CH)+','+Math.floor((t[2]+Hd/2)/CH);(byChunk.get(k)||byChunk.set(k,[]).get(k)).push(t);});
@@ -152,8 +159,9 @@ function buildTrees(avoid){
     const tm=new THREE.InstancedMesh(tg,mat,list.length);
     list.forEach((t,i)=>{q.setFromAxisAngle(Y,t[0]*7.1);S.set(t[3],t[3]*(0.9+0.3*Math.sin(t[2])),t[3]);Pv.set(t[0],groundY(t[0],t[2])-0.25,t[2]);M.compose(Pv,q,S);tm.setMatrixAt(i,M);});
     tm.castShadow=true; tm.computeBoundingSphere(); tm.visible=false; scene.add(tm);
-    const lo=new THREE.InstancedMesh(tgLo,mat,list.length); lo.instanceMatrix.array.set(tm.instanceMatrix.array); lo.castShadow=false; lo.computeBoundingSphere(); lo.visible=false; scene.add(lo);
-    const [ci,cj]=k.split(',').map(Number); chunks.push({m:tm,lo,list,hi:null,x:(ci+0.5)*CH-W/2,z:(cj+0.5)*CH-Hd/2});
+    const lo=new THREE.InstancedMesh(tgLo,mat,list.length); lo.instanceMatrix=tm.instanceMatrix; lo.castShadow=false; lo.computeBoundingSphere(); lo.visible=false; scene.add(lo);
+    const vlo=new THREE.InstancedMesh(tgV,mat,list.length); vlo.instanceMatrix=tm.instanceMatrix; vlo.castShadow=false; vlo.computeBoundingSphere(); vlo.visible=false; scene.add(vlo);
+    const [ci,cj]=k.split(',').map(Number); chunks.push({m:tm,lo,vlo,list,hi:null,x:(ci+0.5)*CH-W/2,z:(cj+0.5)*CH-Hd/2});
   }
 }
 let chunkT=0;
@@ -165,7 +173,8 @@ function updateChunks(dt,cx,cz,force){chunkT+=dt;if(chunkT<0.4&&!force)return;ch
     if(hi&&!c.hi&&built<(force?99:3)){buildHiChunk(c);built++;}
     const F=window.__treeLOD; // test hook: 'mid' or 'far' forces that LOD everywhere
     const useHi=hi&&c.hi&&!F; if(c.hi)c.hi.forEach(m=>m.visible=useHi);
-    const mid=F==='mid'?1e9:F==='far'?0:Q.treeMid??Q.treeFar; c.m.visible=!useHi&&d<mid; c.m.castShadow=d<Q.shadowR+CH; if(c.lo)c.lo.visible=!useHi&&d>=mid&&d<Q.treeFar;}}
+    const mid=F==='mid'?1e9:F==='far'?0:Q.treeMid??Q.treeFar; c.m.visible=!useHi&&d<mid; c.m.castShadow=d<Q.shadowR+CH; const vf=Q.treeFar*TREEVF.at; if(c.lo)c.lo.visible=!useHi&&d>=mid&&d<Math.max(mid,vf); if(c.vlo)c.vlo.visible=!useHi&&d>=Math.max(mid,vf)&&d<Q.treeFar;
+    const X=window.__treeHide; if(X){if(X.mid)c.m.visible=false; if(X.far&&c.lo){c.lo.visible=false;c.vlo.visible=false;} if(X.hi&&c.hi)c.hi.forEach(m=>m.visible=false); if(X.shadow)c.m.castShadow=false;}}} // test hook: hide LOD bands for perf attribution
 function nearTree(x,z){
   const gx=Math.floor(x/TG),gz=Math.floor(z/TG);
   for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++){const l=treeGrid.get((gx+a)+','+(gz+b));if(!l)continue;

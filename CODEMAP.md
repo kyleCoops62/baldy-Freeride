@@ -48,12 +48,12 @@ boot prints: alternating left/right prints pressed into the snow while you walk 
 - state/config: BPN
 - functions: updateBootPrints
 
-## 22_trees.js (176 lines)
+## 22_trees.js (185 lines)
 trees
-- state/config: CH, TREEGEO
-- functions: rng, vnoise, distToLifts, pickVariant, branchTexture, treeGeometry, makeTreeAssets, buildHiChunk, skirtTree, treeMidGeo, treeFarGeo, buildTrees, updateChunks, nearTree
+- state/config: CH, TREEGEO, TREEVF
+- functions: rng, vnoise, distToLifts, pickVariant, branchTexture, treeGeometry, makeTreeAssets, buildHiChunk, skirtTree, treeMidGeo, treeFarGeo, treeVFarGeo, buildTrees, updateChunks, nearTree
 
-## 23_rocks.js (71 lines)
+## 23_rocks.js (72 lines)
 rocks: fractured granite boulders (shared by the mountain scatter and the F4 editor)
 - state/config: ROCK_DEF, ROCKGEO
 - functions: weldGeo, rockGeo, rockAssets, rockSnow, rockModels, buildRocks, updateRocks

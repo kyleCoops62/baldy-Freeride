@@ -1252,8 +1252,11 @@ function skirtTree(tiers,seg,H0,base,rad,trunk,under=true){
   const tipY=H0+0.6, tb=ring(H0-1.2,0.35,9,0,c.copy(g2).lerp(snow,0.5)), tt=ring(tipY,0.02,9,0,c.copy(snow)); strip(tb,tt);
   const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(P,3)); g.setAttribute('color',new THREE.Float32BufferAttribute(C,3)); g.setIndex(idx);
   g.computeVertexNormals(); return g;}
-function treeMidGeo(){return skirtTree(6,14,12.8,1.4,2.6,0.3);}
+function treeMidGeo(){return skirtTree(5,10,12.8,1.4,2.6,0.3);} // 520-900 m: ~35 px tall, 10 sides is plenty (was 6x14, 730 tris)
 function treeFarGeo(){return skirtTree(3,6,12.2,1.8,2.5,0,false);}
+// very far (> TREEVF of the far limit, a tree is under ~10 px): one 5-sided skirt + tip with the same colours, 30 tris instead of 84
+function treeVFarGeo(){return skirtTree(1,5,11.5,1.5,2.4,0,false);}
+const TREEVF={at:0.5}; // fraction of Q.treeFar where the very-far trees take over
 function buildTrees(avoid){
   // forest density comes from ESA WorldCover (Sentinel satellite land cover, 10 m): one candidate every 8 m
   const R=rng(42), step=8;
@@ -1268,15 +1271,19 @@ function buildTrees(avoid){
     trees.push([px,H(px,pz),pz,(0.7+R()*0.7)*TER.treeSize,null,pickVariant(H(px,pz)+BASE,R),R()]);
   }
   trees.forEach((t,i)=>{const key=Math.floor(t[0]/TG)+','+Math.floor(t[2]/TG);(treeGrid.get(key)||treeGrid.set(key,[]).get(key)).push(i);});
-  const tg=treeMidGeo(), tgLo=treeFarGeo();
-  const mat=new THREE.MeshStandardMaterial({vertexColors:true,roughness:0.95,envMapIntensity:0.25});
+  const tg=treeMidGeo(), tgLo=treeFarGeo(), tgV=treeVFarGeo();
+  const mat=new THREE.MeshStandardMaterial({vertexColors:true,roughness:0.95,envMapIntensity:0.25}); mat.name='TreeLOD';
   // needle clumps: world-space noise darkens/lightens the skirts so they read as foliage, not plastic
-  mat.onBeforeCompile=sh=>{sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vTw;').replace('#include <begin_vertex>','#include <begin_vertex>\nvTw=position*vec3(1.0,0.6,1.0);');
-    sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vTw;').replace('#include <color_fragment>',`#include <color_fragment>
-      { vec3 q=vTw*1.6, i=floor(q), f=fract(q); f=f*f*(3.0-2.0*f);
+  // (per vertex: same clumps at mid/far range for a fraction of the cost; per-pixel noise over the whole far forest cost ~3 fps on the Mac)
+  mat.onBeforeCompile=sh=>{sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying float vNz;').replace('#include <begin_vertex>',`#include <begin_vertex>
+      { vec3 q=position*vec3(1.6,0.96,1.6); vec3 wq=q; 
+        #ifdef USE_INSTANCING
+          wq+=instanceMatrix[3].xyz*0.37;
+        #endif
+        vec3 i=floor(wq), f=fract(wq); f=f*f*(3.0-2.0*f);
         #define TH(p) fract(sin(dot(p,vec3(12.99,78.23,37.72)))*43758.5)
-        float n=mix(mix(mix(TH(i),TH(i+vec3(1,0,0)),f.x),mix(TH(i+vec3(0,1,0)),TH(i+vec3(1,1,0)),f.x),f.y),mix(mix(TH(i+vec3(0,0,1)),TH(i+vec3(1,0,1)),f.x),mix(TH(i+vec3(0,1,1)),TH(i+vec3(1,1,1)),f.x),f.y),f.z);
-        diffuseColor.rgb*=mix(0.7,1.15,n); }`);};
+        vNz=mix(mix(mix(TH(i),TH(i+vec3(1,0,0)),f.x),mix(TH(i+vec3(0,1,0)),TH(i+vec3(1,1,0)),f.x),f.y),mix(mix(TH(i+vec3(0,0,1)),TH(i+vec3(1,0,1)),f.x),mix(TH(i+vec3(0,1,1)),TH(i+vec3(1,1,1)),f.x),f.y),f.z); }`);
+    sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying float vNz;').replace('#include <color_fragment>','#include <color_fragment>\n diffuseColor.rgb*=mix(0.7,1.15,vNz);');};
   // split the forest into 256 m chunks and only draw the ones near the camera
   const byChunk=new Map();
   trees.forEach(t=>{const k=Math.floor((t[0]+W/2)/CH)+','+Math.floor((t[2]+Hd/2)/CH);(byChunk.get(k)||byChunk.set(k,[]).get(k)).push(t);});
@@ -1285,8 +1292,9 @@ function buildTrees(avoid){
     const tm=new THREE.InstancedMesh(tg,mat,list.length);
     list.forEach((t,i)=>{q.setFromAxisAngle(Y,t[0]*7.1);S.set(t[3],t[3]*(0.9+0.3*Math.sin(t[2])),t[3]);Pv.set(t[0],groundY(t[0],t[2])-0.25,t[2]);M.compose(Pv,q,S);tm.setMatrixAt(i,M);});
     tm.castShadow=true; tm.computeBoundingSphere(); tm.visible=false; scene.add(tm);
-    const lo=new THREE.InstancedMesh(tgLo,mat,list.length); lo.instanceMatrix.array.set(tm.instanceMatrix.array); lo.castShadow=false; lo.computeBoundingSphere(); lo.visible=false; scene.add(lo);
-    const [ci,cj]=k.split(',').map(Number); chunks.push({m:tm,lo,list,hi:null,x:(ci+0.5)*CH-W/2,z:(cj+0.5)*CH-Hd/2});
+    const lo=new THREE.InstancedMesh(tgLo,mat,list.length); lo.instanceMatrix=tm.instanceMatrix; lo.castShadow=false; lo.computeBoundingSphere(); lo.visible=false; scene.add(lo);
+    const vlo=new THREE.InstancedMesh(tgV,mat,list.length); vlo.instanceMatrix=tm.instanceMatrix; vlo.castShadow=false; vlo.computeBoundingSphere(); vlo.visible=false; scene.add(vlo);
+    const [ci,cj]=k.split(',').map(Number); chunks.push({m:tm,lo,vlo,list,hi:null,x:(ci+0.5)*CH-W/2,z:(cj+0.5)*CH-Hd/2});
   }
 }
 let chunkT=0;
@@ -1298,7 +1306,8 @@ function updateChunks(dt,cx,cz,force){chunkT+=dt;if(chunkT<0.4&&!force)return;ch
     if(hi&&!c.hi&&built<(force?99:3)){buildHiChunk(c);built++;}
     const F=window.__treeLOD; // test hook: 'mid' or 'far' forces that LOD everywhere
     const useHi=hi&&c.hi&&!F; if(c.hi)c.hi.forEach(m=>m.visible=useHi);
-    const mid=F==='mid'?1e9:F==='far'?0:Q.treeMid??Q.treeFar; c.m.visible=!useHi&&d<mid; c.m.castShadow=d<Q.shadowR+CH; if(c.lo)c.lo.visible=!useHi&&d>=mid&&d<Q.treeFar;}}
+    const mid=F==='mid'?1e9:F==='far'?0:Q.treeMid??Q.treeFar; c.m.visible=!useHi&&d<mid; c.m.castShadow=d<Q.shadowR+CH; const vf=Q.treeFar*TREEVF.at; if(c.lo)c.lo.visible=!useHi&&d>=mid&&d<Math.max(mid,vf); if(c.vlo)c.vlo.visible=!useHi&&d>=Math.max(mid,vf)&&d<Q.treeFar;
+    const X=window.__treeHide; if(X){if(X.mid)c.m.visible=false; if(X.far&&c.lo){c.lo.visible=false;c.vlo.visible=false;} if(X.hi&&c.hi)c.hi.forEach(m=>m.visible=false); if(X.shadow)c.m.castShadow=false;}}} // test hook: hide LOD bands for perf attribution
 function nearTree(x,z){
   const gx=Math.floor(x/TG),gz=Math.floor(z/TG);
   for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++){const l=treeGrid.get((gx+a)+','+(gz+b));if(!l)continue;
@@ -1310,7 +1319,7 @@ function nearTree(x,z){
 // ---------- rocks: fractured granite boulders (shared by the mountain scatter and the F4 editor) ----------
 // each shape is a sphere pushed in by a handful of random cut planes (soft-min, so the fracture faces meet in slightly
 // rounded edges instead of razor facets), then roughened with two octaves of noise. Welded so normals stay smooth.
-const ROCK_DEF={variants:5, detail:4, loDetail:2, hiDist:320, cuts:9, round:0.07, rough:0.06};
+const ROCK_DEF={variants:5, detail:4, loDetail:2, hiDist:180, lo2Dist:600, cuts:9, round:0.07, rough:0.06}; // lo2Dist: past this the boulders use an 80-tri shape (a boulder is a few px there)
 let ROCKGEO=null; const ROCKCH=[];
 function weldGeo(g){const p=g.attributes.position, map=new Map(), P=[], idx=[];
   for(let i=0;i<p.count;i++){const k=Math.round(p.getX(i)*1e4)+','+Math.round(p.getY(i)*1e4)+','+Math.round(p.getZ(i)*1e4);
@@ -1327,11 +1336,11 @@ function rockGeo(seed,flat=0.7,detail=ROCK_DEF.detail){
     pa.setXYZ(i,d.x*r*1.15,d.y*r*flat,d.z*r);}
   g.computeVertexNormals(); g.computeBoundingSphere(); return g;}
 function rockAssets(){ if(ROCKGEO)return ROCKGEO;
-  const geos=[], lo=[]; for(let v=0;v<ROCK_DEF.variants;v++){const g=rockGeo(v+1,0.62+0.12*(v%3)), l=rockGeo(v+1,0.62+0.12*(v%3),ROCK_DEF.loDetail); g.userData.shared=l.userData.shared=true; geos.push(g); lo.push(l);}
+  const geos=[], lo=[], lo2=[]; for(let v=0;v<ROCK_DEF.variants;v++){const g=rockGeo(v+1,0.62+0.12*(v%3)), l=rockGeo(v+1,0.62+0.12*(v%3),ROCK_DEF.loDetail), l2=rockGeo(v+1,0.62+0.12*(v%3),1); g.userData.shared=l.userData.shared=l2.userData.shared=true; geos.push(g); lo.push(l); lo2.push(l2);}
   // granite: grey with a warm lichen tint in the cracks (darker where the surface faces away from the sky)
   const mat=new THREE.MeshStandardMaterial({color:0x7a746c,roughness:0.93,normalMap:TX.rock,normalScale:new THREE.Vector2(1.3,1.3),envMapIntensity:0.5});
-  rockSnow(mat);
-  return ROCKGEO={geos,lo,mat};}
+  mat.name='RockProc'; rockSnow(mat);
+  return ROCKGEO={geos,lo,lo2,mat};}
   // per-pixel: smooth value-noise mottling, lichen-brown underneath, and snow settled on every upward face
 function rockSnow(mat,mottle=1){ mat.customProgramCacheKey=()=>'rock'+mottle;
   mat.onBeforeCompile=sh=>{ sh.fragmentShader='#define MOTTLE '+mottle+'\n'+sh.fragmentShader;
@@ -1367,17 +1376,18 @@ function buildRocks(){
   // 256 m chunks: full-detail rocks (~5k tris) near you, the same shapes at ~300 tris further out
   const A=rockAssets(), byC=new Map(); list.forEach(t=>{const k=Math.floor((t[0]+W/2)/CH)+','+Math.floor((t[1]+Hd/2)/CH);(byC.get(k)||byC.set(k,[]).get(k)).push(t);});
   const M=new THREE.Matrix4(), q=new THREE.Quaternion(), e=new THREE.Euler(), sc=new THREE.Vector3(), pv=new THREE.Vector3();
-  for(const [k,L] of byC){const byV=A.geos.map(()=>[]); L.forEach(t=>byV[Math.floor(t[3]*977)%A.geos.length].push(t)); const ch={hi:[],lo:[]};
-    byV.forEach((VL,v)=>{if(!VL.length)return; const hi=new THREE.InstancedMesh(A.geos[v],A.mat,VL.length), lo=new THREE.InstancedMesh(A.lo[v],A.mat,VL.length);
+  for(const [k,L] of byC){const byV=A.geos.map(()=>[]); L.forEach(t=>byV[Math.floor(t[3]*977)%A.geos.length].push(t)); const ch={hi:[],lo:[],lo2:[]};
+    byV.forEach((VL,v)=>{if(!VL.length)return; const hi=new THREE.InstancedMesh(A.geos[v],A.mat,VL.length), lo=new THREE.InstancedMesh(A.lo[v],A.mat,VL.length), lo2=new THREE.InstancedMesh(A.lo2[v],A.mat,VL.length); lo2.instanceMatrix=lo.instanceMatrix;
       VL.forEach(([x,z,s,r],i)=>{q.setFromEuler(e.set((r-0.5)*0.5,r*9,(r*3%1-0.5)*0.4)); sc.set(s,s*(0.85+0.3*(r*7%1)),s*(0.85+0.3*(r*5%1))); M.compose(pv.set(x,groundY(x,z,1.5)-s*0.22,z),q,sc); hi.setMatrixAt(i,M); lo.setMatrixAt(i,M);});
-      for(const m of [hi,lo]){m.castShadow=m.receiveShadow=true; m.computeBoundingSphere(); m.visible=false; scene.add(m);} ch.hi.push(hi); ch.lo.push(lo);});
+      for(const m of [hi,lo]){m.castShadow=m.receiveShadow=true; m.computeBoundingSphere(); m.visible=false; scene.add(m);} lo2.castShadow=false; lo2.receiveShadow=true; lo2.computeBoundingSphere(); lo2.visible=false; scene.add(lo2); ch.hi.push(hi); ch.lo.push(lo); ch.lo2.push(lo2);});
     const [ci,cj]=k.split(',').map(Number); ch.x=(ci+0.5)*CH-W/2; ch.z=(cj+0.5)*CH-Hd/2; ROCKCH.push(ch);}
   window._rocks=list; rockModels(); return list.length;
 }
 let rockC=[1e9,1e9];
 function updateRocks(cx,cz,force){ if(!force&&Math.hypot(cx-rockC[0],cz-rockC[1])<20)return; rockC=[cx,cz];
   for(const c of ROCKCH){const d=Math.hypot(c.x-cx,c.z-cz), hi=d<ROCK_DEF.hiDist+CH*0.5, far=d>(Q.treeFar||3000);
-    c.hi.forEach(m=>m.visible=hi); c.lo.forEach(m=>{m.visible=!hi&&!far; m.castShadow=d<Q.shadowR+CH;});}}
+    const mid=d<ROCK_DEF.lo2Dist+CH*0.5, sh=d<Q.shadowR+CH; // only chunks the sun's 90 m shadow box can reach cast shadows
+    c.hi.forEach(m=>{m.visible=hi; m.castShadow=sh;}); c.lo.forEach(m=>{m.visible=!hi&&mid; m.castShadow=sh;}); c.lo2.forEach(m=>m.visible=!hi&&!mid&&!far);}}
 // ---------- lifts (OpenStreetMap aerialway lines via Overture Maps) ----------
 let liftW=[]; const towers=[]; const liftBoxes=[]; const riders=[];
 function nearLiftBox(x,z){return liftBoxes.some(b=>x>b[0]&&x<b[1]&&z>b[2]&&z<b[3]);}
@@ -3815,7 +3825,7 @@ function frame(now){
       sun.position.copy(sp); sun.target.position.copy(st); sun.target.updateMatrixWorld(); if(fe!==null)fishPass.enabled=fe;
       renderer.shadowMap.needsUpdate=true; if(typeof composer!=="undefined"&&composer)composer.render(); else renderer.render(scene,camera);}catch(e){console.warn("precompile",e);} for(const o of hidden)o.visible=false;} // compile every shader (incl. shadow + post) now, not mid-ride
   document.getElementById('loading').textContent='Pick where to drop in'; document.getElementById('b-start').disabled=false;
-  window.__game={bootPrints:()=>bootPrints,spray,edRebuildAll,renderer,scene,chunks,patch,patchAt:(x,z)=>updatePatch(x,z,true),treeList:()=>trees,tracks:typeof updateTracks!=="undefined"?updateTracks:null,camReset:()=>{camInit=false;camInit2=false;S.camRel=null;hcInit=false;},setCam:m=>{camMode=m;input.fp=m===2;hcInit=false;},railTry,updateLifts,KICK_:()=>KICK,groundY,NPC,CAR,BOOT,bootToggle,carEnter,carNear,CARF,SYS,BUS,CLOCK,REPLAY,STATS,CAREER,RESORTS,JOBS,HOUSING,careerNextDay,careerHire,careerNew,ED,treeAt:i=>trees[i],GROOM,FOREST,COV,scene:()=>scene,gtao:()=>gtao,drawnAt:drawnSnowY,towerAt:i=>towers[i],camera,park:()=>({PARK,parkDir,KICK,kickDims}),FEEL,setSkiType,SKIS,S,starts,input,start,step,H,heliDrop,openHeli,trees:()=>trees.length,riders:()=>riders.length,towers:()=>towers.length,upd:updateSkier,rider,skier,updCam:updateCamera,LINES:()=>LINES,startLine,HV:()=>HV,zoomAt:typeof zoomAt!=="undefined"?zoomAt:null};
+  window.__game={terms:()=>_terms,bootPrints:()=>bootPrints,spray,edRebuildAll,renderer,scene,chunks,patch,patchAt:(x,z)=>updatePatch(x,z,true),treeList:()=>trees,tracks:typeof updateTracks!=="undefined"?updateTracks:null,camReset:()=>{camInit=false;camInit2=false;S.camRel=null;hcInit=false;},setCam:m=>{camMode=m;input.fp=m===2;hcInit=false;},railTry,updateLifts,KICK_:()=>KICK,groundY,NPC,CAR,BOOT,bootToggle,carEnter,carNear,CARF,SYS,BUS,CLOCK,REPLAY,STATS,CAREER,RESORTS,JOBS,HOUSING,careerNextDay,careerHire,careerNew,ED,treeAt:i=>trees[i],GROOM,FOREST,COV,scene:()=>scene,gtao:()=>gtao,drawnAt:drawnSnowY,towerAt:i=>towers[i],camera,park:()=>({PARK,parkDir,KICK,kickDims}),FEEL,setSkiType,SKIS,S,starts,input,start,step,H,heliDrop,openHeli,trees:()=>trees.length,riders:()=>riders.length,towers:()=>towers.length,upd:updateSkier,rider,skier,updCam:updateCamera,LINES:()=>LINES,startLine,HV:()=>HV,zoomAt:typeof zoomAt!=="undefined"?zoomAt:null};
 })();
 requestAnimationFrame(frame);
 </script>

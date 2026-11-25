@@ -19,7 +19,7 @@ YEL = mat('SafetyYellow', (0.85, 0.62, 0.05), 0.5)
 DARK = mat('DarkSteel', (0.06, 0.065, 0.07), 0.5, 0.7)
 HOOD = mat('HoodPaint', (0.05, 0.22, 0.36), 0.28, 0.35, coat=0.6)
 SKIRT = mat('HoodSkirt', (0.72, 0.74, 0.76), 0.35, 0.8)
-GLASS = mat('Glass', (0.04, 0.07, 0.1), 0.05, 0.0, alpha=0.45)
+GLASS = mat('Glass', (0.035, 0.06, 0.085), 0.04, 0.0, alpha=0.82, coat=1.0)
 RUBBER = mat('Rubber', (0.025, 0.025, 0.025), 0.9)
 ROPE = mat('Rope', (0.12, 0.12, 0.12), 0.5, 0.8)
 WOOD = mat('Timber', (0.35, 0.22, 0.12), 0.75, tex=tex_wood_siding(), tile=1.6)
@@ -118,20 +118,39 @@ def hood_ring(z, inflate=0.0, t0=0.0, t1=math.pi, n=24, yoff=0.0):
 
 zs = [HZ0 + 0.03] + [HZ0 + (HZ1 - HZ0) * (i / 33) for i in range(1, 33)] + [HZ1 - 0.03]
 hood = loft([hood_ring(z) for z in zs], HOOD, cap0=False, cap1=False, closed=False, name='hood')
-hood.data.materials.append(SKIRT); hood.data.materials.append(GLASS)
-for p in hood.data.polygons:                     # material bands: brushed skirt, glazed strip along the sides
-    c = p.center
-    if c.y < HB + 0.38: p.material_index = 1
-    elif HB + 0.75 < c.y < HB + 1.45 and 1.0 < c.z < 8.2 and abs(c.x) > HW * 0.75: p.material_index = 2
+hood.data.materials.append(SKIRT)
+for p in hood.data.polygons:                     # material band: brushed skirt (the shell itself stays closed paint)
+    if p.center.y < HB + 0.38: p.material_index = 1
 md = hood.modifiers.new('sol', 'SOLIDIFY'); md.thickness = 0.07; md.offset = -1; md.use_even_offset = True
 md = hood.modifiers.new('sub', 'SUBSURF'); md.levels = 1
 add(hood)
-# glazing mullions over the strip + a skirt bead line
-for z in [1.0 + i * 0.9 for i in range(9)]:
-    for sx in (-1, 1):
-        r = hood_ring(z, inflate=0.02)
-        pts = [p for p in r if HB + 0.7 < p[1] < HB + 1.5 and p[0] * sx > HW * 0.7]
-        if len(pts) >= 2: add(tube(pts, 0.03, DARK, verts=6, detail=True))
+# side windows: separate rounded panes lying on the shell (each with a rubber gasket), so the glazing reads as
+# windows in a closed hood instead of a dark open slot
+def hood_pt(sx, y, z, inflate):
+    r = [p for p in hood_ring(z, inflate=inflate, n=120) if p[0] * sx > 0]
+    r.sort(key=lambda p: p[1])
+    for a, b in zip(r, r[1:]):
+        if a[1] <= y <= b[1] and b[1] > a[1]:
+            t = (y - a[1]) / (b[1] - a[1]); return (a[0] + (b[0] - a[0]) * t, y, z)
+    return r[-1] if y > r[-1][1] else r[0]
+PY0, PY1, RC = HB + 0.82, HB + 1.42, 0.16          # pane bottom/top, corner radius
+def pane_outline(sx, z0, z1, inflate, nc=5):
+    pts = []
+    corners = [(z1 - RC, PY1 - RC, 0), (z0 + RC, PY1 - RC, 90), (z0 + RC, PY0 + RC, 180), (z1 - RC, PY0 + RC, 270)]
+    for cz, cy, a0 in corners:
+        for k in range(nc + 1):
+            a = math.radians(a0 + 90 * k / nc); pts.append(hood_pt(sx, cy + RC * math.sin(a), cz + RC * math.cos(a), inflate))
+    return pts
+for sx in (-1, 1):
+    for i in range(4):
+        z0 = 1.1 + i * 1.75; z1 = z0 + 1.5
+        rows = []
+        for j in range(9):                                   # pane surface: rows across z, rounded ends
+            z = z0 + (z1 - z0) * j / 8; dz = min(z - z0, z1 - z, RC)
+            cut = RC - math.sqrt(max(0.0, RC * RC - (RC - dz) ** 2)) if dz < RC else 0.0
+            rows.append([hood_pt(sx, PY0 + cut + (PY1 - PY0 - 2 * cut) * k / 5, z, 0.012) for k in range(6)])
+        add(loft(rows, GLASS, cap0=False, cap1=False, closed=False, name='pane'))
+        add(tube(pane_outline(sx, z0, z1, 0.02), 0.028, RUBBER, verts=6, closed=True, detail=True))
 for sx in (-1, 1):
     add(tube([(sx * (HW * 1.0 + 0.04), HB + 0.4, z) for z in [0.0 + i * 0.5 for i in range(16)]], 0.025, DARK, verts=6, detail=True))
 # snow lying on the crown (thicker in the middle, follows the shell)
