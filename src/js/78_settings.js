@@ -90,6 +90,9 @@ document.getElementById('go-summit').onclick=()=>start('summit');
 {const b=document.getElementById('go-test'); if(TESTMAP){b.querySelector('b').textContent='Back to Baldy'; b.querySelector('span').textContent='Leave the test map';
    for(const [id,t] of [['go-summit','Black groomer 30°'],['go-round','Blue groomer 20°'],['go-powder','Deep powder 26°'],['go-park','Park lane: kickers S to XL, rails']]){const e=document.getElementById(id); if(e)e.querySelector('span').textContent=t;}}
  b.onclick=()=>{try{localStorage.setItem('baldy.map',TESTMAP?'baldy':'test');}catch(e){} const u=new URL(location.href); u.searchParams.delete('map'); location.href=u.toString();};}
+{const b=document.getElementById('go-dollar'); if(b){if(DOLLAR){b.querySelector('b').textContent='Back to Baldy'; b.querySelector('span').textContent='Leave Dollar Mountain';
+   for(const [id,t] of [['go-summit','Dollar summit'],['go-round','Mid Dollar Face'],['go-powder','Westside, top'],['go-park','Top of the big jump line']]){const e=document.getElementById(id); if(e)e.querySelector('span').textContent=t;}}
+ b.onclick=()=>{try{localStorage.setItem('baldy.map',DOLLAR?'baldy':'dollar');}catch(e){} const u=new URL(location.href); u.searchParams.delete('map'); location.href=u.toString();};}}
 document.getElementById('go-car').onclick=()=>{start('car'); carEnter();};
 document.getElementById('go-round').onclick=()=>start('round');
 document.getElementById('go-park').onclick=()=>start('park');

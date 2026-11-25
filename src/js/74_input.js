@@ -5,6 +5,7 @@ addEventListener('keydown',e=>{
   if(e.repeat||ED.on)return; keys.add(e.code);
   if(!heliEl.hidden){if(e.code==='Escape'||e.code==='KeyH')closeHeli(); if(e.code==='KeyM'&&H3.on)H3.mode=H3.mode==='topo'?'sat':'topo'; return;}
   if(e.code==='KeyC')cycleCam();
+  if(e.code==='KeyJ'&&running)jcOpenAhead(); // jump customizer on the kicker ahead
   if(e.code==='KeyH'&&running)openHeli();
   if(e.code==='KeyR'&&running&&!paused)respawn();
   if(TESTMAP&&running&&/^Digit\d$/.test(e.code))tmGo((+e.code[5]+9)%10); // test map: 1-0 jump to the top of lane 1-10

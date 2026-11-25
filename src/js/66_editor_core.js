@@ -9,7 +9,7 @@ function edApply(str){let d; try{d=JSON.parse(str);}catch(e){return false;} if(!
   for(const o of ED.objs)edDisposeMesh(o); ED.objs=d.objs.filter(o=>ED_TYPES[o.t]).map(o=>({id:o.id,t:o.t,x:+o.x,z:+o.z,rot:+o.rot||0,name:o.name,p:Object.assign(edDefaults(o.t),o.p||{})})); if(d.park!==undefined)ED.parkSeeded=!!d.park; if(d.rails!==undefined)ED.railSeeded=!!d.rails;
   ED.nextId=Math.max(1,...ED.objs.map(o=>o.id+1)); ED.sculpt=new Map(d.sculpt||[]); ED.sel=null; edRebuildAll(); edPanel(); return true;}
 function edDefaults(t){const r={}; for(const [k,a] of Object.entries(ED_TYPES[t].p))r[k]=a[0]; return r;}
-let edSaveT=0; function edSave(){clearTimeout(edSaveT); edSaveT=setTimeout(()=>{try{localStorage.setItem(TESTMAP?'baldy.edits.test'+TM.ver:'baldy.edits',edState());}catch(e){}},400);}
+let edSaveT=0; function edSave(){clearTimeout(edSaveT); edSaveT=setTimeout(()=>{try{localStorage.setItem((TESTMAP?'baldy.edits.test'+TM.ver:DOLLAR?'baldy.edits.dollar'+DL.ver:'baldy.edits'),edState());}catch(e){}},400);}
 function edPush(){ED.undo.push(edState()); if(ED.undo.length>80)ED.undo.shift(); ED.redo.length=0;}
 function edUndo(){if(!ED.undo.length)return; ED.redo.push(edState()); edApply(ED.undo.pop()); edSave();}
 function edRedo(){if(!ED.redo.length)return; ED.undo.push(edState()); edApply(ED.redo.pop()); edSave();}
@@ -24,7 +24,7 @@ function edEnter(){ if(!hgt)return; ED.on=true; ED.wasRunning=running; menu.hidd
   ED.cam.x=p.x-fx*30; ED.cam.z=p.z-fz*30; ED.cam.y=Math.max(p.y,H(ED.cam.x,ED.cam.z))+22; ED.cam.yaw=Math.atan2(fx,fz); ED.cam.pitch=-0.42;
   camera.fov=TER.fov; camera.near=0.1; camera.layers.enable(3); camera.updateProjectionMatrix(); if(fishPass)fishPass.enabled=false; head.visible=goggles.visible=true;
   edPanel(); edToast('Editor: WASD fly · Q/E down/up · right-drag look · click to place or select');}
-function edExit(play){ED.on=false; if(edGhostM)edGhostM.visible=false; if(fishPass)fishPass.enabled=camMode===1; hcInit=false; for(const k in ED.keys)ED.keys[k]=false; keys.clear(); document.body.classList.remove('editing'); document.getElementById('edui').hidden=true; edSelBox(true); if(edBrushM)edBrushM.visible=false;
+function edExit(play){ED.on=false; jcClear(); if(edGhostM)edGhostM.visible=false; if(fishPass)fishPass.enabled=camMode===1; hcInit=false; for(const k in ED.keys)ED.keys[k]=false; keys.clear(); document.body.classList.remove('editing'); document.getElementById('edui').hidden=true; edSelBox(true); if(edBrushM)edBrushM.visible=false;
   if(play){const t=edPick(innerWidth/2,innerHeight/2)||{x:ED.cam.x,z:ED.cam.z}; placeAt(t.x,t.z); S.psi=ED.cam.yaw; S.vert=0; camInit=false; running=true; setPaused(false);}
   else if(ED.wasRunning){setPaused(false);} else {setPaused(true);}
   updatePatch(running?S.pos.x:camera.position.x,running?S.pos.z:camera.position.z,true);}
@@ -75,18 +75,21 @@ function edPanel(){const tb=document.getElementById('edtools'); if(!tb.childElem
   for(const b of tb.children)b.setAttribute('aria-pressed',b.dataset.tool===ED.tool);
   const sc=document.getElementById('edsculpt'); sc.hidden=ED.tool!=='sculpt'; for(const b of sc.querySelectorAll('[data-mode]'))b.setAttribute('aria-pressed',b.dataset.mode===ED.mode);
   document.getElementById('edbr').value=ED.brushR; document.getElementById('edbs').value=ED.brushS;
-  const pr=document.getElementById('edprops'), o=ED.sel; pr.innerHTML=''; pr.hidden=!o; if(!o)return;
+  const pr=document.getElementById('edprops'), o=ED.sel; pr.innerHTML=''; pr.hidden=!o; jcClear(); if(!o)return;
   const h=document.createElement('header'); h.innerHTML=`<h3></h3><span class="eyebrow">#${o.id}</span>`; h.querySelector('h3').textContent=o.name||ED_TYPES[o.t].n; pr.appendChild(h);
   const row=(lab,val,mn,mx,st,set)=>{const r=document.createElement('div');r.className='srow';r.innerHTML=`<label><span></span><input type="range" min="${mn}" max="${mx}" step="${st}" value="${val}"></label><input type="number" min="${mn}" max="${mx}" step="${st}" value="${+(+val).toFixed(3)}"><span></span>`;
     r.querySelector('label span').textContent=lab; const [rg,nb]=r.querySelectorAll('input'); let pushed=false;
-    const up=v=>{v=Math.min(mx,Math.max(mn,+v)); if(!isFinite(v))return; if(!pushed){edPush();pushed=true;} rg.value=v; nb.value=+v.toFixed(3); set(v); edRefresh(o);};
+    const up=v=>{v=Math.min(mx,Math.max(mn,+v)); if(!isFinite(v))return; if(!pushed){edPush();pushed=true;} rg.value=v; nb.value=+v.toFixed(3); set(v); edRefresh(o); if(o.t==='kicker')jcUpdate(o);};
     rg.oninput=()=>up(rg.value); rg.onchange=()=>{pushed=false;}; nb.onchange=()=>{up(nb.value);pushed=false;}; pr.appendChild(r);};
-  for(const [k,a] of Object.entries(ED_TYPES[o.t].p))row(a[4],o.p[k],a[1],a[2],a[3],v=>{o.p[k]=v;});
+  if(o.t==='kicker'){const P=ED_TYPES.kicker.p, done=new Set(); for(const [gn,ks] of JC.groups){const gh=document.createElement('p'); gh.className='eyebrow jcgrp'; gh.textContent=gn; pr.appendChild(gh); for(const k of ks)if(P[k]){row(P[k][4],o.p[k],P[k][1],P[k][2],P[k][3],v=>{o.p[k]=v;}); done.add(k);}}
+    for(const [k,a] of Object.entries(P))if(!done.has(k))row(a[4],o.p[k],a[1],a[2],a[3],v=>{o.p[k]=v;});}
+  else for(const [k,a] of Object.entries(ED_TYPES[o.t].p))row(a[4],o.p[k],a[1],a[2],a[3],v=>{o.p[k]=v;});
   row('Facing (°)',Math.round(((o.rot*180/Math.PI)%360+360)%360),0,359,1,v=>{o.rot=v*Math.PI/180;});
   const f=document.createElement('div');f.className='edrow'; f.innerHTML='<button class="ghost" data-a="dup">Duplicate</button><button class="ghost" data-a="def">Reset shape</button><button class="ghost go" data-a="del">Delete</button>'; pr.appendChild(f);
   f.querySelector('[data-a=dup]').onclick=()=>{edPush(); const n={id:ED.nextId++,t:o.t,x:o.x+(o.R||6)*0.8,z:o.z,rot:o.rot,p:{...o.p},name:o.name?o.name+' copy':undefined}; ED.objs.push(n); ED.sel=n; edRefresh(n); edPanel();};
   f.querySelector('[data-a=def]').onclick=()=>{edPush(); o.p=edDefaults(o.t); edRefresh(o); edPanel();};
-  f.querySelector('[data-a=del]').onclick=()=>edDelete(o);}
+  f.querySelector('[data-a=del]').onclick=()=>edDelete(o);
+  if(o.t==='kicker')jcPanel(o,pr);}
 function edDelete(o){edPush(); edDisposeMesh(o); ED.objs=ED.objs.filter(q=>q!==o); ED.sel=null; edRegrid(); for(const q of ED.objs)if(Math.hypot(q.x-o.x,q.z-o.z)<q.R+o.R)edBuildMesh(q); edPatchSoon(); edSave(); edSelBox(); edPanel();}
 (function edWire(){const cv=renderer.domElement;
   addEventListener('keydown',e=>{ if(e.code==='F4'){e.preventDefault(); if(ED.on)edExit(false); else edEnter(); return;}

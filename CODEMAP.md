@@ -9,9 +9,9 @@ the sun: original drawn mark; player can swap in their own image (kept only in t
 world, terrain-build and helmet-cam settings (saved in this browser; every value is in the Settings menu)
 - state/config: WORLD_DEF, TER_DEF, TER, CAM_DEF, CAM, WORLD
 
-## 12_terrain_data.js (107 lines)
+## 12_terrain_data.js (111 lines)
 terrain data
-- state/config: DEM, N, LIFTS, RW
+- state/config: MAPID, DEM, N, LIFTS, RW
 - functions: loadDEM, FEAT, STYPE, SAT, samp4, GROOM, FOREST, ROCKM, buildPowder, sampN, offPiste, POW, CRUST, RES, MOG, buildMoguls
 
 ## 13_height.js (30 lines)
@@ -32,6 +32,11 @@ PHYSICS TEST MAP: a compact course built from the game's own pieces, for tuning 
 three setup
 - state/config: QUALITY, QK, Q, SKY, SUNDIR, FISH
 - functions: loadEnv, fixDepthNormals, halfDepthAO, setupPost, setQuality, resize
+
+## 17_dollar.js (51 lines)
+DOLLAR MOUNTAIN (?map=dollar): Sun Valley's park hill on real 3DEP elevation, with a big-jump line and a jump customizer
+- state/config: DL
+- functions: dlH, dlFall, dlPitch, dollarLayers, dollarStarts, dlJumpStart, dollarSeed
 
 ## 18_terrain_mesh.js (187 lines)
 snow surface textures, generated once: a tileable crust/ripple normal map and a sparse glitter map
@@ -167,11 +172,16 @@ rails and boxes: Blender models + their slide line, ridden by railStep()
 seeded rail gardens: bottom of Lower College and the top of Upper College (Saddle)
 - functions: seedRails
 
-## 66_editor_core.js (125 lines)
+## 65_jump_customizer.js (38 lines)
+JUMP CUSTOMIZER: every kicker number grouped, presets, and a live flight preview (F4 editor, select a kicker; J while riding opens the jump ahead)
+- state/config: JC
+- functions: jcFly, jcLipV, jcPop, jcClear, jcUpdate, jcPanel, jcOpenAhead
+
+## 66_editor_core.js (128 lines)
 an object's height change reaches its neighbours' meshes too, so rebuild everything it overlaps
 - functions: edRefresh, edRebuildAll, edPatchSoon, edState, edApply, edDefaults, edPush, edUndo, edRedo, edExport, edEnter, edExit, edPick, edPickObj, edSelBox, edBrushRing, edSculpt, edFrame, edPanel, edDelete
 
-## 67_editor_ghost_kick.js (47 lines)
+## 67_editor_ghost_kick.js (48 lines)
 editor placement ghost, edLoad (Baldy or test-map save), kicker speed checks (kickSweet auto sweet spot) and lip dye
 - functions: edGhostUpdate, edLoad, edSpeedCheck, kLandAng, kLandAng24, kickSweet, edLip
 
@@ -190,7 +200,7 @@ helicopter map
 - saved settings: baldy.map3d
 - functions: h3Fit, w2px, buildHeli3D, h3CamPos, h3Pick, h3Visible, renderHeli3D, h3Zoom, h3Clamp, heliReadout, setHeliView, heliDrop
 
-## 74_input.js (48 lines)
+## 74_input.js (49 lines)
 input
 - functions: moveStick, cycleCam, readInput
 
@@ -198,7 +208,7 @@ input
 menu
 - functions: showScreen
 
-## 78_settings.js (97 lines)
+## 78_settings.js (100 lines)
 settings: every tuned number is a player setting (search, per-row + per-group reset, presets)
 - state/config: FEEL_GROUPS, PRESETS
 - functions: settingsList, saveWorld, savePark, buildSettings, flashSet, fillReport, setPaused, lineEntry, startLine, buildLineList, buildSigns, start

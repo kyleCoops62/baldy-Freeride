@@ -1,7 +1,7 @@
 // ---------- EDITOR (F4 or menu): place cliffs, kickers, hills, rocks and trees; click any one to change just that one; sculpt the snow ----------
 // Every placed object is its own record {id,t,x,z,rot,p}; its height is added straight into H(), so the physics rides exactly what you built.
 const ED_TYPES={
-  kicker:{n:'Kicker',crisp:true,p:{lip:[2.6,0.5,10,0.1,'Lip height (m)'],ang:[28,10,45,1,'Takeoff angle (°)'],gap:[9,0,45,0.5,'Deck length (m)'],width:[8,3,30,0.5,'Width (m)'],landAng:[20,6,30,0.5,'Landing steepness (°)'],vIn:[0,0,30,0.5,'Run-in speed check (m/s, 0 = off)'],auto:[1,0,1,1,'Speed check fits itself to this jump (1 = on, 0 = use the number above)'],cut:[-1,-1,5,0.1,'Landing cut into the slope (m, -1 = auto 35% of lip)'],cutRun:[12,6,30,1,'Cut-in runout (m of runout per m of cut)'],wallAng:[58,25,80,1,'Side wall steepness (°)']}},
+  kicker:{n:'Kicker',crisp:true,p:{lip:[2.6,0.5,10,0.1,'Lip height (m)'],ang:[28,10,45,1,'Takeoff angle (°)'],gap:[9,0,45,0.5,'Deck length (m)'],width:[8,3,30,0.5,'Width (m)'],landAng:[20,6,30,0.5,'Landing steepness (°)'],vIn:[0,0,30,0.5,'Run-in speed check (m/s, 0 = off)'],auto:[1,0,1,1,'Speed check fits itself to this jump (1 = on, 0 = use the number above)'],knuckle:[-1,-1,8,0.1,'Knuckle radius (m, -1 = auto 0.8 × lip)'],cut:[-1,-1,5,0.1,'Landing cut into the slope (m, -1 = auto 45% of lip)'],cutRun:[12,6,30,1,'Cut-in runout (m of runout per m of cut)'],wallAng:[58,25,80,1,'Side wall steepness (°)']}},
   cliff:{n:'Cliff',crisp:true,p:{h:[8,1,40,0.5,'Drop height (m)'],w:[22,4,140,1,'Width (m)'],face:[78,40,89,1,'Face steepness (°)'],top:[22,4,120,1,'Top length (m)'],rough:[0.5,0,1,0.05,'Rock roughness'],curve:[0,-1,1,0.05,'Lip curve']}},
   hill:{n:'Hill / pillow',p:{h:[3,-12,25,0.1,'Height (m, below 0 = hole)'],r:[10,2,90,0.5,'Radius (m)'],sharp:[1,0.3,3,0.05,'Shape (round to pointy)'],stretch:[1,0.3,4,0.05,'Stretch']}},
   rock:{n:'Rock',p:{size:[2,0.4,12,0.1,'Size (m)'],tall:[0.8,0.3,2.5,0.05,'Height ratio'],seed:[1,1,99,1,'Shape']}},
@@ -13,7 +13,7 @@ const ED={on:false,objs:[],nextId:1,sel:null,tool:'select',mode:'raise',brushR:1
 const EDK=(i,j)=>(i+4096)*8192+(j+4096);
 function edLocal(o,x,z){const dx=x-o.x,dz=z-o.z,s=Math.sin(o.rot),c=Math.cos(o.rot);return [dx*s+dz*c,dx*c-dz*s];} // u along the object's facing, v across
 function edDims(o){const p=o.p;
-  if(o.t==='kicker'){const K=o.K||(o.K={}); const t=Math.tan(p.ang*Math.PI/180); K.lip=p.lip;K.Lt=2*p.lip/t;K.deck=p.lip*0.9;K.Lw=1.2;K.gap=p.gap;K.land=K.deck/Math.tan(p.landAng*Math.PI/180);K.hw=p.width/2;kickCut(K,p.cut==null?-1:p.cut,p.wallAng||50,p.cutRun||12);K.vs=0;
+  if(o.t==='kicker'){const K=o.K||(o.K={}); const t=Math.tan(p.ang*Math.PI/180); K.lip=p.lip;K.Lt=2*p.lip/t;K.deck=p.lip*0.9;K.Lw=1.2;K.gap=p.gap;K.land=K.deck/Math.tan(p.landAng*Math.PI/180);K.hw=p.width/2;kickCut(K,p.cut==null?-1:p.cut,p.wallAng||58,p.cutRun||12,p.knuckle);K.vs=0;
     o.box=[-1,K.end-5,-(K.hw+K.ww+0.2),K.hw+K.ww+0.2]; o.R=Math.hypot(K.end,K.hw+K.ww+0.4)+2;}
   else if(o.t==='cliff'){const f=p.h/Math.tan(p.face*Math.PI/180), ramp=p.h*3, e=Math.max(4,p.h*0.8); o.c={f,ramp,e}; o.box=[-p.top-ramp-2,Math.max(2,f*0.3)+2,-(p.w/2+e+1),p.w/2+e+1]; o.R=Math.hypot(p.top+ramp+3,p.w/2+e+2)+2;}
   else if(o.t==='hill'){o.R=p.r*Math.max(1,p.stretch)+2;}

@@ -46,7 +46,7 @@ function buildCar(){const g=new THREE.Group();
   [0xd9b23a,0x2a6f9e].forEach((c,i)=>{const sk=add(new THREE.BoxGeometry(0.09,0.025,1.8),new THREE.MeshStandardMaterial({color:c,roughness:0.35}),-0.2+i*0.14,1.73,-0.75); const tip=add(new THREE.BoxGeometry(0.09,0.025,0.16),sk.material,-0.2+i*0.14,1.76,0.2); tip.rotation.x=-0.35;});
   const roofSnow=add(new THREE.BoxGeometry(1.2,0.05,1.0),snowM,0.18,1.62,-1.5); roofSnow.rotation.z=0.03;
   return g;}
-function carSpawn(){const rr=LIFTS.find(l=>l.n==='River Run')||LIFTS[0]; const a=rr?lonlat(rr.p[0][1],rr.p[0][0]):[TM.x0+TM.w*0.5,TM.top+TM.len+120], b=rr?lonlat(rr.p[1][1],rr.p[1][0]):[a[0],a[1]-60]; // test map: the car waits on the runout
+function carSpawn(){const rr=LIFTS.find(l=>l.n==='River Run')||LIFTS[0], dl=DOLLAR&&DL.paths.north; const a=rr?lonlat(rr.p[0][1],rr.p[0][0]):dl?dl[dl.length-1]:[TM.x0+TM.w*0.5,TM.top+TM.len+120], b=rr?lonlat(rr.p[1][1],rr.p[1][0]):dl?dl[Math.max(0,dl.length-8)]:[a[0],a[1]-60]; // Dollar: the car waits at the bottom of the face // test map: the car waits on the runout
   const dx=a[0]-b[0], dz=a[1]-b[1], l=Math.hypot(dx,dz)||1; // park ~45 m past the bottom terminal, nose toward the lift
   CAR.x=a[0]+dx/l*45+dz/l*12; CAR.z=a[1]+dz/l*45-dx/l*12; CAR.yaw=Math.atan2(-dx,-dz); CAR.y=H(CAR.x,CAR.z); CAR.v=0;
   starts.car=[CAR.x+Math.cos(CAR.yaw)*3,CAR.z-Math.sin(CAR.yaw)*3];

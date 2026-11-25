@@ -21,12 +21,12 @@ function kickerProfile(K,k){
   const drop=k4<r?sl*k4*k4/(2*r):sl*(k4-r/2); const h=K.deck-drop;
   // cut-in landing: the steep line keeps going K.cut below the natural slope, then the floor climbs back to it over K.Lr
   // (gentle enough to stay downhill), so a long popped air still lands on the steep part instead of the flat bottom
-  const kb=(K.deck+K.cut)/sl+r/2, f=-K.cut*(1-sstep(kb-0.25*K.Lr,kb+K.Lr,k4)); if(h<f-1)return f;
-  const q=0.3+0.4*K.deck, d=h-f; return f+(d+Math.sqrt(d*d+q))/2-0.27*Math.max(0,1-(d+1)); // rounded transition into the runout, longer on big jumps
+  const kb=(K.deck+K.cut)/sl+r/2, f=-K.cut*(1-sstep(kb-0.25*K.Lr,kb+K.Lr,k4));
+  const q=0.3+0.55*K.deck*K.deck, d=h-f, w=Math.sqrt(q); return f+Math.max(d,0)+(Math.sqrt(d*d+q)-Math.abs(d))/2*(1-sstep(1.5*w,3*w,Math.abs(d))); // rounded bottom ~8-12 m long on big jumps (was ~2 m: an overshoot met an abrupt 25° bend); exactly the landing line above it and the runout floor below it
 }
 // landing cut-in depth (cut<0: auto 35% of the lip), runout length back up to the slope, side wall width from its steepness
-function kickCut(K,cut,wallAng,run){K.cut=cut<0?+(0.35*K.lip).toFixed(2):cut; K.Lr=Math.max(4,K.cut*run); const sl=K.deck/K.land; // run 12: the floor climbs back at ~5-7° relative, still downhill on the park slope
-  K.r=Math.max(2.5,0.8*K.lip); // knuckle radius grows with the jump: a short no-pop air on an XL still meets a rounded edge, not a corner
+function kickCut(K,cut,wallAng,run,knuckle){K.cut=cut<0?+(0.45*K.lip).toFixed(2):cut; K.Lr=Math.max(4,K.cut*run); const sl=K.deck/K.land; // run 12: the floor climbs back at ~5-7° relative, still downhill on the park slope
+  K.r=knuckle>0?knuckle:Math.max(2.5,0.8*K.lip); // knuckle radius grows with the jump: a short no-pop air on an XL still meets a rounded edge, not a corner
   K.end=K.Lt+K.Lw+K.gap+(K.deck+K.cut)/sl+K.r/2+K.Lr+8; K.ww=Math.max(0.8,1.5*Math.max(K.lip,K.cut)/Math.tan(wallAng*Math.PI/180));}
 // side wall falloff past the deck edge: rounded shoulder, straight-ish face, soft toe
 function kickWall(K,d){return 1-sstep(0,1,d/K.ww);}

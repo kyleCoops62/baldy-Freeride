@@ -364,6 +364,13 @@ body.editing .hud,body.editing .touch,body.editing #tune{display:none!important}
 #edtoast{position:absolute;left:50%;bottom:70px;transform:translateX(-50%) translateY(10px);opacity:0;transition:.25s;background:var(--ink);color:var(--sun);font:13px var(--mono);padding:8px 14px;pointer-events:none;max-width:calc(100vw - 32px);text-align:center}
 #edtoast.on{opacity:1;transform:translateX(-50%)}
 @media (max-width:760px){.edcard{top:auto;bottom:12px;max-height:45vh}#edkeys{display:none}}
+/* jump customizer (editor, kicker selected) */
+.jcgrp{margin:10px 10px 0;padding-top:6px;border-top:2px solid var(--ink)}
+.jcbox{padding:8px 10px;border-top:2px solid var(--ink)}
+.jcpre{flex-wrap:wrap;gap:4px}.jcpre button{font-size:11px;padding:3px 6px}
+#jcread p{margin:6px 0;font-size:12px;line-height:1.35;color:var(--ink)}
+#jcread .jcsum{font-family:var(--mono);font-size:11px}
+#jcread i{display:inline-block;width:10px;height:10px;margin-right:6px;vertical-align:-1px;border:1px solid var(--ink)}
 </style>
 
 <canvas id="c"></canvas>
@@ -431,6 +438,7 @@ body.editing .hud,body.editing .touch,body.editing #tune{display:none!important}
         <kbd>Space</kbd><span>Hold to crouch, release to pop. Hold to absorb landings.</span>
         <kbd>Shift</kbd><span>Grab (with W/S/A/D for mute, tail, japan, blunt)</span>
         <kbd>B · G · F4</kbd><span>Skis off to hike (bootpack) · get in or out of your car · editor</span>
+        <kbd>J</kbd><span>Jump customizer: tune the kicker ahead (shape, landing, speed check) with live flight lines</span>
         <kbd>C · H · R · Esc</kbd><span>Camera (third person, helmet cam, first person) · helicopter · reset · menu</span>
         <kbd>V</kbd><span>Record a clip (press again to save it)</span>
       </div>
@@ -455,6 +463,7 @@ body.editing .hud,body.editing .touch,body.editing #tune{display:none!important}
       <button class="start k-p" id="go-park"><b>Terrain park</b><span>Four tabletops, Small to XL</span></button>
       <button class="start k-g" id="go-car"><b>Your car</b><span>River Run lot · G to get in or out</span></button>
       <button class="start k-h" id="go-heli"><b>Helicopter</b><span>Pick any spot on the map</span></button>
+      <button class="start k-d" id="go-dollar"><b>Dollar Mountain</b><span>Big jump line, small line, rails · real terrain</span></button>
       <button class="start k-g" id="go-test"><b>Physics test map</b><span>Ten lanes: groomers, steeps, moguls, rollers, powder, trees, park, cliffs</span></button>
     </div>
     <div class="eyebrow" style="margin-top:4px">Classic lines</div>
@@ -535,7 +544,9 @@ if((CAM.v||0)<20){CAM.airSteady=CAM_DEF.airSteady;CAM.v=20;} // v20: the chest c
 let camMode=0; // 0 third person, 1 helmet cam, 2 eye-level first person
 const WORLD=Object.assign({},WORLD_DEF); try{Object.assign(WORLD,JSON.parse(localStorage.getItem('baldy.world')||'{}'));}catch(e){}
 // ---------- terrain data ----------
-const DEM={n:512,w:7650.63,h:7795.76,lat0:43.635,lat1:43.705,lon0:-114.45,lon1:-114.355};
+// which mountain: Baldy (default), Dollar (?map=dollar, real 3DEP elevation from tools/dollar/make_dollar.py) or the physics test map (?map=test)
+const MAPID=(()=>{try{return new URLSearchParams(location.search).get('map')||localStorage.getItem('baldy.map')||'baldy';}catch(e){return 'baldy';}})(), DOLLAR=MAPID==='dollar';
+const DEM=DOLLAR?{n:512,w:3340.74,h:3333.99,lat0:43.6705,lat1:43.7005,lon0:-114.3685,lon1:-114.327}:{n:512,w:7650.63,h:7795.76,lat0:43.635,lat1:43.705,lon0:-114.45,lon1:-114.355};
 const N=DEM.n, W=DEM.w, Hd=DEM.h, DX=W/(N-1), DZ=Hd/(N-1), BASE=1700;
 let hgt=null, cov=null;
 const LIFTS=[{"n":"Broadway","c":"chair_lift","p":[[-114.372594,43.652233],[-114.373389,43.652749],[-114.374119,43.653224],[-114.374689,43.653595],[-114.375376,43.654042],[-114.376439,43.654733],[-114.377334,43.655315],[-114.377464,43.6554],[-114.37826,43.655918],[-114.379766,43.656897],[-114.380595,43.657436],[-114.381702,43.658156],[-114.382689,43.658798],[-114.383327,43.659213],[-114.383713,43.659464],[-114.38484,43.660196],[-114.385526,43.660643],[-114.386655,43.661377],[-114.387471,43.661908]]},{"n":"Lookout","c":"chair_lift","p":[[-114.405651,43.659653],[-114.406031,43.659162],[-114.406348,43.658755],[-114.406408,43.658677],[-114.406655,43.65836],[-114.406705,43.658295],[-114.407154,43.657717],[-114.407203,43.657654],[-114.407626,43.65711],[-114.407882,43.65678],[-114.407995,43.656634],[-114.408183,43.656392],[-114.408257,43.656297],[-114.409186,43.655101],[-114.409374,43.65486]]},{"n":"Christmas","c":"chair_lift","p":[[-114.388937,43.662165],[-114.389477,43.662109],[-114.390585,43.661994],[-114.391639,43.661885],[-114.392291,43.661817],[-114.393451,43.661697],[-114.394745,43.661563],[-114.395385,43.661496],[-114.395911,43.661442],[-114.396805,43.661349],[-114.398094,43.661215],[-114.399327,43.661087],[-114.399505,43.661069],[-114.400758,43.660939],[-114.401735,43.660837],[-114.40224,43.660785],[-114.402691,43.660738],[-114.403114,43.660694],[-114.40378,43.660625]]},{"n":"Lookout Express","c":"chair_lift","p":[[-114.37981,43.669398],[-114.379981,43.669337],[-114.380653,43.669096],[-114.381362,43.668842],[-114.381788,43.668689],[-114.382183,43.668548],[-114.383179,43.668191],[-114.384393,43.667756],[-114.385175,43.667476],[-114.385947,43.667199],[-114.386218,43.667102],[-114.386448,43.667019],[-114.387394,43.66668],[-114.388663,43.666225],[-114.389916,43.665776],[-114.390905,43.665421],[-114.391184,43.665321],[-114.39204,43.665015],[-114.393422,43.664519],[-114.394125,43.664267],[-114.395312,43.663842],[-114.396584,43.663386],[-114.398103,43.662841],[-114.399428,43.662366],[-114.400291,43.662057],[-114.401985,43.661449],[-114.402609,43.661226],[-114.402828,43.661147],[-114.403197,43.661015],[-114.4038,43.660799]]},{"n":"Roundhouse Gondola","c":"gondola","p":[[-114.367954,43.670333],[-114.368768,43.670024],[-114.369404,43.669782],[-114.371764,43.668885],[-114.372767,43.668503],[-114.373762,43.668125],[-114.376415,43.667116],[-114.377206,43.666815],[-114.378753,43.666227],[-114.379534,43.66593],[-114.380919,43.665404],[-114.382506,43.6648],[-114.384418,43.664073],[-114.386803,43.663166],[-114.387412,43.662934],[-114.387823,43.662778],[-114.388091,43.662676],[-114.388599,43.662487]]},{"n":"Challenger","c":"chair_lift","p":[[-114.402168,43.68309],[-114.402241,43.682477],[-114.402399,43.681159],[-114.402484,43.68045],[-114.402596,43.679513],[-114.402697,43.678674],[-114.402765,43.678103],[-114.402879,43.677149],[-114.40299,43.676227],[-114.403106,43.675254],[-114.403235,43.67418],[-114.403358,43.673154],[-114.403437,43.672494],[-114.403524,43.671691],[-114.403673,43.670323],[-114.403805,43.669105],[-114.403917,43.668073],[-114.404023,43.667095],[-114.404132,43.666092],[-114.404251,43.664996],[-114.404361,43.663983],[-114.404466,43.663015],[-114.404555,43.662191],[-114.404632,43.661488],[-114.404724,43.660635]]},{"n":"Frenchman's","c":"chair_lift","p":[[-114.386616,43.676451],[-114.387072,43.67606],[-114.387835,43.675407],[-114.388617,43.674738],[-114.389372,43.674092],[-114.390108,43.67345],[-114.390699,43.672943],[-114.391384,43.672354],[-114.392229,43.671628],[-114.393038,43.670933],[-114.393846,43.670239],[-114.394688,43.669515],[-114.395442,43.668867],[-114.395543,43.668781],[-114.395731,43.668619]]},{"n":"River Run","c":"chair_lift","p":[[-114.368461,43.670723],[-114.369489,43.670607],[-114.370491,43.670494],[-114.371449,43.670383],[-114.371971,43.670322],[-114.372311,43.670282],[-114.373328,43.670164],[-114.37457,43.670024],[-114.375631,43.669903],[-114.376722,43.669778],[-114.377078,43.669734],[-114.377497,43.669687],[-114.377766,43.669652],[-114.379167,43.669483]]},{"n":"Flying Squirrel","c":"chair_lift","p":[[-114.401718,43.683154],[-114.401641,43.682746],[-114.401521,43.682107],[-114.401371,43.681306],[-114.401203,43.680415],[-114.401013,43.679401],[-114.400819,43.678372],[-114.400696,43.677718],[-114.400594,43.677177],[-114.400503,43.676687],[-114.400211,43.675137],[-114.400122,43.674663],[-114.399801,43.672955],[-114.399332,43.670459],[-114.399157,43.669527],[-114.398974,43.668553],[-114.398734,43.667274]]},{"n":"Seattle Ridge","c":"chair_lift","p":[[-114.395313,43.654188],[-114.395476,43.653848],[-114.395846,43.653083],[-114.396526,43.651676],[-114.396931,43.650838],[-114.397366,43.649938],[-114.397787,43.649068],[-114.398226,43.64816],[-114.398651,43.64728],[-114.398973,43.646616],[-114.399303,43.645932],[-114.399582,43.645355],[-114.399735,43.645038],[-114.399872,43.644755],[-114.400034,43.644422]]},{"n":"Mayday","c":"chair_lift","p":[[-114.397416,43.653658],[-114.398205,43.653717],[-114.398993,43.653776],[-114.399796,43.653836],[-114.401189,43.653941],[-114.401509,43.653965],[-114.402488,43.654038],[-114.403294,43.654099],[-114.404166,43.654164],[-114.404921,43.654221],[-114.405856,43.654291],[-114.406893,43.654369],[-114.407561,43.654419],[-114.40839,43.654481],[-114.409139,43.654537],[-114.409247,43.654545],[-114.409427,43.654559]]}];
@@ -543,7 +554,8 @@ const msgEl=document.getElementById('msg');
 
 async function loadDEM(){
   if(TESTMAP){buildTestWorld();return;} // physics test map: synthetic lanes instead of Baldy
-  const r=await fetch('baldy.png'); if(!r.ok) throw new Error('baldy.png '+r.status);
+  const fDem=DOLLAR?'dollar/dollar.png':'baldy.png', fDet=DOLLAR?'dollar/detail.png':'detail.png';
+  const r=await fetch(fDem); if(!r.ok) throw new Error(fDem+' '+r.status);
   const blob=await r.blob();
   const bmp=await createImageBitmap(blob,{colorSpaceConversion:'none',premultiplyAlpha:'none'});
   const cv=document.createElement('canvas'); cv.width=N; cv.height=N;
@@ -553,12 +565,13 @@ async function loadDEM(){
   cov=new Float32Array(N*N);
   for(let i=0;i<N*N;i++){hgt[i]=(d[i*4]*256+d[i*4+1])/10-BASE;cov[i]=d[i*4+2]/255;}
   // 4 m lidar detail (USGS 3DEP 1 m survey, snow-smoothed): offset from the 15 m base, 4 cm steps
-  const r2=await fetch('detail.png'); if(!r2.ok) throw new Error('detail.png '+r2.status);
+  const r2=await fetch(fDet); if(!r2.ok) throw new Error(fDet+' '+r2.status);
   const b2=await createImageBitmap(await r2.blob(),{colorSpaceConversion:'none',premultiplyAlpha:'none'});
   const c2=document.createElement('canvas'); c2.width=RW; c2.height=RH; const x2=c2.getContext('2d',{willReadFrequently:true}); x2.drawImage(b2,0,0);
   const d2=x2.getImageData(0,0,RW,RH).data; res=new Float32Array(RW*RH);
   rockA=new Uint8Array(RW*RH); groomA=new Uint8Array(RW*RH);
   for(let i=0;i<RW*RH;i++){res[i]=(d2[i*4]-128)*0.04; rockA[i]=d2[i*4+1]; groomA[i]=d2[i*4+2];}
+  if(DOLLAR){dollarLayers(); buildPowder(); return;} // Dollar: no satellite/feature/forest layers yet, built from the terrain itself
   // terrain features built offline from lidar + Sentinel-2 winter imagery: rock that stays bare all winter,
   // cornices and wind lips on lee ridges, spines on steep faces, pillow fields, clean aprons below cliffs, snow types
   const img=async(u)=>{const r=await fetch(u);if(!r.ok)throw new Error(u+' '+r.status);const b=await createImageBitmap(await r.blob(),{colorSpaceConversion:'none',premultiplyAlpha:'none'});
@@ -581,7 +594,7 @@ function STYPE(x,z){ if(!stA)return 0; const i=Math.min(RW-1,Math.max(0,Math.rou
 const _sat=new THREE.Color();
 function SAT(x,z,out){ if(!satA)return null; const i=Math.min(RW-1,Math.max(0,Math.round((x+W/2)/W*RW-0.5))), j=Math.min(RH-1,Math.max(0,Math.round((z+Hd/2)/Hd*RH-0.5))), k=(j*RW+i)*3;
   return out.setRGB(Math.min(1,satA[k]/255*1.06),Math.min(1,satA[k+1]/255*1.06),Math.min(1,satA[k+2]/255*1.04),THREE.SRGBColorSpace);}
-const RW=1912, RH=1949; let res=null, mog=null, rockA=null, groomA=null;
+const RW=DOLLAR?1024:1912, RH=DOLLAR?1024:1949; let res=null, mog=null, rockA=null, groomA=null;
 function samp4(A,x,z){ if(!A)return 0;
   let gx=(x+W/2)/W*RW-0.5, gz=(z+Hd/2)/Hd*RH-0.5;
   gx=Math.min(Math.max(gx,0),RW-1.001); gz=Math.min(Math.max(gz,0),RH-1.001);
@@ -694,12 +707,12 @@ function kickerProfile(K,k){
   const drop=k4<r?sl*k4*k4/(2*r):sl*(k4-r/2); const h=K.deck-drop;
   // cut-in landing: the steep line keeps going K.cut below the natural slope, then the floor climbs back to it over K.Lr
   // (gentle enough to stay downhill), so a long popped air still lands on the steep part instead of the flat bottom
-  const kb=(K.deck+K.cut)/sl+r/2, f=-K.cut*(1-sstep(kb-0.25*K.Lr,kb+K.Lr,k4)); if(h<f-1)return f;
-  const q=0.3+0.4*K.deck, d=h-f; return f+(d+Math.sqrt(d*d+q))/2-0.27*Math.max(0,1-(d+1)); // rounded transition into the runout, longer on big jumps
+  const kb=(K.deck+K.cut)/sl+r/2, f=-K.cut*(1-sstep(kb-0.25*K.Lr,kb+K.Lr,k4));
+  const q=0.3+0.55*K.deck*K.deck, d=h-f, w=Math.sqrt(q); return f+Math.max(d,0)+(Math.sqrt(d*d+q)-Math.abs(d))/2*(1-sstep(1.5*w,3*w,Math.abs(d))); // rounded bottom ~8-12 m long on big jumps (was ~2 m: an overshoot met an abrupt 25° bend); exactly the landing line above it and the runout floor below it
 }
 // landing cut-in depth (cut<0: auto 35% of the lip), runout length back up to the slope, side wall width from its steepness
-function kickCut(K,cut,wallAng,run){K.cut=cut<0?+(0.35*K.lip).toFixed(2):cut; K.Lr=Math.max(4,K.cut*run); const sl=K.deck/K.land; // run 12: the floor climbs back at ~5-7° relative, still downhill on the park slope
-  K.r=Math.max(2.5,0.8*K.lip); // knuckle radius grows with the jump: a short no-pop air on an XL still meets a rounded edge, not a corner
+function kickCut(K,cut,wallAng,run,knuckle){K.cut=cut<0?+(0.45*K.lip).toFixed(2):cut; K.Lr=Math.max(4,K.cut*run); const sl=K.deck/K.land; // run 12: the floor climbs back at ~5-7° relative, still downhill on the park slope
+  K.r=knuckle>0?knuckle:Math.max(2.5,0.8*K.lip); // knuckle radius grows with the jump: a short no-pop air on an XL still meets a rounded edge, not a corner
   K.end=K.Lt+K.Lw+K.gap+(K.deck+K.cut)/sl+K.r/2+K.Lr+8; K.ww=Math.max(0.8,1.5*Math.max(K.lip,K.cut)/Math.tan(wallAng*Math.PI/180));}
 // side wall falloff past the deck edge: rounded shoulder, straight-ish face, soft toe
 function kickWall(K,d){return 1-sstep(0,1,d/K.ww);}
@@ -914,6 +927,57 @@ function setQuality(k){QK=k;Q=QUALITY[k];if(typeof DR!=='undefined')DR.pr=0;try{
 function resize(){const w=innerWidth,h=innerHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();if(composer){composer.setPixelRatio(renderer.getPixelRatio());composer.setSize(w,h);}}
 addEventListener('resize',resize); resize(); setupPost();
 
+// ---------- DOLLAR MOUNTAIN (?map=dollar): Sun Valley's park hill on real 3DEP elevation, with a big-jump line and a jump customizer ----------
+// Terrain comes from tools/dollar/make_dollar.py (dollar/dollar.png + dollar/detail.png). Runs are traced down the real fall lines
+// from the summit; the jumps, small line and rails are ordinary editor objects (F4, or J for the jump customizer).
+const DL={ver:1, summit:null, paths:{}, big:[[3.4,30,14],[4.0,31,17],[4.6,32,20]], small:[[1.4,24,4],[2.0,26,6],[2.6,27,9]], spacing:[105,80], groomW:60, treeClear:70};
+if(DOLLAR)LIFTS.length=0; // Dollar's chairs are not modelled yet: hike or use the menu starts
+// coarse-grid height straight from the DEM (used before the full height function is ready)
+function dlH(x,z){const gx=Math.min(N-1.001,Math.max(0,(x+W/2)/DX)), gz=Math.min(N-1.001,Math.max(0,(z+Hd/2)/DZ)), i=gx|0, j=gz|0, fx=gx-i, fz=gz-j, k=j*N+i;
+  return (hgt[k]*(1-fx)+hgt[k+1]*fx)*(1-fz)+(hgt[k+N]*(1-fx)+hgt[k+N+1]*fx)*fz;}
+// follow the fall line from (x,z): points every `step` m until the ground goes flat or the map ends
+function dlFall(x,z,step=8,maxN=240){const pts=[[x,z]]; for(let s=0;s<maxN;s++){const e=3, gx=dlH(x+e,z)-dlH(x-e,z), gz=dlH(x,z+e)-dlH(x,z-e), gl=Math.hypot(gx,gz)/(2*e);
+  if(gl<0.035||Math.abs(x)>W/2-60||Math.abs(z)>Hd/2-60)break; x-=gx/(gl*2*e)*step; z-=gz/(gl*2*e)*step; pts.push([x,z]);} return pts;}
+function dlPitch(p,i,span=6){const a=p[Math.max(0,i-span)], b=p[Math.min(p.length-1,i+span)]; return Math.atan2(dlH(a[0],a[1])-dlH(b[0],b[1]),Math.hypot(b[0]-a[0],b[1]-a[1]))*180/Math.PI;}
+function dollarLayers(){
+  featA=new Float32Array(RW*RH); stA=new Uint8Array(RW*RH); srA=new Uint8Array(RW*RH); satA=new Uint8Array(RW*RH*3); forA=new Uint8Array(RW*RH);
+  for(let i=0;i<RW*RH;i++){satA[i*3]=236; satA[i*3+1]=240; satA[i*3+2]=246;} // a bare hill under snow
+  // summit = highest point in the middle of the map
+  let best=-1e9; for(let j=N*0.25|0;j<N*0.75;j++)for(let i=N*0.25|0;i<N*0.75;i++){const v=hgt[j*N+i]; if(v>best){best=v; DL.summit=[i*DX-W/2,j*DZ-Hd/2];}}
+  const [sx,sz]=DL.summit, from=(deg,r=30)=>{const a=deg*Math.PI/180; return dlFall(sx+Math.sin(a)*r,sz-Math.cos(a)*r);};
+  DL.paths={north:from(0), park:from(330), west:from(285), south:from(180), east:from(120)};
+  const names={north:'Dollar Face',park:'Big Jump Line',west:'Westside',south:'South Slope',east:'Elkhorn Side'}, runs=[];
+  for(const [k,p] of Object.entries(DL.paths)){if(p.length<10)continue; const drop=Math.round(dlH(...p[0])-dlH(...p[p.length-1])); let mx=0; for(let i=0;i<p.length;i++)mx=Math.max(mx,dlPitch(p,i));
+    runs.push({n:names[k],k:mx>27?'chute':'run',top:p[0],bot:p[p.length-1],drop,segs:[p]});}
+  LINES={runs,lines:runs.map(r=>({t:r.n,k:r.k,drop:r.drop,runs:[r.n],top:r.top,bot:r.bot}))};
+  // groomed lanes along the runs (DL.groomW m wide), natural packed snow between them; conifers in the gullies well off the runs
+  const dist=new Float32Array(RW*RH).fill(1e9), cell=W/RW;
+  for(const r of runs)for(const [px,pz] of r.segs[0]){const ci=Math.round((px+W/2)/cell), cj=Math.round((pz+Hd/2)/cell), R=Math.ceil(DL.treeClear/cell);
+    for(let j=Math.max(0,cj-R);j<=Math.min(RH-1,cj+R);j++)for(let i=Math.max(0,ci-R);i<=Math.min(RW-1,ci+R);i++){const d=Math.hypot(i-ci,j-cj)*cell, k=j*RW+i; if(d<dist[k])dist[k]=d;}}
+  let hmin=1e9, hmax=-1e9; for(const v of hgt){if(v<hmin)hmin=v; if(v>hmax)hmax=v;}
+  for(let j=2;j<RH-2;j++)for(let i=2;i<RW-2;i++){const k=j*RW+i, d=dist[k], x=(i+0.5)*cell-W/2, z=(j+0.5)*cell-Hd/2;
+    groomA[k]=Math.round(255*(d<DL.groomW/2?1:Math.max(0.1,1-(d-DL.groomW/2)/20)));
+    const e=12, lap=(dlH(x+e,z)+dlH(x-e,z)+dlH(x,z+e)+dlH(x,z-e)-4*dlH(x,z))/(e*e), low=1-(dlH(x,z)-hmin)/(hmax-hmin);
+    const gully=Math.min(1,Math.max(0,lap*40)), clear=Math.min(1,Math.max(0,(d-DL.treeClear)/40));
+    forA[k]=Math.round(255*Math.min(0.85,clear*(gully*0.9+0.25*low*low)*(0.6+0.4*vnoise(x*0.02,z*0.02))));}
+}
+function dollarStarts(){const P=DL.paths, at=(p,d)=>p[Math.min(p.length-1,Math.round(d/8))];
+  starts.summit=DL.summit.slice(); starts.round=at(P.north,250); starts.powder=at(P.west,0); starts.small=at(P.south,Math.max(0,dlJumpStart(P.south)-60)); starts.park=at(P.park,Math.max(0,dlJumpStart(P.park)-70));}
+// where the big-jump line starts: first point past the steep top where the slope settles under 16°
+function dlJumpStart(p){for(let i=20;i<p.length-40;i++)if(dlPitch(p,i)<16&&dlPitch(p,i+12)<16)return i*8; return 200;}
+function dollarSeed(){ED.objs.length=0; const add=(t,x,z,rot,p,name)=>{const o={id:ED.nextId++,t,x,z,rot,name,p:Object.assign(edDefaults(t),p)}; ED.objs.push(o); return o;};
+  const place=(p,d)=>{const i=Math.min(p.length-2,Math.round(d/8)), a=p[i], b=p[Math.min(p.length-1,i+3)]; return [a[0],a[1],Math.atan2(b[0]-a[0],b[1]-a[1])];};
+  // three big tables down the jump line, spaced so each landing runs out before the next run-in
+  const P=DL.paths.park; let d=dlJumpStart(P);
+  DL.big.forEach(([lip,ang,gap],k)=>{const [x,z,rot]=place(P,d); add('kicker',x,z,rot,{lip,ang,gap,width:+(2*(4+lip*0.9)).toFixed(1),landAng:kLandAng(lip),vIn:14},'Dollar big '+(k+1)); d+=DL.spacing[0]+gap;});
+  // a small line on the face next to it
+  // a small line beside it: the same fall line shifted DL.side m across the slope (both drainages meet lower down)
+  // the small line + rail garden on the South Slope (the north-west fall lines all funnel into the big line's gully)
+  const Q=DL.paths.south; let e=dlJumpStart(Q);
+  DL.small.forEach(([lip,ang,gap],k)=>{const [x,z,rot]=place(Q,e); add('kicker',x,z,rot,{lip,ang,gap,width:+(2*(3.5+lip*0.9)).toFixed(1),landAng:kLandAng(lip),vIn:11},'Dollar small '+(k+1)); e+=DL.spacing[1]+gap;});
+  // rail garden at the bottom of the small line: two rows across the fall line
+  for(let r=0;r<6;r++){const [x,z,rot]=place(Q,e+20+Math.floor(r/2)*28), s=r%2?1:-1; add('rail',x+Math.cos(rot)*7*s,z-Math.sin(rot)*7*s,rot,{kind:r,follow:1},'Dollar rail '+(r+1));}
+  ED.parkSeeded=true; ED.railSeeded=true;}
 // snow surface textures, generated once: a tileable crust/ripple normal map and a sparse glitter map
 function periodicNoiseTex(size,cells,oct){
   const h=new Float32Array(size*size);
@@ -2683,7 +2747,7 @@ function buildCar(){const g=new THREE.Group();
   [0xd9b23a,0x2a6f9e].forEach((c,i)=>{const sk=add(new THREE.BoxGeometry(0.09,0.025,1.8),new THREE.MeshStandardMaterial({color:c,roughness:0.35}),-0.2+i*0.14,1.73,-0.75); const tip=add(new THREE.BoxGeometry(0.09,0.025,0.16),sk.material,-0.2+i*0.14,1.76,0.2); tip.rotation.x=-0.35;});
   const roofSnow=add(new THREE.BoxGeometry(1.2,0.05,1.0),snowM,0.18,1.62,-1.5); roofSnow.rotation.z=0.03;
   return g;}
-function carSpawn(){const rr=LIFTS.find(l=>l.n==='River Run')||LIFTS[0]; const a=rr?lonlat(rr.p[0][1],rr.p[0][0]):[TM.x0+TM.w*0.5,TM.top+TM.len+120], b=rr?lonlat(rr.p[1][1],rr.p[1][0]):[a[0],a[1]-60]; // test map: the car waits on the runout
+function carSpawn(){const rr=LIFTS.find(l=>l.n==='River Run')||LIFTS[0], dl=DOLLAR&&DL.paths.north; const a=rr?lonlat(rr.p[0][1],rr.p[0][0]):dl?dl[dl.length-1]:[TM.x0+TM.w*0.5,TM.top+TM.len+120], b=rr?lonlat(rr.p[1][1],rr.p[1][0]):dl?dl[Math.max(0,dl.length-8)]:[a[0],a[1]-60]; // Dollar: the car waits at the bottom of the face // test map: the car waits on the runout
   const dx=a[0]-b[0], dz=a[1]-b[1], l=Math.hypot(dx,dz)||1; // park ~45 m past the bottom terminal, nose toward the lift
   CAR.x=a[0]+dx/l*45+dz/l*12; CAR.z=a[1]+dz/l*45-dx/l*12; CAR.yaw=Math.atan2(-dx,-dz); CAR.y=H(CAR.x,CAR.z); CAR.v=0;
   starts.car=[CAR.x+Math.cos(CAR.yaw)*3,CAR.z-Math.sin(CAR.yaw)*3];
@@ -2830,7 +2894,7 @@ system('npc',{step:8,name:'NPC skiers on the runs',status:'live: skiers ski the 
 // ---------- EDITOR (F4 or menu): place cliffs, kickers, hills, rocks and trees; click any one to change just that one; sculpt the snow ----------
 // Every placed object is its own record {id,t,x,z,rot,p}; its height is added straight into H(), so the physics rides exactly what you built.
 const ED_TYPES={
-  kicker:{n:'Kicker',crisp:true,p:{lip:[2.6,0.5,10,0.1,'Lip height (m)'],ang:[28,10,45,1,'Takeoff angle (°)'],gap:[9,0,45,0.5,'Deck length (m)'],width:[8,3,30,0.5,'Width (m)'],landAng:[20,6,30,0.5,'Landing steepness (°)'],vIn:[0,0,30,0.5,'Run-in speed check (m/s, 0 = off)'],auto:[1,0,1,1,'Speed check fits itself to this jump (1 = on, 0 = use the number above)'],cut:[-1,-1,5,0.1,'Landing cut into the slope (m, -1 = auto 35% of lip)'],cutRun:[12,6,30,1,'Cut-in runout (m of runout per m of cut)'],wallAng:[58,25,80,1,'Side wall steepness (°)']}},
+  kicker:{n:'Kicker',crisp:true,p:{lip:[2.6,0.5,10,0.1,'Lip height (m)'],ang:[28,10,45,1,'Takeoff angle (°)'],gap:[9,0,45,0.5,'Deck length (m)'],width:[8,3,30,0.5,'Width (m)'],landAng:[20,6,30,0.5,'Landing steepness (°)'],vIn:[0,0,30,0.5,'Run-in speed check (m/s, 0 = off)'],auto:[1,0,1,1,'Speed check fits itself to this jump (1 = on, 0 = use the number above)'],knuckle:[-1,-1,8,0.1,'Knuckle radius (m, -1 = auto 0.8 × lip)'],cut:[-1,-1,5,0.1,'Landing cut into the slope (m, -1 = auto 45% of lip)'],cutRun:[12,6,30,1,'Cut-in runout (m of runout per m of cut)'],wallAng:[58,25,80,1,'Side wall steepness (°)']}},
   cliff:{n:'Cliff',crisp:true,p:{h:[8,1,40,0.5,'Drop height (m)'],w:[22,4,140,1,'Width (m)'],face:[78,40,89,1,'Face steepness (°)'],top:[22,4,120,1,'Top length (m)'],rough:[0.5,0,1,0.05,'Rock roughness'],curve:[0,-1,1,0.05,'Lip curve']}},
   hill:{n:'Hill / pillow',p:{h:[3,-12,25,0.1,'Height (m, below 0 = hole)'],r:[10,2,90,0.5,'Radius (m)'],sharp:[1,0.3,3,0.05,'Shape (round to pointy)'],stretch:[1,0.3,4,0.05,'Stretch']}},
   rock:{n:'Rock',p:{size:[2,0.4,12,0.1,'Size (m)'],tall:[0.8,0.3,2.5,0.05,'Height ratio'],seed:[1,1,99,1,'Shape']}},
@@ -2842,7 +2906,7 @@ const ED={on:false,objs:[],nextId:1,sel:null,tool:'select',mode:'raise',brushR:1
 const EDK=(i,j)=>(i+4096)*8192+(j+4096);
 function edLocal(o,x,z){const dx=x-o.x,dz=z-o.z,s=Math.sin(o.rot),c=Math.cos(o.rot);return [dx*s+dz*c,dx*c-dz*s];} // u along the object's facing, v across
 function edDims(o){const p=o.p;
-  if(o.t==='kicker'){const K=o.K||(o.K={}); const t=Math.tan(p.ang*Math.PI/180); K.lip=p.lip;K.Lt=2*p.lip/t;K.deck=p.lip*0.9;K.Lw=1.2;K.gap=p.gap;K.land=K.deck/Math.tan(p.landAng*Math.PI/180);K.hw=p.width/2;kickCut(K,p.cut==null?-1:p.cut,p.wallAng||50,p.cutRun||12);K.vs=0;
+  if(o.t==='kicker'){const K=o.K||(o.K={}); const t=Math.tan(p.ang*Math.PI/180); K.lip=p.lip;K.Lt=2*p.lip/t;K.deck=p.lip*0.9;K.Lw=1.2;K.gap=p.gap;K.land=K.deck/Math.tan(p.landAng*Math.PI/180);K.hw=p.width/2;kickCut(K,p.cut==null?-1:p.cut,p.wallAng||58,p.cutRun||12,p.knuckle);K.vs=0;
     o.box=[-1,K.end-5,-(K.hw+K.ww+0.2),K.hw+K.ww+0.2]; o.R=Math.hypot(K.end,K.hw+K.ww+0.4)+2;}
   else if(o.t==='cliff'){const f=p.h/Math.tan(p.face*Math.PI/180), ramp=p.h*3, e=Math.max(4,p.h*0.8); o.c={f,ramp,e}; o.box=[-p.top-ramp-2,Math.max(2,f*0.3)+2,-(p.w/2+e+1),p.w/2+e+1]; o.R=Math.hypot(p.top+ramp+3,p.w/2+e+2)+2;}
   else if(o.t==='hill'){o.R=p.r*Math.max(1,p.stretch)+2;}
@@ -2970,6 +3034,44 @@ function seedRails(){if(ED.railSeeded||!LINES||!LINES.runs)return; const add=(ru
     set.forEach((ix,k)=>{const i=Math.max(1,Math.min(n-2,ix)), a=sg[i-1], b=sg[i+1]; const rot=Math.atan2(b[0]-a[0],b[1]-a[1]), side=(k%2?1:-1)*6;
       const c=Math.cos(rot), s2=Math.sin(rot); ED.objs.push({id:ED.nextId++,t:'rail',x:sg[i][0]+c*side,z:sg[i][1]-s2*side,rot,name:label+' '+RAIL_NAMES[kinds[k]],p:Object.assign(edDefaults('rail'),{kind:kinds[k]})});});};
   add('Lower College',false,'College'); add('Upper College',true,'Saddle'); ED.railSeeded=true; edRebuildAll(); edSave();}
+// ---------- JUMP CUSTOMIZER: every kicker number grouped, presets, and a live flight preview (F4 editor, select a kicker; J while riding opens the jump ahead) ----------
+// The preview flies a rider off the lip with the game's own gravity, drag and pop: straight at the sweet-spot speed (green), fully popped (blue),
+// and fully popped at the speed check's speed + JC.over (orange, too fast). Each arc reports air time, peak height and how hard it lands
+// (equivalent fall height: the drop you would feel landing on flat ground; under 1.5 m reads as smooth).
+const JC={over:2, popCrouch:1, lines:[], groups:[['Takeoff',['lip','ang']],['Deck + knuckle',['gap','width','knuckle']],['Landing',['landAng','cut','cutRun']],['Run-in speed check',['vIn','auto']],['Side walls',['wallAng']]],
+  presets:{'Small':{lip:1.6,ang:24,gap:5,width:9},'Medium':{lip:2.6,ang:27,gap:9,width:12},'Large':{lip:3.6,ang:30,gap:13,width:14},'XL':{lip:4.6,ang:32,gap:17,width:16},'Pro 20 m':{lip:5.2,ang:33,gap:20,width:18},'Step-down (flat lip)':{lip:1.2,ang:18,gap:3,width:10}}};
+// flight off kicker o at lip speed v (m/s along the lip) with a pop of `pop` m/s square to the flight; returns {pts,air,peak,land,efh}
+function jcFly(o,v,pop){const K=o.K, ax=Math.sin(o.rot), az=Math.cos(o.rot), P=u=>[o.x+ax*u,o.z+az*u], hb=u=>{const [x,z]=P(u); return H(x,z)-editH(x,z)-parkH(x,z);};
+  const sl=(hb(K.Lt+0.5)-hb(K.Lt-1.5))/2, m=sl+2*K.lip/K.Lt, c=1/Math.hypot(1,m);
+  let u=K.Lt, y=hb(K.Lt)+K.lip, vu=v*c-pop*m*c, vy=v*m*c+pop*c, t=0, peak=-1e9; const pts=[], h=1/120, y0=y;
+  for(;t<7;t+=h){const sp=Math.hypot(vu,vy), d=dragK()*sp*h; vu-=vu*d; vy-=vy*d+g*h; u+=vu*h; y+=vy*h; peak=Math.max(peak,y-y0);
+    if(pts.length===0||t%0.05<h){const [x,z]=P(u); pts.push(new THREE.Vector3(x,y,z));}
+    const [x,z]=P(u); if(u>K.Lt+K.Lw&&y<=H(x,z)){const n=normalAt(x,z,new THREE.Vector3(),1.2), vv=new THREE.Vector3(vu*ax,vy,vu*az), imp=Math.max(0,-vv.dot(n));
+      pts.push(new THREE.Vector3(x,y,z)); return {pts,air:t,peak,land:u,efh:imp*imp/(2*g)};}}
+  return {pts,air:t,peak,land:u,efh:99};}
+// lip speed from run-in speed (same energy balance as kickSweet)
+function jcLipV(o,vIn){const K=o.K, ax=Math.sin(o.rot), az=Math.cos(o.rot), hb=u=>{const x=o.x+ax*u,z=o.z+az*u; return H(x,z)-editH(x,z)-parkH(x,z);}; const drop=hb(-2)-hb(K.Lt);
+  return Math.sqrt(Math.max(1,(vIn/1.07)**2-2*g*(K.lip-drop)));}
+function jcPop(){return (1.4+2.8*JC.popCrouch)*SK.pop*FEEL.pop*FEEL.lipPop;}
+function jcClear(){for(const l of JC.lines){scene.remove(l); l.geometry.dispose();} JC.lines.length=0;}
+function jcUpdate(o){jcClear(); const box=document.getElementById('jcread'); if(!o||o.t!=='kicker'||!ED.on){if(box)box.innerHTML=''; return;}
+  o.K.vs=0; const vs=kickSweet(o), vLip=jcLipV(o,vs), K=o.K, kn=K.Lt+K.Lw+K.gap, le=kn+(K.deck+K.cut)/(K.deck/K.land)+K.r/2;
+  const runs=[['Straight, sweet speed',jcFly(o,vLip,0),0x2fae4a],['Full pop',jcFly(o,vLip,jcPop()),0x2b6fd6],['Full pop, '+JC.over+' m/s too fast',jcFly(o,jcLipV(o,vs+JC.over),jcPop()),0xff7a1a]];
+  for(const [,r,col] of runs){const l=new THREE.Line(new THREE.BufferGeometry().setFromPoints(r.pts),new THREE.LineBasicMaterial({color:col,depthTest:false,transparent:true,opacity:0.95})); l.renderOrder=999; scene.add(l); JC.lines.push(l);}
+  const grade=e=>e<1.5?'smooth':e<2.5?'firm':'hard', where=u=>u<kn?'on the deck':u<kn+K.r?'on the knuckle':u<=le?'on the landing':'past the landing';
+  if(box)box.innerHTML=`<p class="jcsum">Speed check ${vs.toFixed(1)} m/s (${Math.round(vs*2.237)} mph) · leaves the lip at ${vLip.toFixed(1)} m/s · landing ${(le-kn).toFixed(1)} m long</p>`+
+    runs.map(([n,r,col])=>`<p><i style="background:#${col.toString(16).padStart(6,'0')}"></i><b>${n}</b> ${r.air.toFixed(2)} s air · ${r.peak.toFixed(1)} m up · lands ${(r.land-kn).toFixed(1)} m past the knuckle, ${where(r.land)} · ${r.efh.toFixed(1)} m drop (${grade(r.efh)})</p>`).join('');}
+// customizer section of the editor panel for a selected kicker: presets + readout box (the rows themselves come from ED_TYPES, grouped)
+function jcPanel(o,pr){const box=document.createElement('div'); box.className='jcbox';
+  const ps=document.createElement('div'); ps.className='edrow jcpre'; ps.innerHTML='<span class="eyebrow">Presets</span>';
+  for(const [n,v] of Object.entries(JC.presets)){const b=document.createElement('button'); b.className='ghost'; b.textContent=n; b.onclick=()=>{edPush(); Object.assign(o.p,v,{landAng:kLandAng(v.lip),cut:-1,knuckle:-1}); edRefresh(o); edPanel();}; ps.appendChild(b);}
+  const rd=document.createElement('div'); rd.id='jcread'; box.appendChild(ps); box.appendChild(rd); pr.appendChild(box); jcUpdate(o);}
+// J while riding: open the editor on the nearest kicker ahead of you (within 120 m), seen from the side
+function jcOpenAhead(){if(!hgt||!ED.objs)return; let best=null,bd=1e9; const fx=Math.sin(S.psi), fz=Math.cos(S.psi);
+  for(const o of ED.objs){if(o.t!=='kicker')continue; const dx=o.x-S.pos.x, dz=o.z-S.pos.z, ahead=dx*fx+dz*fz, d=Math.hypot(dx,dz); if(d<120&&ahead>-20&&d<bd){bd=d;best=o;}}
+  if(!best){flash('No jump ahead','Ride toward a kicker and press J, or open the editor (F4)',1800); return;}
+  edEnter(); ED.sel=best; ED.tool='select'; const K=best.K, mid=K.Lt+K.Lw+K.gap*0.5, s=Math.sin(best.rot), c=Math.cos(best.rot), px=best.x+s*mid+c*(K.hw+26), pz=best.z+c*mid-s*(K.hw+26);
+  ED.cam.x=px; ED.cam.z=pz; ED.cam.y=H(px,pz)+9; ED.cam.yaw=Math.atan2(best.x+s*mid-px,best.z+c*mid-pz); ED.cam.pitch=-0.18; edSelBox(); edPanel();}
 // an object's height change reaches its neighbours' meshes too, so rebuild everything it overlaps
 function edRefresh(o){edRegrid(); const hit=new Set([o]); for(const q of ED.objs)if(q!==o&&Math.hypot(q.x-o.x,q.z-o.z)<q.R+o.R)hit.add(q); for(const q of hit)if(ED.objs.includes(q))edBuildMesh(q); edPatchSoon(); edSave(); edSelBox();}
 function edRebuildAll(){edRegrid(); for(const o of ED.objs)edBuildMesh(o); edPatchSoon(); edSelBox();}
@@ -2981,7 +3083,7 @@ function edApply(str){let d; try{d=JSON.parse(str);}catch(e){return false;} if(!
   for(const o of ED.objs)edDisposeMesh(o); ED.objs=d.objs.filter(o=>ED_TYPES[o.t]).map(o=>({id:o.id,t:o.t,x:+o.x,z:+o.z,rot:+o.rot||0,name:o.name,p:Object.assign(edDefaults(o.t),o.p||{})})); if(d.park!==undefined)ED.parkSeeded=!!d.park; if(d.rails!==undefined)ED.railSeeded=!!d.rails;
   ED.nextId=Math.max(1,...ED.objs.map(o=>o.id+1)); ED.sculpt=new Map(d.sculpt||[]); ED.sel=null; edRebuildAll(); edPanel(); return true;}
 function edDefaults(t){const r={}; for(const [k,a] of Object.entries(ED_TYPES[t].p))r[k]=a[0]; return r;}
-let edSaveT=0; function edSave(){clearTimeout(edSaveT); edSaveT=setTimeout(()=>{try{localStorage.setItem(TESTMAP?'baldy.edits.test'+TM.ver:'baldy.edits',edState());}catch(e){}},400);}
+let edSaveT=0; function edSave(){clearTimeout(edSaveT); edSaveT=setTimeout(()=>{try{localStorage.setItem((TESTMAP?'baldy.edits.test'+TM.ver:DOLLAR?'baldy.edits.dollar'+DL.ver:'baldy.edits'),edState());}catch(e){}},400);}
 function edPush(){ED.undo.push(edState()); if(ED.undo.length>80)ED.undo.shift(); ED.redo.length=0;}
 function edUndo(){if(!ED.undo.length)return; ED.redo.push(edState()); edApply(ED.undo.pop()); edSave();}
 function edRedo(){if(!ED.redo.length)return; ED.undo.push(edState()); edApply(ED.redo.pop()); edSave();}
@@ -2996,7 +3098,7 @@ function edEnter(){ if(!hgt)return; ED.on=true; ED.wasRunning=running; menu.hidd
   ED.cam.x=p.x-fx*30; ED.cam.z=p.z-fz*30; ED.cam.y=Math.max(p.y,H(ED.cam.x,ED.cam.z))+22; ED.cam.yaw=Math.atan2(fx,fz); ED.cam.pitch=-0.42;
   camera.fov=TER.fov; camera.near=0.1; camera.layers.enable(3); camera.updateProjectionMatrix(); if(fishPass)fishPass.enabled=false; head.visible=goggles.visible=true;
   edPanel(); edToast('Editor: WASD fly · Q/E down/up · right-drag look · click to place or select');}
-function edExit(play){ED.on=false; if(edGhostM)edGhostM.visible=false; if(fishPass)fishPass.enabled=camMode===1; hcInit=false; for(const k in ED.keys)ED.keys[k]=false; keys.clear(); document.body.classList.remove('editing'); document.getElementById('edui').hidden=true; edSelBox(true); if(edBrushM)edBrushM.visible=false;
+function edExit(play){ED.on=false; jcClear(); if(edGhostM)edGhostM.visible=false; if(fishPass)fishPass.enabled=camMode===1; hcInit=false; for(const k in ED.keys)ED.keys[k]=false; keys.clear(); document.body.classList.remove('editing'); document.getElementById('edui').hidden=true; edSelBox(true); if(edBrushM)edBrushM.visible=false;
   if(play){const t=edPick(innerWidth/2,innerHeight/2)||{x:ED.cam.x,z:ED.cam.z}; placeAt(t.x,t.z); S.psi=ED.cam.yaw; S.vert=0; camInit=false; running=true; setPaused(false);}
   else if(ED.wasRunning){setPaused(false);} else {setPaused(true);}
   updatePatch(running?S.pos.x:camera.position.x,running?S.pos.z:camera.position.z,true);}
@@ -3047,18 +3149,21 @@ function edPanel(){const tb=document.getElementById('edtools'); if(!tb.childElem
   for(const b of tb.children)b.setAttribute('aria-pressed',b.dataset.tool===ED.tool);
   const sc=document.getElementById('edsculpt'); sc.hidden=ED.tool!=='sculpt'; for(const b of sc.querySelectorAll('[data-mode]'))b.setAttribute('aria-pressed',b.dataset.mode===ED.mode);
   document.getElementById('edbr').value=ED.brushR; document.getElementById('edbs').value=ED.brushS;
-  const pr=document.getElementById('edprops'), o=ED.sel; pr.innerHTML=''; pr.hidden=!o; if(!o)return;
+  const pr=document.getElementById('edprops'), o=ED.sel; pr.innerHTML=''; pr.hidden=!o; jcClear(); if(!o)return;
   const h=document.createElement('header'); h.innerHTML=`<h3></h3><span class="eyebrow">#${o.id}</span>`; h.querySelector('h3').textContent=o.name||ED_TYPES[o.t].n; pr.appendChild(h);
   const row=(lab,val,mn,mx,st,set)=>{const r=document.createElement('div');r.className='srow';r.innerHTML=`<label><span></span><input type="range" min="${mn}" max="${mx}" step="${st}" value="${val}"></label><input type="number" min="${mn}" max="${mx}" step="${st}" value="${+(+val).toFixed(3)}"><span></span>`;
     r.querySelector('label span').textContent=lab; const [rg,nb]=r.querySelectorAll('input'); let pushed=false;
-    const up=v=>{v=Math.min(mx,Math.max(mn,+v)); if(!isFinite(v))return; if(!pushed){edPush();pushed=true;} rg.value=v; nb.value=+v.toFixed(3); set(v); edRefresh(o);};
+    const up=v=>{v=Math.min(mx,Math.max(mn,+v)); if(!isFinite(v))return; if(!pushed){edPush();pushed=true;} rg.value=v; nb.value=+v.toFixed(3); set(v); edRefresh(o); if(o.t==='kicker')jcUpdate(o);};
     rg.oninput=()=>up(rg.value); rg.onchange=()=>{pushed=false;}; nb.onchange=()=>{up(nb.value);pushed=false;}; pr.appendChild(r);};
-  for(const [k,a] of Object.entries(ED_TYPES[o.t].p))row(a[4],o.p[k],a[1],a[2],a[3],v=>{o.p[k]=v;});
+  if(o.t==='kicker'){const P=ED_TYPES.kicker.p, done=new Set(); for(const [gn,ks] of JC.groups){const gh=document.createElement('p'); gh.className='eyebrow jcgrp'; gh.textContent=gn; pr.appendChild(gh); for(const k of ks)if(P[k]){row(P[k][4],o.p[k],P[k][1],P[k][2],P[k][3],v=>{o.p[k]=v;}); done.add(k);}}
+    for(const [k,a] of Object.entries(P))if(!done.has(k))row(a[4],o.p[k],a[1],a[2],a[3],v=>{o.p[k]=v;});}
+  else for(const [k,a] of Object.entries(ED_TYPES[o.t].p))row(a[4],o.p[k],a[1],a[2],a[3],v=>{o.p[k]=v;});
   row('Facing (°)',Math.round(((o.rot*180/Math.PI)%360+360)%360),0,359,1,v=>{o.rot=v*Math.PI/180;});
   const f=document.createElement('div');f.className='edrow'; f.innerHTML='<button class="ghost" data-a="dup">Duplicate</button><button class="ghost" data-a="def">Reset shape</button><button class="ghost go" data-a="del">Delete</button>'; pr.appendChild(f);
   f.querySelector('[data-a=dup]').onclick=()=>{edPush(); const n={id:ED.nextId++,t:o.t,x:o.x+(o.R||6)*0.8,z:o.z,rot:o.rot,p:{...o.p},name:o.name?o.name+' copy':undefined}; ED.objs.push(n); ED.sel=n; edRefresh(n); edPanel();};
   f.querySelector('[data-a=def]').onclick=()=>{edPush(); o.p=edDefaults(o.t); edRefresh(o); edPanel();};
-  f.querySelector('[data-a=del]').onclick=()=>edDelete(o);}
+  f.querySelector('[data-a=del]').onclick=()=>edDelete(o);
+  if(o.t==='kicker')jcPanel(o,pr);}
 function edDelete(o){edPush(); edDisposeMesh(o); ED.objs=ED.objs.filter(q=>q!==o); ED.sel=null; edRegrid(); for(const q of ED.objs)if(Math.hypot(q.x-o.x,q.z-o.z)<q.R+o.R)edBuildMesh(q); edPatchSoon(); edSave(); edSelBox(); edPanel();}
 (function edWire(){const cv=renderer.domElement;
   addEventListener('keydown',e=>{ if(e.code==='F4'){e.preventDefault(); if(ED.on)edExit(false); else edEnter(); return;}
@@ -3120,8 +3225,9 @@ function edGhostUpdate(){const placing=ED.on&&ED_TYPES[ED.tool]&&ED.mouse&&!ED.d
     geo=new THREE.BufferGeometry(); geo.setAttribute('position',new THREE.BufferAttribute(pos,3)); geo.setIndex(idx);}
   geo.computeVertexNormals(); edGhostM=new THREE.Mesh(geo,edGhostMat); edGhostM.renderOrder=8; edGhostM.castShadow=true; scene.add(edGhostM);}
 
-function edLoad(){let s=null; try{s=localStorage.getItem(TESTMAP?'baldy.edits.test'+TM.ver:'baldy.edits');}catch(e){} if(s){edApply(s); let mig=0; for(const o of ED.objs)if(o.t==='kicker'&&o.p&&(o.p.landAng===13||o.p.landAng===kLandAng24(o.p.lip))&&o.p.landAng!==kLandAng(o.p.lip)){o.p.landAng=kLandAng(o.p.lip); mig=1;} if(mig){edRebuildAll(); edSave();}} // v24: landings were 13° (thudding); 20° matches the flight
+function edLoad(){let s=null; try{s=localStorage.getItem((TESTMAP?'baldy.edits.test'+TM.ver:DOLLAR?'baldy.edits.dollar'+DL.ver:'baldy.edits'));}catch(e){} if(s){edApply(s); let mig=0; for(const o of ED.objs)if(o.t==='kicker'&&o.p&&(o.p.landAng===13||o.p.landAng===kLandAng24(o.p.lip))&&o.p.landAng!==kLandAng(o.p.lip)){o.p.landAng=kLandAng(o.p.lip); mig=1;} if(mig){edRebuildAll(); edSave();}} // v24: landings were 13° (thudding); 20° matches the flight
   if(TESTMAP&&!ED.parkSeeded){tmSeed(); edRebuildAll(); edSave();}
+  if(DOLLAR&&!ED.parkSeeded){dollarSeed(); edRebuildAll(); edSave();}
   if(!ED.parkSeeded&&parkDir){const rot=Math.atan2(parkDir[0],parkDir[1]);
     for(const K of KICK){const o={id:ED.nextId++,t:'kicker',x:PARK.a[0]+parkDir[0]*K.u0,z:PARK.a[1]+parkDir[1]*K.u0,rot,name:'Park '+K.n,p:Object.assign(edDefaults('kicker'),{lip:K.lip,ang:K.ang,gap:K.gap,width:+(2*(4+K.lip*0.9)).toFixed(1),landAng:kLandAng(K.lip),vIn:K.vIn})}; ED.objs.push(o);}
     ED.parkSeeded=true; edRebuildAll(); edSave();}
@@ -3408,6 +3514,7 @@ addEventListener('keydown',e=>{
   if(e.repeat||ED.on)return; keys.add(e.code);
   if(!heliEl.hidden){if(e.code==='Escape'||e.code==='KeyH')closeHeli(); if(e.code==='KeyM'&&H3.on)H3.mode=H3.mode==='topo'?'sat':'topo'; return;}
   if(e.code==='KeyC')cycleCam();
+  if(e.code==='KeyJ'&&running)jcOpenAhead(); // jump customizer on the kicker ahead
   if(e.code==='KeyH'&&running)openHeli();
   if(e.code==='KeyR'&&running&&!paused)respawn();
   if(TESTMAP&&running&&/^Digit\d$/.test(e.code))tmGo((+e.code[5]+9)%10); // test map: 1-0 jump to the top of lane 1-10
@@ -3549,6 +3656,9 @@ document.getElementById('go-summit').onclick=()=>start('summit');
 {const b=document.getElementById('go-test'); if(TESTMAP){b.querySelector('b').textContent='Back to Baldy'; b.querySelector('span').textContent='Leave the test map';
    for(const [id,t] of [['go-summit','Black groomer 30°'],['go-round','Blue groomer 20°'],['go-powder','Deep powder 26°'],['go-park','Park lane: kickers S to XL, rails']]){const e=document.getElementById(id); if(e)e.querySelector('span').textContent=t;}}
  b.onclick=()=>{try{localStorage.setItem('baldy.map',TESTMAP?'baldy':'test');}catch(e){} const u=new URL(location.href); u.searchParams.delete('map'); location.href=u.toString();};}
+{const b=document.getElementById('go-dollar'); if(b){if(DOLLAR){b.querySelector('b').textContent='Back to Baldy'; b.querySelector('span').textContent='Leave Dollar Mountain';
+   for(const [id,t] of [['go-summit','Dollar summit'],['go-round','Mid Dollar Face'],['go-powder','Westside, top'],['go-park','Top of the big jump line']]){const e=document.getElementById(id); if(e)e.querySelector('span').textContent=t;}}
+ b.onclick=()=>{try{localStorage.setItem('baldy.map',DOLLAR?'baldy':'dollar');}catch(e){} const u=new URL(location.href); u.searchParams.delete('map'); location.href=u.toString();};}}
 document.getElementById('go-car').onclick=()=>{start('car'); carEnter();};
 document.getElementById('go-round').onclick=()=>start('round');
 document.getElementById('go-park').onclick=()=>start('park');
@@ -3671,7 +3781,7 @@ function frame(now){
    // pick the stash with the longest deep line below it (walk the fall line 200 m), not just the deepest single spot
    cand.sort((a,b)=>b[0]-a[0]); let bestL=-1; for(const [sc,x0,z0] of cand.slice(0,400)){let x=x0,z=z0,sum=0; for(let st=0;st<20;st++){const e=2, gx=Hb(x+e,z)-Hb(x-e,z), gz=Hb(x,z+e)-Hb(x,z-e), gl=Math.hypot(gx,gz)||1; x-=gx/gl*10; z-=gz/gl*10; sum+=Math.min(1,POW(x,z))*(1-ROCKM(x,z));} if(sum>bestL){bestL=sum;bx=x0;bz=z0;}}
    starts.powder=[bx,bz];}
-  initPark(); starts.park=[PARK.a[0]-parkDir[0]*25,PARK.a[1]-parkDir[1]*25]; if(TESTMAP){tmStarts();tmMarkers();}
+  initPark(); starts.park=[PARK.a[0]-parkDir[0]*25,PARK.a[1]-parkDir[1]*25]; if(TESTMAP){tmStarts();tmMarkers();} if(DOLLAR)dollarStarts();
   buildMoguls(); buildTerrain(); buildRocks(); buildLifts(); liftModels(); buildTrees([...LINES.lines.map(l=>l.top),...LINES.runs.map(r=>[r.top[0]+3,r.top[1]+3]),starts.summit,starts.round,starts.park,starts.powder,...Array.from({length:13},(_,i)=>[PARK.a[0]+parkDir[0]*i*28,PARK.a[1]+parkDir[1]*i*28])]); buildMap(); buildSigns(); buildLineList(); edLoad(); carSpawn(); sysInit();
   {if(chunks.length&&!chunks[0].hi)buildHiChunk(chunks[0]); const hidden=[]; scene.traverse(o=>{if((o.isMesh||o.isInstancedMesh)&&!o.visible){hidden.push(o);o.visible=true;}}); try{renderer.compile(scene,camera);
       // shadow-pass shaders only compile for things inside the sun's shadow box, and the helmet-cam lens pass only when on:

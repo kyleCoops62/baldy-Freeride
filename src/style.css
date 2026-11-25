@@ -358,3 +358,10 @@ body.editing .hud,body.editing .touch,body.editing #tune{display:none!important}
 #edtoast{position:absolute;left:50%;bottom:70px;transform:translateX(-50%) translateY(10px);opacity:0;transition:.25s;background:var(--ink);color:var(--sun);font:13px var(--mono);padding:8px 14px;pointer-events:none;max-width:calc(100vw - 32px);text-align:center}
 #edtoast.on{opacity:1;transform:translateX(-50%)}
 @media (max-width:760px){.edcard{top:auto;bottom:12px;max-height:45vh}#edkeys{display:none}}
+/* jump customizer (editor, kicker selected) */
+.jcgrp{margin:10px 10px 0;padding-top:6px;border-top:2px solid var(--ink)}
+.jcbox{padding:8px 10px;border-top:2px solid var(--ink)}
+.jcpre{flex-wrap:wrap;gap:4px}.jcpre button{font-size:11px;padding:3px 6px}
+#jcread p{margin:6px 0;font-size:12px;line-height:1.35;color:var(--ink)}
+#jcread .jcsum{font-family:var(--mono);font-size:11px}
+#jcread i{display:inline-block;width:10px;height:10px;margin-right:6px;vertical-align:-1px;border:1px solid var(--ink)}
