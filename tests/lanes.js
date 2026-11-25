@@ -1,0 +1,21 @@
+const {chromium}=require('playwright');
+const only=process.argv[2]?process.argv[2].split(','):null;
+(async()=>{const b=await chromium.launch({args:['--use-gl=swiftshader','--enable-unsafe-swiftshader']});const p=await b.newPage({viewport:{width:1280,height:720}});
+ await p.route('**/three@0.160.0/build/three.module.js',r=>r.fulfill({path:'npm/package/build/three.module.js',contentType:'text/javascript'}));
+ await p.route('**/three@0.160.0/examples/jsm/**',r=>{const f=r.request().url().split('/examples/jsm/')[1];r.fulfill({path:'npm/package/examples/jsm/'+f,contentType:'text/javascript'});});
+ await p.route('**/fonts.googleapis.com/**',r=>r.fulfill({body:'',contentType:'text/css'}));
+ p.on('pageerror',e=>console.log('pageerror',e.message));
+ await p.goto('http://localhost:8765/baldy.html?map=test');
+ await p.waitForFunction(()=>!document.getElementById('b-start').disabled,null,{timeout:240000});
+ await p.evaluate(o=>{window.__only=o?o.split(',').map(Number):null;},process.argv[3]||'');
+ const r=await p.evaluate((ft)=>{const G=__game,S=G.S,I=G.input,out=[];window.__hold=true; if(ft)G.FEEL.foot=+ft; let why=[]; G.BUS.on('crash',e=>why.push(e.why.slice(0,30)+'@'+(S.pos.z+500).toFixed(0)+'/'+S.vel.length().toFixed(0))); const process_only=window.__only;
+  const run=(sec,f)=>{const dt=1/360,n=Math.round(sec/dt);for(let i=0;i<n;i++){f&&f(i*dt);G.step(dt);}};
+  G.LINES().lines.forEach((L,i)=>{if(process_only&&!process_only.includes(i))return;for(const mode of ['carve','straight']){G.startLine(L);window.__hold=true;Object.assign(I,{lean:0,fore:0,crouch:false,pole:false,revert:false,grab:false});S.crashed=0;
+    let xs=[];let cr=0,was=0,maxSp=0,minOff=9,through=0,airs=[],airT=0,wasAir=false,lands=[];
+    run(30,t=>{I.lean=mode==='carve'?(Math.floor(t/0.6)%2?0.7:-0.7):0; if(mode==='straight'){const xc=-350+(i+0.5)*70, pt=Math.max(-0.3,Math.min(0.3,(xc-S.pos.x)*0.04)); let e=S.psi-pt; e=Math.atan2(Math.sin(e),Math.cos(e)); I.lean=Math.max(-0.6,Math.min(0.6,e*3));}
+      if(S.crashed>0&&!was)cr++; was=S.crashed>0; maxSp=Math.max(maxSp,S.vel.length());
+      if(Math.round(t*360)%720==0)xs.push(S.pos.x.toFixed(0)+'/'+(S.pos.z+500).toFixed(0)); const g=G.H(S.pos.x,S.pos.z); if(S.ground)minOff=Math.min(minOff,S.pos.y-g); if(S.pos.y<g-0.6)through++;
+      const air=!S.ground&&!S.rail; if(air)airT+=1/360; if(wasAir&&!air){if(airT>0.25)airs.push(airT.toFixed(2)+'s@'+(S.pos.z+500).toFixed(0));airT=0;} wasAir=air;});
+    out.push(`${i+1} ${L.t.slice(0,22).padEnd(22)} ${mode.padEnd(8)} crash ${cr} max ${maxSp.toFixed(1)} m/s minOff ${minOff.toFixed(2)} thru ${through} dist ${(S.pos.z+500).toFixed(0)} surf ${S.surface} airs ${airs.join(' ')} why ${why.splice(0).join('; ')}`);}});
+  return out.join('\n');},process.argv[2]||'');
+ console.log(r); await b.close();})();

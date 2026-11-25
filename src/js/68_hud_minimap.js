@@ -11,7 +11,7 @@ function buildMap(){
   for(let j=0;j<M;j++)for(let i=0;i<M;i++){const k=j*M+i, x=(i/(M-1))*W-W/2,z=(j/(M-1))*Hd-Hd/2;
     const hx=(hs[j*M+Math.min(M-1,i+1)]-hs[j*M+Math.max(0,i-1)])/3.28084/(2*sx), hz=(hs[Math.min(M-1,j+1)*M+i]-hs[Math.max(0,j-1)*M+i])/3.28084/(2*sz);
     const nl=Math.hypot(hx,hz,1), sh=Math.max(0,(-hx*L.x+L.y-hz*L.z)/nl);
-    const e=(hs[k]-5700)/3500, f=COV(x,z)*0.8, rk=ROCKM(x,z), gr=GROOM(x,z);
+    const e=(hs[k]-5700)/3500, f=FOREST(x,z)*0.8, rk=ROCKM(x,z), gr=GROOM(x,z);
     let r=150+sh*95+e*12, g=165+sh*82+e*10, b=190+sh*60;
     if(gr>0.6){r+=8;g+=10;b+=12;}
     r=r*(1-f)+70*f; g=g*(1-f)+104*f; b=b*(1-f)+80*f;

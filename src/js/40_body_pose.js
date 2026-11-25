@@ -10,8 +10,9 @@ function fluidBody(dt){
   B.load=(B.load||1)+(Math.min(S.load,3)-(B.load||1))*Math.min(1,dt*5); // smoothed so load spikes don't jolt the legs
   let cT=S.crouch*0.8+Math.max(0,B.load-1)*0.18+Math.max(0,-S.flex)*0.25;
   B.air+=((S.ground?0:1)-B.air)*Math.min(1,dt*6);
+  if(S.ground&&!S.crashed&&FEEL.loose>0&&speed>6)cT+=FEEL.loose*0.16*Math.exp(-(((S.lean||0)/0.3)**2))*Math.min(1,(speed-6)/6); // loose: legs fold as you cross over between turns, then extend into the new one
   if(S.ground&&!S.crashed){B.curv=(B.curv||0)+((S.curvG||0)-(B.curv||0))*Math.min(1,dt*10); cT+=THREE.MathUtils.clamp(B.curv*0.32*FEEL.legsTerrain,-0.22,0.4);} // a compression pushes you down, a roller lets your legs extend
-  if(S.squash>0){S.squashT+=dt; const T=FEEL.squashTime, e=S.squashT<T?1:Math.max(0,1-(S.squashT-T)/0.4); cT=Math.max(cT,0.15+0.7*S.squash*e); B.sqE=S.squash*e; if(e<=0)S.squash=0;} else B.sqE=0;
+  if(S.squash>0){S.squashT+=dt; const T=FEEL.squashTime, e=S.squashT<T?1:Math.max(0,1-(S.squashT-T)/FEEL.squashRise); cT=Math.max(cT,0.15+FEEL.squashDepth*S.squash*e); B.sqE=S.squash*e; if(e<=0)S.squash=0;} else B.sqE=0;
   if(!S.ground&&!S.crashed&&!S.rail){const tl=S.tLand||1; cT=Math.max(cT,0.38+0.25*Math.min(1,Math.abs(S.spinR||0)/6)); if(tl<0.3)cT=Math.min(cT,0.18+0.6*tl);} // legs extend to meet the snow
   // the ground moving up under you pushes your hips down into a squat (terrain absorption)
   const vy=S.vel.y, ay=THREE.MathUtils.clamp((vy-B.vy)/Math.max(dt,1e-3),-30,30); B.vy=vy; B.ayF=(B.ayF||0)+(ay-(B.ayF||0))*Math.min(1,dt*8); 
@@ -19,17 +20,18 @@ function fluidBody(dt){
   if(S.popImp){B.cv-=2.4; S.popImp=0;}
   [B.c,B.cv]=spr(B.c,B.cv,cT); B.c=THREE.MathUtils.clamp(B.c,-0.12,1.15);
   [B.fore,B.fv]=spr(B.fore,B.fv,S.fore+(S.ground?0:-0.1)+(S.poleT>0?0.35:0)+0.45*(B.sqE||0),k*0.8); // absorbing a landing you fold forward over your boots, not sit back
-  [B.lean,B.lv]=spr(B.lean,B.lv,S.lean,k*1.3);
+  const L=S.ground?FEEL.loose:0, Lk=1/(1+0.8*L), Ld=d*(1-0.3*Math.min(1,L)); // looseness: softer, lazier upper-body springs that overshoot a touch when you link turns
+  [B.lean,B.lv]=spr(B.lean,B.lv,S.lean,k*1.3/(1+0.35*L));
   // upper body: counter-rotates against the turn so the shoulders face down the hill; in the air the shoulders lead the spin
-  const twT=S.ground?THREE.MathUtils.clamp(-(S.yawRate||0)*0.16,-0.55,0.55):THREE.MathUtils.clamp((S.spinR||0)*0.07,-0.6,0.6)*(S.tLand<0.35?0.2:1);
-  [B.tw,B.twv]=spr(B.tw,B.twv,twT,k*0.7);
+  const twT=S.ground?THREE.MathUtils.clamp(-(S.yawRate||0)*0.16*(1+2.2*L),-0.55-0.25*L,0.55+0.25*L):THREE.MathUtils.clamp((S.spinR||0)*0.07,-0.6,0.6)*(S.tLand<0.35?0.2:1);
+  [B.tw,B.twv]=spr(B.tw,B.twv,twT,k*0.7*Lk,Ld);
   // sway: momentum swings the torso a bit when rotation speeds up or slows down
-  const swT=S.ground?-(S.yawRate||0)*speed*0.004:(S.flipR||0)*0.05;
-  [B.sw,B.swv]=spr(B.sw,B.swv,THREE.MathUtils.clamp(swT,-0.35,0.35),k*0.6,d*0.6);
+  const swT=S.ground?-(S.yawRate||0)*speed*0.004*(1+2.2*L):(S.flipR||0)*0.05;
+  [B.sw,B.swv]=spr(B.sw,B.swv,THREE.MathUtils.clamp(swT,-0.35-0.1*L,0.35+0.1*L),k*0.6*Lk,d*0.6*(1-0.3*Math.min(1,L)));
   // arms float up and out in the air, and out to the sides to catch your balance on a sketchy landing
-  const arT=B.air*0.7+(S.wobT>0?0.8:0)+Math.min(0.4,S.overT*0.6);
-  [B.ar,B.arv]=spr(B.ar,B.arv,arT,k*0.5);
-  B.wob=S.wobT>0?S.wobT:0; B.ang=FEEL.angul; B.pole=S.poleT>0?1-S.poleT/0.85:-1; B.t=performance.now()/1000;
+  const arT=B.air*0.7+(S.wobT>0?0.8:0)+Math.min(0.4,S.overT*0.6)+L*0.22*Math.min(1,Math.abs(S.yawRate||0)/1.5); // arms ride out a little through each turn
+  [B.ar,B.arv]=spr(B.ar,B.arv,arT,k*0.5*Lk,d*(1-0.25*Math.min(1,L)));
+  B.wob=S.wobT>0?S.wobT:0; B.ang=FEEL.angul; B.L=L; B.pole=S.poleT>0?1-S.poleT/0.85:-1; B.t=performance.now()/1000;
   // turn pole plant: the new inside hand taps the snow as you roll onto the new edges
   {const sp=S.vel.length(), ls=Math.abs(S.lean)>0.32?Math.sign(S.lean):0; if(B.tp===undefined)B.tp=-1;
    if(B.tp>=0){B.tp+=dt/(FEEL.plantTime||0.55); if(B.tp>1)B.tp=-1;}
@@ -53,8 +55,9 @@ function updateSkier(dt){
   // ski flex: load bends the ski into reverse camber, impacts make the tips chatter
   S.flexV+=(-(S.load-1)*0.5-S.flex)*120*dt - S.flexV*9*dt; S.flex+=S.flexV*dt;
   const amp=THREE.MathUtils.clamp(-S.flex,-0.6,1.2)*0.06+(S.ground?Math.abs(S.lean)*0.03:0);
+  const tipUp=S.ground?(S.visSink||0)*FEEL.powSink*1.1:0; // in deep snow the tips plane up and slice out of the surface
   skis.forEach(sk=>{const a=sk.geometry.attributes.position,b=sk.geometry.userData.base;
-    const hl=sk.geometry.userData.len/2;for(let i=0;i<a.count;i++){const u=b[i*3+2]/hl;a.array[i*3+1]=b[i*3+1]+amp*u*u;}
+    const hl=sk.geometry.userData.len/2;for(let i=0;i<a.count;i++){const u=b[i*3+2]/hl;a.array[i*3+1]=b[i*3+1]+amp*u*u+(u>0?tipUp*u*u*u:0);}
     a.needsUpdate=true;});
 }
 

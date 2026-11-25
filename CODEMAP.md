@@ -9,36 +9,41 @@ the sun: original drawn mark; player can swap in their own image (kept only in t
 world, terrain-build and helmet-cam settings (saved in this browser; every value is in the Settings menu)
 - state/config: WORLD_DEF, TER_DEF, TER, CAM_DEF, CAM, WORLD
 
-## 12_terrain_data.js (102 lines)
+## 12_terrain_data.js (107 lines)
 terrain data
 - state/config: DEM, N, LIFTS, RW
-- functions: loadDEM, FEAT, STYPE, SAT, samp4, GROOM, ROCKM, buildPowder, sampN, offPiste, POW, CRUST, RES, MOG, buildMoguls
+- functions: loadDEM, FEAT, STYPE, SAT, samp4, GROOM, FOREST, ROCKM, buildPowder, sampN, offPiste, POW, CRUST, RES, MOG, buildMoguls
 
 ## 13_height.js (30 lines)
 snow height: H() is the surface you ride (terrain + park + features + editor), Hb() the bare DEM, normals, lat/lon
 - functions: groundY, H, fineSnow, Hb, COV, normalAt, lonlat
 
-## 14_park_kickers.js (35 lines)
+## 14_park_kickers.js (41 lines)
 terrain park: four real tabletop kickers (S, M, L, XL) on an open 18° fall line
 - state/config: PARK, KICK, KICK_DEF
-- functions: kickDims, initPark, parkUV, parkLip, kickerProfile, parkCheck, parkH
+- functions: kickDims, initPark, parkUV, parkLip, kickerProfile, kickRampAt, parkCheck, parkH
 
-## 16_render_setup.js (68 lines)
+## 15_testmap.js (51 lines)
+PHYSICS TEST MAP: a compact course built from the game's own pieces, for tuning feel fast (menu: Test map)
+- state/config: TESTMAP, TM
+- functions: tmLane, tmIdx, tmLaneH, tmH, buildTestWorld, tmGo, tmStarts, tmSeed
+
+## 16_render_setup.js (103 lines)
 three setup
 - state/config: QUALITY, QK, Q, SKY, SUNDIR, FISH
-- functions: loadEnv, setupPost, setQuality, resize
+- functions: loadEnv, fixDepthNormals, setupPost, setQuality, resize
 
-## 18_terrain_mesh.js (161 lines)
+## 18_terrain_mesh.js (187 lines)
 snow surface textures, generated once: a tileable crust/ripple normal map and a sparse glitter map
 - state/config: TX, C_POW, C_ROCK2, PS
-- functions: periodicNoiseTex, makeSnowTextures, ntex, terrainColor, buildTerrain, buildKickers, rebuildPark, buildPatch, Hdisp, patchRows, patchDone, patchDir, updatePatch
+- functions: periodicNoiseTex, makeSnowTextures, ntex, terrainColor, buildTerrain, buildKickers, farHole, rebuildPark, buildPatch, Hdisp, patchRows, patchDone, patchDir, updatePatch, drawnSnowY
 
 ## 20_tracks.js (22 lines)
 ski tracks: two thin grooves laid behind the skis
 - state/config: TN
 - functions: trackBreak, updateTracks
 
-## 22_trees.js (174 lines)
+## 22_trees.js (176 lines)
 trees
 - state/config: CH, TREEGEO
 - functions: rng, vnoise, distToLifts, pickVariant, branchTexture, treeGeometry, makeTreeAssets, buildHiChunk, skirtTree, treeMidGeo, treeFarGeo, buildTrees, updateChunks, nearTree
@@ -62,10 +67,15 @@ ski types
 - state/config: SKIS, PALETTE, STYLES, SK
 - functions: savePrefs
 
-## 30_rider_model.js (245 lines)
+## 30_rider_model.js (186 lines)
 rider model (shared materials, so the menu preview and the game always match)
-- state/config: MAT, GRABT
-- functions: applyColors, roundBox, capsule, mesh, skiGeometry, skiTopsheet, makeTube, setTube, ik, buildRider, applyStyle, poseRider
+- state/config: MAT
+- functions: applyColors, roundBox, capsule, mesh, skiGeometry, skiTopsheet, makeTube, setTube, ik, buildRider, applyStyle
+
+## 31_rider_pose.js (61 lines)
+rider pose: poseRider (2-bone IK for legs and arms, grabs GRABT, walk cycle from R.walk)
+- state/config: GRABT
+- functions: poseRider
 
 ## 32_rider_mixamo.js (168 lines)
 your character: a rigged glTF (converted from the uploaded FBX), dressed in fitted ski gear and driven by the physics body
@@ -83,11 +93,15 @@ state
 - state/config: MASS, FEEL_DEF, FEEL_UI, FEEL, S, Y
 - functions: dragK, placeAt, respawn, flash, crash, groundQuat
 
-## 38_physics.js (272 lines)
+## 38_physics.js (204 lines)
 physics
-- functions: pickGrab, step, predictLand, endButter, takeoff, land, scoreAir, awardTrick
+- functions: pickGrab, step, legsReach
 
-## 40_body_pose.js (60 lines)
+## 39_air_landing.js (85 lines)
+air and landing: predictLand, takeoff (spin/flip wind-up), land (judging, squash, powder burst), scoreAir, awardTrick
+- functions: predictLand, endButter, takeoff, land, scoreAir, awardTrick
+
+## 40_body_pose.js (63 lines)
 visuals per frame
 - functions: fluidBody, updateSkier
 
@@ -96,7 +110,7 @@ spray particles (soft round snow puffs)
 - state/config: PN
 - functions: puffTex, spray
 
-## 44_cameras.js (60 lines)
+## 44_cameras.js (64 lines)
 camera
 - functions: updateCamera, helmetCam
 
@@ -139,7 +153,7 @@ NPC SKIERS: people skiing the real runs, linking turns, then "riding up" to star
 - saved settings: baldy.npc
 - functions: npcPaths, npcAt, npcGeo, npcMesh, npcSpawn, npcColor, npcPool, npcNear, npcInit, npcUpdate
 
-## 60_editor_types.js (68 lines)
+## 60_editor_types.js (69 lines)
 EDITOR (F4 or menu): place cliffs, kickers, hills, rocks and trees; click any one to change just that one; sculpt the snow
 - state/config: ED_TYPES, ED, EDK
 - functions: edLocal, edDims, edObjH, edRegrid, edSculptAt, editH, edCover, edDisposeMesh, edBuildMesh
@@ -153,9 +167,13 @@ rails and boxes: Blender models + their slide line, ridden by railStep()
 seeded rail gardens: bottom of Lower College and the top of Upper College (Saddle)
 - functions: seedRails
 
-## 66_editor_core.js (160 lines)
+## 66_editor_core.js (125 lines)
 an object's height change reaches its neighbours' meshes too, so rebuild everything it overlaps
-- functions: edRefresh, edRebuildAll, edPatchSoon, edState, edApply, edDefaults, edPush, edUndo, edRedo, edExport, edEnter, edExit, edPick, edPickObj, edSelBox, edBrushRing, edSculpt, edFrame, edPanel, edDelete, edGhostUpdate, edLoad, edSpeedCheck, edLip
+- functions: edRefresh, edRebuildAll, edPatchSoon, edState, edApply, edDefaults, edPush, edUndo, edRedo, edExport, edEnter, edExit, edPick, edPickObj, edSelBox, edBrushRing, edSculpt, edFrame, edPanel, edDelete
+
+## 67_editor_ghost_kick.js (43 lines)
+editor placement ghost, edLoad (Baldy or test-map save), kicker speed checks (kickSweet auto sweet spot) and lip dye
+- functions: edGhostUpdate, edLoad, edSpeedCheck, kickSweet, edLip
 
 ## 68_hud_minimap.js (76 lines)
 HUD + minimap
@@ -172,7 +190,7 @@ helicopter map
 - saved settings: baldy.map3d
 - functions: h3Fit, w2px, buildHeli3D, h3CamPos, h3Pick, h3Visible, renderHeli3D, h3Zoom, h3Clamp, heliReadout, setHeliView, heliDrop
 
-## 74_input.js (47 lines)
+## 74_input.js (48 lines)
 input
 - functions: moveStick, cycleCam, readInput
 
@@ -180,7 +198,7 @@ input
 menu
 - functions: showScreen
 
-## 78_settings.js (93 lines)
+## 78_settings.js (97 lines)
 settings: every tuned number is a player setting (search, per-row + per-group reset, presets)
 - state/config: FEEL_GROUPS, PRESETS
 - functions: settingsList, saveWorld, savePark, buildSettings, flashSet, fillReport, setPaused, lineEntry, startLine, buildLineList, buildSigns, start

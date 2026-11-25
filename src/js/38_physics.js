@@ -7,7 +7,7 @@ function pickGrab(){const l=S.lean,f=S.fore;
 function step(dt){
   // lean eases in and out (exponential approach) so linked turns flow instead of snapping edge to edge
   // lean follows a critically damped spring: no snap at the start of an edge change, no lag at the end
-  {const rel=Math.abs(input.lean)<Math.abs(S.lean)-0.05&&Math.sign(input.lean||S.lean)===Math.sign(S.lean); const w=FEEL.leanEase*(input.analog?1.8:1)*1.55/Math.max(0.35,FEEL.inSmooth)*(rel?0.62:1);
+  {const rel=Math.abs(input.lean)<Math.abs(S.lean)-0.05&&Math.sign(input.lean||S.lean)===Math.sign(S.lean); const w=FEEL.leanEase*(input.analog?1.8:1)*1.55/Math.max(0.35,FEEL.inSmooth)*(rel?0.62:1)*(Math.abs(input.lean)>0.3&&Math.sign(input.lean)!==Math.sign(S.lean)&&Math.abs(S.lean)>0.05?FEEL.edgeSnap:1); // edge-to-edge crossovers are quicker than small corrections
    if(FEEL.inSmooth<0.05){const ek=1-Math.exp(-dt*FEEL.leanEase*(input.analog?1.8:1));S.lean+=(input.lean-S.lean)*ek;S.fore+=(input.fore-S.fore)*ek;S.leanV=S.foreV=0;}
    else{S.leanV+=(w*w*(input.lean-S.lean)-2*w*S.leanV)*dt; S.lean+=S.leanV*dt; S.foreV+=(w*w*(input.fore-S.fore)-2*w*S.foreV)*dt; S.fore+=S.foreV*dt;
      S.lean=THREE.MathUtils.clamp(S.lean,-1.1,1.1); S.fore=THREE.MathUtils.clamp(S.fore,-1.1,1.1);}}
@@ -26,7 +26,7 @@ function step(dt){
       S.lipTO=false; // pop: timing it while the skis are loaded (in a transition or ramp) adds spring
       normalAt(S.pos.x,S.pos.z,n);
       const spring=1+Math.min(0.6,Math.max(0,S.load-1)*0.8);
-      S.popImp=1; S.vel.addScaledVector(n,(1.4+2.8*S.crouch)*SK.pop*FEEL.pop*spring*(1+0.3*Math.abs(S.lean))*(1-0.8*Math.min(0.5,S.sink))); takeoff('pop'); // crouch time and edge angle both load the ski
+      S.popImp=1; S.vel.addScaledVector(n,(1.4+2.8*S.crouch)*SK.pop*FEEL.pop*spring*(1+0.3*Math.abs(S.lean))*(1-0.8*Math.min(0.5,S.sink))*(kickRampAt(S.pos.x,S.pos.z)?FEEL.lipPop:1)); takeoff('pop'); // crouch time and edge angle both load the ski
       if(spring>1.25)S.goodPop=true;
     }
     S.crouchHeld=false; S.holdT=0; S.crouch=Math.max(0,S.crouch-dt*4);
@@ -48,7 +48,7 @@ function step(dt){
   if(railTry()){railStep(dt);return;}
 
   if(S.ground){
-    normalAt(S.pos.x,S.pos.z,n);
+    normalAt(S.pos.x,S.pos.z,n,FEEL.foot); // the snow under the skis, not a 6 m average: kickers launch at their real lip angle
     f.set(Math.sin(S.psi),0,Math.cos(S.psi)); f.addScaledVector(n,-f.dot(n)).normalize();
     s.crossVectors(f,n).normalize();
     const speed=S.vel.length(), N0=g*n.y;
@@ -73,7 +73,7 @@ function step(dt){
     // double pole: plant both poles ahead and push; it works best slow, and fades out once you're faster than your arms
     if(input.pole&&S.poleT<=0&&S.revT<=0){S.poleT=0.72;}
     if(S.poleT>0){const ph=1-S.poleT/0.72; S.poleT-=dt;
-      if(ph>0.24&&ph<0.66){const eff=Math.max(0,1-Math.max(0,vf)/13)*(S.sink>0.2?0.8:1); const pa=(S.fore<-0.5?3.6:5.6)*FEEL.poleF*eff*Math.sin((ph-0.24)/0.42*Math.PI);
+      if(ph>0.24&&ph<0.66){const eff=Math.max(0,1-Math.max(0,vf)/13)*(S.sink>0.2?0.8:1); const pa=(S.fore<-0.5?7:11)*FEEL.poleF*eff*Math.sin((ph-0.24)/0.42*Math.PI);
         S.vel.addScaledVector(f,pa*dt*(vf<-0.5?-1:1));}}
     let kc=smooth01(0.08,0.3,ae)*(1-0.35*deep*floaty)*(butter?0:1);
     // carve radius: the sidecut sets the tightest arc (R·cos edge, tighter as the ski bends under load);
@@ -133,9 +133,17 @@ function step(dt){
     S.bal=S.overT/FEEL.wipeTime; S.balShow=THREE.MathUtils.clamp(mis/lim,-1.15,1.15);
     if(S.overT>FEEL.wipeTime){crash(mis>0?'Leaned too far into the turn for your speed':'Not leaning enough for that speed');return;}
     S.load=Math.sqrt(N0*N0+latAcc*latAcc)/g;
+    const kr0=kickRampAt(S.pos.x,S.pos.z), u0=kr0&&kr0.u, K0=kr0&&kr0.K;
     S.pos.addScaledVector(S.vel,dt);
     const sp=S.vel.length();
-    if(sp>6){
+    // kicker lip: ride the transition to the very end, then leave along the lip's own angle (the snow under your skis there, not an average across the knuckle)
+    if(K0&&u0<K0.Lt){const kr=kickRampAt(S.pos.x,S.pos.z);
+      if(!kr||kr.u>=K0.Lt){const ax=kr0.ax,az=kr0.az, vh=Math.hypot(S.vel.x,S.vel.z)||1, along=(S.vel.x*ax+S.vel.z*az)/vh;
+        const e=1.5, bs=((H(S.pos.x+ax*e,S.pos.z+az*e)-editH(S.pos.x+ax*e,S.pos.z+az*e)-parkH(S.pos.x+ax*e,S.pos.z+az*e))-(H(S.pos.x-ax*e,S.pos.z-az*e)-editH(S.pos.x-ax*e,S.pos.z-az*e)-parkH(S.pos.x-ax*e,S.pos.z-az*e)))/(2*e);
+        const m=(bs+Math.tan(Math.atan(2*K0.lip/K0.Lt)))*along; // slope of the lip along your line (2·lip/Lt is the transition's end slope)
+        const spd=S.vel.length(); S.vel.set(S.vel.x/vh,m,S.vel.z/vh).normalize().multiplyScalar(spd);
+        S.pos.y=Math.max(S.pos.y,H(S.pos.x,S.pos.z))+0.02; takeoff('lip'); return;}}
+    if(sp>6&&!(kr0&&u0<K0.Lt)){
       tmp.set(S.vel.x,0,S.vel.z).normalize(); const st=3.5;
       const h0=H(S.pos.x,S.pos.z), h1=H(S.pos.x+tmp.x*st,S.pos.z+tmp.z*st), hm=H(S.pos.x-tmp.x*st,S.pos.z-tmp.z*st);
       const d2=(h1-2*h0+hm)/(st*st), d1=(h1-hm)/(2*st); S.curvG=THREE.MathUtils.clamp(d2*sp*sp/g,-1.5,1.5);
@@ -144,7 +152,7 @@ function step(dt){
       const curv=Math.min(2.5,Math.abs(d2)*sp*sp), extending=!input.crouch&&S.crouch>0.05;
       if((d2>0&&extending)||(d2<0&&input.crouch))S.vel.addScaledVector(f,curv*0.35*FEEL.pump*dt);
       // absorbing: crouching over a roller keeps you on the snow instead of launching
-      if(-d2*sp*sp>g*(1+d1*d1)*(1+0.9*S.crouch*FEEL.absorb)){S.pos.y=h0+0.02;takeoff('lip');return;}
+            if(-d2*sp*sp>g*(1+d1*d1)*(1+0.9*S.crouch*FEEL.absorb)&&!legsReach(h0)){S.pos.y=h0+0.02;takeoff('lip');return;}
     }
     if(sp<=6)S.curvG=0;
     S.pos.y=H(S.pos.x,S.pos.z);
@@ -189,84 +197,8 @@ function step(dt){
     if(S.pos.y<=h){S.pos.y=h;land();}
   }
 }
-const tmp3=new THREE.Vector3(), _spot=new THREE.Vector3(), _o0=new THREE.Vector3(), _m4=new THREE.Matrix4(), _qs=new THREE.Quaternion(), _qf=new THREE.Quaternion();
-function predictLand(){let x=S.pos.x,y=S.pos.y,z=S.pos.z,vx=S.vel.x,vy=S.vel.y,vz=S.vel.z;const h=1/40;
-  for(let t=h;t<4;t+=h){vy-=g*h;x+=vx*h;y+=vy*h;z+=vz*h;if(y<=H(x,z)){S.landX=x;S.landZ=z;return t;}}S.landX=x;S.landZ=z;return 9;}
-function endButter(){const r=Math.abs(S.butterRot);S.butterRot=0;
-  if(r>2.5){const deg=Math.round(r/Math.PI)*180;awardTrick(`${S.butterNose?'Nose':'Tail'} butter ${deg}`,deg*0.8+150,false);}}
-function takeoff(kind){
-  const fwd=tmp2.set(Math.sin(S.psi),0,Math.cos(S.psi));
-  S.switchTO=S.vel.dot(fwd)<-1;
-  S.tLandK=0; const late=!S.ground; S.lipTO=kind==='lip'&&S.crouchHeld; S.ground=false; S.airT=0; if(!late){S.spin=0; S.flip=0;} S.grabT=0; S.airGrab=null; S.grab=null;
-  if(!late){groundQuat(S.qAir); S.qAir.multiply(qb.setFromAxisAngle(Zv,-S.lean*MAXEDGE*0.75));}
-  // wind-up: whatever rotation your body is carrying when you leave the snow
-  // spin = rotation carried off the lip + the wind-up you coiled while crouched; flips = fore/aft weight at takeoff
-  const isPop=kind==='pop';
-  const windUp=-S.wind*FEEL.spinBase*FEEL.spin*SK.spin-S.lean*1.3*FEEL.spin*SK.spin, flipUp=S.fore*6.6*FEEL.flip*(0.6+0.4*SK.spin);
-  if(late){S.spinV+=windUp; S.flipV=flipUp+S.flipV*0.3;}             // popped just after the lip: the coil releases now
-  else if(S.lipTO){S.spinV=(S.yawRate||0)*0.4; S.flipV=S.fore*1.6*FEEL.flip*(0.5+0.5*SK.spin); S.airAdd=0; S.airAddF=0; return;} // still holding: keep the coil for the late pop
-  else if(isPop){S.spinV=(S.yawRate||0)*0.7+windUp; S.flipV=flipUp;}
-  else {S.spinV=(S.yawRate||0)*0.4-S.lean*0.7*FEEL.spin*SK.spin; S.flipV=S.fore*2.4*FEEL.flip*(0.5+0.5*SK.spin);}
-  // big airs: a full backseat/frontseat lean gives one flip spread over the whole flight (like the videos); tuck in the air to pull it round faster into a double
-  if(FEEL.flipSpread>0&&Math.abs(S.flipV)>0.5){const ta=predictLand(); if(ta<9&&ta>0.75){const one=2*Math.PI/(ta*0.9), want=Math.min(Math.abs(S.flipV),one*Math.max(0.55,Math.min(1,Math.abs(S.fore)*1.1)));
-    S.flipV=Math.sign(S.flipV)*(Math.abs(S.flipV)+(want-Math.abs(S.flipV))*Math.min(1,FEEL.flipSpread));}}
-  S.wind=0; S.airAdd=0; S.airAddF=0;
-  if(Math.abs(S.butterRot)>0.01)endButter();
-}
-function land(){
-  normalAt(S.pos.x,S.pos.z,n);
-  const vn=S.vel.dot(n); let impact=-vn; S.vel.addScaledVector(n,-vn);
-  S.ground=true; S.flexV-=Math.min(impact,12)*0.6; S.sinceLand=0; S.landImp=(S.landImp||0)+impact;
-  S.squash=Math.max(S.squash||0,Math.min(1,0.25+impact/11)*FEEL.landSquash); S.squashT=0; // hips drop a third to a half of standing height, then come back up
-  S.puff=Math.max(S.puff||0,Math.min(1.2,impact/10)*FEEL.landSpray);
-  const up=tmp.copy(Y).applyQuaternion(S.qAir);
-  const tilt=THREE.MathUtils.radToDeg(up.angleTo(n));
-  const fw=tmp2.copy(Zv).applyQuaternion(S.qAir); fw.addScaledVector(n,-fw.dot(n)).normalize();
-  const vt=S.vel.length();
-  const sideways=vt>4?THREE.MathUtils.radToDeg(Math.acos(Math.min(1,Math.abs(fw.dot(S.vel)/vt)))):0;
-  S.psi=Math.atan2(fw.x,fw.z);
-  const lp=POW(S.pos.x,S.pos.z), soft=Math.min(1,lp/0.5);
-  const fg=SK.forgive*(1+0.35*soft), absorb=Math.min(1,S.crouch+0.6*soft), grabbing=S.grabAmt>0.5;
-  const impact0=impact; impact*=1-0.55*soft; // a deep landing spreads the stop over half a metre of snow
-  if(lp>0.12){S.sink=lp*0.7;S.vel.multiplyScalar(1-0.18*soft);S.puff=Math.max(S.puff||0,Math.min(2.2,(impact0/8+soft*0.9)*FEEL.landBurst));} // powder landings explode: a white cloud that swallows your legs
-  S.grab=null; S.grabAmt=0;
-  // landings are judged on the angle to the slope: within ~30° rides out clean, 30–60° is sketchy, past that you go down
-  const fA=Math.pow(fg,0.35), clean=FEEL.landClean*fA, bad=FEEL.landCrash*fA;
-  const ang=Math.max(tilt,sideways)+(grabbing?10:0);
-  if(tilt>bad) return crash(`Landed ${Math.round(tilt)}° off balance`);
-  if(sideways>bad) return crash(`Landed ${Math.round(sideways)}° sideways`);
-  if(impact>26*Math.sqrt(fg)*(1+0.5*absorb)) return crash('Landed too hard');
-  if(absorb<0.12&&impact>15*Math.sqrt(fg)) return crash('Locked your knees on a big landing. Hold Space to absorb.');
-  const hard=impact/(15*Math.sqrt(fg)*(1+0.5*absorb));
-  let sketchy=false;
-  if(ang>clean||hard>1){
-    sketchy=true; const k=Math.min(1,Math.max((ang-clean)/(bad-clean),(hard-1)/1.4));
-    S.vel.multiplyScalar(1-0.1-0.3*k); S.overT=FEEL.wipeTime*0.35*k; S.wobT=0.5+0.8*k; S.flexV-=6;
-    if(vt>2){const hv=Math.atan2(S.vel.x,S.vel.z);const back=Math.cos(S.psi-hv)<0;S.psiTo=back?hv+Math.PI:hv;S.straightT=FEEL.straighten;} // skis skid round to your line instead of snapping straight
-    S.lean*=0.3;
-  }
-  scoreAir(sketchy,grabbing);
-  S.goodPop=false;
-}
-function scoreAir(sketchy,grabbing){
-  const air=S.airT, sp=Math.abs(S.spin), fl=Math.abs(S.flip), deg=Math.round(sp/Math.PI)*180, flips=Math.round(fl/(2*Math.PI)), part=fl/(2*Math.PI)-Math.floor(fl/(2*Math.PI));
-  let rot='', pts=air*120;
-  if(flips>=1&&deg>=360){rot=`${S.flip<0?'Rodeo':'Misty'} ${deg}`;pts+=deg*1.3+flips*700;}
-  else if(flips>=1){rot=`${['','','Double ','Triple '][Math.min(3,flips)]}${S.flip>0?'Front flip':'Backflip'}`;pts+=flips*700;}
-  else if(deg>=360&&fl>Math.PI*0.35){rot=`Cork ${deg}`;pts+=deg*1.3+300;}
-  else if(deg>=180){rot=`${deg}`;pts+=deg*1.1;}
-  const g=S.airGrab; const tweak=S.grabT>0.6;
-  if(g)pts+=200+Math.min(1,S.grabT)*400;
-  let name=(S.switchTO&&rot?'Switch ':'')+rot+(g?(rot?' ':'')+(tweak?'Tweaked ':'')+g+(rot?'':' grab'):'');
-  if(!name&&air>0.9)name='Straight air';
-  if(!name){if(sketchy&&air>0.3)flash('Sketchy landing','Rode it out',1100,'var(--accent)');return;}
-  if(S.switchTO&&rot)pts*=1.3; if(S.goodPop)pts*=1.15;
-  awardTrick(name,pts,sketchy,`${air.toFixed(1)}s air${S.goodPop?' · perfect pop':''}`);
-}
-function awardTrick(name,pts,sketchy,sub=''){
-  if(S.comboT<3)S.combo++; else S.combo=0; S.comboT=0;
-  const mult=1+0.5*S.combo, total=Math.round(pts*(sketchy?0.5:1)*mult/10)*10;
-  BUS.emit('trick',{name,total,pts,sketchy}); S.score+=total; S.slowE=Math.min(1,S.slowE+Math.min(0.6,total/2500)); // bigger tricks refill slow time faster
-  flash(name,`+${total.toLocaleString()}${S.combo?` · combo x${mult}`:''}${sketchy?' · sketchy':''}${sub?' · '+sub:''}`,1700,'var(--accent)');
-}
 
+// legs as suspension: over a crest, fly the path you would take for a moment; if the snow never drops further below it than your legs can extend (more when you came in crouched), the skis stay on the snow
+function legsReach(h0){if(FEEL.legReach<=0)return false; const reach=(0.3+0.4*S.crouch)*FEEL.legReach, h=1/60; let x=S.pos.x,y=h0,z=S.pos.z,vx=S.vel.x,vy=S.vel.y,vz=S.vel.z, gap=0;
+  for(let t=h;t<=0.36;t+=h){vy-=g*h; x+=vx*h; y+=vy*h; z+=vz*h; const d=H(x,z)-y; if(d>=0)return true; gap=Math.max(gap,-d); if(gap>reach)return false;}
+  return true;}

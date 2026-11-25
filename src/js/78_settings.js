@@ -1,6 +1,6 @@
 // ---------- settings: every tuned number is a player setting (search, per-row + per-group reset, presets) ----------
-const FEEL_GROUPS={Turning:['turn','leanEase','carveFlow','drift','angul','inSmooth'],'Balance and crashes':['wipeTol','wipeTime','landClean','landCrash'],
-  Air:['pop','spinBase','spin','flip','flipSpread','airCtl','assist'],Landing:['landSquash','squashTime','landSpray','landBurst','straighten'],Body:['bodyK','bodyD','headSteady','legsTerrain','pump','absorb'],Camera:['camBack','camUp','camLag','camFollowY','camAirUp','camAirIn'],Snow:['bite','powSink','powSpray','carveSpray','sprayAmt'],Rails:['railBal','railFric','railCatch'],Abilities:['slowmo','slowLen','slowRecharge','poleF'],Poles:['plant','plantTime']};
+const FEEL_GROUPS={Turning:['loose','turn','leanEase','edgeSnap','carveFlow','drift','angul','inSmooth'],'Snow contact':['legReach','foot','hopAir','lipPop'],'Balance and crashes':['wipeTol','wipeTime','landClean','landCrash'],
+  Air:['pop','spinBase','spin','flip','flipSpread','airCtl','assist'],Landing:['landSquash','squashTime','squashRise','squashDepth','landSpray','landBurst','straighten'],Body:['bodyK','bodyD','headSteady','legsTerrain','pump','absorb'],Camera:['camBack','camUp','camLag','camFollowY','camAirUp','camAirIn'],Snow:['bite','powSink','powSpray','carveSpray','sprayAmt'],Rails:['railBal','railFric','railCatch'],Abilities:['slowmo','slowLen','slowRecharge','poleF'],Poles:['plant','plantTime']};
 function settingsList(){const L=[], fu=Object.fromEntries(FEEL_UI.map(r=>[r[0],r]));
   for(const [grp,keys] of Object.entries(FEEL_GROUPS))for(const k of keys){const r=fu[k]; if(r)L.push({g:'Ski feel · '+grp,lab:r[1],mn:r[2],mx:r[3],st:r[4],get:()=>FEEL[k],set:v=>{FEEL[k]=v;saveFeel();},def:FEEL_DEF[k]});}
   const W2=(k,lab,mn,mx,st,after)=>L.push({g:'Snow and world',lab,mn,mx,st,get:()=>WORLD[k],set:v=>{WORLD[k]=v;saveWorld();after&&after();},def:WORLD_DEF[k]});
@@ -12,7 +12,7 @@ function settingsList(){const L=[], fu=Object.fromEntries(FEEL_UI.map(r=>[r[0],r
   T2('view','View distance',0.4,2.5,0.05,()=>{scene.fog.near=600*TER.view;scene.fog.far=Q.fog*TER.view;}); T2('fov','Field of view (°)',45,95,1,()=>{camera.fov=TER.fov;camera.updateProjectionMatrix();});
   const C2=(k,lab,mn,mx,st)=>L.push({g:'Helmet cam (C to switch)',lab,mn,mx,st,get:()=>CAM[k],set:v=>{CAM[k]=v;try{localStorage.setItem('baldy.cam',JSON.stringify(CAM));}catch(e){}},def:CAM_DEF[k]});
   C2('fov','Lens width (°)',60,150,1); C2('fisheye','Fisheye bend',0,1,0.05); C2('pitch','Mount tilt down (°)',-10,70,1); C2('roll','Horizon tilts with body',0,1,0.05);
-  C2('shake','Shake',0,3,0.05); C2('stiff','Mount stiffness',4,80,1); C2('near','Hide body closer than (m)',0.01,0.8,0.01); C2('airSteady','Steady view in the air',0,1,0.05); C2('airPitch','Air view tilt down (°)',0,80,1);
+  C2('shake','Shake',0,3,0.05); C2('stiff','Mount stiffness',4,80,1); C2('near','Hide body closer than (m)',0.01,0.8,0.01); C2('airSteady','Steady view in the air',0,1,0.05); C2('airPitch','Air view tilt down (°)',0,80,1); C2('steepUp','Tilt up on steep slopes (°)',0,40,1); C2('crouchUp','Tilt up in a deep crouch or landing (°)',0,50,1);
   C2('chestOut','Mount distance in front of chest (m)',0.05,0.5,0.01); C2('up','Mount height (m)',-0.6,0.4,0.01); C2('fwd','Mount forward (m)',-0.5,0.5,0.01);
   const A2=(k,lab,mn,mx,st)=>L.push({g:'Sound',lab,mn,mx,st,get:()=>AUD[k],set:v=>{AUD[k]=v;try{localStorage.setItem('baldy.audio',JSON.stringify(AUD));}catch(e){}},def:AUD_DEF[k]});
   A2('master','Master volume',0,1.5,0.05); A2('wind','Wind',0,2,0.05); A2('snow','Snow under skis',0,2,0.05); A2('helmetMuffle','Helmet cam muffle',0,1,0.05);
@@ -54,13 +54,13 @@ function lineEntry(L){let x=L.top[0],z=L.top[1];const v=new THREE.Vector3(); con
     let sx=v.x,sz=v.z,sl2=Math.hypot(sx,sz); if(sl2<0.02){sx=dx0/l0;sz=dz0/l0;}else{sx/=sl2;sz/=sl2;} sx=sx*0.6+dx0/l0*0.4; sz=sz*0.6+dz0/l0*0.4; const q=Math.hypot(sx,sz);
     x+=sx/q*4; z+=sz/q*4; if(nearTree(x,z))break;}
   return [x,z];}
-function startLine(L){const [ex,ez]=lineEntry(L); placeAt(ex,ez); // face toward the bottom of the line
+function startLine(L){if(L.tm!=null){tmGo(L.tm);return;} const [ex,ez]=lineEntry(L); placeAt(ex,ez); // face toward the bottom of the line
   const dx=L.bot[0]-ex,dz=L.bot[1]-ez; const n=normalAt(ex,ez,new THREE.Vector3()); const fall=Math.atan2(n.x,n.z), toward=Math.atan2(dx,dz);
   let d=toward-fall; d=Math.atan2(Math.sin(d),Math.cos(d)); S.psi=fall+THREE.MathUtils.clamp(d,-0.7,0.7);
   S.safe.psi=S.psi; S.vert=0; camInit=false; running=true; setPaused(false);
   flash(L.t,`${Math.round(L.drop*3.28084).toLocaleString()} ft of vertical · ${L.runs.join(' → ')}`,2600);}
 function buildLineList(){const el=document.getElementById('linelist'); el.innerHTML='';
-  for(const L of LINES.lines){const b=document.createElement('button');b.className='start k-'+(L.k==='glade'?'g':L.k==='chute'?'dd':'d');b.innerHTML=`<b>${L.t}</b><span>${Math.round(L.drop*3.28084).toLocaleString()} ft · ${L.k==='bowl'?'bowl':L.k==='chute'?'chutes':L.k==='glade'?'trees':'top to bottom'}</span>`;
+  for(const L of LINES.lines){const b=document.createElement('button');b.className='start k-'+(L.k==='glade'?'g':L.k==='chute'?'dd':'d');b.innerHTML=`<b>${L.t}</b><span>${Math.round(L.drop*3.28084).toLocaleString()} ft · ${L.tm!=null?'test lane '+(L.tm+1)+' (key '+((L.tm+1)%10)+')':L.k==='bowl'?'bowl':L.k==='chute'?'chutes':L.k==='glade'?'trees':'top to bottom'}</span>`;
     b.onclick=()=>startLine(L); el.appendChild(b);}}
 // run signs at the top of every named run
 const signs=[];
@@ -82,10 +82,14 @@ function buildSigns(){
     signs.push({sp,post,x:px,z:pz});}}
 function start(where){
   const p=starts[where]; placeAt(p[0],p[1]); S.vert=0; camInit=false; running=true; setPaused(false);
-  if(where==='park'){S.psi=Math.atan2(parkDir[0],parkDir[1]);}
+  if(where==='park'&&!TESTMAP){S.psi=Math.atan2(parkDir[0],parkDir[1]);}
   flash({summit:'Summit',round:'Roundhouse',park:'Terrain park',powder:'Powder stash',car:'River Run lot'}[where],where==='park'?'Tuck to the first jump, pop at the lip':where==='powder'?'Keep your speed up and sit back a touch to float':'Lean to start moving',1800);
 }
 document.getElementById('go-summit').onclick=()=>start('summit');
+// physics test map: a separate small world (reloads the page); the same button takes you back to Baldy
+{const b=document.getElementById('go-test'); if(TESTMAP){b.querySelector('b').textContent='Back to Baldy'; b.querySelector('span').textContent='Leave the test map';
+   for(const [id,t] of [['go-summit','Black groomer 30°'],['go-round','Blue groomer 20°'],['go-powder','Deep powder 26°'],['go-park','Park lane: kickers S to XL, rails']]){const e=document.getElementById(id); if(e)e.querySelector('span').textContent=t;}}
+ b.onclick=()=>{try{localStorage.setItem('baldy.map',TESTMAP?'baldy':'test');}catch(e){} const u=new URL(location.href); u.searchParams.delete('map'); location.href=u.toString();};}
 document.getElementById('go-car').onclick=()=>{start('car'); carEnter();};
 document.getElementById('go-round').onclick=()=>start('round');
 document.getElementById('go-park').onclick=()=>start('park');

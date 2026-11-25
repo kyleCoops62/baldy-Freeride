@@ -9,7 +9,7 @@ function edApply(str){let d; try{d=JSON.parse(str);}catch(e){return false;} if(!
   for(const o of ED.objs)edDisposeMesh(o); ED.objs=d.objs.filter(o=>ED_TYPES[o.t]).map(o=>({id:o.id,t:o.t,x:+o.x,z:+o.z,rot:+o.rot||0,name:o.name,p:Object.assign(edDefaults(o.t),o.p||{})})); if(d.park!==undefined)ED.parkSeeded=!!d.park; if(d.rails!==undefined)ED.railSeeded=!!d.rails;
   ED.nextId=Math.max(1,...ED.objs.map(o=>o.id+1)); ED.sculpt=new Map(d.sculpt||[]); ED.sel=null; edRebuildAll(); edPanel(); return true;}
 function edDefaults(t){const r={}; for(const [k,a] of Object.entries(ED_TYPES[t].p))r[k]=a[0]; return r;}
-let edSaveT=0; function edSave(){clearTimeout(edSaveT); edSaveT=setTimeout(()=>{try{localStorage.setItem('baldy.edits',edState());}catch(e){}},400);}
+let edSaveT=0; function edSave(){clearTimeout(edSaveT); edSaveT=setTimeout(()=>{try{localStorage.setItem(TESTMAP?'baldy.edits.test'+TM.ver:'baldy.edits',edState());}catch(e){}},400);}
 function edPush(){ED.undo.push(edState()); if(ED.undo.length>80)ED.undo.shift(); ED.redo.length=0;}
 function edUndo(){if(!ED.undo.length)return; ED.redo.push(edState()); edApply(ED.undo.pop()); edSave();}
 function edRedo(){if(!ED.redo.length)return; ED.undo.push(edState()); edApply(ED.redo.pop()); edSave();}
@@ -123,38 +123,3 @@ function edDelete(o){edPush(); edDisposeMesh(o); ED.objs=ED.objs.filter(q=>q!==o
   document.getElementById('edplay').onclick=()=>edExit(true); document.getElementById('edexit').onclick=()=>edExit(false);
   document.getElementById('b-edit').onclick=()=>edEnter();
 })();
-// ---- placement preview: a see-through copy of the object follows the cursor before you click ----
-const edGhostMat=new THREE.MeshBasicMaterial({color:0xeea93a,transparent:true,opacity:0.42,depthWrite:false,side:THREE.DoubleSide});
-let edGhostM=null, edGhostKey='';
-ED.ghostRot=0;
-function edGhostUpdate(){const placing=ED.on&&ED_TYPES[ED.tool]&&ED.mouse&&!ED.drag;
-  if(!placing){if(edGhostM)edGhostM.visible=false; return;}
-  const p=edPick(ED.mouse[0],ED.mouse[1]); if(!p){if(edGhostM)edGhostM.visible=false; return;}
-  const rnd=ED.tool==='tree'||ED.tool==='rock';
-  const o={id:0,t:ED.tool,x:p.x,z:p.z,rot:(rnd?0:ED.cam.yaw)+ED.ghostRot,p:edDefaults(ED.tool)}; edDims(o);
-  const key=o.t+'|'+o.x.toFixed(1)+'|'+o.z.toFixed(1)+'|'+o.rot.toFixed(3); if(key===edGhostKey&&edGhostM){edGhostM.visible=true;return;} edGhostKey=key;
-  if(edGhostM){scene.remove(edGhostM); edGhostM.geometry.dispose();}
-  let geo;
-  if(o.t==='rock'||o.t==='tree'){const r=o.t==='rock'?o.p.size:2.2, h=o.t==='rock'?o.p.size*o.p.tall:9*o.p.size; geo=o.t==='rock'?new THREE.IcosahedronGeometry(1,1):new THREE.ConeGeometry(1,1,10);
-    geo.scale(r,h*(o.t==='rock'?0.55:1),r); geo.translate(p.x,H(p.x,p.z)+(o.t==='tree'?h/2+1:0),p.z);}
-  else if(o.t==='rail'){const P=o.rail.pts, parts=[]; for(let i=1;i<P.length;i++){const L=P[i-1].distanceTo(P[i]); const c=new THREE.CylinderGeometry(Math.max(0.08,o.rail.hw),Math.max(0.08,o.rail.hw),L,8); c.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(Y,_rv.subVectors(P[i],P[i-1]).normalize())); c.translate((P[i].x+P[i-1].x)/2,(P[i].y+P[i-1].y)/2,(P[i].z+P[i-1].z)/2); parts.push(c.toNonIndexed());}
-    const n=parts.reduce((a,g)=>a+g.attributes.position.count,0), pos=new Float32Array(n*3); let q=0; for(const g of parts){pos.set(g.attributes.position.array,q*3); q+=g.attributes.position.count;} geo=new THREE.BufferGeometry(); geo.setAttribute('position',new THREE.BufferAttribute(pos,3));}
-  else{ // sample the object's own shape on top of the snow, so you see the real kicker, cliff or hill before it exists
-    const b=o.box||[-o.R,o.R,-o.R,o.R], du=0.6, nu=Math.ceil((b[1]-b[0])/du)+1, nv=Math.ceil((b[3]-b[2])/du)+1, s=Math.sin(o.rot), c=Math.cos(o.rot);
-    const pos=new Float32Array(nu*nv*3); for(let j=0;j<nv;j++)for(let i=0;i<nu;i++){const k=j*nu+i,u=b[0]+i*du,v=b[2]+j*du,x=o.x+u*s+v*c,z=o.z+u*c-v*s,oh=edObjH(o,x,z);
-      pos[k*3]=x; pos[k*3+1]=H(x,z)+oh+(Math.abs(oh)>0.04?0.06:-0.3); pos[k*3+2]=z;}
-    const idx=[]; for(let j=0;j<nv-1;j++)for(let i=0;i<nu-1;i++){const a=j*nu+i; idx.push(a,a+nu,a+1,a+1,a+nu,a+nu+1);}
-    geo=new THREE.BufferGeometry(); geo.setAttribute('position',new THREE.BufferAttribute(pos,3)); geo.setIndex(idx);}
-  edGhostM=new THREE.Mesh(geo,edGhostMat); edGhostM.renderOrder=8; scene.add(edGhostM);}
-
-function edLoad(){let s=null; try{s=localStorage.getItem('baldy.edits');}catch(e){} if(s)edApply(s);
-  if(!ED.parkSeeded&&parkDir){const rot=Math.atan2(parkDir[0],parkDir[1]);
-    for(const K of KICK){const o={id:ED.nextId++,t:'kicker',x:PARK.a[0]+parkDir[0]*K.u0,z:PARK.a[1]+parkDir[1]*K.u0,rot,name:'Park '+K.n,p:Object.assign(edDefaults('kicker'),{lip:K.lip,ang:K.ang,gap:K.gap,width:+(2*(4+K.lip*0.9)).toFixed(1),landAng:13,vIn:K.vIn})}; ED.objs.push(o);}
-    ED.parkSeeded=true; edRebuildAll(); edSave();}
-  seedRails(); loadRailModels();}
-// run-in speed check and lip dye for every editor kicker that has them
-function edSpeedCheck(x,z){ if(!ED.grid.size)return 0; const l=ED.grid.get(EDK(Math.floor(x/32),Math.floor(z/32))); if(!l)return 0; let vc=0;
-  for(const o of l){if(o.t!=='kicker'||!(o.p.vIn>0))continue; const [u,v]=edLocal(o,x,z); if(u>-26&&u<-2&&Math.abs(v)<o.K.hw+3)vc=vc?Math.min(vc,o.p.vIn):o.p.vIn;} return vc;}
-function edLip(x,z){ if(!ED.grid.size)return false; const l=ED.grid.get(EDK(Math.floor(x/32),Math.floor(z/32))); if(!l)return false;
-  for(const o of l){if(o.t!=='kicker')continue; const K=o.K, [u,v]=edLocal(o,x,z); if(Math.abs(v)<K.hw&&((u>K.Lt-0.7&&u<K.Lt)||Math.abs(u-(K.Lt+K.Lw+K.gap))<0.5))return true;} return false;}
-

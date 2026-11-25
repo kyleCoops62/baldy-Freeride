@@ -1,7 +1,7 @@
 // ---------- EDITOR (F4 or menu): place cliffs, kickers, hills, rocks and trees; click any one to change just that one; sculpt the snow ----------
 // Every placed object is its own record {id,t,x,z,rot,p}; its height is added straight into H(), so the physics rides exactly what you built.
 const ED_TYPES={
-  kicker:{n:'Kicker',crisp:true,p:{lip:[2.6,0.5,10,0.1,'Lip height (m)'],ang:[28,10,45,1,'Takeoff angle (°)'],gap:[9,0,45,0.5,'Deck length (m)'],width:[8,3,30,0.5,'Width (m)'],landAng:[13,6,30,0.5,'Landing steepness (°)'],vIn:[0,0,30,0.5,'Run-in speed check (m/s, 0 = off)']}},
+  kicker:{n:'Kicker',crisp:true,p:{lip:[2.6,0.5,10,0.1,'Lip height (m)'],ang:[28,10,45,1,'Takeoff angle (°)'],gap:[9,0,45,0.5,'Deck length (m)'],width:[8,3,30,0.5,'Width (m)'],landAng:[13,6,30,0.5,'Landing steepness (°)'],vIn:[0,0,30,0.5,'Run-in speed check (m/s, 0 = off)'],auto:[1,0,1,1,'Speed check fits itself to this jump (1 = on, 0 = use the number above)']}},
   cliff:{n:'Cliff',crisp:true,p:{h:[8,1,40,0.5,'Drop height (m)'],w:[22,4,140,1,'Width (m)'],face:[78,40,89,1,'Face steepness (°)'],top:[22,4,120,1,'Top length (m)'],rough:[0.5,0,1,0.05,'Rock roughness'],curve:[0,-1,1,0.05,'Lip curve']}},
   hill:{n:'Hill / pillow',p:{h:[3,-12,25,0.1,'Height (m, below 0 = hole)'],r:[10,2,90,0.5,'Radius (m)'],sharp:[1,0.3,3,0.05,'Shape (round to pointy)'],stretch:[1,0.3,4,0.05,'Stretch']}},
   rock:{n:'Rock',p:{size:[2,0.4,12,0.1,'Size (m)'],tall:[0.8,0.3,2.5,0.05,'Height ratio'],seed:[1,1,99,1,'Shape']}},
@@ -13,7 +13,7 @@ const ED={on:false,objs:[],nextId:1,sel:null,tool:'select',mode:'raise',brushR:1
 const EDK=(i,j)=>(i+4096)*8192+(j+4096);
 function edLocal(o,x,z){const dx=x-o.x,dz=z-o.z,s=Math.sin(o.rot),c=Math.cos(o.rot);return [dx*s+dz*c,dx*c-dz*s];} // u along the object's facing, v across
 function edDims(o){const p=o.p;
-  if(o.t==='kicker'){const K=o.K||(o.K={}); const t=Math.tan(p.ang*Math.PI/180); K.lip=p.lip;K.Lt=2*p.lip/t;K.deck=p.lip*0.9;K.Lw=1.2;K.gap=p.gap;K.land=K.deck/Math.tan(p.landAng*Math.PI/180);K.hw=p.width/2;K.end=K.Lt+K.Lw+K.gap+K.land+8;
+  if(o.t==='kicker'){const K=o.K||(o.K={}); const t=Math.tan(p.ang*Math.PI/180); K.lip=p.lip;K.Lt=2*p.lip/t;K.deck=p.lip*0.9;K.Lw=1.2;K.gap=p.gap;K.land=K.deck/Math.tan(p.landAng*Math.PI/180);K.hw=p.width/2;K.end=K.Lt+K.Lw+K.gap+K.land+8;K.vs=0;
     o.box=[-1,K.end-5,-(K.hw+1.8),K.hw+1.8]; o.R=Math.hypot(K.end,K.hw+2)+2;}
   else if(o.t==='cliff'){const f=p.h/Math.tan(p.face*Math.PI/180), ramp=p.h*3, e=Math.max(4,p.h*0.8); o.c={f,ramp,e}; o.box=[-p.top-ramp-2,Math.max(2,f*0.3)+2,-(p.w/2+e+1),p.w/2+e+1]; o.R=Math.hypot(p.top+ramp+3,p.w/2+e+2)+2;}
   else if(o.t==='hill'){o.R=p.r*Math.max(1,p.stretch)+2;}
@@ -36,10 +36,11 @@ function edSculptAt(x,z){ if(!ED.sculpt.size)return 0; const gx=x/2, gz=z/2, i=M
 function editH(x,z){ let h=edSculptAt(x,z); if(!ED.grid.size)return h; const l=ED.grid.get(EDK(Math.floor(x/32),Math.floor(z/32))); if(l)for(const o of l)h+=edObjH(o,x,z); return h;}
 // under crisp objects the 1.5 m detail patch drops out of the way so the object's own 25 cm mesh shows
 function edCover(x,z){ if(!ED.grid.size)return 0; const l=ED.grid.get(EDK(Math.floor(x/32),Math.floor(z/32))); if(!l)return 0; let c=0;
-  for(const o of l){if(!ED_TYPES[o.t].crisp)continue; const [u,v]=edLocal(o,x,z), b=o.box; if(u>b[0]&&u<b[1]&&v>b[2]&&v<b[3])c+=Math.max(0,edObjH(o,x,z))+0.25;} return c;}
+  for(const o of l){if(!ED_TYPES[o.t].crisp)continue; const [u,v]=edLocal(o,x,z), b=o.box; if(u>b[0]&&u<b[1]&&v>b[2]&&v<b[3])c+=Math.max(0,edObjH(o,x,z))+0.6;} return c;}
+const _kWall=new THREE.Color(0x9fb2c8);
 
 // ---- meshes: one per object, rebuilt when that object changes ----
-const edSelMat=new THREE.MeshBasicMaterial({color:0xeea93a,wireframe:true,transparent:true,opacity:0.55,depthTest:false});
+const edSelMat=new THREE.MeshBasicMaterial({color:0xeea93a,wireframe:true,transparent:true,opacity:0.5});
 function edDisposeMesh(o){const m=ED.meshes.get(o.id); if(!m)return; scene.remove(m); m.traverse(c=>{if(c.geometry&&!c.geometry.userData.shared)c.geometry.dispose();}); ED.meshes.delete(o.id);
   if(o.tree){o.tree[0]=1e9;o.tree[2]=1e9;}}
 function edBuildMesh(o){edDisposeMesh(o); const g=new THREE.Group(); g.userData.edId=o.id; const p=o.p;
@@ -47,7 +48,7 @@ function edBuildMesh(o){edDisposeMesh(o); const g=new THREE.Group(); g.userData.
     const fn=normalAt(o.x,o.z,new THREE.Vector3(),30), fl=Math.atan2(fn.x,fn.z), fc=Math.cos(fl), fs=Math.sin(fl); const pos=new Float32Array(n*3),col=new Float32Array(n*3),uv=new Float32Array(n*2),sf=new Float32Array(n*3),cu=new Float32Array(n*2), nv3=new THREE.Vector3(), tc=new THREE.Color(), s=Math.sin(o.rot), c=Math.cos(o.rot);
     for(let j=0;j<nv;j++)for(let i=0;i<nu;i++){const k=j*nu+i,u=b[0]+i*du,v=b[2]+j*du, x=o.x+u*s+v*c, z=o.z+u*c-v*s, oh=edObjH(o,x,z);
       pos[k*3]=x;pos[k*3+1]=H(x,z)+(Math.abs(oh)>0.04?0.045:-0.04);pos[k*3+2]=z;uv[k*2]=x/5;uv[k*2+1]=z/5;
-      normalAt(x,z,nv3,0.2); terrainColor(x,z,nv3,tc,0); col[k*3]=tc.r;col[k*3+1]=tc.g;col[k*3+2]=tc.b;
+      normalAt(x,z,nv3,0.2); terrainColor(x,z,nv3,tc,0); if(o.t==='kicker'&&Math.abs(oh)>0.04){const wall=Math.min(1,Math.max(0,(0.85-nv3.y)*3)); tc.lerp(_kWall,0.55*wall).multiplyScalar(0.94);} col[k*3]=tc.r;col[k*3+1]=tc.g;col[k*3+2]=tc.b; // kickers read as solid shaped snow: walls a shade darker, the deck a touch grey
       const gr=GROOM(x,z), st=1-nv3.y; sf[k*3]=o.t==='kicker'?0.9:Math.max(0,(gr-0.6)/0.4); sf[k*3+1]=o.t==='cliff'?Math.min(1,Math.max(0,(st-0.3)*4)):o.t==='kicker'?0:Math.max(ROCKM(x,z),Math.min(1,Math.max(0,(st-0.32)*6))); sf[k*3+2]=o.t==='kicker'?0:(1-Math.min(1,gr*1.6))*(1-0.75*Math.min(1,POW(x,z)/0.45)); const rx=x-o.x, rz=z-o.z; cu[k*2]=(rx*fc-rz*fs)/0.9; cu[k*2+1]=(rx*fs+rz*fc)/6;}
     const idx=new Uint32Array((nu-1)*(nv-1)*6); let q=0; for(let j=0;j<nv-1;j++)for(let i=0;i<nu-1;i++){const a=j*nu+i,bb=a+1,cc=a+nu,d=cc+1;idx[q++]=a;idx[q++]=cc;idx[q++]=bb;idx[q++]=bb;idx[q++]=cc;idx[q++]=d;}
     const geo=new THREE.BufferGeometry(); geo.setAttribute('position',new THREE.BufferAttribute(pos,3));geo.setAttribute('color',new THREE.BufferAttribute(col,3));geo.setAttribute('uv',new THREE.BufferAttribute(uv,2));

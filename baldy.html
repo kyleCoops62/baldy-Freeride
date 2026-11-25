@@ -455,6 +455,7 @@ body.editing .hud,body.editing .touch,body.editing #tune{display:none!important}
       <button class="start k-p" id="go-park"><b>Terrain park</b><span>Four tabletops, Small to XL</span></button>
       <button class="start k-g" id="go-car"><b>Your car</b><span>River Run lot · G to get in or out</span></button>
       <button class="start k-h" id="go-heli"><b>Helicopter</b><span>Pick any spot on the map</span></button>
+      <button class="start k-g" id="go-test"><b>Physics test map</b><span>Ten lanes: groomers, steeps, moguls, rollers, powder, trees, park, cliffs</span></button>
     </div>
     <div class="eyebrow" style="margin-top:4px">Classic lines</div>
     <div class="starts lines" id="linelist"></div>
@@ -527,7 +528,7 @@ const WORLD_DEF={powDepth:1,crust:1,friction:1,gravity:1};
 const TER_DEF={relief:1,features:1,moguls:1,sastrugi:1,ripples:1,rockSlope:0.32,rockAmt:0.92,satBlend:0.55,treeDensity:1,treeSize:1,treeClear:35,view:1,fov:76};
 const TER=Object.assign({},TER_DEF); try{Object.assign(TER,JSON.parse(localStorage.getItem('baldy.terrain')||'{}'));}catch(e){}
 // helmet cam (body-mounted action-cam view): every value is a setting
-const CAM_DEF={fov:105,fisheye:0.5,pitch:38,roll:1,shake:1,up:0,fwd:0,stiff:40,near:0.03,airSteady:0.3,airPitch:42,airUp:2.3,airBack:1.1,mount:3,chestOut:0.1};
+const CAM_DEF={steepUp:18,crouchUp:24,fov:105,fisheye:0.5,pitch:38,roll:1,shake:1,up:0,fwd:0,stiff:40,near:0.03,airSteady:0.3,airPitch:42,airUp:2.3,airBack:1.1,mount:3,chestOut:0.1};
 const CAM=Object.assign({},CAM_DEF); try{Object.assign(CAM,JSON.parse(localStorage.getItem('baldy.cam')||'{}'));}catch(e){}
 if(CAM.mount!==3){for(const k of ['pitch','up','fwd','near','chestOut','airSteady'])CAM[k]=CAM_DEF[k]; CAM.mount=3;} // v19: back on the chest like the reference video, but strapped OUTSIDE the jacket with a tiny near clip, so your arms, gloves, knees and skis show whole
 if((CAM.v||0)<20){CAM.airSteady=CAM_DEF.airSteady;CAM.v=20;} // v20: the chest cam stays on your chest through flips, like a real chest mount
@@ -541,6 +542,7 @@ const LIFTS=[{"n":"Broadway","c":"chair_lift","p":[[-114.372594,43.652233],[-114
 const msgEl=document.getElementById('msg');
 
 async function loadDEM(){
+  if(TESTMAP){buildTestWorld();return;} // physics test map: synthetic lanes instead of Baldy
   const r=await fetch('baldy.png'); if(!r.ok) throw new Error('baldy.png '+r.status);
   const blob=await r.blob();
   const bmp=await createImageBitmap(blob,{colorSpaceConversion:'none',premultiplyAlpha:'none'});
@@ -561,13 +563,15 @@ async function loadDEM(){
   // cornices and wind lips on lee ridges, spines on steep faces, pillow fields, clean aprons below cliffs, snow types
   const img=async(u)=>{const r=await fetch(u);if(!r.ok)throw new Error(u+' '+r.status);const b=await createImageBitmap(await r.blob(),{colorSpaceConversion:'none',premultiplyAlpha:'none'});
     const c=document.createElement('canvas');c.width=b.width;c.height=b.height;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(b,0,0);return x.getImageData(0,0,b.width,b.height).data;};
-  const [d3,d4,lj]=await Promise.all([img('features.png'),img('sat.jpg'),fetch('lines.json').then(r=>r.json())]);
+  const [d3,d4,lj,d5]=await Promise.all([img('features.png'),img('sat.jpg'),fetch('lines.json').then(r=>r.json()),img('forest.png').catch(()=>null)]);
   featA=new Float32Array(RW*RH); stA=new Uint8Array(RW*RH); srA=new Uint8Array(RW*RH); satA=new Uint8Array(RW*RH*3);
   for(let i=0;i<RW*RH;i++){srA[i]=d3[i*4]; featA[i]=(d3[i*4+1]-128)*0.05; stA[i]=Math.round(d3[i*4+2]/80); satA[i*3]=d4[i*4]; satA[i*3+1]=d4[i*4+1]; satA[i*3+2]=d4[i*4+2];}
+  // conifer canopy traced from the USDA NAIP aerial photo (tools/forest/make_forest.mjs), groomed runs forced open
+  if(d5){forA=new Uint8Array(RW*RH); for(let i=0;i<RW*RH;i++)forA[i]=d5[i*4];}
   LINES=lj;
   buildPowder();
 }
-let featA=null, stA=null, srA=null, satA=null, LINES={runs:[],lines:[]};
+let featA=null, stA=null, srA=null, satA=null, forA=null, LINES={runs:[],lines:[]};
 function FEAT(x,z){ if(!featA)return 0;
   let gx=(x+W/2)/W*RW-0.5, gz=(z+Hd/2)/Hd*RH-0.5; gx=Math.min(Math.max(gx,0),RW-1.001); gz=Math.min(Math.max(gz,0),RH-1.001);
   const i=gx|0,j=gz|0,fx=gx-i,fz=gz-j,k=j*RW+i;
@@ -585,6 +589,8 @@ function samp4(A,x,z){ if(!A)return 0;
   return ((A[k]*(1-fx)+A[k+1]*fx)*(1-fz)+(A[k+RW]*(1-fx)+A[k+RW+1]*fx)*fz)/255;}
 // groomed runs from OpenStreetMap pistes: 1 = groomed, ~0.5 = steep marked bump run, 0 = off-piste
 function GROOM(x,z){return samp4(groomA,x,z);}
+// forest canopy 0..1 from the aerial photo; falls back to ESA WorldCover cover if forest.png is missing
+function FOREST(x,z){return forA?samp4(forA,x,z):COV(x,z);}
 // rock: steep lidar faces plus bare ground from ESA WorldCover
 function ROCKM(x,z){return Math.max(samp4(rockA,x,z),samp4(srA,x,z));}
 // powder depth (m). Built on the 15 m grid from real terrain: snow piles up on north and east faces, in gullies,
@@ -688,6 +694,12 @@ function kickerProfile(K,k){
   const drop=k4<r?sl*k4*k4/(2*r):sl*(k4-r/2); const h=K.deck-drop; if(h<-1)return 0;
   return (h+Math.sqrt(h*h+0.3))/2-0.27*Math.max(0,1-(h+1));                 // soft transition into the runout
 }
+// which kicker transition you are on: {K,u,ax,az} with u along the kicker and (ax,az) its direction, or null. Used to leave the lip at its real angle.
+const _kr={K:null,u:0,ax:0,az:1};
+function kickRampAt(x,z){
+  if(typeof ED!=='undefined'&&ED.grid.size){const l=ED.grid.get(EDK(Math.floor(x/32),Math.floor(z/32))); if(l)for(const o of l){if(o.t!=='kicker'||!o.K)continue; const [u,v]=edLocal(o,x,z); if(u>=0&&u<o.K.Lt+0.6&&Math.abs(v)<o.K.hw){_kr.K=o.K;_kr.u=u;_kr.ax=Math.sin(o.rot);_kr.az=Math.cos(o.rot);return _kr;}}}
+  if(parkDir&&KICK.length&&!PARK.off){const [u,vv]=parkUV(x,z); for(const K of KICK){const k=u-K.u0; if(k>=0&&k<K.Lt+0.6&&Math.abs(vv)<K.hw){_kr.K=K;_kr.u=k;_kr.ax=parkDir[0];_kr.az=parkDir[1];return _kr;}}}
+  return null;}
 // speed check: a brushed run-in before each takeoff pulls you to that kicker's sweet-spot speed (never speeds you up)
 function parkCheck(x,z){ const ev=edSpeedCheck(x,z); if(ev)return ev; if(!parkDir||!KICK.length)return 0; const [u,vv]=parkUV(x,z); if(u<-5||u>340)return 0; const v=Math.abs(vv);
   for(const K of KICK){const k=u-K.u0; if(k>-26&&k<-2&&v<K.hw+3)return K.vIn||0;} return 0;}
@@ -700,6 +712,57 @@ function parkH(x,z){
   return h;
 }
 
+// ---------- PHYSICS TEST MAP: a compact course built from the game's own pieces, for tuning feel fast (menu: Test map) ----------
+// Ten lanes side by side in pitch order (10° to 38°), each one surface or feature, 340 m long, then a gentle shared runout.
+// Same height field, snow, editor objects (kickers, rails, cliffs) and physics as Baldy, so whatever is tuned here carries over.
+const TESTMAP=(()=>{try{return new URLSearchParams(location.search).get('map')==='test'||localStorage.getItem('baldy.map')==='test';}catch(e){return false;}})();
+// Lanes sit in pitch order and every lane is the same length, with heights matched at the lane's middle, so neighbours differ by at most ~18 m and meet in a natural ridge.
+const TM={ver:2, top:-500, len:340, mid:300, w:70, x0:-350, blend:30,
+  lanes:[
+    {n:'Green groomer 10°',p:10,groom:1},
+    {n:'Park 12°: kickers S to XL, rails',p:12,groom:1,park:1},
+    {n:'Rollers 18°',p:18,groom:1,roll:1},
+    {n:'Blue groomer 20°',p:20,groom:1},
+    {n:'Tree glade 22°',p:22,groom:0,st:3,trees:0.55},
+    {n:'Mogul run 24°',p:24,groom:0.5},
+    {n:'Deep powder 26°',p:26,groom:0,st:3},
+    {n:'Black groomer 30°',p:30,groom:1},
+    {n:'Cliffs 34°: 3, 6, 10 m',p:34,groom:0,st:3,cliffs:1},
+    {n:'Steep 38°',p:38,groom:0,st:0}]};
+if(TESTMAP)LIFTS.length=0; // no lifts on the test map
+function tmLane(x){return Math.max(0,Math.min(TM.lanes.length-1,Math.floor((x-TM.x0)/TM.w)));}
+function tmIdx(name){return TM.lanes.findIndex(L=>L.n.startsWith(name));}
+// above the start: gentle 9° rise; the lane at its pitch for TM.len m; then a 2° runout
+function tmLaneH(L,z){const t=Math.tan(L.p*Math.PI/180), d=z-TM.top, h0=TM.mid+t*TM.len/2;
+  return d<0?h0-d*0.16:d<TM.len?h0-d*t:h0-TM.len*t-(d-TM.len)*0.035;}
+// lanes blend over TM.blend m at their edges so neighbours meet in a smooth ridge or gully
+function tmH(x,z){const f=(x-TM.x0)/TM.w-0.5, i=Math.floor(f), a=Math.max(0,Math.min(1,(f-i-0.5)/(TM.blend/TM.w)+0.5)), s=a*a*(3-2*a);
+  const L0=TM.lanes[Math.max(0,Math.min(TM.lanes.length-1,i))], L1=TM.lanes[Math.max(0,Math.min(TM.lanes.length-1,i+1))];
+  return tmLaneH(L0,z)*(1-s)+tmLaneH(L1,z)*s;}
+function buildTestWorld(){
+  hgt=new Float32Array(N*N); cov=new Float32Array(N*N);
+  for(let j=0;j<N;j++)for(let i=0;i<N;i++){const x=i*DX-W/2,z=j*DZ-Hd/2,k=j*N+i; hgt[k]=tmH(x,z); const L=TM.lanes[tmLane(x)]; cov[k]=(L.trees&&z>TM.top+30&&Math.abs(x-(TM.x0+(tmLane(x)+0.5)*TM.w))<TM.w*0.42)?L.trees:0;}
+  res=new Float32Array(RW*RH); rockA=new Uint8Array(RW*RH); groomA=new Uint8Array(RW*RH); featA=new Float32Array(RW*RH); stA=new Uint8Array(RW*RH); srA=new Uint8Array(RW*RH); satA=new Uint8Array(RW*RH*3);
+  for(let j=0;j<RH;j++)for(let i=0;i<RW;i++){const k=j*RW+i, x=(i+0.5)/RW*W-W/2, z=(j+0.5)/RH*Hd-Hd/2, li=tmLane(x), L=TM.lanes[li];
+    const inLane=Math.abs(x-(TM.x0+(li+0.5)*TM.w))<TM.w*0.45&&z>TM.top-10&&z<TM.top+TM.len+260;
+    groomA[k]=Math.round((inLane?L.groom:0.2)*255); stA[k]=inLane&&L.st!=null?L.st:0;
+    // rollers: 1.3 m swells every 34 m down the lane (added to the coarse height as fine detail)
+    if(inLane&&L.roll&&z>TM.top+40&&z<TM.top+TM.len)res[k]=1.3*Math.sin((z-TM.top)/34*2*Math.PI);
+    const tr=cov[Math.min(N-1,Math.round((z+Hd/2)/DZ))*N+Math.min(N-1,Math.round((x+W/2)/DX))]>0.3;
+    satA[k*3]=tr?70:236; satA[k*3+1]=tr?86:240; satA[k*3+2]=tr?72:246;}
+  LINES={runs:TM.lanes.map((L,i)=>{const x=TM.x0+(i+0.5)*TM.w, bz=TM.top+TM.len; return {n:L.n,k:'run',top:[x,TM.top+12],bot:[x,bz],drop:Math.round(TM.len*Math.tan(L.p*Math.PI/180)),segs:[[[x,TM.top+12],[x,bz]]]};}),lines:[]};
+  LINES.lines=TM.lanes.map((L,i)=>({t:L.n,k:L.trees?'glade':L.p>=30?'chute':'run',drop:LINES.runs[i].drop,runs:[L.n],tm:i,top:LINES.runs[i].top,bot:LINES.runs[i].bot}));
+  buildPowder();}
+// drop in at the top of lane i, facing straight down it (menu line list, keys 1-0)
+function tmGo(i){const L=TM.lanes[i]; placeAt(TM.x0+(i+0.5)*TM.w,TM.top+12); S.psi=0; S.safe.psi=0; S.vert=0; camInit=false; running=true; setPaused(false); flash(L.n,'Test lane '+(i+1)+' · keys 1-0 switch lanes',2200);}
+function tmStarts(){const s=i=>[TM.x0+(i+0.5)*TM.w,TM.top+12]; starts.summit=s(tmIdx('Black')); starts.round=s(tmIdx('Blue')); starts.powder=s(tmIdx('Deep')); starts.park=s(tmIdx('Park'));}
+// the test lanes' features are ordinary editor objects (F4 to move or tweak any of them)
+function tmSeed(){ED.objs.length=0; const add=(t,x,z,p,name)=>{const o={id:ED.nextId++,t,x,z,rot:0,name,p:Object.assign(edDefaults(t),p)}; ED.objs.push(o); return o;};
+  const lx=i=>TM.x0+(i+0.5)*TM.w, pz=d=>TM.top+d, pk=tmIdx('Park'), cl=tmIdx('Cliffs');
+  [[1.6,24,5,10.5,'S'],[2.6,27,9,12,'M'],[3.6,30,13,14,'L'],[4.6,32,17,16,'XL']].forEach(([lip,ang,gap,vIn,n],k)=>add('kicker',lx(pk),pz(60+k*68),{lip,ang,gap,width:+(2*(4+lip*0.9)).toFixed(1),landAng:13,vIn},'Test '+n));
+  [0,1,2,3,4,5,6].forEach((kind,k)=>add('rail',lx(pk)+(k%2?7:-7),pz(TM.len+30+k*22),{kind,follow:1},'Test rail '+kind));
+  [[3,70],[6,170],[10,270]].forEach(([h,d])=>add('cliff',lx(cl),pz(d),{h,w:30,face:80,top:20},'Test cliff '+h+' m'));
+  ED.parkSeeded=true; ED.railSeeded=true;}
 // ---------- three setup ----------
 // quality tiers: Ultra is the default (heavy on purpose; lower tiers for weaker machines)
 const QUALITY={
@@ -749,12 +812,47 @@ const FISH={uniforms:{tDiffuse:{value:null},k:{value:0.85},aspect:{value:1},tanV
       float tm=atan(tanV*sqrt(1.0+aspect*aspect)); float rin=mix(rho,tan(rho*tm)/tan(tm),k);
       vec2 q=rho>1e-5?p*(rin/rho):p; vec2 uv=q/sc*0.5+0.5; vec3 c=texture2D(tDiffuse,uv).rgb;
       c*=1.0-0.28*k*smoothstep(0.55,1.05,rho); gl_FragColor=vec4(c,1.0);}`};
+// GTAO builds its normals from the depth buffer (no second scene render). three's version differences depth 1 texel apart,
+// and at 50-150 m the 24-bit depth only moves every few mm, so smooth groomers got screen-aligned stripes and grey blocks.
+// Root fix: difference over a baseline that grows with distance (1 texel close up, up to 8 far away), so the depth
+// step is always small next to the real slope; still picks the side without an edge, like the original.
+function fixDepthNormals(mat){
+  const a=mat.fragmentShader.indexOf('vec3 computeNormalFromDepth('); if(a<0)return;
+  const b=mat.fragmentShader.indexOf('return normalize(cross(dpdx, dpdy));',a); if(b<0)return;
+  const e=mat.fragmentShader.indexOf('}',b)+1;
+  mat.fragmentShader=mat.fragmentShader.slice(0,a)+`vec3 computeNormalFromDepth(const vec2 uv) {
+      vec2 size = vec2(textureSize(tDepth, 0));
+      ivec2 p = ivec2(uv * size);
+      float c0 = fetchDepth(p);
+      vec3 ce = getViewPosition(uv, c0).xyz;
+      int k = int(clamp(-ce.z / 18.0, 1.0, 8.0));
+      ivec2 dx = ivec2(k, 0), dy = ivec2(0, k);
+      float l1 = fetchDepth(p - dx), l2 = fetchDepth(p - 2 * dx), r1 = fetchDepth(p + dx), r2 = fetchDepth(p + 2 * dx);
+      float b1 = fetchDepth(p - dy), b2 = fetchDepth(p - 2 * dy), t1 = fetchDepth(p + dy), t2 = fetchDepth(p + 2 * dy);
+      float dl = abs((2.0 * l1 - l2) - c0), dr = abs((2.0 * r1 - r2) - c0), db = abs((2.0 * b1 - b2) - c0), dt = abs((2.0 * t1 - t2) - c0);
+      vec2 ox = vec2(float(k) / size.x, 0.0), oy = vec2(0.0, float(k) / size.y);
+      vec3 dpdx = (dl < dr) ? ce - getViewPosition(uv - ox, l1).xyz : getViewPosition(uv + ox, r1).xyz - ce;
+      vec3 dpdy = (db < dt) ? ce - getViewPosition(uv - oy, b1).xyz : getViewPosition(uv + oy, t1).xyz - ce;
+      return normalize(cross(dpdx, dpdy));
+    }`+mat.fragmentShader.slice(e);
+  // AO renders at half resolution: each half-res pixel centre falls exactly between two full-res depth texels, so the
+  // nearest fetch flips left/right from column to column while the position is rebuilt at the in-between uv. On a grazing
+  // groomer that 1-texel mismatch is a big depth error, which made the screen-aligned stripes and grey blocks.
+  // Snap every depth lookup's uv to the centre of the texel it actually reads.
+  const SN='(floor(UV * vec2(textureSize(tDepth, 0))) + 0.5) / vec2(textureSize(tDepth, 0))';
+  let f=mat.fragmentShader;
+  f=f.replace('float depth = getDepth(vUv.xy);','vec2 sUv = '+SN.replaceAll('UV','vUv')+';\n      float depth = getDepth(sUv);');
+  f=f.replaceAll('getViewPosition(vUv, depth)','getViewPosition(sUv, depth)').replaceAll('getViewNormal(vUv)','getViewNormal(sUv)');
+  f=f.replace('float sampleSceneDepth = getDepth(sampleUv);','sampleUv = '+SN.replaceAll('UV','sampleUv')+';\n      float sampleSceneDepth = getDepth(sampleUv);');
+  // past ~30 m the 24-bit depth steps are as big as the AO radius and only add grain: fade AO out by 70 m
+  f=f.replace('ao = pow(ao, scale);','ao = mix(ao, 1., smoothstep(30., 70., -viewPos.z));\n      ao = pow(ao, scale);');
+  mat.fragmentShader=f; mat.needsUpdate=true;}
 function setupPost(){
   if(composer){composer.dispose();composer=null;}
   if(!Q.post)return;
   composer=new EffectComposer(renderer); composer.addPass(new RenderPass(scene,camera));
   if(Q.ao){const sceneDepth=new THREE.DepthTexture(innerWidth,innerHeight); composer.renderTarget1.depthTexture=sceneDepth; composer.renderTarget2.depthTexture=sceneDepth;
-    gtao=new GTAOPass(scene,camera,innerWidth,innerHeight); gtao.setGBuffer(sceneDepth); gtao.setSceneClipBox(new THREE.Box3(new THREE.Vector3(-1,-1,-1),new THREE.Vector3(1,1,1))); {const r0=gtao.render.bind(gtao),R=120; gtao.render=(...a)=>{const p=camera.position,u=gtao.gtaoMaterial.uniforms; u.sceneBoxMin.value.set(p.x-R,p.y-R,p.z-R); u.sceneBoxMax.value.set(p.x+R,p.y+R,p.z+R); return r0(...a);};} gtao.updateGtaoMaterial({radius:1.2,distanceExponent:1.5,thickness:1.5,scale:1.0,samples:16,distanceFallOff:0.6}); gtao.blendIntensity=0.85; {const ss=gtao.setSize.bind(gtao); gtao.setSize=(w,h)=>ss(Math.ceil(w/2),Math.ceil(h/2));} composer.addPass(gtao);} else gtao=null;
+    gtao=new GTAOPass(scene,camera,innerWidth,innerHeight); gtao.setGBuffer(sceneDepth); gtao.setSceneClipBox(new THREE.Box3(new THREE.Vector3(-1,-1,-1),new THREE.Vector3(1,1,1))); {const r0=gtao.render.bind(gtao),R=80; gtao.render=(...a)=>{const p=camera.position,u=gtao.gtaoMaterial.uniforms; u.sceneBoxMin.value.set(p.x-R,p.y-R,p.z-R); u.sceneBoxMax.value.set(p.x+R,p.y+R,p.z+R); return r0(...a);};} gtao.updateGtaoMaterial({radius:1.2,distanceExponent:1.5,thickness:1.5,scale:1.0,samples:16,distanceFallOff:0.6}); gtao.blendIntensity=0.85; {const ss=gtao.setSize.bind(gtao); gtao.setSize=(w,h)=>ss(Math.ceil(w/2),Math.ceil(h/2));} fixDepthNormals(gtao.gtaoMaterial); fixDepthNormals(gtao.pdMaterial); composer.addPass(gtao);} else gtao=null;
   bloom=new UnrealBloomPass(new THREE.Vector2(innerWidth,innerHeight),0.12,0.35,2.6); composer.addPass(bloom);
   fishPass=new ShaderPass(FISH); fishPass.enabled=camMode===1; composer.addPass(fishPass);
   composer.addPass(new OutputPass());
@@ -807,8 +905,10 @@ function terrainColor(x,z,nv,out,satW=0){
     _rc.copy(C_ROCK).lerp(C_ROCK2,band*0.55).multiplyScalar(0.78+0.4*frac);
     if(steep<0.75)_rc.lerp(C_SNOW,0.28*(1-steep)); // snow clinging to ledges
     out.lerp(_rc,r*TER.rockAmt);}
-  out.lerp(C_FOREST,COV(x,z)*0.55*(1-r)); // satellite tree cover darkens the snow so forests read from far away
-  if(satW>0&&SAT(x,z,_sat))out.lerp(_sat,satW); // Sentinel-2 winter imagery: the real mountain's look from a distance
+  out.lerp(C_FOREST,FOREST(x,z)*0.55*(1-r)); // aerial-photo tree cover darkens the snow so forests read from far away
+  // Sentinel-2 winter imagery: the real mountain's look from a distance. Faded out on groomers: its 10 m pixels still carry
+  // the dark of the trees we cleared off the runs (they showed as grey blocks on the snow)
+  if(satW>0&&SAT(x,z,_sat))out.lerp(_sat,satW*(1-Math.min(1,gr/0.5)));
   if(parkLip(x,z))out.copy(C_DYE);
   return out;
 }
@@ -859,7 +959,17 @@ function buildTerrain(){
   g.setAttribute('uv',new THREE.BufferAttribute(uv,2)); g.setAttribute('surf',new THREE.BufferAttribute(sf,3)); g.setAttribute('cuv',new THREE.BufferAttribute(cu,2));
   g.setIndex(new THREE.BufferAttribute(idx,1));
   g.computeVertexNormals();
-  const m=new THREE.Mesh(g,snowMat); m.receiveShadow=true; scene.add(m);
+  // The 15 m far mesh sits 0.45 m under the bare DEM, but the 4 m lidar detail cuts gullies, cat-track benches and run
+  // cut-ins deeper than that (9% of the map, 14% of groomers). There the far mesh poked up through the detailed snow you
+  // ride, and you looked like you were skiing inside the mountain. Root fix: the far mesh is not drawn wherever the detail
+  // patch is fully detailed (it only shows past the patch, where the patch fades exactly onto it).
+  farMat=snowMat.clone(); const sb=snowMat.onBeforeCompile;
+  farMat.onBeforeCompile=sh=>{ sb(sh); sh.uniforms.uPatch=farPatchU;
+    sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec2 vFarXZ;').replace('#include <uv_vertex>','#include <uv_vertex>\nvFarXZ=position.xz;');
+    sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nuniform vec4 uPatch; varying vec2 vFarXZ;')
+      .replace('void main() {','void main() {\n  if(uPatch.w>0.5&&abs(vFarXZ.x-uPatch.x)<uPatch.z&&abs(vFarXZ.y-uPatch.y)<uPatch.z)discard;'); };
+  farMat.customProgramCacheKey=()=>'farSnow';
+  const m=new THREE.Mesh(g,farMat); m.receiveShadow=true; scene.add(m); farMesh=m;
   buildPatch();
   buildKickers();
 }
@@ -882,6 +992,9 @@ function buildKickers(){ if(PARK.off)return;
     const m=new THREE.Mesh(g,snowMat); m.receiveShadow=true; m.castShadow=true; scene.add(m); kickMeshes.push(m);}
 }
 const kickMeshes=[];
+let farMat=null, farMesh=null; const farPatchU={value:new THREE.Vector4(0,0,0,0)};
+// tell the far mesh which square the visible detail patch fully covers (inside its 14-cell edge fade)
+function farHole(cx,cz){farPatchU.value.set(cx,cz,PS*PSTEP/2-14*PSTEP-0.5,1);}
 function rebuildPark(){kickDims(); for(const m of kickMeshes){scene.remove(m);m.geometry.dispose();} kickMeshes.length=0; buildKickers(); if(typeof updatePatch==='function')updatePatch(S.pos.x,S.pos.z,true);}
 // high-detail snow patch (2 m grid) that follows the skier and shows bumps and wind ripples
 const PS=Q.pr>=1.5?300:180, PSTEP=Q.pr>=1.5?1.5:2, patch={mesh:null,cx:1e9,cz:1e9};
@@ -916,7 +1029,7 @@ function patchDir(cx,cz){const nv=new THREE.Vector3(); normalAt(cx,cz,nv,30); co
 function updatePatch(x,z,force){
   const snap=32, cx=Math.round(x/snap)*snap, cz=Math.round(z/snap)*snap;
   if(force){ // immediate (editor, settings, teleports): rebuild the visible patch now and drop any background job
-    patch.job=null; patch.cx=cx; patch.cz=cz; const [ca,sa]=patchDir(cx,cz); const g=patch.mesh.geometry; patchRows(g,cx,cz,ca,sa,0,PS+1); patchDone(g); return;}
+    patch.job=null; patch.cx=cx; patch.cz=cz; const [ca,sa]=patchDir(cx,cz); const g=patch.mesh.geometry; patchRows(g,cx,cz,ca,sa,0,PS+1); patchDone(g); farHole(cx,cz); return;}
   if(!patch.job){ if(cx===patch.cx&&cz===patch.cz)return;
     if(patch.cx>1e8){updatePatch(x,z,true);return;} // first build: do it now
     const [ca,sa]=patchDir(cx,cz); patch.job={cx,cz,ca,sa,j:0,normals:false}; }
@@ -926,9 +1039,20 @@ function updatePatch(x,z,force){
   if(J.j<PS+1)return;
   if(!J.normals){J.normals=true; return;} // normals on the next frame so the two costs don't stack
   patchDone(g); const f=patch.mesh; patch.mesh=patch.back; patch.back=f; patch.mesh.visible=true; patch.back.visible=false;
-  patch.cx=J.cx; patch.cz=J.cz; patch.job=null;
+  patch.cx=J.cx; patch.cz=J.cz; patch.job=null; farHole(J.cx,J.cz);
 }
 
+// test hook: the height of the snow actually drawn at (x,z) — far mesh (unless hidden under the patch) and detail patch
+function drawnSnowY(x,z){
+  const tri=(A,n,i,j,fx,fz,o,st)=>{const a=A[(j*n+i)*st+o],b=A[(j*n+i+1)*st+o],c=A[((j+1)*n+i)*st+o],d=A[((j+1)*n+i+1)*st+o];
+    return fx+fz<=1? a+(b-a)*fx+(c-a)*fz : d+(c-d)*(1-fx)+(b-d)*(1-fz);};
+  let gx=(x+W/2)/DX, gz=(z+Hd/2)/DZ; gx=Math.min(Math.max(gx,0),N-1.001); gz=Math.min(Math.max(gz,0),N-1.001);
+  const far=tri(hgt,N,gx|0,gz|0,gx-(gx|0),gz-(gz|0),0,1)-0.45, u=farPatchU.value;
+  const farShown=!(u.w>0.5&&Math.abs(x-u.x)<u.z&&Math.abs(z-u.y)<u.z);
+  let pat=null; if(patch.mesh){const P=patch.mesh.geometry.attributes.position.array, n=PS+1, px=(x-P[0])/PSTEP, pz=(z-P[2])/PSTEP;
+    if(px>=0&&pz>=0&&px<PS&&pz<PS)pat=tri(P,n,px|0,pz|0,px-(px|0),pz-(pz|0),1,3);}
+  return {far,farShown,pat,drawn:Math.max(farShown?far:-1e9,pat??-1e9),pcx:patch.cx,pcz:patch.cz,job:!!patch.job};
+}
 // ski tracks: two thin grooves laid behind the skis
 const TN=900, track={pts:[],last:null};
 const trackGeo=new THREE.BufferGeometry(); trackGeo.setAttribute('position',new THREE.BufferAttribute(new Float32Array(TN*2*4*3),3));
@@ -1079,7 +1203,9 @@ function buildTrees(avoid){
   const R=rng(42), step=8;
   for(let z=-Hd/2+20;z<Hd/2-20;z+=step)for(let x=-W/2+20;x<W/2-20;x+=step){
     const px=x+(R()-0.5)*step, pz=z+(R()-0.5)*step;
-    const c=COV(px,pz); if(c<0.08){R();continue;}
+    const c=Math.min(1,FOREST(px,pz)*1.3); if(c<0.08){R();continue;}
+    // never on a groomer: the trunk spot and the canopy edge (~2.5 m) must both be off the groomed run
+    if(GROOM(px,pz)>0.2||GROOM(px+2.5,pz)>0.2||GROOM(px-2.5,pz)>0.2||GROOM(px,pz+2.5)>0.2||GROOM(px,pz-2.5)>0.2){R();continue;}
     if(R()>c*0.42*TER.treeDensity) continue;
     if(avoid.some(a=>Math.hypot(a[0]-px,a[1]-pz)<TER.treeClear)) continue;
     if(nearLiftBox(px,pz)&&distToLifts(px,pz)<9) continue; // lift lines are cut through the forest
@@ -1601,6 +1727,7 @@ function applyStyle(R){if(!R||!R.st)return;
   if(R.mix){dressMix(R); for(const parts of Object.values(R.st.jstyle))parts.forEach(m=>{if(m!==R.st.hoodDown)m.visible=false;}); R.torso.visible=false;}
   R.armK={shell:1,puffer:1.22,anorak:1.08,tall:1.12}[prefs.jstyle]; R.legK={slim:0.84,regular:1,baggy:1.28}[prefs.fit]; R.flare=prefs.fit==='baggy'?0.035:0;
 }
+// ---------- rider pose: poseRider (2-bone IK for legs and arms, grabs GRABT, walk cycle from R.walk) ----------
 const _q=new THREE.Quaternion(),_e=new THREE.Euler(),_v1=new THREE.Vector3(),_v2=new THREE.Vector3(),_hint=new THREE.Vector3(),_up=new THREE.Vector3(0,1,0),_xax=new THREE.Vector3(1,0,0);
 const GRABT={Safety:[1,0.13,0.2,0.0],Mute:[-1,-0.13,0.18,0.35],Tail:[1,0.15,0.16,-0.5],Japan:[-1,0.13,0.3,0.25],Blunt:[1,0.13,0.14,-0.75]};
 const _gt=new THREE.Vector3();
@@ -1608,10 +1735,10 @@ function poseRider(R,c,fore,lean,t=0,grab=null,B=null){
   const gA=grab&&GRABT[grab.type]?grab.amt:0; if(gA>0)c=Math.max(c,1+0.3*gA);
   const armK=R.armK||1, legK=R.legK||1, flare=R.flare||0;
   // hips drop and move back as you crouch, forward when you drive your shins
-  const ang=B?B.ang:0, tw=B?B.tw:0, sw=B?B.sw:0;
+  const ang=B?B.ang:0, tw=B?B.tw:0, sw=B?B.sw:0, Lo=B&&B.L||0;
   // angulation: hips move into the hill and the upper body stays more upright than the legs
-  const P=_v1.set(lean*(0.05+0.07*ang),0.98-0.42*c,-0.07-0.14*c+fore*0.08);
-  const pitch=0.22+c*0.62+fore*0.28+sw*0.5, roll=-lean*0.2+lean*0.32*ang+sw*0.4;
+  const P=_v1.set(lean*(0.05+0.07*ang+0.05*Lo),0.98-0.42*c,-0.07-0.14*c+fore*0.08);
+  const pitch=0.22+c*0.62+fore*0.28+sw*0.5, roll=-lean*0.2+lean*(0.32*ang+0.12*Lo)+sw*0.4; // loose: hips drop in further while the chest stays level
   _q.setFromEuler(_e.set(0.22+c*0.5+fore*0.2,0,-lean*0.2));
   R.pelvis.position.copy(P); R.pelvis.quaternion.copy(_q);
   const _qp=_q.clone();
@@ -1633,6 +1760,7 @@ function poseRider(R,c,fore,lean,t=0,grab=null,B=null){
     A.wr.set(sx*(0.3+0.04*c),0.17+Math.sin(t*2+sx)*0.01,0.3+0.06*c);
     if(R.walk&&R.walk.amp>0.005){const w=R.walk, ph=w.ph+(sx<0?Math.PI:0); A.wr.z+=-Math.cos(ph)*w.amp*0.9*BOOTF.arms-0.1; A.wr.y-=0.05+0.04*Math.abs(Math.sin(ph))*BOOTF.arms; A.wr.x-=sx*0.06;} // arms swing opposite the legs
     if(B){const ar=B.ar; A.wr.x+=sx*0.22*ar; A.wr.y+=0.2*ar+sx*lean*0.06; A.wr.z-=0.12*ar;
+      if(Lo>0){A.wr.z+=Lo*(sx*lean*0.22-(B.twv||0)*0.06*sx); A.wr.y+=Lo*sx*lean*0.08; A.wr.x+=Lo*sx*0.06*Math.abs(lean);} // loose: inside hand leads the turn, outside hand trails, both swing with the torso
       if(B.wob>0){A.wr.y+=Math.sin(B.wob*17+sx*2)*0.12; A.wr.z+=Math.cos(B.wob*13+sx)*0.1;}
       if(B.pole>=0){const p=B.pole; // reach forward and up, plant, drive down and back past the hips, swing through
         const reach=p<0.28?p/0.28:p<0.62?1-(p-0.28)/0.34*1.6:-0.6+(p-0.62)/0.38*0.6;
@@ -1927,14 +2055,14 @@ function dragK(){const alt=S.pos.y+BASE, rho=1.225*Math.exp(-alt/8500);
   return 0.5*rho*cda/MASS;}
 let g=9.81*WORLD.gravity; const MAXEDGE=THREE.MathUtils.degToRad(62);
 // every value that shapes how the skiing feels lives here; the tuning panel (` key) edits it live
-const FEEL_DEF={turn:1,leanEase:10,wipeTol:1,wipeTime:0.5,spin:1,airCtl:1,flip:1,pop:1,landClean:30,landCrash:60,pump:1,absorb:1,assist:0.45,bodyK:44,bodyD:0.52,inSmooth:1,drift:1.3,angul:1,camLag:1,slowmo:0.48,poleF:1,carveFlow:6,slowLen:4,slowRecharge:30,plant:1,plantTime:0.55,camFollowY:10,bite:1,powSink:0.45,powSpray:1,landSquash:1,squashTime:0.28,landSpray:1,carveSpray:1,legsTerrain:1,flipSpread:1,straighten:0.3,camAirUp:1.6,camAirIn:0.45,spinBase:6,headSteady:1,sprayAmt:1,camBack:6.5,camUp:2.4,landBurst:1,railBal:1,railFric:1,railCatch:1};
+const FEEL_DEF={legReach:1,loose:1,foot:0.9,hopAir:0.3,lipPop:0.55,turn:1,leanEase:10,wipeTol:1,wipeTime:0.5,spin:1,airCtl:1,flip:1,pop:1,landClean:30,landCrash:60,pump:1,absorb:1,assist:0.45,bodyK:44,bodyD:0.52,inSmooth:1,drift:1.3,angul:1,camLag:1,slowmo:0.48,poleF:1,carveFlow:6,slowLen:4,slowRecharge:30,plant:1,plantTime:0.55,camFollowY:10,bite:1,powSink:0.45,powSpray:1,landSquash:1,squashTime:0.12,squashRise:0.15,squashDepth:0.45,edgeSnap:1.45,landSpray:1,carveSpray:1,legsTerrain:1,flipSpread:1,straighten:0.3,camAirUp:1.6,camAirIn:0.45,spinBase:6,headSteady:1,sprayAmt:1,camBack:6.5,camUp:2.4,landBurst:1,railBal:1,railFric:1,railCatch:1};
 const FEEL_UI=[['turn','Turn speed',0.5,2,0.05],['leanEase','Lean responsiveness',3,15,0.5],['wipeTol','Wipeout tolerance',0.5,2.5,0.05],['wipeTime','Wipeout delay (s)',0.2,1.5,0.05],
   ['spin','Spin rate',0.5,2,0.05],['airCtl','Air control',0,2,0.05],['flip','Flip rate',0.5,2,0.05],['pop','Pop',0.5,2,0.05],
   ['landClean','Clean landing (°)',10,50,1],['landCrash','Crash landing (°)',40,85,1],['pump','Pumping',0,2,0.05],['absorb','Roller absorb',0,2,0.05],
   ['assist','Spin landing assist',0,1,0.05],['bodyK','Body stiffness',15,160,1],['bodyD','Body damping',0.2,1.4,0.05],['inSmooth','Input smoothing',0,2,0.05],
-  ['drift','End-of-turn drift',0,2,0.05],['angul','Angulation',0,2,0.05],['camLag','Camera lag',0,2,0.05],['slowmo','Slow-time speed',0.3,0.9,0.05],['poleF','Pole push strength',0.5,2.5,0.05],['camFollowY','Camera follows bumps (higher = more connected)',2,20,0.5],['bite','Skis bite into the snow',0,2,0.05],['powSink','How deep you ride in powder',0.1,1.2,0.05],['powSpray','Powder spray to the sides',0,2.5,0.05],['carveFlow','Carve snap (lower = more flowing)',3,25,0.5],['slowLen','Slow time lasts (s)',1,12,0.5],['slowRecharge','Slow time refill (s)',5,90,1],['plant','Turn pole plants',0,1.5,0.05],['plantTime','Pole plant length (s)',0.3,1.2,0.05],['landSquash','Landing knee squash',0,2,0.05],['squashTime','Landing squash time (s)',0.1,0.6,0.02],['landSpray','Landing spray burst',0,2.5,0.05],['carveSpray','Carving spray plume',0,2.5,0.05],['legsTerrain','Legs soak up bumps and rollers',0,2,0.05],['flipSpread','Big airs: flips spread over the air',0,1.5,0.05],['straighten','Sketchy landing: time to swing skis straight (s)',0.05,1,0.05],['camAirUp','Camera rises in the air (m)',0,4,0.1],['camAirIn','Camera pulls in on big airs',0,0.7,0.05],['spinBase','Wind-up spin speed',3,10,0.1],['headSteady','Head stays steady on your line',0,1.5,0.05],['sprayAmt','Snow spray amount (all)',0,3,0.05],['camBack','Camera distance behind (m)',2,14,0.1],['camUp','Camera height (m)',0.8,6,0.1],['landBurst','Powder landing explosion',0,3,0.05],['railBal','Rail balance room',0.4,3,0.05],['railFric','Rail and box friction',0,3,0.05],['railCatch','How easily you lock onto rails',0.3,3,0.05]];
+  ['loose','Loose body linking turns (0 = old stiff, 2 = very loose)',0,2,0.05],['legReach','Legs soak up crests and rollers (0 = launch off every crest)',0,3,0.05],['foot','Ski footprint: how much of the snow the skis feel (m, lower = sharper lips and bumps)',0.4,3,0.05],['lipPop','Pop off a kicker lip (the ramp already throws you)',0,1.5,0.05],['hopAir','Small hops under this many seconds ride out like the snow (s)',0,0.6,0.02],['drift','End-of-turn drift',0,2,0.05],['angul','Angulation',0,2,0.05],['camLag','Camera lag',0,2,0.05],['slowmo','Slow-time speed',0.3,0.9,0.05],['poleF','Pole push strength',0.5,2.5,0.05],['camFollowY','Camera follows bumps (higher = more connected)',2,20,0.5],['bite','Skis bite into the snow',0,2,0.05],['powSink','How deep you ride in powder',0.1,1.2,0.05],['powSpray','Powder spray to the sides',0,2.5,0.05],['carveFlow','Carve snap (lower = more flowing)',3,25,0.5],['slowLen','Slow time lasts (s)',1,12,0.5],['slowRecharge','Slow time refill (s)',5,90,1],['plant','Turn pole plants',0,1.5,0.05],['plantTime','Pole plant length (s)',0.3,1.2,0.05],['landSquash','Landing knee squash',0,2,0.05],['squashTime','Landing squash hold (s)',0.02,0.6,0.02],['squashRise','Landing: time to stand back up (s)',0.05,0.8,0.01],['squashDepth','Landing squash depth',0.1,1,0.05],['edgeSnap','Edge-to-edge quickness',1,2,0.05],['landSpray','Landing spray burst',0,2.5,0.05],['carveSpray','Carving spray plume',0,2.5,0.05],['legsTerrain','Legs soak up bumps and rollers',0,2,0.05],['flipSpread','Big airs: flips spread over the air',0,1.5,0.05],['straighten','Sketchy landing: time to swing skis straight (s)',0.05,1,0.05],['camAirUp','Camera rises in the air (m)',0,4,0.1],['camAirIn','Camera pulls in on big airs',0,0.7,0.05],['spinBase','Wind-up spin speed',3,10,0.1],['headSteady','Head stays steady on your line',0,1.5,0.05],['sprayAmt','Snow spray amount (all)',0,3,0.05],['camBack','Camera distance behind (m)',2,14,0.1],['camUp','Camera height (m)',0.8,6,0.1],['landBurst','Powder landing explosion',0,3,0.05],['railBal','Rail balance room',0.4,3,0.05],['railFric','Rail and box friction',0,3,0.05],['railCatch','How easily you lock onto rails',0.3,3,0.05]];
 const FEEL=Object.assign({},FEEL_DEF); try{Object.assign(FEEL,JSON.parse(localStorage.getItem('baldy.feel')||'{}'));}catch(e){}
-if(FEEL.assist===0.6)FEEL.assist=FEEL_DEF.assist; if(FEEL.leanEase===7)FEEL.leanEase=FEEL_DEF.leanEase; if(FEEL.spinBase===6.6)FEEL.spinBase=FEEL_DEF.spinBase; if(FEEL.bodyK===55)FEEL.bodyK=FEEL_DEF.bodyK; if(FEEL.bodyD===0.6)FEEL.bodyD=FEEL_DEF.bodyD; // v19: looser, more fluid body if(FEEL.slowmo===0.6)FEEL.slowmo=FEEL_DEF.slowmo; if(FEEL.carveFlow===8)FEEL.carveFlow=FEEL_DEF.carveFlow; if(FEEL.drift===1)FEEL.drift=FEEL_DEF.drift; // v10 defaults: slower slow-time, more drift
+if(FEEL.squashTime===0.28)FEEL.squashTime=FEEL_DEF.squashTime; if(FEEL.assist===0.6)FEEL.assist=FEEL_DEF.assist; if(FEEL.leanEase===7)FEEL.leanEase=FEEL_DEF.leanEase; if(FEEL.spinBase===6.6)FEEL.spinBase=FEEL_DEF.spinBase; if(FEEL.bodyK===55)FEEL.bodyK=FEEL_DEF.bodyK; if(FEEL.bodyD===0.6)FEEL.bodyD=FEEL_DEF.bodyD; // v19: looser, more fluid body if(FEEL.slowmo===0.6)FEEL.slowmo=FEEL_DEF.slowmo; if(FEEL.carveFlow===8)FEEL.carveFlow=FEEL_DEF.carveFlow; if(FEEL.drift===1)FEEL.drift=FEEL_DEF.drift; // v10 defaults: slower slow-time, more drift
 const S={slowE:1,slowLock:0,wind:0,leanV:0,foreV:0,poleT:0,poleOn:false,revT:0,revDir:1,sinceLand:9,tLand:0,tLandK:0,assistQ:0,fluid:null,overT:0,wobT:0,airAdd:0,airAddF:0,sink:0,powder:0,crust:0,diveT:0,score:0,combo:0,comboT:99,spinV:0,flipV:0,yawRate:0,grab:null,airGrab:null,grabT:0,grabAmt:0,butterRot:0,surface:'',pos:new THREE.Vector3(),vel:new THREE.Vector3(),psi:0,ground:true,lean:0,fore:0,crouch:0,
   qAir:new THREE.Quaternion(),spin:0,flip:0,airT:0,crashed:0,crashSpin:new THREE.Vector3(),bal:0,
   safe:{pos:new THREE.Vector3(),psi:0},safeT:0,flexV:0,flex:0,load:1,skid:0,topY:0,vert:0,lastY:0,impactFlash:0};
@@ -1982,7 +2110,7 @@ function pickGrab(){const l=S.lean,f=S.fore;
 function step(dt){
   // lean eases in and out (exponential approach) so linked turns flow instead of snapping edge to edge
   // lean follows a critically damped spring: no snap at the start of an edge change, no lag at the end
-  {const rel=Math.abs(input.lean)<Math.abs(S.lean)-0.05&&Math.sign(input.lean||S.lean)===Math.sign(S.lean); const w=FEEL.leanEase*(input.analog?1.8:1)*1.55/Math.max(0.35,FEEL.inSmooth)*(rel?0.62:1);
+  {const rel=Math.abs(input.lean)<Math.abs(S.lean)-0.05&&Math.sign(input.lean||S.lean)===Math.sign(S.lean); const w=FEEL.leanEase*(input.analog?1.8:1)*1.55/Math.max(0.35,FEEL.inSmooth)*(rel?0.62:1)*(Math.abs(input.lean)>0.3&&Math.sign(input.lean)!==Math.sign(S.lean)&&Math.abs(S.lean)>0.05?FEEL.edgeSnap:1); // edge-to-edge crossovers are quicker than small corrections
    if(FEEL.inSmooth<0.05){const ek=1-Math.exp(-dt*FEEL.leanEase*(input.analog?1.8:1));S.lean+=(input.lean-S.lean)*ek;S.fore+=(input.fore-S.fore)*ek;S.leanV=S.foreV=0;}
    else{S.leanV+=(w*w*(input.lean-S.lean)-2*w*S.leanV)*dt; S.lean+=S.leanV*dt; S.foreV+=(w*w*(input.fore-S.fore)-2*w*S.foreV)*dt; S.fore+=S.foreV*dt;
      S.lean=THREE.MathUtils.clamp(S.lean,-1.1,1.1); S.fore=THREE.MathUtils.clamp(S.fore,-1.1,1.1);}}
@@ -2001,7 +2129,7 @@ function step(dt){
       S.lipTO=false; // pop: timing it while the skis are loaded (in a transition or ramp) adds spring
       normalAt(S.pos.x,S.pos.z,n);
       const spring=1+Math.min(0.6,Math.max(0,S.load-1)*0.8);
-      S.popImp=1; S.vel.addScaledVector(n,(1.4+2.8*S.crouch)*SK.pop*FEEL.pop*spring*(1+0.3*Math.abs(S.lean))*(1-0.8*Math.min(0.5,S.sink))); takeoff('pop'); // crouch time and edge angle both load the ski
+      S.popImp=1; S.vel.addScaledVector(n,(1.4+2.8*S.crouch)*SK.pop*FEEL.pop*spring*(1+0.3*Math.abs(S.lean))*(1-0.8*Math.min(0.5,S.sink))*(kickRampAt(S.pos.x,S.pos.z)?FEEL.lipPop:1)); takeoff('pop'); // crouch time and edge angle both load the ski
       if(spring>1.25)S.goodPop=true;
     }
     S.crouchHeld=false; S.holdT=0; S.crouch=Math.max(0,S.crouch-dt*4);
@@ -2023,7 +2151,7 @@ function step(dt){
   if(railTry()){railStep(dt);return;}
 
   if(S.ground){
-    normalAt(S.pos.x,S.pos.z,n);
+    normalAt(S.pos.x,S.pos.z,n,FEEL.foot); // the snow under the skis, not a 6 m average: kickers launch at their real lip angle
     f.set(Math.sin(S.psi),0,Math.cos(S.psi)); f.addScaledVector(n,-f.dot(n)).normalize();
     s.crossVectors(f,n).normalize();
     const speed=S.vel.length(), N0=g*n.y;
@@ -2048,7 +2176,7 @@ function step(dt){
     // double pole: plant both poles ahead and push; it works best slow, and fades out once you're faster than your arms
     if(input.pole&&S.poleT<=0&&S.revT<=0){S.poleT=0.72;}
     if(S.poleT>0){const ph=1-S.poleT/0.72; S.poleT-=dt;
-      if(ph>0.24&&ph<0.66){const eff=Math.max(0,1-Math.max(0,vf)/13)*(S.sink>0.2?0.8:1); const pa=(S.fore<-0.5?3.6:5.6)*FEEL.poleF*eff*Math.sin((ph-0.24)/0.42*Math.PI);
+      if(ph>0.24&&ph<0.66){const eff=Math.max(0,1-Math.max(0,vf)/13)*(S.sink>0.2?0.8:1); const pa=(S.fore<-0.5?7:11)*FEEL.poleF*eff*Math.sin((ph-0.24)/0.42*Math.PI);
         S.vel.addScaledVector(f,pa*dt*(vf<-0.5?-1:1));}}
     let kc=smooth01(0.08,0.3,ae)*(1-0.35*deep*floaty)*(butter?0:1);
     // carve radius: the sidecut sets the tightest arc (R·cos edge, tighter as the ski bends under load);
@@ -2108,9 +2236,17 @@ function step(dt){
     S.bal=S.overT/FEEL.wipeTime; S.balShow=THREE.MathUtils.clamp(mis/lim,-1.15,1.15);
     if(S.overT>FEEL.wipeTime){crash(mis>0?'Leaned too far into the turn for your speed':'Not leaning enough for that speed');return;}
     S.load=Math.sqrt(N0*N0+latAcc*latAcc)/g;
+    const kr0=kickRampAt(S.pos.x,S.pos.z), u0=kr0&&kr0.u, K0=kr0&&kr0.K;
     S.pos.addScaledVector(S.vel,dt);
     const sp=S.vel.length();
-    if(sp>6){
+    // kicker lip: ride the transition to the very end, then leave along the lip's own angle (the snow under your skis there, not an average across the knuckle)
+    if(K0&&u0<K0.Lt){const kr=kickRampAt(S.pos.x,S.pos.z);
+      if(!kr||kr.u>=K0.Lt){const ax=kr0.ax,az=kr0.az, vh=Math.hypot(S.vel.x,S.vel.z)||1, along=(S.vel.x*ax+S.vel.z*az)/vh;
+        const e=1.5, bs=((H(S.pos.x+ax*e,S.pos.z+az*e)-editH(S.pos.x+ax*e,S.pos.z+az*e)-parkH(S.pos.x+ax*e,S.pos.z+az*e))-(H(S.pos.x-ax*e,S.pos.z-az*e)-editH(S.pos.x-ax*e,S.pos.z-az*e)-parkH(S.pos.x-ax*e,S.pos.z-az*e)))/(2*e);
+        const m=(bs+Math.tan(Math.atan(2*K0.lip/K0.Lt)))*along; // slope of the lip along your line (2·lip/Lt is the transition's end slope)
+        const spd=S.vel.length(); S.vel.set(S.vel.x/vh,m,S.vel.z/vh).normalize().multiplyScalar(spd);
+        S.pos.y=Math.max(S.pos.y,H(S.pos.x,S.pos.z))+0.02; takeoff('lip'); return;}}
+    if(sp>6&&!(kr0&&u0<K0.Lt)){
       tmp.set(S.vel.x,0,S.vel.z).normalize(); const st=3.5;
       const h0=H(S.pos.x,S.pos.z), h1=H(S.pos.x+tmp.x*st,S.pos.z+tmp.z*st), hm=H(S.pos.x-tmp.x*st,S.pos.z-tmp.z*st);
       const d2=(h1-2*h0+hm)/(st*st), d1=(h1-hm)/(2*st); S.curvG=THREE.MathUtils.clamp(d2*sp*sp/g,-1.5,1.5);
@@ -2119,7 +2255,7 @@ function step(dt){
       const curv=Math.min(2.5,Math.abs(d2)*sp*sp), extending=!input.crouch&&S.crouch>0.05;
       if((d2>0&&extending)||(d2<0&&input.crouch))S.vel.addScaledVector(f,curv*0.35*FEEL.pump*dt);
       // absorbing: crouching over a roller keeps you on the snow instead of launching
-      if(-d2*sp*sp>g*(1+d1*d1)*(1+0.9*S.crouch*FEEL.absorb)){S.pos.y=h0+0.02;takeoff('lip');return;}
+            if(-d2*sp*sp>g*(1+d1*d1)*(1+0.9*S.crouch*FEEL.absorb)&&!legsReach(h0)){S.pos.y=h0+0.02;takeoff('lip');return;}
     }
     if(sp<=6)S.curvG=0;
     S.pos.y=H(S.pos.x,S.pos.z);
@@ -2164,6 +2300,12 @@ function step(dt){
     if(S.pos.y<=h){S.pos.y=h;land();}
   }
 }
+
+// legs as suspension: over a crest, fly the path you would take for a moment; if the snow never drops further below it than your legs can extend (more when you came in crouched), the skis stay on the snow
+function legsReach(h0){if(FEEL.legReach<=0)return false; const reach=(0.3+0.4*S.crouch)*FEEL.legReach, h=1/60; let x=S.pos.x,y=h0,z=S.pos.z,vx=S.vel.x,vy=S.vel.y,vz=S.vel.z, gap=0;
+  for(let t=h;t<=0.36;t+=h){vy-=g*h; x+=vx*h; y+=vy*h; z+=vz*h; const d=H(x,z)-y; if(d>=0)return true; gap=Math.max(gap,-d); if(gap>reach)return false;}
+  return true;}
+// ---------- air and landing: predictLand, takeoff (spin/flip wind-up), land (judging, squash, powder burst), scoreAir, awardTrick ----------
 const tmp3=new THREE.Vector3(), _spot=new THREE.Vector3(), _o0=new THREE.Vector3(), _m4=new THREE.Matrix4(), _qs=new THREE.Quaternion(), _qf=new THREE.Quaternion();
 function predictLand(){let x=S.pos.x,y=S.pos.y,z=S.pos.z,vx=S.vel.x,vy=S.vel.y,vz=S.vel.z;const h=1/40;
   for(let t=h;t<4;t+=h){vy-=g*h;x+=vx*h;y+=vy*h;z+=vz*h;if(y<=H(x,z)){S.landX=x;S.landZ=z;return t;}}S.landX=x;S.landZ=z;return 9;}
@@ -2189,8 +2331,10 @@ function takeoff(kind){
   if(Math.abs(S.butterRot)>0.01)endButter();
 }
 function land(){
-  normalAt(S.pos.x,S.pos.z,n);
+  normalAt(S.pos.x,S.pos.z,n,Math.max(FEEL.foot,1.2));
   const vn=S.vel.dot(n); let impact=-vn; S.vel.addScaledVector(n,-vn);
+  // a hop off a crest or roller just rides out: the body follows the snow, no landing judgement or powder stop
+  const hop=S.airT<FEEL.hopAir&&Math.abs(S.spin)<0.6&&Math.abs(S.flip)<0.6&&impact<9;
   S.ground=true; S.flexV-=Math.min(impact,12)*0.6; S.sinceLand=0; S.landImp=(S.landImp||0)+impact;
   S.squash=Math.max(S.squash||0,Math.min(1,0.25+impact/11)*FEEL.landSquash); S.squashT=0; // hips drop a third to a half of standing height, then come back up
   S.puff=Math.max(S.puff||0,Math.min(1.2,impact/10)*FEEL.landSpray);
@@ -2203,10 +2347,11 @@ function land(){
   const lp=POW(S.pos.x,S.pos.z), soft=Math.min(1,lp/0.5);
   const fg=SK.forgive*(1+0.35*soft), absorb=Math.min(1,S.crouch+0.6*soft), grabbing=S.grabAmt>0.5;
   const impact0=impact; impact*=1-0.55*soft; // a deep landing spreads the stop over half a metre of snow
-  if(lp>0.12){S.sink=lp*0.7;S.vel.multiplyScalar(1-0.18*soft);S.puff=Math.max(S.puff||0,Math.min(2.2,(impact0/8+soft*0.9)*FEEL.landBurst));} // powder landings explode: a white cloud that swallows your legs
+  if(lp>0.12&&!hop){S.sink=lp*0.7;S.vel.multiplyScalar(1-0.18*soft);S.puff=Math.max(S.puff||0,Math.min(2.2,(impact0/8+soft*0.9)*FEEL.landBurst));} // powder landings explode: a white cloud that swallows your legs
   S.grab=null; S.grabAmt=0;
   // landings are judged on the angle to the slope: within ~30° rides out clean, 30–60° is sketchy, past that you go down
   const fA=Math.pow(fg,0.35), clean=FEEL.landClean*fA, bad=FEEL.landCrash*fA;
+  if(hop){S.squash=Math.min(S.squash,0.15+impact/30); S.goodPop=false; return;}
   const ang=Math.max(tilt,sideways)+(grabbing?10:0);
   if(tilt>bad) return crash(`Landed ${Math.round(tilt)}° off balance`);
   if(sideways>bad) return crash(`Landed ${Math.round(sideways)}° sideways`);
@@ -2257,8 +2402,9 @@ function fluidBody(dt){
   B.load=(B.load||1)+(Math.min(S.load,3)-(B.load||1))*Math.min(1,dt*5); // smoothed so load spikes don't jolt the legs
   let cT=S.crouch*0.8+Math.max(0,B.load-1)*0.18+Math.max(0,-S.flex)*0.25;
   B.air+=((S.ground?0:1)-B.air)*Math.min(1,dt*6);
+  if(S.ground&&!S.crashed&&FEEL.loose>0&&speed>6)cT+=FEEL.loose*0.16*Math.exp(-(((S.lean||0)/0.3)**2))*Math.min(1,(speed-6)/6); // loose: legs fold as you cross over between turns, then extend into the new one
   if(S.ground&&!S.crashed){B.curv=(B.curv||0)+((S.curvG||0)-(B.curv||0))*Math.min(1,dt*10); cT+=THREE.MathUtils.clamp(B.curv*0.32*FEEL.legsTerrain,-0.22,0.4);} // a compression pushes you down, a roller lets your legs extend
-  if(S.squash>0){S.squashT+=dt; const T=FEEL.squashTime, e=S.squashT<T?1:Math.max(0,1-(S.squashT-T)/0.4); cT=Math.max(cT,0.15+0.7*S.squash*e); B.sqE=S.squash*e; if(e<=0)S.squash=0;} else B.sqE=0;
+  if(S.squash>0){S.squashT+=dt; const T=FEEL.squashTime, e=S.squashT<T?1:Math.max(0,1-(S.squashT-T)/FEEL.squashRise); cT=Math.max(cT,0.15+FEEL.squashDepth*S.squash*e); B.sqE=S.squash*e; if(e<=0)S.squash=0;} else B.sqE=0;
   if(!S.ground&&!S.crashed&&!S.rail){const tl=S.tLand||1; cT=Math.max(cT,0.38+0.25*Math.min(1,Math.abs(S.spinR||0)/6)); if(tl<0.3)cT=Math.min(cT,0.18+0.6*tl);} // legs extend to meet the snow
   // the ground moving up under you pushes your hips down into a squat (terrain absorption)
   const vy=S.vel.y, ay=THREE.MathUtils.clamp((vy-B.vy)/Math.max(dt,1e-3),-30,30); B.vy=vy; B.ayF=(B.ayF||0)+(ay-(B.ayF||0))*Math.min(1,dt*8); 
@@ -2266,17 +2412,18 @@ function fluidBody(dt){
   if(S.popImp){B.cv-=2.4; S.popImp=0;}
   [B.c,B.cv]=spr(B.c,B.cv,cT); B.c=THREE.MathUtils.clamp(B.c,-0.12,1.15);
   [B.fore,B.fv]=spr(B.fore,B.fv,S.fore+(S.ground?0:-0.1)+(S.poleT>0?0.35:0)+0.45*(B.sqE||0),k*0.8); // absorbing a landing you fold forward over your boots, not sit back
-  [B.lean,B.lv]=spr(B.lean,B.lv,S.lean,k*1.3);
+  const L=S.ground?FEEL.loose:0, Lk=1/(1+0.8*L), Ld=d*(1-0.3*Math.min(1,L)); // looseness: softer, lazier upper-body springs that overshoot a touch when you link turns
+  [B.lean,B.lv]=spr(B.lean,B.lv,S.lean,k*1.3/(1+0.35*L));
   // upper body: counter-rotates against the turn so the shoulders face down the hill; in the air the shoulders lead the spin
-  const twT=S.ground?THREE.MathUtils.clamp(-(S.yawRate||0)*0.16,-0.55,0.55):THREE.MathUtils.clamp((S.spinR||0)*0.07,-0.6,0.6)*(S.tLand<0.35?0.2:1);
-  [B.tw,B.twv]=spr(B.tw,B.twv,twT,k*0.7);
+  const twT=S.ground?THREE.MathUtils.clamp(-(S.yawRate||0)*0.16*(1+2.2*L),-0.55-0.25*L,0.55+0.25*L):THREE.MathUtils.clamp((S.spinR||0)*0.07,-0.6,0.6)*(S.tLand<0.35?0.2:1);
+  [B.tw,B.twv]=spr(B.tw,B.twv,twT,k*0.7*Lk,Ld);
   // sway: momentum swings the torso a bit when rotation speeds up or slows down
-  const swT=S.ground?-(S.yawRate||0)*speed*0.004:(S.flipR||0)*0.05;
-  [B.sw,B.swv]=spr(B.sw,B.swv,THREE.MathUtils.clamp(swT,-0.35,0.35),k*0.6,d*0.6);
+  const swT=S.ground?-(S.yawRate||0)*speed*0.004*(1+2.2*L):(S.flipR||0)*0.05;
+  [B.sw,B.swv]=spr(B.sw,B.swv,THREE.MathUtils.clamp(swT,-0.35-0.1*L,0.35+0.1*L),k*0.6*Lk,d*0.6*(1-0.3*Math.min(1,L)));
   // arms float up and out in the air, and out to the sides to catch your balance on a sketchy landing
-  const arT=B.air*0.7+(S.wobT>0?0.8:0)+Math.min(0.4,S.overT*0.6);
-  [B.ar,B.arv]=spr(B.ar,B.arv,arT,k*0.5);
-  B.wob=S.wobT>0?S.wobT:0; B.ang=FEEL.angul; B.pole=S.poleT>0?1-S.poleT/0.85:-1; B.t=performance.now()/1000;
+  const arT=B.air*0.7+(S.wobT>0?0.8:0)+Math.min(0.4,S.overT*0.6)+L*0.22*Math.min(1,Math.abs(S.yawRate||0)/1.5); // arms ride out a little through each turn
+  [B.ar,B.arv]=spr(B.ar,B.arv,arT,k*0.5*Lk,d*(1-0.25*Math.min(1,L)));
+  B.wob=S.wobT>0?S.wobT:0; B.ang=FEEL.angul; B.L=L; B.pole=S.poleT>0?1-S.poleT/0.85:-1; B.t=performance.now()/1000;
   // turn pole plant: the new inside hand taps the snow as you roll onto the new edges
   {const sp=S.vel.length(), ls=Math.abs(S.lean)>0.32?Math.sign(S.lean):0; if(B.tp===undefined)B.tp=-1;
    if(B.tp>=0){B.tp+=dt/(FEEL.plantTime||0.55); if(B.tp>1)B.tp=-1;}
@@ -2300,8 +2447,9 @@ function updateSkier(dt){
   // ski flex: load bends the ski into reverse camber, impacts make the tips chatter
   S.flexV+=(-(S.load-1)*0.5-S.flex)*120*dt - S.flexV*9*dt; S.flex+=S.flexV*dt;
   const amp=THREE.MathUtils.clamp(-S.flex,-0.6,1.2)*0.06+(S.ground?Math.abs(S.lean)*0.03:0);
+  const tipUp=S.ground?(S.visSink||0)*FEEL.powSink*1.1:0; // in deep snow the tips plane up and slice out of the surface
   skis.forEach(sk=>{const a=sk.geometry.attributes.position,b=sk.geometry.userData.base;
-    const hl=sk.geometry.userData.len/2;for(let i=0;i<a.count;i++){const u=b[i*3+2]/hl;a.array[i*3+1]=b[i*3+1]+amp*u*u;}
+    const hl=sk.geometry.userData.len/2;for(let i=0;i<a.count;i++){const u=b[i*3+2]/hl;a.array[i*3+1]=b[i*3+1]+amp*u*u+(u>0?tipUp*u*u*u:0);}
     a.needsUpdate=true;});
 }
 
@@ -2374,6 +2522,10 @@ function helmetCam(dt,sp){
   // in the air the mount floats up and steadies on your line of travel, so spins and flips read as your body and skis turning under you, not the world whipping round
   hcAir+=((!S.ground&&!S.crashed&&S.airT>0.12?1:0)-hcAir)*Math.min(1,dt*(S.ground?9:5));
   if(hcAir>0.001){_he.setFromQuaternion(skier.quaternion,'YXZ'); const ty=_he.y; _hq.setFromAxisAngle(Y,ty+Math.PI).multiply(_hq3.setFromAxisAngle(Xv,-CAM.airPitch*Math.PI/180)); _hq2.slerp(_hq,hcAir*CAM.airSteady);}
+  // on steep ground the chest faces into the hill; tip the mount up so the slope ahead stays in view
+  if(S.ground&&CAM.steepUp>0){const sl=Math.acos(Math.min(1,normalAt(S.pos.x,S.pos.z,_hcv).y))*180/Math.PI; const k=Math.max(0,Math.min(1,(sl-12)/26))*(1-hcAir); if(k>0)_hq2.multiply(_hq3.setFromAxisAngle(Xv,k*CAM.steepUp*Math.PI/180));}
+  // a deep crouch (landing squash, tuck) folds your chest over your knees; the mount tips back up so you still see your skis and the slope, not your thighs
+  {const c=Math.max(0,Math.min(1,S.fluid?S.fluid.c:0)); if(c>0.3)_hq2.multiply(_hq3.setFromAxisAngle(Xv,(c-0.3)/0.7*CAM.crouchUp*Math.PI/180));}
   // action-cam chatter: speed and rough snow shake the mount a little
   hcT+=dt; const sh=CAM.shake*Math.min(1,sp/28)*(0.6+0.8*Math.min(1,S.skid||0)+(S.ground?0:-0.5)), a=0.006*Math.max(0,sh);
   _he.set(a*(Math.sin(hcT*37.1)+0.6*Math.sin(hcT*61.7)),a*0.6*Math.sin(hcT*43.3),a*(Math.sin(hcT*29.9+1)+0.5*Math.sin(hcT*71.3)),'XYZ'); _hq2.multiply(_hq3.setFromEuler(_he)); _he.order='YXZ';
@@ -2382,7 +2534,7 @@ function helmetCam(dt,sp){
     // the chest's real facing (from the shoulders and spine), so a tuck or a twisted wind-up never buries the lens in the jacket
     B.LeftArm.getWorldPosition(_hcR); B.RightArm.getWorldPosition(_hcU); _hcR.sub(_hcU); (B.Neck||B.Head).getWorldPosition(_hcU); _hcU.sub(camPos).normalize();
     _hcF.crossVectors(_hcR,_hcU).normalize(); _hcv.set(0,0,1).applyQuaternion(skier.quaternion); if(_hcF.dot(_hcv)<0)_hcF.negate();
-    _hcv.copy(_hcF).multiplyScalar(CAM.chestOut+0.02+CAM.fwd+(0.05+0.07*hcAir)*Math.min(1,S.crouch||0)).addScaledVector(_hcU,0.06+CAM.up);} else {head.getWorldPosition(camPos); _hcv.set(0,-0.3+CAM.up,0.2+CAM.chestOut+CAM.fwd).applyQuaternion(skier.quaternion);} _hcv.add(camPos); // chest harness on the outside of the jacket: you see your arms, poles, knees and ski tips, and nothing slices through the lens
+    _hcv.copy(_hcF).multiplyScalar(CAM.chestOut+0.02+CAM.fwd+(0.05+0.07*hcAir)*Math.min(1,S.crouch||0)).addScaledVector(_hcU,0.06+CAM.up+0.08*Math.max(0,Math.min(1,(S.fluid?S.fluid.c:0)-0.3)));} else {head.getWorldPosition(camPos); _hcv.set(0,-0.3+CAM.up,0.2+CAM.chestOut+CAM.fwd).applyQuaternion(skier.quaternion);} _hcv.add(camPos); // chest harness on the outside of the jacket: you see your arms, poles, knees and ski tips, and nothing slices through the lens
   // in the air the mount stays strapped to your chest (moving it back or up drags the lens through your head or body in a spin)
   camera.position.copy(_hcv);
   {const out=hcAir*CAM.airSteady>0.45; head.visible=goggles.visible=out; if(out)camera.layers.enable(3);} // floated up above you: show your head and pack again
@@ -2561,7 +2713,7 @@ function buildCar(){const g=new THREE.Group();
   [0xd9b23a,0x2a6f9e].forEach((c,i)=>{const sk=add(new THREE.BoxGeometry(0.09,0.025,1.8),new THREE.MeshStandardMaterial({color:c,roughness:0.35}),-0.2+i*0.14,1.73,-0.75); const tip=add(new THREE.BoxGeometry(0.09,0.025,0.16),sk.material,-0.2+i*0.14,1.76,0.2); tip.rotation.x=-0.35;});
   const roofSnow=add(new THREE.BoxGeometry(1.2,0.05,1.0),snowM,0.18,1.62,-1.5); roofSnow.rotation.z=0.03;
   return g;}
-function carSpawn(){const rr=LIFTS.find(l=>l.n==='River Run')||LIFTS[0]; const a=lonlat(rr.p[0][1],rr.p[0][0]), b=lonlat(rr.p[1][1],rr.p[1][0]);
+function carSpawn(){const rr=LIFTS.find(l=>l.n==='River Run')||LIFTS[0]; const a=rr?lonlat(rr.p[0][1],rr.p[0][0]):[TM.x0+TM.w*0.5,TM.top+TM.len+120], b=rr?lonlat(rr.p[1][1],rr.p[1][0]):[a[0],a[1]-60]; // test map: the car waits on the runout
   const dx=a[0]-b[0], dz=a[1]-b[1], l=Math.hypot(dx,dz)||1; // park ~45 m past the bottom terminal, nose toward the lift
   CAR.x=a[0]+dx/l*45+dz/l*12; CAR.z=a[1]+dz/l*45-dx/l*12; CAR.yaw=Math.atan2(-dx,-dz); CAR.y=H(CAR.x,CAR.z); CAR.v=0;
   starts.car=[CAR.x+Math.cos(CAR.yaw)*3,CAR.z-Math.sin(CAR.yaw)*3];
@@ -2720,7 +2872,7 @@ system('npc',{step:8,name:'NPC skiers on the runs',status:'live: skiers ski the 
 // ---------- EDITOR (F4 or menu): place cliffs, kickers, hills, rocks and trees; click any one to change just that one; sculpt the snow ----------
 // Every placed object is its own record {id,t,x,z,rot,p}; its height is added straight into H(), so the physics rides exactly what you built.
 const ED_TYPES={
-  kicker:{n:'Kicker',crisp:true,p:{lip:[2.6,0.5,10,0.1,'Lip height (m)'],ang:[28,10,45,1,'Takeoff angle (°)'],gap:[9,0,45,0.5,'Deck length (m)'],width:[8,3,30,0.5,'Width (m)'],landAng:[13,6,30,0.5,'Landing steepness (°)'],vIn:[0,0,30,0.5,'Run-in speed check (m/s, 0 = off)']}},
+  kicker:{n:'Kicker',crisp:true,p:{lip:[2.6,0.5,10,0.1,'Lip height (m)'],ang:[28,10,45,1,'Takeoff angle (°)'],gap:[9,0,45,0.5,'Deck length (m)'],width:[8,3,30,0.5,'Width (m)'],landAng:[13,6,30,0.5,'Landing steepness (°)'],vIn:[0,0,30,0.5,'Run-in speed check (m/s, 0 = off)'],auto:[1,0,1,1,'Speed check fits itself to this jump (1 = on, 0 = use the number above)']}},
   cliff:{n:'Cliff',crisp:true,p:{h:[8,1,40,0.5,'Drop height (m)'],w:[22,4,140,1,'Width (m)'],face:[78,40,89,1,'Face steepness (°)'],top:[22,4,120,1,'Top length (m)'],rough:[0.5,0,1,0.05,'Rock roughness'],curve:[0,-1,1,0.05,'Lip curve']}},
   hill:{n:'Hill / pillow',p:{h:[3,-12,25,0.1,'Height (m, below 0 = hole)'],r:[10,2,90,0.5,'Radius (m)'],sharp:[1,0.3,3,0.05,'Shape (round to pointy)'],stretch:[1,0.3,4,0.05,'Stretch']}},
   rock:{n:'Rock',p:{size:[2,0.4,12,0.1,'Size (m)'],tall:[0.8,0.3,2.5,0.05,'Height ratio'],seed:[1,1,99,1,'Shape']}},
@@ -2732,7 +2884,7 @@ const ED={on:false,objs:[],nextId:1,sel:null,tool:'select',mode:'raise',brushR:1
 const EDK=(i,j)=>(i+4096)*8192+(j+4096);
 function edLocal(o,x,z){const dx=x-o.x,dz=z-o.z,s=Math.sin(o.rot),c=Math.cos(o.rot);return [dx*s+dz*c,dx*c-dz*s];} // u along the object's facing, v across
 function edDims(o){const p=o.p;
-  if(o.t==='kicker'){const K=o.K||(o.K={}); const t=Math.tan(p.ang*Math.PI/180); K.lip=p.lip;K.Lt=2*p.lip/t;K.deck=p.lip*0.9;K.Lw=1.2;K.gap=p.gap;K.land=K.deck/Math.tan(p.landAng*Math.PI/180);K.hw=p.width/2;K.end=K.Lt+K.Lw+K.gap+K.land+8;
+  if(o.t==='kicker'){const K=o.K||(o.K={}); const t=Math.tan(p.ang*Math.PI/180); K.lip=p.lip;K.Lt=2*p.lip/t;K.deck=p.lip*0.9;K.Lw=1.2;K.gap=p.gap;K.land=K.deck/Math.tan(p.landAng*Math.PI/180);K.hw=p.width/2;K.end=K.Lt+K.Lw+K.gap+K.land+8;K.vs=0;
     o.box=[-1,K.end-5,-(K.hw+1.8),K.hw+1.8]; o.R=Math.hypot(K.end,K.hw+2)+2;}
   else if(o.t==='cliff'){const f=p.h/Math.tan(p.face*Math.PI/180), ramp=p.h*3, e=Math.max(4,p.h*0.8); o.c={f,ramp,e}; o.box=[-p.top-ramp-2,Math.max(2,f*0.3)+2,-(p.w/2+e+1),p.w/2+e+1]; o.R=Math.hypot(p.top+ramp+3,p.w/2+e+2)+2;}
   else if(o.t==='hill'){o.R=p.r*Math.max(1,p.stretch)+2;}
@@ -2755,10 +2907,11 @@ function edSculptAt(x,z){ if(!ED.sculpt.size)return 0; const gx=x/2, gz=z/2, i=M
 function editH(x,z){ let h=edSculptAt(x,z); if(!ED.grid.size)return h; const l=ED.grid.get(EDK(Math.floor(x/32),Math.floor(z/32))); if(l)for(const o of l)h+=edObjH(o,x,z); return h;}
 // under crisp objects the 1.5 m detail patch drops out of the way so the object's own 25 cm mesh shows
 function edCover(x,z){ if(!ED.grid.size)return 0; const l=ED.grid.get(EDK(Math.floor(x/32),Math.floor(z/32))); if(!l)return 0; let c=0;
-  for(const o of l){if(!ED_TYPES[o.t].crisp)continue; const [u,v]=edLocal(o,x,z), b=o.box; if(u>b[0]&&u<b[1]&&v>b[2]&&v<b[3])c+=Math.max(0,edObjH(o,x,z))+0.25;} return c;}
+  for(const o of l){if(!ED_TYPES[o.t].crisp)continue; const [u,v]=edLocal(o,x,z), b=o.box; if(u>b[0]&&u<b[1]&&v>b[2]&&v<b[3])c+=Math.max(0,edObjH(o,x,z))+0.6;} return c;}
+const _kWall=new THREE.Color(0x9fb2c8);
 
 // ---- meshes: one per object, rebuilt when that object changes ----
-const edSelMat=new THREE.MeshBasicMaterial({color:0xeea93a,wireframe:true,transparent:true,opacity:0.55,depthTest:false});
+const edSelMat=new THREE.MeshBasicMaterial({color:0xeea93a,wireframe:true,transparent:true,opacity:0.5});
 function edDisposeMesh(o){const m=ED.meshes.get(o.id); if(!m)return; scene.remove(m); m.traverse(c=>{if(c.geometry&&!c.geometry.userData.shared)c.geometry.dispose();}); ED.meshes.delete(o.id);
   if(o.tree){o.tree[0]=1e9;o.tree[2]=1e9;}}
 function edBuildMesh(o){edDisposeMesh(o); const g=new THREE.Group(); g.userData.edId=o.id; const p=o.p;
@@ -2766,7 +2919,7 @@ function edBuildMesh(o){edDisposeMesh(o); const g=new THREE.Group(); g.userData.
     const fn=normalAt(o.x,o.z,new THREE.Vector3(),30), fl=Math.atan2(fn.x,fn.z), fc=Math.cos(fl), fs=Math.sin(fl); const pos=new Float32Array(n*3),col=new Float32Array(n*3),uv=new Float32Array(n*2),sf=new Float32Array(n*3),cu=new Float32Array(n*2), nv3=new THREE.Vector3(), tc=new THREE.Color(), s=Math.sin(o.rot), c=Math.cos(o.rot);
     for(let j=0;j<nv;j++)for(let i=0;i<nu;i++){const k=j*nu+i,u=b[0]+i*du,v=b[2]+j*du, x=o.x+u*s+v*c, z=o.z+u*c-v*s, oh=edObjH(o,x,z);
       pos[k*3]=x;pos[k*3+1]=H(x,z)+(Math.abs(oh)>0.04?0.045:-0.04);pos[k*3+2]=z;uv[k*2]=x/5;uv[k*2+1]=z/5;
-      normalAt(x,z,nv3,0.2); terrainColor(x,z,nv3,tc,0); col[k*3]=tc.r;col[k*3+1]=tc.g;col[k*3+2]=tc.b;
+      normalAt(x,z,nv3,0.2); terrainColor(x,z,nv3,tc,0); if(o.t==='kicker'&&Math.abs(oh)>0.04){const wall=Math.min(1,Math.max(0,(0.85-nv3.y)*3)); tc.lerp(_kWall,0.55*wall).multiplyScalar(0.94);} col[k*3]=tc.r;col[k*3+1]=tc.g;col[k*3+2]=tc.b; // kickers read as solid shaped snow: walls a shade darker, the deck a touch grey
       const gr=GROOM(x,z), st=1-nv3.y; sf[k*3]=o.t==='kicker'?0.9:Math.max(0,(gr-0.6)/0.4); sf[k*3+1]=o.t==='cliff'?Math.min(1,Math.max(0,(st-0.3)*4)):o.t==='kicker'?0:Math.max(ROCKM(x,z),Math.min(1,Math.max(0,(st-0.32)*6))); sf[k*3+2]=o.t==='kicker'?0:(1-Math.min(1,gr*1.6))*(1-0.75*Math.min(1,POW(x,z)/0.45)); const rx=x-o.x, rz=z-o.z; cu[k*2]=(rx*fc-rz*fs)/0.9; cu[k*2+1]=(rx*fs+rz*fc)/6;}
     const idx=new Uint32Array((nu-1)*(nv-1)*6); let q=0; for(let j=0;j<nv-1;j++)for(let i=0;i<nu-1;i++){const a=j*nu+i,bb=a+1,cc=a+nu,d=cc+1;idx[q++]=a;idx[q++]=cc;idx[q++]=bb;idx[q++]=bb;idx[q++]=cc;idx[q++]=d;}
     const geo=new THREE.BufferGeometry(); geo.setAttribute('position',new THREE.BufferAttribute(pos,3));geo.setAttribute('color',new THREE.BufferAttribute(col,3));geo.setAttribute('uv',new THREE.BufferAttribute(uv,2));
@@ -2867,7 +3020,7 @@ function edApply(str){let d; try{d=JSON.parse(str);}catch(e){return false;} if(!
   for(const o of ED.objs)edDisposeMesh(o); ED.objs=d.objs.filter(o=>ED_TYPES[o.t]).map(o=>({id:o.id,t:o.t,x:+o.x,z:+o.z,rot:+o.rot||0,name:o.name,p:Object.assign(edDefaults(o.t),o.p||{})})); if(d.park!==undefined)ED.parkSeeded=!!d.park; if(d.rails!==undefined)ED.railSeeded=!!d.rails;
   ED.nextId=Math.max(1,...ED.objs.map(o=>o.id+1)); ED.sculpt=new Map(d.sculpt||[]); ED.sel=null; edRebuildAll(); edPanel(); return true;}
 function edDefaults(t){const r={}; for(const [k,a] of Object.entries(ED_TYPES[t].p))r[k]=a[0]; return r;}
-let edSaveT=0; function edSave(){clearTimeout(edSaveT); edSaveT=setTimeout(()=>{try{localStorage.setItem('baldy.edits',edState());}catch(e){}},400);}
+let edSaveT=0; function edSave(){clearTimeout(edSaveT); edSaveT=setTimeout(()=>{try{localStorage.setItem(TESTMAP?'baldy.edits.test'+TM.ver:'baldy.edits',edState());}catch(e){}},400);}
 function edPush(){ED.undo.push(edState()); if(ED.undo.length>80)ED.undo.shift(); ED.redo.length=0;}
 function edUndo(){if(!ED.undo.length)return; ED.redo.push(edState()); edApply(ED.undo.pop()); edSave();}
 function edRedo(){if(!ED.redo.length)return; ED.undo.push(edState()); edApply(ED.redo.pop()); edSave();}
@@ -2981,8 +3134,9 @@ function edDelete(o){edPush(); edDisposeMesh(o); ED.objs=ED.objs.filter(q=>q!==o
   document.getElementById('edplay').onclick=()=>edExit(true); document.getElementById('edexit').onclick=()=>edExit(false);
   document.getElementById('b-edit').onclick=()=>edEnter();
 })();
+// ---------- editor placement ghost, edLoad (Baldy or test-map save), kicker speed checks (kickSweet auto sweet spot) and lip dye ----------
 // ---- placement preview: a see-through copy of the object follows the cursor before you click ----
-const edGhostMat=new THREE.MeshBasicMaterial({color:0xeea93a,transparent:true,opacity:0.42,depthWrite:false,side:THREE.DoubleSide});
+const edGhostMat=new THREE.MeshStandardMaterial({color:0xf2d39a,emissive:0x6a4a10,emissiveIntensity:0.35,roughness:0.85}); // solid preview: you see the jump's real shape before you drop it
 let edGhostM=null, edGhostKey='';
 ED.ghostRot=0;
 function edGhostUpdate(){const placing=ED.on&&ED_TYPES[ED.tool]&&ED.mouse&&!ED.drag;
@@ -3003,16 +3157,23 @@ function edGhostUpdate(){const placing=ED.on&&ED_TYPES[ED.tool]&&ED.mouse&&!ED.d
       pos[k*3]=x; pos[k*3+1]=H(x,z)+oh+(Math.abs(oh)>0.04?0.06:-0.3); pos[k*3+2]=z;}
     const idx=[]; for(let j=0;j<nv-1;j++)for(let i=0;i<nu-1;i++){const a=j*nu+i; idx.push(a,a+nu,a+1,a+1,a+nu,a+nu+1);}
     geo=new THREE.BufferGeometry(); geo.setAttribute('position',new THREE.BufferAttribute(pos,3)); geo.setIndex(idx);}
-  edGhostM=new THREE.Mesh(geo,edGhostMat); edGhostM.renderOrder=8; scene.add(edGhostM);}
+  geo.computeVertexNormals(); edGhostM=new THREE.Mesh(geo,edGhostMat); edGhostM.renderOrder=8; edGhostM.castShadow=true; scene.add(edGhostM);}
 
-function edLoad(){let s=null; try{s=localStorage.getItem('baldy.edits');}catch(e){} if(s)edApply(s);
+function edLoad(){let s=null; try{s=localStorage.getItem(TESTMAP?'baldy.edits.test'+TM.ver:'baldy.edits');}catch(e){} if(s)edApply(s);
+  if(TESTMAP&&!ED.parkSeeded){tmSeed(); edRebuildAll(); edSave();}
   if(!ED.parkSeeded&&parkDir){const rot=Math.atan2(parkDir[0],parkDir[1]);
     for(const K of KICK){const o={id:ED.nextId++,t:'kicker',x:PARK.a[0]+parkDir[0]*K.u0,z:PARK.a[1]+parkDir[1]*K.u0,rot,name:'Park '+K.n,p:Object.assign(edDefaults('kicker'),{lip:K.lip,ang:K.ang,gap:K.gap,width:+(2*(4+K.lip*0.9)).toFixed(1),landAng:13,vIn:K.vIn})}; ED.objs.push(o);}
     ED.parkSeeded=true; edRebuildAll(); edSave();}
   seedRails(); loadRailModels();}
 // run-in speed check and lip dye for every editor kicker that has them
 function edSpeedCheck(x,z){ if(!ED.grid.size)return 0; const l=ED.grid.get(EDK(Math.floor(x/32),Math.floor(z/32))); if(!l)return 0; let vc=0;
-  for(const o of l){if(o.t!=='kicker'||!(o.p.vIn>0))continue; const [u,v]=edLocal(o,x,z); if(u>-26&&u<-2&&Math.abs(v)<o.K.hw+3)vc=vc?Math.min(vc,o.p.vIn):o.p.vIn;} return vc;}
+  for(const o of l){if(o.t!=='kicker'||!(o.p.vIn>0))continue; const [u,v]=edLocal(o,x,z); if(u>-26&&u<-2&&Math.abs(v)<o.K.hw+3){const t=o.p.auto?kickSweet(o):o.p.vIn; vc=vc?Math.min(vc,t):t;}} return vc;}
+// sweet-spot run-in speed: flies a rider off this lip (same gravity and air drag as the game) and finds the speed that lands a bit past the knuckle without popping, so a pop still lands in the landing
+function kickSweet(o){const K=o.K; if(K.vs)return K.vs; const ax=Math.sin(o.rot), az=Math.cos(o.rot), P=u=>[o.x+ax*u,o.z+az*u], hb=u=>{const [x,z]=P(u); return H(x,z)-editH(x,z)-parkH(x,z);}, hf=u=>{const [x,z]=P(u); return H(x,z);};
+  const sl=(hb(K.Lt+0.5)-hb(K.Lt-1.5))/2, m=sl+2*K.lip/K.Lt, c=1/Math.hypot(1,m), y0=hb(K.Lt)+K.lip, kn=K.Lt+K.Lw+K.gap, want=kn+Math.min(K.land*0.35,1.5+K.land*0.2);
+  const fly=v=>{let u=K.Lt,y=y0,vu=v*c,vy=v*m*c; const h=1/120; for(let t=0;t<6;t+=h){const sp=Math.hypot(vu,vy), d=dragK()*sp*h; vu-=vu*d; vy-=vy*d+g*h; u+=vu*h; y+=vy*h; if(u>K.Lt+K.Lw&&y<=hf(u))return u;} return u;};
+  let lo=2,hi=35; for(let i=0;i<30;i++){const mid=(lo+hi)/2; if(fly(mid)<want)lo=mid; else hi=mid;}
+  const vLip=(lo+hi)/2, drop=hb(-2)-hb(K.Lt); K.vs=Math.sqrt(Math.max(1,vLip*vLip+2*g*(K.lip-drop)))*1.04; return K.vs;}
 function edLip(x,z){ if(!ED.grid.size)return false; const l=ED.grid.get(EDK(Math.floor(x/32),Math.floor(z/32))); if(!l)return false;
   for(const o of l){if(o.t!=='kicker')continue; const K=o.K, [u,v]=edLocal(o,x,z); if(Math.abs(v)<K.hw&&((u>K.Lt-0.7&&u<K.Lt)||Math.abs(u-(K.Lt+K.Lw+K.gap))<0.5))return true;} return false;}
 
@@ -3029,7 +3190,7 @@ function buildMap(){
   for(let j=0;j<M;j++)for(let i=0;i<M;i++){const k=j*M+i, x=(i/(M-1))*W-W/2,z=(j/(M-1))*Hd-Hd/2;
     const hx=(hs[j*M+Math.min(M-1,i+1)]-hs[j*M+Math.max(0,i-1)])/3.28084/(2*sx), hz=(hs[Math.min(M-1,j+1)*M+i]-hs[Math.max(0,j-1)*M+i])/3.28084/(2*sz);
     const nl=Math.hypot(hx,hz,1), sh=Math.max(0,(-hx*L.x+L.y-hz*L.z)/nl);
-    const e=(hs[k]-5700)/3500, f=COV(x,z)*0.8, rk=ROCKM(x,z), gr=GROOM(x,z);
+    const e=(hs[k]-5700)/3500, f=FOREST(x,z)*0.8, rk=ROCKM(x,z), gr=GROOM(x,z);
     let r=150+sh*95+e*12, g=165+sh*82+e*10, b=190+sh*60;
     if(gr>0.6){r+=8;g+=10;b+=12;}
     r=r*(1-f)+70*f; g=g*(1-f)+104*f; b=b*(1-f)+80*f;
@@ -3284,6 +3445,7 @@ addEventListener('keydown',e=>{
   if(e.code==='KeyC')cycleCam();
   if(e.code==='KeyH'&&running)openHeli();
   if(e.code==='KeyR'&&running&&!paused)respawn();
+  if(TESTMAP&&running&&/^Digit\d$/.test(e.code))tmGo((+e.code[5]+9)%10); // test map: 1-0 jump to the top of lane 1-10
   if(e.code==='Escape'||e.code==='KeyP'){if(running)setPaused(!paused);}
 });
 addEventListener('keyup',e=>keys.delete(e.code));
@@ -3331,8 +3493,8 @@ document.getElementById('b-start').onclick=()=>showScreen('maps');
 document.getElementById('b-char').onclick=()=>showScreen('char');
 document.getElementById('b-set').onclick=()=>showScreen('set');
 // ---------- settings: every tuned number is a player setting (search, per-row + per-group reset, presets) ----------
-const FEEL_GROUPS={Turning:['turn','leanEase','carveFlow','drift','angul','inSmooth'],'Balance and crashes':['wipeTol','wipeTime','landClean','landCrash'],
-  Air:['pop','spinBase','spin','flip','flipSpread','airCtl','assist'],Landing:['landSquash','squashTime','landSpray','landBurst','straighten'],Body:['bodyK','bodyD','headSteady','legsTerrain','pump','absorb'],Camera:['camBack','camUp','camLag','camFollowY','camAirUp','camAirIn'],Snow:['bite','powSink','powSpray','carveSpray','sprayAmt'],Rails:['railBal','railFric','railCatch'],Abilities:['slowmo','slowLen','slowRecharge','poleF'],Poles:['plant','plantTime']};
+const FEEL_GROUPS={Turning:['loose','turn','leanEase','edgeSnap','carveFlow','drift','angul','inSmooth'],'Snow contact':['legReach','foot','hopAir','lipPop'],'Balance and crashes':['wipeTol','wipeTime','landClean','landCrash'],
+  Air:['pop','spinBase','spin','flip','flipSpread','airCtl','assist'],Landing:['landSquash','squashTime','squashRise','squashDepth','landSpray','landBurst','straighten'],Body:['bodyK','bodyD','headSteady','legsTerrain','pump','absorb'],Camera:['camBack','camUp','camLag','camFollowY','camAirUp','camAirIn'],Snow:['bite','powSink','powSpray','carveSpray','sprayAmt'],Rails:['railBal','railFric','railCatch'],Abilities:['slowmo','slowLen','slowRecharge','poleF'],Poles:['plant','plantTime']};
 function settingsList(){const L=[], fu=Object.fromEntries(FEEL_UI.map(r=>[r[0],r]));
   for(const [grp,keys] of Object.entries(FEEL_GROUPS))for(const k of keys){const r=fu[k]; if(r)L.push({g:'Ski feel · '+grp,lab:r[1],mn:r[2],mx:r[3],st:r[4],get:()=>FEEL[k],set:v=>{FEEL[k]=v;saveFeel();},def:FEEL_DEF[k]});}
   const W2=(k,lab,mn,mx,st,after)=>L.push({g:'Snow and world',lab,mn,mx,st,get:()=>WORLD[k],set:v=>{WORLD[k]=v;saveWorld();after&&after();},def:WORLD_DEF[k]});
@@ -3344,7 +3506,7 @@ function settingsList(){const L=[], fu=Object.fromEntries(FEEL_UI.map(r=>[r[0],r
   T2('view','View distance',0.4,2.5,0.05,()=>{scene.fog.near=600*TER.view;scene.fog.far=Q.fog*TER.view;}); T2('fov','Field of view (°)',45,95,1,()=>{camera.fov=TER.fov;camera.updateProjectionMatrix();});
   const C2=(k,lab,mn,mx,st)=>L.push({g:'Helmet cam (C to switch)',lab,mn,mx,st,get:()=>CAM[k],set:v=>{CAM[k]=v;try{localStorage.setItem('baldy.cam',JSON.stringify(CAM));}catch(e){}},def:CAM_DEF[k]});
   C2('fov','Lens width (°)',60,150,1); C2('fisheye','Fisheye bend',0,1,0.05); C2('pitch','Mount tilt down (°)',-10,70,1); C2('roll','Horizon tilts with body',0,1,0.05);
-  C2('shake','Shake',0,3,0.05); C2('stiff','Mount stiffness',4,80,1); C2('near','Hide body closer than (m)',0.01,0.8,0.01); C2('airSteady','Steady view in the air',0,1,0.05); C2('airPitch','Air view tilt down (°)',0,80,1);
+  C2('shake','Shake',0,3,0.05); C2('stiff','Mount stiffness',4,80,1); C2('near','Hide body closer than (m)',0.01,0.8,0.01); C2('airSteady','Steady view in the air',0,1,0.05); C2('airPitch','Air view tilt down (°)',0,80,1); C2('steepUp','Tilt up on steep slopes (°)',0,40,1); C2('crouchUp','Tilt up in a deep crouch or landing (°)',0,50,1);
   C2('chestOut','Mount distance in front of chest (m)',0.05,0.5,0.01); C2('up','Mount height (m)',-0.6,0.4,0.01); C2('fwd','Mount forward (m)',-0.5,0.5,0.01);
   const A2=(k,lab,mn,mx,st)=>L.push({g:'Sound',lab,mn,mx,st,get:()=>AUD[k],set:v=>{AUD[k]=v;try{localStorage.setItem('baldy.audio',JSON.stringify(AUD));}catch(e){}},def:AUD_DEF[k]});
   A2('master','Master volume',0,1.5,0.05); A2('wind','Wind',0,2,0.05); A2('snow','Snow under skis',0,2,0.05); A2('helmetMuffle','Helmet cam muffle',0,1,0.05);
@@ -3386,13 +3548,13 @@ function lineEntry(L){let x=L.top[0],z=L.top[1];const v=new THREE.Vector3(); con
     let sx=v.x,sz=v.z,sl2=Math.hypot(sx,sz); if(sl2<0.02){sx=dx0/l0;sz=dz0/l0;}else{sx/=sl2;sz/=sl2;} sx=sx*0.6+dx0/l0*0.4; sz=sz*0.6+dz0/l0*0.4; const q=Math.hypot(sx,sz);
     x+=sx/q*4; z+=sz/q*4; if(nearTree(x,z))break;}
   return [x,z];}
-function startLine(L){const [ex,ez]=lineEntry(L); placeAt(ex,ez); // face toward the bottom of the line
+function startLine(L){if(L.tm!=null){tmGo(L.tm);return;} const [ex,ez]=lineEntry(L); placeAt(ex,ez); // face toward the bottom of the line
   const dx=L.bot[0]-ex,dz=L.bot[1]-ez; const n=normalAt(ex,ez,new THREE.Vector3()); const fall=Math.atan2(n.x,n.z), toward=Math.atan2(dx,dz);
   let d=toward-fall; d=Math.atan2(Math.sin(d),Math.cos(d)); S.psi=fall+THREE.MathUtils.clamp(d,-0.7,0.7);
   S.safe.psi=S.psi; S.vert=0; camInit=false; running=true; setPaused(false);
   flash(L.t,`${Math.round(L.drop*3.28084).toLocaleString()} ft of vertical · ${L.runs.join(' → ')}`,2600);}
 function buildLineList(){const el=document.getElementById('linelist'); el.innerHTML='';
-  for(const L of LINES.lines){const b=document.createElement('button');b.className='start k-'+(L.k==='glade'?'g':L.k==='chute'?'dd':'d');b.innerHTML=`<b>${L.t}</b><span>${Math.round(L.drop*3.28084).toLocaleString()} ft · ${L.k==='bowl'?'bowl':L.k==='chute'?'chutes':L.k==='glade'?'trees':'top to bottom'}</span>`;
+  for(const L of LINES.lines){const b=document.createElement('button');b.className='start k-'+(L.k==='glade'?'g':L.k==='chute'?'dd':'d');b.innerHTML=`<b>${L.t}</b><span>${Math.round(L.drop*3.28084).toLocaleString()} ft · ${L.tm!=null?'test lane '+(L.tm+1)+' (key '+((L.tm+1)%10)+')':L.k==='bowl'?'bowl':L.k==='chute'?'chutes':L.k==='glade'?'trees':'top to bottom'}</span>`;
     b.onclick=()=>startLine(L); el.appendChild(b);}}
 // run signs at the top of every named run
 const signs=[];
@@ -3414,10 +3576,14 @@ function buildSigns(){
     signs.push({sp,post,x:px,z:pz});}}
 function start(where){
   const p=starts[where]; placeAt(p[0],p[1]); S.vert=0; camInit=false; running=true; setPaused(false);
-  if(where==='park'){S.psi=Math.atan2(parkDir[0],parkDir[1]);}
+  if(where==='park'&&!TESTMAP){S.psi=Math.atan2(parkDir[0],parkDir[1]);}
   flash({summit:'Summit',round:'Roundhouse',park:'Terrain park',powder:'Powder stash',car:'River Run lot'}[where],where==='park'?'Tuck to the first jump, pop at the lip':where==='powder'?'Keep your speed up and sit back a touch to float':'Lean to start moving',1800);
 }
 document.getElementById('go-summit').onclick=()=>start('summit');
+// physics test map: a separate small world (reloads the page); the same button takes you back to Baldy
+{const b=document.getElementById('go-test'); if(TESTMAP){b.querySelector('b').textContent='Back to Baldy'; b.querySelector('span').textContent='Leave the test map';
+   for(const [id,t] of [['go-summit','Black groomer 30°'],['go-round','Blue groomer 20°'],['go-powder','Deep powder 26°'],['go-park','Park lane: kickers S to XL, rails']]){const e=document.getElementById(id); if(e)e.querySelector('span').textContent=t;}}
+ b.onclick=()=>{try{localStorage.setItem('baldy.map',TESTMAP?'baldy':'test');}catch(e){} const u=new URL(location.href); u.searchParams.delete('map'); location.href=u.toString();};}
 document.getElementById('go-car').onclick=()=>{start('car'); carEnter();};
 document.getElementById('go-round').onclick=()=>start('round');
 document.getElementById('go-park').onclick=()=>start('park');
@@ -3540,11 +3706,11 @@ function frame(now){
    // pick the stash with the longest deep line below it (walk the fall line 200 m), not just the deepest single spot
    cand.sort((a,b)=>b[0]-a[0]); let bestL=-1; for(const [sc,x0,z0] of cand.slice(0,400)){let x=x0,z=z0,sum=0; for(let st=0;st<20;st++){const e=2, gx=Hb(x+e,z)-Hb(x-e,z), gz=Hb(x,z+e)-Hb(x,z-e), gl=Math.hypot(gx,gz)||1; x-=gx/gl*10; z-=gz/gl*10; sum+=Math.min(1,POW(x,z))*(1-ROCKM(x,z));} if(sum>bestL){bestL=sum;bx=x0;bz=z0;}}
    starts.powder=[bx,bz];}
-  initPark(); starts.park=[PARK.a[0]-parkDir[0]*25,PARK.a[1]-parkDir[1]*25];
+  initPark(); starts.park=[PARK.a[0]-parkDir[0]*25,PARK.a[1]-parkDir[1]*25]; if(TESTMAP)tmStarts();
   buildMoguls(); buildTerrain(); buildRocks(); buildLifts(); liftModels(); buildTrees([...LINES.lines.map(l=>l.top),...LINES.runs.map(r=>[r.top[0]+3,r.top[1]+3]),starts.summit,starts.round,starts.park,starts.powder,...Array.from({length:13},(_,i)=>[PARK.a[0]+parkDir[0]*i*28,PARK.a[1]+parkDir[1]*i*28])]); buildMap(); buildSigns(); buildLineList(); edLoad(); carSpawn(); sysInit();
   {if(chunks.length&&!chunks[0].hi)buildHiChunk(chunks[0]); const hidden=[]; scene.traverse(o=>{if((o.isMesh||o.isInstancedMesh)&&!o.visible){hidden.push(o);o.visible=true;}}); try{renderer.compile(scene,camera); renderer.shadowMap.needsUpdate=true; if(typeof composer!=="undefined"&&composer)composer.render(); else renderer.render(scene,camera);}catch(e){console.warn("precompile",e);} for(const o of hidden)o.visible=false;} // compile every shader (incl. shadow + post) now, not mid-ride
   document.getElementById('loading').textContent='Pick where to drop in'; document.getElementById('b-start').disabled=false;
-  window.__game={spray,edRebuildAll,renderer,scene,chunks,tracks:typeof updateTracks!=="undefined"?updateTracks:null,camReset:()=>{camInit=false;camInit2=false;S.camRel=null;hcInit=false;},setCam:m=>{camMode=m;input.fp=m===2;hcInit=false;},railTry,updateLifts,KICK_:()=>KICK,groundY,NPC,CAR,BOOT,bootToggle,carEnter,carNear,CARF,SYS,BUS,CLOCK,REPLAY,STATS,CAREER,RESORTS,JOBS,HOUSING,careerNextDay,careerHire,careerNew,ED,treeAt:i=>trees[i],towerAt:i=>towers[i],camera,park:()=>({PARK,parkDir,KICK,kickDims}),FEEL,setSkiType,SKIS,S,starts,input,start,step,H,heliDrop,openHeli,trees:()=>trees.length,riders:()=>riders.length,towers:()=>towers.length,upd:updateSkier,rider,skier,updCam:updateCamera,LINES:()=>LINES,startLine,HV:()=>HV,zoomAt:typeof zoomAt!=="undefined"?zoomAt:null};
+  window.__game={spray,edRebuildAll,renderer,scene,chunks,patch,patchAt:(x,z)=>updatePatch(x,z,true),treeList:()=>trees,tracks:typeof updateTracks!=="undefined"?updateTracks:null,camReset:()=>{camInit=false;camInit2=false;S.camRel=null;hcInit=false;},setCam:m=>{camMode=m;input.fp=m===2;hcInit=false;},railTry,updateLifts,KICK_:()=>KICK,groundY,NPC,CAR,BOOT,bootToggle,carEnter,carNear,CARF,SYS,BUS,CLOCK,REPLAY,STATS,CAREER,RESORTS,JOBS,HOUSING,careerNextDay,careerHire,careerNew,ED,treeAt:i=>trees[i],GROOM,FOREST,COV,scene:()=>scene,gtao:()=>gtao,drawnAt:drawnSnowY,towerAt:i=>towers[i],camera,park:()=>({PARK,parkDir,KICK,kickDims}),FEEL,setSkiType,SKIS,S,starts,input,start,step,H,heliDrop,openHeli,trees:()=>trees.length,riders:()=>riders.length,towers:()=>towers.length,upd:updateSkier,rider,skier,updCam:updateCamera,LINES:()=>LINES,startLine,HV:()=>HV,zoomAt:typeof zoomAt!=="undefined"?zoomAt:null};
 })();
 requestAnimationFrame(frame);
 </script>

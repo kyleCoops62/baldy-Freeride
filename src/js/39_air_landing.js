@@ -1,0 +1,85 @@
+// ---------- air and landing: predictLand, takeoff (spin/flip wind-up), land (judging, squash, powder burst), scoreAir, awardTrick ----------
+const tmp3=new THREE.Vector3(), _spot=new THREE.Vector3(), _o0=new THREE.Vector3(), _m4=new THREE.Matrix4(), _qs=new THREE.Quaternion(), _qf=new THREE.Quaternion();
+function predictLand(){let x=S.pos.x,y=S.pos.y,z=S.pos.z,vx=S.vel.x,vy=S.vel.y,vz=S.vel.z;const h=1/40;
+  for(let t=h;t<4;t+=h){vy-=g*h;x+=vx*h;y+=vy*h;z+=vz*h;if(y<=H(x,z)){S.landX=x;S.landZ=z;return t;}}S.landX=x;S.landZ=z;return 9;}
+function endButter(){const r=Math.abs(S.butterRot);S.butterRot=0;
+  if(r>2.5){const deg=Math.round(r/Math.PI)*180;awardTrick(`${S.butterNose?'Nose':'Tail'} butter ${deg}`,deg*0.8+150,false);}}
+function takeoff(kind){
+  const fwd=tmp2.set(Math.sin(S.psi),0,Math.cos(S.psi));
+  S.switchTO=S.vel.dot(fwd)<-1;
+  S.tLandK=0; const late=!S.ground; S.lipTO=kind==='lip'&&S.crouchHeld; S.ground=false; S.airT=0; if(!late){S.spin=0; S.flip=0;} S.grabT=0; S.airGrab=null; S.grab=null;
+  if(!late){groundQuat(S.qAir); S.qAir.multiply(qb.setFromAxisAngle(Zv,-S.lean*MAXEDGE*0.75));}
+  // wind-up: whatever rotation your body is carrying when you leave the snow
+  // spin = rotation carried off the lip + the wind-up you coiled while crouched; flips = fore/aft weight at takeoff
+  const isPop=kind==='pop';
+  const windUp=-S.wind*FEEL.spinBase*FEEL.spin*SK.spin-S.lean*1.3*FEEL.spin*SK.spin, flipUp=S.fore*6.6*FEEL.flip*(0.6+0.4*SK.spin);
+  if(late){S.spinV+=windUp; S.flipV=flipUp+S.flipV*0.3;}             // popped just after the lip: the coil releases now
+  else if(S.lipTO){S.spinV=(S.yawRate||0)*0.4; S.flipV=S.fore*1.6*FEEL.flip*(0.5+0.5*SK.spin); S.airAdd=0; S.airAddF=0; return;} // still holding: keep the coil for the late pop
+  else if(isPop){S.spinV=(S.yawRate||0)*0.7+windUp; S.flipV=flipUp;}
+  else {S.spinV=(S.yawRate||0)*0.4-S.lean*0.7*FEEL.spin*SK.spin; S.flipV=S.fore*2.4*FEEL.flip*(0.5+0.5*SK.spin);}
+  // big airs: a full backseat/frontseat lean gives one flip spread over the whole flight (like the videos); tuck in the air to pull it round faster into a double
+  if(FEEL.flipSpread>0&&Math.abs(S.flipV)>0.5){const ta=predictLand(); if(ta<9&&ta>0.75){const one=2*Math.PI/(ta*0.9), want=Math.min(Math.abs(S.flipV),one*Math.max(0.55,Math.min(1,Math.abs(S.fore)*1.1)));
+    S.flipV=Math.sign(S.flipV)*(Math.abs(S.flipV)+(want-Math.abs(S.flipV))*Math.min(1,FEEL.flipSpread));}}
+  S.wind=0; S.airAdd=0; S.airAddF=0;
+  if(Math.abs(S.butterRot)>0.01)endButter();
+}
+function land(){
+  normalAt(S.pos.x,S.pos.z,n,Math.max(FEEL.foot,1.2));
+  const vn=S.vel.dot(n); let impact=-vn; S.vel.addScaledVector(n,-vn);
+  // a hop off a crest or roller just rides out: the body follows the snow, no landing judgement or powder stop
+  const hop=S.airT<FEEL.hopAir&&Math.abs(S.spin)<0.6&&Math.abs(S.flip)<0.6&&impact<9;
+  S.ground=true; S.flexV-=Math.min(impact,12)*0.6; S.sinceLand=0; S.landImp=(S.landImp||0)+impact;
+  S.squash=Math.max(S.squash||0,Math.min(1,0.25+impact/11)*FEEL.landSquash); S.squashT=0; // hips drop a third to a half of standing height, then come back up
+  S.puff=Math.max(S.puff||0,Math.min(1.2,impact/10)*FEEL.landSpray);
+  const up=tmp.copy(Y).applyQuaternion(S.qAir);
+  const tilt=THREE.MathUtils.radToDeg(up.angleTo(n));
+  const fw=tmp2.copy(Zv).applyQuaternion(S.qAir); fw.addScaledVector(n,-fw.dot(n)).normalize();
+  const vt=S.vel.length();
+  const sideways=vt>4?THREE.MathUtils.radToDeg(Math.acos(Math.min(1,Math.abs(fw.dot(S.vel)/vt)))):0;
+  S.psi=Math.atan2(fw.x,fw.z);
+  const lp=POW(S.pos.x,S.pos.z), soft=Math.min(1,lp/0.5);
+  const fg=SK.forgive*(1+0.35*soft), absorb=Math.min(1,S.crouch+0.6*soft), grabbing=S.grabAmt>0.5;
+  const impact0=impact; impact*=1-0.55*soft; // a deep landing spreads the stop over half a metre of snow
+  if(lp>0.12&&!hop){S.sink=lp*0.7;S.vel.multiplyScalar(1-0.18*soft);S.puff=Math.max(S.puff||0,Math.min(2.2,(impact0/8+soft*0.9)*FEEL.landBurst));} // powder landings explode: a white cloud that swallows your legs
+  S.grab=null; S.grabAmt=0;
+  // landings are judged on the angle to the slope: within ~30° rides out clean, 30–60° is sketchy, past that you go down
+  const fA=Math.pow(fg,0.35), clean=FEEL.landClean*fA, bad=FEEL.landCrash*fA;
+  if(hop){S.squash=Math.min(S.squash,0.15+impact/30); S.goodPop=false; return;}
+  const ang=Math.max(tilt,sideways)+(grabbing?10:0);
+  if(tilt>bad) return crash(`Landed ${Math.round(tilt)}° off balance`);
+  if(sideways>bad) return crash(`Landed ${Math.round(sideways)}° sideways`);
+  if(impact>26*Math.sqrt(fg)*(1+0.5*absorb)) return crash('Landed too hard');
+  if(absorb<0.12&&impact>15*Math.sqrt(fg)) return crash('Locked your knees on a big landing. Hold Space to absorb.');
+  const hard=impact/(15*Math.sqrt(fg)*(1+0.5*absorb));
+  let sketchy=false;
+  if(ang>clean||hard>1){
+    sketchy=true; const k=Math.min(1,Math.max((ang-clean)/(bad-clean),(hard-1)/1.4));
+    S.vel.multiplyScalar(1-0.1-0.3*k); S.overT=FEEL.wipeTime*0.35*k; S.wobT=0.5+0.8*k; S.flexV-=6;
+    if(vt>2){const hv=Math.atan2(S.vel.x,S.vel.z);const back=Math.cos(S.psi-hv)<0;S.psiTo=back?hv+Math.PI:hv;S.straightT=FEEL.straighten;} // skis skid round to your line instead of snapping straight
+    S.lean*=0.3;
+  }
+  scoreAir(sketchy,grabbing);
+  S.goodPop=false;
+}
+function scoreAir(sketchy,grabbing){
+  const air=S.airT, sp=Math.abs(S.spin), fl=Math.abs(S.flip), deg=Math.round(sp/Math.PI)*180, flips=Math.round(fl/(2*Math.PI)), part=fl/(2*Math.PI)-Math.floor(fl/(2*Math.PI));
+  let rot='', pts=air*120;
+  if(flips>=1&&deg>=360){rot=`${S.flip<0?'Rodeo':'Misty'} ${deg}`;pts+=deg*1.3+flips*700;}
+  else if(flips>=1){rot=`${['','','Double ','Triple '][Math.min(3,flips)]}${S.flip>0?'Front flip':'Backflip'}`;pts+=flips*700;}
+  else if(deg>=360&&fl>Math.PI*0.35){rot=`Cork ${deg}`;pts+=deg*1.3+300;}
+  else if(deg>=180){rot=`${deg}`;pts+=deg*1.1;}
+  const g=S.airGrab; const tweak=S.grabT>0.6;
+  if(g)pts+=200+Math.min(1,S.grabT)*400;
+  let name=(S.switchTO&&rot?'Switch ':'')+rot+(g?(rot?' ':'')+(tweak?'Tweaked ':'')+g+(rot?'':' grab'):'');
+  if(!name&&air>0.9)name='Straight air';
+  if(!name){if(sketchy&&air>0.3)flash('Sketchy landing','Rode it out',1100,'var(--accent)');return;}
+  if(S.switchTO&&rot)pts*=1.3; if(S.goodPop)pts*=1.15;
+  awardTrick(name,pts,sketchy,`${air.toFixed(1)}s air${S.goodPop?' · perfect pop':''}`);
+}
+function awardTrick(name,pts,sketchy,sub=''){
+  if(S.comboT<3)S.combo++; else S.combo=0; S.comboT=0;
+  const mult=1+0.5*S.combo, total=Math.round(pts*(sketchy?0.5:1)*mult/10)*10;
+  BUS.emit('trick',{name,total,pts,sketchy}); S.score+=total; S.slowE=Math.min(1,S.slowE+Math.min(0.6,total/2500)); // bigger tricks refill slow time faster
+  flash(name,`+${total.toLocaleString()}${S.combo?` · combo x${mult}`:''}${sketchy?' · sketchy':''}${sub?' · '+sub:''}`,1700,'var(--accent)');
+}
+

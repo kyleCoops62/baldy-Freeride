@@ -45,6 +45,10 @@ function helmetCam(dt,sp){
   // in the air the mount floats up and steadies on your line of travel, so spins and flips read as your body and skis turning under you, not the world whipping round
   hcAir+=((!S.ground&&!S.crashed&&S.airT>0.12?1:0)-hcAir)*Math.min(1,dt*(S.ground?9:5));
   if(hcAir>0.001){_he.setFromQuaternion(skier.quaternion,'YXZ'); const ty=_he.y; _hq.setFromAxisAngle(Y,ty+Math.PI).multiply(_hq3.setFromAxisAngle(Xv,-CAM.airPitch*Math.PI/180)); _hq2.slerp(_hq,hcAir*CAM.airSteady);}
+  // on steep ground the chest faces into the hill; tip the mount up so the slope ahead stays in view
+  if(S.ground&&CAM.steepUp>0){const sl=Math.acos(Math.min(1,normalAt(S.pos.x,S.pos.z,_hcv).y))*180/Math.PI; const k=Math.max(0,Math.min(1,(sl-12)/26))*(1-hcAir); if(k>0)_hq2.multiply(_hq3.setFromAxisAngle(Xv,k*CAM.steepUp*Math.PI/180));}
+  // a deep crouch (landing squash, tuck) folds your chest over your knees; the mount tips back up so you still see your skis and the slope, not your thighs
+  {const c=Math.max(0,Math.min(1,S.fluid?S.fluid.c:0)); if(c>0.3)_hq2.multiply(_hq3.setFromAxisAngle(Xv,(c-0.3)/0.7*CAM.crouchUp*Math.PI/180));}
   // action-cam chatter: speed and rough snow shake the mount a little
   hcT+=dt; const sh=CAM.shake*Math.min(1,sp/28)*(0.6+0.8*Math.min(1,S.skid||0)+(S.ground?0:-0.5)), a=0.006*Math.max(0,sh);
   _he.set(a*(Math.sin(hcT*37.1)+0.6*Math.sin(hcT*61.7)),a*0.6*Math.sin(hcT*43.3),a*(Math.sin(hcT*29.9+1)+0.5*Math.sin(hcT*71.3)),'XYZ'); _hq2.multiply(_hq3.setFromEuler(_he)); _he.order='YXZ';
@@ -53,7 +57,7 @@ function helmetCam(dt,sp){
     // the chest's real facing (from the shoulders and spine), so a tuck or a twisted wind-up never buries the lens in the jacket
     B.LeftArm.getWorldPosition(_hcR); B.RightArm.getWorldPosition(_hcU); _hcR.sub(_hcU); (B.Neck||B.Head).getWorldPosition(_hcU); _hcU.sub(camPos).normalize();
     _hcF.crossVectors(_hcR,_hcU).normalize(); _hcv.set(0,0,1).applyQuaternion(skier.quaternion); if(_hcF.dot(_hcv)<0)_hcF.negate();
-    _hcv.copy(_hcF).multiplyScalar(CAM.chestOut+0.02+CAM.fwd+(0.05+0.07*hcAir)*Math.min(1,S.crouch||0)).addScaledVector(_hcU,0.06+CAM.up);} else {head.getWorldPosition(camPos); _hcv.set(0,-0.3+CAM.up,0.2+CAM.chestOut+CAM.fwd).applyQuaternion(skier.quaternion);} _hcv.add(camPos); // chest harness on the outside of the jacket: you see your arms, poles, knees and ski tips, and nothing slices through the lens
+    _hcv.copy(_hcF).multiplyScalar(CAM.chestOut+0.02+CAM.fwd+(0.05+0.07*hcAir)*Math.min(1,S.crouch||0)).addScaledVector(_hcU,0.06+CAM.up+0.08*Math.max(0,Math.min(1,(S.fluid?S.fluid.c:0)-0.3)));} else {head.getWorldPosition(camPos); _hcv.set(0,-0.3+CAM.up,0.2+CAM.chestOut+CAM.fwd).applyQuaternion(skier.quaternion);} _hcv.add(camPos); // chest harness on the outside of the jacket: you see your arms, poles, knees and ski tips, and nothing slices through the lens
   // in the air the mount stays strapped to your chest (moving it back or up drags the lens through your head or body in a spin)
   camera.position.copy(_hcv);
   {const out=hcAir*CAM.airSteady>0.45; head.visible=goggles.visible=out; if(out)camera.layers.enable(3);} // floated up above you: show your head and pack again

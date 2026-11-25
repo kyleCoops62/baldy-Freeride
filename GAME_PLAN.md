@@ -88,7 +88,12 @@ v12: no edge catch, easier flips (flipUp 5.4), cliff zones red fill on maps. M1 
 - Source split into src/ (39 system files) + tools/build.py/unbuild.py/codemap.py, CODEMAP.md generated per build. tests/ holds the cloud test scripts.
 - Mac perf v2 merged: near detail patch actually draws (was z=0), tree LOD, time-sliced patch, shader warm-up, GTAO reuses scene depth, dynres opt-in (off). Ultra on Mac: carve 58, helmet 57, park 56 fps.
 
-## v22-models (2026-11-25) less blocky, way more detail (Kyle: "not just smoother but way higher detail")
+## v23 (2026-11-25) physics test map, real kicker lips, groomers, solid editor kickers
+- Physics test map (menu, keys 1-0): 10 lanes in pitch order 10-38° (green, park S-XL + 7 rails, rollers, blue, glade, moguls, powder, black, cliffs 3/6/10 m, steep), ridges between lanes.
+- Kickers leave at the real lip angle (was a 6 m average of the snow); speed checks fit each jump (16/16 test jumps land in the landing); crest hops ride out instead of scrubbing 40% speed; ski footprint, hop, lip pop are settings.
+- Edge change 0.24 s, pole +1.5 m/s, landing squash back up ~0.5 s; groomers clear of trees from aerial photo + fall-through fix (Mac); editor kickers solid with lit preview; chest cam tips up in deep crouch.
+
+## v24-models (2026-11-25) less blocky, way more detail (Kyle: "not just smoother but way higher detail")
 - D Blender hero models (tools/blender, Mac): chairlift drive terminal (43k tris, hood over incoming line, operator hut, spinning bullwheel), gondola station (66k, glass hall), station wagon (43k, roof box, interior), 5 granite boulders (4k); each with _lod1 (~25%) swapped by distance (TERM.near 260 m, ROCK_DEF.hiDist 320 m)
 - D rocks: 23_rocks.js, snow settles on upward faces (rockSnow), 256 m chunks; procedural fractured fallback until the models load
 - D chair riders: helmet, goggles, gloves, boots, real skis within 140 m (LIFTR.near), simple figures beyond; far NPC skiers: merged 1-draw-call figure in ski stance
@@ -103,12 +108,12 @@ v12: no edge catch, easier flips (flipUp 5.4), cliff zones red fill on maps. M1 
 - outfit motion is a spring approximation, not real cloth
 - editor object colors at the snow line
 - no roads (car drives on terrain)
-- edge change 0.31 s (target 0.25)
 - no boot prints when walking; knees a bit bent walking
-- Ultra 1% lows ~30 fps (close-up branch-card trees); Mac is working on it
-- helmet cam behind knees + ~45° roll on deep landings (Mac test)
-- landing recovery 0.75-0.9 s vs 0.4 s in video; squash 71% deep (Mac test)
-- pole push +0.8 m/s per push on Mac test (target 1+)
+- Ultra 1% lows: carving now 60/56.6 (fixed); helmet cam 1% low 44 and park jump 1% low 30 still short (Mac working on it)
 - groomer ski sink ~0.15 m; small spine snaps linking turns (Mac test)
 - snow sticking on rider not built
 - headless capture can't measure Ultra fps (Mac run pending)
+- helmet cam: ground view on steeps shows little horizon; skis disappear under deep powder (hands only)
+- rollers lane pops 1 s airs at 20+ m/s (physically right; absorb with Space) - check against refs
+- deep-landing ~45° roll in helmet cam not reproduced in cloud tests (needs Mac recheck)
+- test map lanes all look white from a distance (no lane colour cues)
