@@ -9,10 +9,10 @@ the sun: original drawn mark; player can swap in their own image (kept only in t
 world, terrain-build and helmet-cam settings (saved in this browser; every value is in the Settings menu)
 - state/config: WORLD_DEF, TER_DEF, TER, CAM_DEF, CAM, WORLD
 
-## 12_terrain_data.js (102 lines)
+## 12_terrain_data.js (106 lines)
 terrain data
 - state/config: DEM, N, LIFTS, RW
-- functions: loadDEM, FEAT, STYPE, SAT, samp4, GROOM, ROCKM, buildPowder, sampN, offPiste, POW, CRUST, RES, MOG, buildMoguls
+- functions: loadDEM, FEAT, STYPE, SAT, samp4, GROOM, FOREST, ROCKM, buildPowder, sampN, offPiste, POW, CRUST, RES, MOG, buildMoguls
 
 ## 13_height.js (30 lines)
 snow height: H() is the surface you ride (terrain + park + features + editor), Hb() the bare DEM, normals, lat/lon
@@ -23,22 +23,22 @@ terrain park: four real tabletop kickers (S, M, L, XL) on an open 18° fall line
 - state/config: PARK, KICK, KICK_DEF
 - functions: kickDims, initPark, parkUV, parkLip, kickerProfile, parkCheck, parkH
 
-## 16_render_setup.js (68 lines)
+## 16_render_setup.js (103 lines)
 three setup
 - state/config: QUALITY, QK, Q, SKY, SUNDIR, FISH
-- functions: loadEnv, setupPost, setQuality, resize
+- functions: loadEnv, fixDepthNormals, setupPost, setQuality, resize
 
-## 18_terrain_mesh.js (161 lines)
+## 18_terrain_mesh.js (187 lines)
 snow surface textures, generated once: a tileable crust/ripple normal map and a sparse glitter map
 - state/config: TX, C_POW, C_ROCK2, PS
-- functions: periodicNoiseTex, makeSnowTextures, ntex, terrainColor, buildTerrain, buildKickers, rebuildPark, buildPatch, Hdisp, patchRows, patchDone, patchDir, updatePatch
+- functions: periodicNoiseTex, makeSnowTextures, ntex, terrainColor, buildTerrain, buildKickers, farHole, rebuildPark, buildPatch, Hdisp, patchRows, patchDone, patchDir, updatePatch, drawnSnowY
 
 ## 20_tracks.js (22 lines)
 ski tracks: two thin grooves laid behind the skis
 - state/config: TN
 - functions: trackBreak, updateTracks
 
-## 22_trees.js (154 lines)
+## 22_trees.js (156 lines)
 trees
 - state/config: CH, TREEGEO
 - functions: rng, vnoise, distToLifts, pickVariant, branchTexture, treeGeometry, makeTreeAssets, buildHiChunk, buildTrees, updateChunks, nearTree

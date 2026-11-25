@@ -26,13 +26,15 @@ async function loadDEM(){
   // cornices and wind lips on lee ridges, spines on steep faces, pillow fields, clean aprons below cliffs, snow types
   const img=async(u)=>{const r=await fetch(u);if(!r.ok)throw new Error(u+' '+r.status);const b=await createImageBitmap(await r.blob(),{colorSpaceConversion:'none',premultiplyAlpha:'none'});
     const c=document.createElement('canvas');c.width=b.width;c.height=b.height;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(b,0,0);return x.getImageData(0,0,b.width,b.height).data;};
-  const [d3,d4,lj]=await Promise.all([img('features.png'),img('sat.jpg'),fetch('lines.json').then(r=>r.json())]);
+  const [d3,d4,lj,d5]=await Promise.all([img('features.png'),img('sat.jpg'),fetch('lines.json').then(r=>r.json()),img('forest.png').catch(()=>null)]);
   featA=new Float32Array(RW*RH); stA=new Uint8Array(RW*RH); srA=new Uint8Array(RW*RH); satA=new Uint8Array(RW*RH*3);
   for(let i=0;i<RW*RH;i++){srA[i]=d3[i*4]; featA[i]=(d3[i*4+1]-128)*0.05; stA[i]=Math.round(d3[i*4+2]/80); satA[i*3]=d4[i*4]; satA[i*3+1]=d4[i*4+1]; satA[i*3+2]=d4[i*4+2];}
+  // conifer canopy traced from the USDA NAIP aerial photo (tools/forest/make_forest.mjs), groomed runs forced open
+  if(d5){forA=new Uint8Array(RW*RH); for(let i=0;i<RW*RH;i++)forA[i]=d5[i*4];}
   LINES=lj;
   buildPowder();
 }
-let featA=null, stA=null, srA=null, satA=null, LINES={runs:[],lines:[]};
+let featA=null, stA=null, srA=null, satA=null, forA=null, LINES={runs:[],lines:[]};
 function FEAT(x,z){ if(!featA)return 0;
   let gx=(x+W/2)/W*RW-0.5, gz=(z+Hd/2)/Hd*RH-0.5; gx=Math.min(Math.max(gx,0),RW-1.001); gz=Math.min(Math.max(gz,0),RH-1.001);
   const i=gx|0,j=gz|0,fx=gx-i,fz=gz-j,k=j*RW+i;
@@ -50,6 +52,8 @@ function samp4(A,x,z){ if(!A)return 0;
   return ((A[k]*(1-fx)+A[k+1]*fx)*(1-fz)+(A[k+RW]*(1-fx)+A[k+RW+1]*fx)*fz)/255;}
 // groomed runs from OpenStreetMap pistes: 1 = groomed, ~0.5 = steep marked bump run, 0 = off-piste
 function GROOM(x,z){return samp4(groomA,x,z);}
+// forest canopy 0..1 from the aerial photo; falls back to ESA WorldCover cover if forest.png is missing
+function FOREST(x,z){return forA?samp4(forA,x,z):COV(x,z);}
 // rock: steep lidar faces plus bare ground from ESA WorldCover
 function ROCKM(x,z){return Math.max(samp4(rockA,x,z),samp4(srA,x,z));}
 // powder depth (m). Built on the 15 m grid from real terrain: snow piles up on north and east faces, in gullies,

@@ -37,8 +37,10 @@ function terrainColor(x,z,nv,out,satW=0){
     _rc.copy(C_ROCK).lerp(C_ROCK2,band*0.55).multiplyScalar(0.78+0.4*frac);
     if(steep<0.75)_rc.lerp(C_SNOW,0.28*(1-steep)); // snow clinging to ledges
     out.lerp(_rc,r*TER.rockAmt);}
-  out.lerp(C_FOREST,COV(x,z)*0.55*(1-r)); // satellite tree cover darkens the snow so forests read from far away
-  if(satW>0&&SAT(x,z,_sat))out.lerp(_sat,satW); // Sentinel-2 winter imagery: the real mountain's look from a distance
+  out.lerp(C_FOREST,FOREST(x,z)*0.55*(1-r)); // aerial-photo tree cover darkens the snow so forests read from far away
+  // Sentinel-2 winter imagery: the real mountain's look from a distance. Faded out on groomers: its 10 m pixels still carry
+  // the dark of the trees we cleared off the runs (they showed as grey blocks on the snow)
+  if(satW>0&&SAT(x,z,_sat))out.lerp(_sat,satW*(1-Math.min(1,gr/0.5)));
   if(parkLip(x,z))out.copy(C_DYE);
   return out;
 }
@@ -89,7 +91,17 @@ function buildTerrain(){
   g.setAttribute('uv',new THREE.BufferAttribute(uv,2)); g.setAttribute('surf',new THREE.BufferAttribute(sf,3)); g.setAttribute('cuv',new THREE.BufferAttribute(cu,2));
   g.setIndex(new THREE.BufferAttribute(idx,1));
   g.computeVertexNormals();
-  const m=new THREE.Mesh(g,snowMat); m.receiveShadow=true; scene.add(m);
+  // The 15 m far mesh sits 0.45 m under the bare DEM, but the 4 m lidar detail cuts gullies, cat-track benches and run
+  // cut-ins deeper than that (9% of the map, 14% of groomers). There the far mesh poked up through the detailed snow you
+  // ride, and you looked like you were skiing inside the mountain. Root fix: the far mesh is not drawn wherever the detail
+  // patch is fully detailed (it only shows past the patch, where the patch fades exactly onto it).
+  farMat=snowMat.clone(); const sb=snowMat.onBeforeCompile;
+  farMat.onBeforeCompile=sh=>{ sb(sh); sh.uniforms.uPatch=farPatchU;
+    sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec2 vFarXZ;').replace('#include <uv_vertex>','#include <uv_vertex>\nvFarXZ=position.xz;');
+    sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nuniform vec4 uPatch; varying vec2 vFarXZ;')
+      .replace('void main() {','void main() {\n  if(uPatch.w>0.5&&abs(vFarXZ.x-uPatch.x)<uPatch.z&&abs(vFarXZ.y-uPatch.y)<uPatch.z)discard;'); };
+  farMat.customProgramCacheKey=()=>'farSnow';
+  const m=new THREE.Mesh(g,farMat); m.receiveShadow=true; scene.add(m); farMesh=m;
   buildPatch();
   buildKickers();
 }
@@ -112,6 +124,9 @@ function buildKickers(){ if(PARK.off)return;
     const m=new THREE.Mesh(g,snowMat); m.receiveShadow=true; m.castShadow=true; scene.add(m); kickMeshes.push(m);}
 }
 const kickMeshes=[];
+let farMat=null, farMesh=null; const farPatchU={value:new THREE.Vector4(0,0,0,0)};
+// tell the far mesh which square the visible detail patch fully covers (inside its 14-cell edge fade)
+function farHole(cx,cz){farPatchU.value.set(cx,cz,PS*PSTEP/2-14*PSTEP-0.5,1);}
 function rebuildPark(){kickDims(); for(const m of kickMeshes){scene.remove(m);m.geometry.dispose();} kickMeshes.length=0; buildKickers(); if(typeof updatePatch==='function')updatePatch(S.pos.x,S.pos.z,true);}
 // high-detail snow patch (2 m grid) that follows the skier and shows bumps and wind ripples
 const PS=Q.pr>=1.5?300:180, PSTEP=Q.pr>=1.5?1.5:2, patch={mesh:null,cx:1e9,cz:1e9};
@@ -146,7 +161,7 @@ function patchDir(cx,cz){const nv=new THREE.Vector3(); normalAt(cx,cz,nv,30); co
 function updatePatch(x,z,force){
   const snap=32, cx=Math.round(x/snap)*snap, cz=Math.round(z/snap)*snap;
   if(force){ // immediate (editor, settings, teleports): rebuild the visible patch now and drop any background job
-    patch.job=null; patch.cx=cx; patch.cz=cz; const [ca,sa]=patchDir(cx,cz); const g=patch.mesh.geometry; patchRows(g,cx,cz,ca,sa,0,PS+1); patchDone(g); return;}
+    patch.job=null; patch.cx=cx; patch.cz=cz; const [ca,sa]=patchDir(cx,cz); const g=patch.mesh.geometry; patchRows(g,cx,cz,ca,sa,0,PS+1); patchDone(g); farHole(cx,cz); return;}
   if(!patch.job){ if(cx===patch.cx&&cz===patch.cz)return;
     if(patch.cx>1e8){updatePatch(x,z,true);return;} // first build: do it now
     const [ca,sa]=patchDir(cx,cz); patch.job={cx,cz,ca,sa,j:0,normals:false}; }
@@ -156,6 +171,17 @@ function updatePatch(x,z,force){
   if(J.j<PS+1)return;
   if(!J.normals){J.normals=true; return;} // normals on the next frame so the two costs don't stack
   patchDone(g); const f=patch.mesh; patch.mesh=patch.back; patch.back=f; patch.mesh.visible=true; patch.back.visible=false;
-  patch.cx=J.cx; patch.cz=J.cz; patch.job=null;
+  patch.cx=J.cx; patch.cz=J.cz; patch.job=null; farHole(J.cx,J.cz);
 }
 
+// test hook: the height of the snow actually drawn at (x,z) — far mesh (unless hidden under the patch) and detail patch
+function drawnSnowY(x,z){
+  const tri=(A,n,i,j,fx,fz,o,st)=>{const a=A[(j*n+i)*st+o],b=A[(j*n+i+1)*st+o],c=A[((j+1)*n+i)*st+o],d=A[((j+1)*n+i+1)*st+o];
+    return fx+fz<=1? a+(b-a)*fx+(c-a)*fz : d+(c-d)*(1-fx)+(b-d)*(1-fz);};
+  let gx=(x+W/2)/DX, gz=(z+Hd/2)/DZ; gx=Math.min(Math.max(gx,0),N-1.001); gz=Math.min(Math.max(gz,0),N-1.001);
+  const far=tri(hgt,N,gx|0,gz|0,gx-(gx|0),gz-(gz|0),0,1)-0.45, u=farPatchU.value;
+  const farShown=!(u.w>0.5&&Math.abs(x-u.x)<u.z&&Math.abs(z-u.y)<u.z);
+  let pat=null; if(patch.mesh){const P=patch.mesh.geometry.attributes.position.array, n=PS+1, px=(x-P[0])/PSTEP, pz=(z-P[2])/PSTEP;
+    if(px>=0&&pz>=0&&px<PS&&pz<PS)pat=tri(P,n,px|0,pz|0,px-(px|0),pz-(pz|0),1,3);}
+  return {far,farShown,pat,drawn:Math.max(farShown?far:-1e9,pat??-1e9),pcx:patch.cx,pcz:patch.cz,job:!!patch.job};
+}

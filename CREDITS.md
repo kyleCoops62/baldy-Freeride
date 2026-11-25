@@ -2,6 +2,7 @@
 
 - Terrain: USGS 3DEP 1 m lidar (ID_SouthernID_2018_D19, ID_SouthernGaps_D23), public domain; AWS Terrain Tiles (Mapzen/USGS), public domain.
 - Forest and bare ground: ESA WorldCover 2021, CC BY 4.0 (© ESA WorldCover project / contains modified Copernicus Sentinel data).
+- Forest outline (tree-covered vs open runs): USDA NAIP aerial imagery via the USGS National Map ImageServer (public domain), traced by tools/forest/make_forest.mjs.
 - Lifts and pistes: OpenStreetMap contributors via Overture Maps, ODbL 1.0.
 - Sky: Poly Haven HDRI, CC0 (via @pmndrs/assets).
 - Snow, rock, bark and fabric normal maps: CC0 (via @pmndrs/assets).

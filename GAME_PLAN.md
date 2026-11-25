@@ -95,7 +95,7 @@ v12: no edge catch, easier flips (flipUp 5.4), cliff zones red fill on maps. M1 
 - no roads (car drives on terrain)
 - edge change 0.31 s (target 0.25)
 - no boot prints when walking; knees a bit bent walking
-- Ultra 1% lows ~30 fps (close-up branch-card trees); Mac is working on it
+- Ultra 1% lows: carving now 60/56.6 (fixed); helmet cam 1% low 44 and park jump 1% low 30 still short (Mac working on it)
 - helmet cam behind knees + ~45° roll on deep landings (Mac test)
 - landing recovery 0.75-0.9 s vs 0.4 s in video; squash 71% deep (Mac test)
 - pole push +0.8 m/s per push on Mac test (target 1+)
