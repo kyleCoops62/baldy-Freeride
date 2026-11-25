@@ -18,10 +18,10 @@ terrain data
 snow height: H() is the surface you ride (terrain + park + features + editor), Hb() the bare DEM, normals, lat/lon
 - functions: groundY, H, fineSnow, Hb, COV, normalAt, lonlat
 
-## 14_park_kickers.js (43 lines)
+## 14_park_kickers.js (52 lines)
 terrain park: four real tabletop kickers (S, M, L, XL) on an open 18° fall line
 - state/config: PARK, KICK, KICK_DEF
-- functions: kickDims, initPark, parkUV, parkLip, kickerProfile, kickRampAt, rampFoot, parkCheck, parkH
+- functions: kickDims, initPark, parkUV, parkLip, kickerProfile, kickCut, kickWall, kickRampAt, rampFoot, parkCheck, parkH
 
 ## 15_testmap.js (61 lines)
 PHYSICS TEST MAP: a compact course built from the game's own pieces, for tuning feel fast (menu: Test map)
@@ -48,7 +48,7 @@ boot prints: alternating left/right prints pressed into the snow while you walk 
 - state/config: BPN
 - functions: updateBootPrints
 
-## 22_trees.js (156 lines)
+## 22_trees.js (157 lines)
 trees
 - state/config: CH, TREEGEO
 - functions: rng, vnoise, distToLifts, pickVariant, branchTexture, treeGeometry, makeTreeAssets, buildHiChunk, buildTrees, updateChunks, nearTree
@@ -171,9 +171,9 @@ seeded rail gardens: bottom of Lower College and the top of Upper College (Saddl
 an object's height change reaches its neighbours' meshes too, so rebuild everything it overlaps
 - functions: edRefresh, edRebuildAll, edPatchSoon, edState, edApply, edDefaults, edPush, edUndo, edRedo, edExport, edEnter, edExit, edPick, edPickObj, edSelBox, edBrushRing, edSculpt, edFrame, edPanel, edDelete
 
-## 67_editor_ghost_kick.js (46 lines)
+## 67_editor_ghost_kick.js (47 lines)
 editor placement ghost, edLoad (Baldy or test-map save), kicker speed checks (kickSweet auto sweet spot) and lip dye
-- functions: edGhostUpdate, edLoad, edSpeedCheck, kLandAng, kickSweet, edLip
+- functions: edGhostUpdate, edLoad, edSpeedCheck, kLandAng, kLandAng24, kickSweet, edLip
 
 ## 68_hud_minimap.js (76 lines)
 HUD + minimap

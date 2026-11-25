@@ -4,7 +4,7 @@ const {chromium}=require('playwright');
  await p.route('**/three@0.160.0/examples/jsm/**',r=>{const f=r.request().url().split('/examples/jsm/')[1];r.fulfill({path:'npm/package/examples/jsm/'+f,contentType:'text/javascript'});});
  await p.route('**/fonts.googleapis.com/**',r=>r.fulfill({body:'',contentType:'text/css'}));
  p.on('pageerror',e=>console.log('pageerror',e.message));
- await p.goto('http://localhost:8765/baldy.html');
+ await p.goto('http://localhost:8765/'+(process.env.PAGE||'baldy.html')+'');
  await p.waitForFunction(()=>!document.getElementById('b-start').disabled,null,{timeout:240000});
  await p.evaluate(()=>{__game.start('summit');window.__hold=true;}); await p.waitForTimeout(3000);
  const out=await p.evaluate(()=>{const G=__game,S=G.S,I=G.input,F=G.FEEL,dt=1/360,R={};

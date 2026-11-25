@@ -5,7 +5,7 @@ const only=process.argv[2]?process.argv[2].split(','):null;
  await p.route('**/three@0.160.0/examples/jsm/**',r=>{const f=r.request().url().split('/examples/jsm/')[1];r.fulfill({path:'npm/package/examples/jsm/'+f,contentType:'text/javascript'});});
  await p.route('**/fonts.googleapis.com/**',r=>r.fulfill({body:'',contentType:'text/css'}));
  p.on('pageerror',e=>console.log('pageerror',e.message));
- await p.goto('http://localhost:8765/baldy.html?map=test');
+ await p.goto('http://localhost:8765/'+(process.env.PAGE||'baldy.html')+'?map=test');
  await p.waitForFunction(()=>!document.getElementById('b-start').disabled,null,{timeout:240000});
  await p.evaluate(o=>{window.__only=o?o.split(',').map(Number):null;},process.argv[3]||'');
  const r=await p.evaluate((ft)=>{const G=__game,S=G.S,I=G.input,out=[];window.__hold=true; if(ft)G.FEEL.foot=+ft; let why=[]; G.BUS.on('crash',e=>why.push(e.why.slice(0,30)+'@'+(S.pos.z+500).toFixed(0)+'/'+S.vel.length().toFixed(0))); const process_only=window.__only;

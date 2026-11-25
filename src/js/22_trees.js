@@ -145,7 +145,8 @@ function updateChunks(dt,cx,cz,force){chunkT+=dt;if(chunkT<0.4&&!force)return;ch
   for(const c of chunks){const d=Math.hypot(c.x-cx,c.z-cz), hi=d<Q.treeHi+CH*0.5;
     if(hi&&!c.hi&&built<(force?99:3)){buildHiChunk(c);built++;}
     const useHi=hi&&c.hi; if(c.hi)c.hi.forEach(m=>m.visible=useHi);
-    const mid=Q.treeMid??Q.treeFar; c.m.visible=!useHi&&d<mid; c.m.castShadow=d<Q.shadowR+CH; if(c.lo)c.lo.visible=!useHi&&d>=mid&&d<Q.treeFar;}}
+    const mid=Q.treeMid??Q.treeFar; c.m.visible=!useHi&&d<mid; c.m.castShadow=d<Q.shadowR+CH; if(c.lo)c.lo.visible=!useHi&&d>=mid&&d<Q.treeFar;
+    const X=window.__treeHide; if(X){if(X.mid)c.m.visible=false; if(X.far&&c.lo)c.lo.visible=false; if(X.hi&&c.hi)c.hi.forEach(m=>m.visible=false); if(X.shadow)c.m.castShadow=false;}}} // test hook: hide LOD bands for perf attribution
 function nearTree(x,z){
   const gx=Math.floor(x/TG),gz=Math.floor(z/TG);
   for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++){const l=treeGrid.get((gx+a)+','+(gz+b));if(!l)continue;
