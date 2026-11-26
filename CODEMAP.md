@@ -29,22 +29,28 @@ CAT TRACKS (Kyle 11-25: "make them flatter but still let you gain momentum")
 - state/config: CT
 - functions: ctBuild, ctAt
 
-## 13_height.js (67 lines)
+## 13_height.js (79 lines)
 snow height: H() is the surface you ride (terrain + park + features + editor), Hb() the bare DEM, normals, lat/lon
 - state/config: PAD
-- functions: groundY, H, fineSnow, Hb, HbB, COV, normalAt, lonlat, liftKeep, padBuild, padGround, padAt
+- functions: groundY, H, fineSnow, Hb, HbB, COV, normalAt, lonlat, liftKeep, padBuild, padGround, padCap, padAt
 
 ## 13_rivers.js (32 lines)
 RIVERS (Kyle 11-26: "there's no Big Wood River")
 - state/config: RV
 - functions: rvBuild, rvAt, rvNear, rvCarve
 
-## 14_park_kickers.js (52 lines)
+## 14_park_kickers.js (66 lines)
 terrain park: four real tabletop kickers (S, M, L, XL) on an open 18° fall line
 - state/config: PARK, KICK, KICK_DEF
-- functions: kickDims, initPark, parkUV, parkLip, kickerProfile, kickCut, kickWall, kickRampAt, rampFoot, parkCheck, parkH
+- functions: kickDims, initPark, parkUV, parkLip, kickerProfile, kickCut, kickWall, kickPack, kickRampAt, rampFoot, parkCheck, parkH
 
-## 15_testmap.js (61 lines)
+## 14_superpipe.js (83 lines)
+SUPERPIPE: a 22 ft competition halfpipe (Kyle 11-26 "there's no superpipe"), an editor object (F4) that replaces the snow under it
+- state/config: PIPE, PIPE_DEF, PIPEF
+- saved settings: baldy.pipe
+- functions: pipeDims, pipeBase, pipeFit, pipeProf, pipeSurf, pipeObj, pipeH, pipeAt, pipeNormal, pipePatch, pipeTerrainSync, pipeMesh
+
+## 15_testmap.js (65 lines)
 PHYSICS TEST MAP: a compact course built from the game's own pieces, for tuning feel fast (menu: Test map)
 - state/config: TESTMAP, TM
 - functions: tmLane, tmIdx, tmLaneH, tmH, buildTestWorld, tmGo, tmStarts, tmSeed, tmMarkers
@@ -54,20 +60,20 @@ three setup
 - state/config: QUALITY, QK, Q, SKY, SUNDIR, FISH
 - functions: loadEnv, fixDepthNormals, halfDepthAO, setupPost, setQuality, resize
 
-## 17_dollar.js (37 lines)
+## 17_dollar.js (44 lines)
 DOLLAR MOUNTAIN: Sun Valley's park hill, part of the open world (real 1 m lidar, real runs, lifts and lodge from OSM)
 - state/config: DL
-- functions: dollarLifts, dlRun, dlDown, dollarStarts, dollarSeed
+- functions: dollarLifts, dlRun, dlDown, dlPipe, dollarStarts, dollarSeed
 
-## 18_terrain_mesh.js (187 lines)
+## 18_terrain_mesh.js (199 lines)
 snow surface textures, generated once: a tileable crust/ripple normal map and a sparse glitter map
 - state/config: TX, C_POW, C_ROCK2, PS
-- functions: periodicNoiseTex, makeSnowTextures, ntex, terrainColor, buildTerrain, buildKickers, farHole, rebuildPark, buildPatch, Hdisp, patchRows, patchDone, patchDir, updatePatch, drawnSnowY
+- functions: periodicNoiseTex, makeSnowTextures, ntex, terrainColor, buildTerrain, buildKickers, farHole, rebuildPark, buildPatch, Hdisp, patchRows, patchDone, patchDir, updatePatch, snowSurfY, drawnSnowY
 
-## 19_world_terrain.js (71 lines)
+## 19_world_terrain.js (74 lines)
 WORLD TERRAIN: streamed quadtree over the whole valley (replaces the single 15 m Baldy mesh in the open world)
 - state/config: WT
-- functions: wtMat, wtIndex, wtNode, wtInit, wtBuild, wtFree, wtWant, wtSelect, updateWorldTerrain
+- functions: wtMat, wtIndex, wtNode, wtInit, wtY, wtBuild, wtFree, wtWant, wtSelect, updateWorldTerrain
 
 ## 20_tracks.js (80 lines)
 ski tracks: two thin grooves laid behind the skis
@@ -94,10 +100,10 @@ lifts (OpenStreetMap aerialway lines via Overture Maps)
 - state/config: STEEL, LIFTR, TERMH, TERM
 - functions: nearLiftBox, mergeColored, towerGeo, terminalGeo, chairGeo, cabinGeo, lowSki, seatedGeo, seatedGeoLo, buildLifts, gltfParts, instParts, termModels, updateTerms, liftModels, liftArcPose, updateLifts
 
-## 25_towns.js (257 lines)
+## 25_towns.js (358 lines)
 TOWNS: Ketchum, Sun Valley Village, Hailey, Bellevue (OpenStreetMap streets + buildings, streamed with distance LOD)
-- state/config: TOWNS, MAINROADS, TT, RD, LANDMARK, TPAL, BERM
-- functions: roadNear, townStarts, townCar, ttKey, ttDrop, townsInit, rdBuild, rdAt, townMats, ttFlip, rectDecomp, bGround, bOBB, townGeo, ttRoadMask, ttOnRoad, roadGeo, riverGeo, ttBuild, ttFree, updateTowns, roadMask, nearBuilding, worldForce
+- state/config: TOWNS, MAINROADS, TT, RD, TOWN_DEF, TOWN, WALLMAT, WL, RES_T, COM_T, TCORE, LANDMARK, BERM
+- functions: roadNear, townStarts, townCar, ttKey, ttDrop, townsInit, rdBuild, rdAt, saveTown, townRebuild, townRebuildNow, ttPlan, townPlanIdle, townLive, townCore, wallLook, wallArray, wallArrayLoad, townMats, ttFlip, bGround, bOBB, roofPlan, townGeo, ttRoadMask, ttOnRoad, roadGeo, riverGeo, ttBuild, ttFree, updateTowns, roadMask, nearBuilding, worldForce
 
 ## 26_helicopter.js (13 lines)
 helicopter
@@ -134,18 +140,18 @@ state
 - state/config: MASS, FEEL_DEF, FEEL_UI, FEEL, S, Y
 - functions: dragK, placeAt, respawn, flash, crash, groundQuat
 
-## 38_physics.js (224 lines)
+## 38_physics.js (229 lines)
 physics
 - functions: pickGrab, step, legsReach
 
-## 39_air_landing.js (101 lines)
+## 39_air_landing.js (104 lines)
 air and landing: predictLand, takeoff (spin/flip wind-up), land (judging, squash, powder burst), scoreAir, awardTrick
 - functions: predictLand, airPitchNow, airPitch, airFollowStep, endButter, takeoff, land, scoreAir, awardTrick
 
-## 40_body_pose.js (144 lines)
+## 40_body_pose.js (161 lines)
 visuals per frame
 - state/config: SKID
-- functions: fluidBody, edgeRoll, skiDentMat, skiDent, carveLift, updateSkier, crashBody
+- functions: fluidBody, edgeRoll, skiDentMat, skiDent, carveLift, updateSkier, skiContact, crashBody
 
 ## 42_spray.js (22 lines)
 spray particles (soft round snow puffs)
@@ -195,11 +201,11 @@ BOOTPACK: B takes your skis off (they go on your back), walk or hike anywhere, B
 - saved settings: baldy.boot
 - functions: bootBackSkis, bootGear, bootWalkPose, bootToggle, bootStep
 
-## 58_npc.js (72 lines)
+## 58_npc.js (84 lines)
 NPC SKIERS: people skiing the real runs, linking turns, then "riding up" to start another run
-- state/config: NPC_DEF, NPCF, NPC
+- state/config: NPC_DEF, NPCF, NPC, NPC_US
 - saved settings: baldy.npc
-- functions: npcPaths, npcAt, npcGeo, npcMesh, npcSpawn, npcColor, npcPool, npcNear, npcInit, npcUpdate
+- functions: npcPaths, npcAt, npcGeo, npcMesh, npcSpawn, npcColor, npcPool, npcNear, npcInit, npcStandY, npcUpdate
 
 ## 59_lift_ride.js (157 lines)
 RIDEABLE LIFTS: load a chair (or the gondola) at the bottom, ride it up in real time or skip, unload at the top
@@ -207,15 +213,19 @@ RIDEABLE LIFTS: load a chair (or the gondola) at the bottom, ride it up in real 
 - saved settings: baldy.lifts
 - functions: liftSideAt, chairDip, liftDips, liftInit, liftNearSpot, liftDistTo, liftStart, liftBoard, liftSeat, liftChairUp, liftSeats, liftPickSeats, liftFillSeats, liftUnseat, liftClear, liftOff, liftPose, liftSeatPose, liftAfter, liftCam, liftLoad, liftUnload, liftTopPath, liftNpcOff, liftNpcEnd, liftNpcQueue, liftHint
 
-## 60_editor_types.js (69 lines)
+## 60_editor_types.js (77 lines)
 EDITOR (F4 or menu): place cliffs, kickers, hills, rocks and trees; click any one to change just that one; sculpt the snow
 - state/config: ED_TYPES, ED, EDK
-- functions: edLocal, edDims, edObjH, edRegrid, edSculptAt, editH, edCover, edDisposeMesh, edBuildMesh
+- functions: edLocal, kickAutoRun, edDims, edObjH, edRegrid, edSculptAt, editH, edCover, edDisposeMesh, edBuildMesh
 
 ## 62_rails.js (76 lines)
 rails and boxes: Blender models + their slide line, ridden by railStep()
 - state/config: RAIL_FILES, RAIL_NAMES, RAILM, RAILF
 - functions: loadRailModels, railWorld, railAt, railTry, railStep, railOff
+
+## 63_superpipe_ride.js (50 lines)
+SUPERPIPE riding: heading on the walls, wall load, pumping, launching off the coping, the air swing, pipe trick names
+- functions: skiFwd, psiFrom, pipeKeep, pipeLoad, pipePump, pipeEdge, pipeAirStep, pipeLine, pipeSnow, pipeScore
 
 ## 64_rail_gardens.js (7 lines)
 seeded rail gardens: bottom of Lower College and the top of Upper College (Saddle)
@@ -230,9 +240,9 @@ JUMP CUSTOMIZER: every kicker number grouped, presets, and a live flight preview
 an object's height change reaches its neighbours' meshes too, so rebuild everything it overlaps
 - functions: edRefresh, edRebuildAll, edPatchSoon, edState, edApply, edDefaults, edPush, edUndo, edRedo, edExport, edEnter, edExit, edPick, edPickObj, edSelBox, edBrushRing, edSculpt, edFrame, edPanel, edDelete
 
-## 67_editor_ghost_kick.js (49 lines)
+## 67_editor_ghost_kick.js (53 lines)
 editor placement ghost, edLoad (Baldy or test-map save), kicker speed checks (kickSweet auto sweet spot) and lip dye
-- functions: edGhostUpdate, edLoad, edSpeedCheck, kLandAng, kLandAng24, kickSweet, edLip
+- functions: edGhostUpdate, edLoad, edSpeedCheck, kLandAng, kLandAngAt, kLandAng24, kickSweet, edLip
 
 ## 68_hud_minimap.js (116 lines)
 HUD + minimap
@@ -243,13 +253,13 @@ helicopter map
 - state/config: HV
 - functions: mapBox, hvFit, w2h, h2w, label, drawHeliMap, openHeli, closeHeli, evUV, zoomAt
 
-## 72_heli_map_3d.js (141 lines)
+## 72_heli_map_3d.js (142 lines)
 3D helicopter map: the whole mountain as a relief you can orbit, zoom and drop into
 - state/config: MAP3D_DEF, H3
 - saved settings: baldy.map3d
 - functions: h3Fit, w2px, buildHeli3D, h3CamPos, h3Pick, h3Visible, renderHeli3D, h3Zoom, h3Clamp, h3MaxD, heliReadout, setHeliView, heliDrop
 
-## 74_input.js (49 lines)
+## 74_input.js (50 lines)
 input
 - functions: moveStick, cycleCam, readInput
 
@@ -257,7 +267,7 @@ input
 menu
 - functions: showScreen
 
-## 78_settings.js (108 lines)
+## 78_settings.js (112 lines)
 settings: every tuned number is a player setting (search, per-row + per-group reset, presets)
 - state/config: FEEL_GROUPS, PRESETS
 - functions: settingsList, saveWorld, savePark, buildSettings, flashSet, fillReport, setPaused, lineEntry, startLine, buildLineList, signSpot, buildSigns, start

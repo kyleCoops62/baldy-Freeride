@@ -18,6 +18,10 @@ function settingsList(){const L=[], fu=Object.fromEntries(FEEL_UI.map(r=>[r[0],r
   A2('master','Master volume',0,1.5,0.05); A2('wind','Wind',0,2,0.05); A2('snow','Snow under skis',0,2,0.05); A2('helmetMuffle','Helmet cam muffle',0,1,0.05);
   for(const [k,lab,mn,mx,st] of [['res','3D map terrain detail',0.4,2,0.1],['trees','3D map trees shown',0,1,0.05],['overlay','3D map run/cliff sharpness',0.5,2,0.25],['relief','3D map relief shading',0,2,0.05]])
     L.push({g:'Heli map (reopen to apply)',lab,mn,mx,st,get:()=>MAP3D[k],set:v=>{MAP3D[k]=v;MAP3D.save();H3.built=false;if(h3S){h3S.traverse(o=>{if(o.geometry)o.geometry.dispose();});h3l.innerHTML='';h3Labels=[];}},def:MAP3D_DEF[k]});
+  const TW=(k,lab,mn,mx,st,geo)=>L.push({g:'Towns',lab,mn,mx,st,get:()=>TOWN[k],set:v=>{TOWN[k]=v;saveTown(); geo?townRebuild():townLive();},def:TOWN_DEF[k]});
+  TW('wallTex','Photo walls (0 = plain colour)',0,1,0.05); TW('wallBump','Wall relief (siding, brick, stone)',0,2,0.05); TW('texScale','Wall texture size',0.5,2,0.05);
+  TW('stoneBase','Houses with a stone base (share)',0,1,0.05,true); TW('housePitched','Houses always pitched (1 on, 0 trust photo)',0,1,1,true);
+  TW('pitchMin','Roof pitch, lowest (degrees)',10,45,1,true); TW('pitchMax','Roof pitch, steepest (degrees)',10,50,1,true); TW('maxRise','Tallest roof rise (m)',2,10,0.25,true); TW('eave','Eave overhang (m)',0,1.5,0.05,true);
   sysSettings(L);
   return L;}
 function saveWorld(){try{localStorage.setItem('baldy.world',JSON.stringify(WORLD));}catch(e){}}
@@ -41,7 +45,7 @@ function buildSettings(){const host=document.getElementById('setgroups'), q=(doc
 function flashSet(t){const h=document.querySelector('#s-set h2');h.dataset.t=t;h.classList.remove('pinged');void h.offsetWidth;h.classList.add('pinged');}
 document.getElementById('setq').oninput=()=>buildSettings();
 document.getElementById('setrebuild').onclick=()=>location.reload();
-document.getElementById('setall').onclick=()=>{Object.assign(FEEL,FEEL_DEF);saveFeel();Object.assign(WORLD,WORLD_DEF);saveWorld();g=9.81;Object.assign(TER,TER_DEF);Object.assign(CAM,CAM_DEF);try{localStorage.removeItem('baldy.cam');}catch(e){}try{localStorage.removeItem('baldy.terrain');}catch(e){}KICK.forEach((K,i)=>Object.assign(K,KICK_DEF[i]));savePark();rebuildPark();buildSettings();};
+document.getElementById('setall').onclick=()=>{Object.assign(FEEL,FEEL_DEF);saveFeel();Object.assign(WORLD,WORLD_DEF);saveWorld();g=9.81;Object.assign(TER,TER_DEF);Object.assign(CAM,CAM_DEF);try{localStorage.removeItem('baldy.cam');}catch(e){}try{localStorage.removeItem('baldy.terrain');}catch(e){}KICK.forEach((K,i)=>Object.assign(K,KICK_DEF[i]));savePark();rebuildPark();Object.assign(TOWN,TOWN_DEF);saveTown();townRebuild();townLive();buildSettings();};
 fillReport&&setTimeout(()=>fillReport(),0);
 function fillReport(){const sn=WORLD.powDepth>1.3?'Fresh powder':WORLD.crust>1.3?'Wind crust':WORLD.friction>1.3?'Spring slush':WORLD.powDepth<0.6?'Packed':'Packed powder';
   const rows=[['Surface',sn],['Powder',Math.round(WORLD.powDepth*100)+'%'],['Park',ED.objs.filter(o=>o.t==='kicker').length+' jumps open'],['Lifts',LIFTS.length+' running'],['Summit','9,150 ft'],...careerSummary().map(([a,b],i)=>[(i?'':'<i class="rsep"></i>')+a,b])];
@@ -90,8 +94,8 @@ function buildSigns(){
 function start(where){
   const p=starts[where]; placeAt(p[0],p[1]); worldForce(p[0],p[1]); S.vert=0; camInit=false; running=true; setPaused(false);
   if(where==='park'&&!TESTMAP){S.psi=Math.atan2(parkDir[0],parkDir[1]);}
-  if(where==='dollarPark'&&DL.lineDir)S.psi=Math.atan2(DL.lineDir[0],DL.lineDir[1]); else if(where==='dollar'){const [dx,dz]=dlDown(p[0],p[1],10); S.psi=Math.atan2(dx,dz);}
-  flash({summit:'Summit',round:'Roundhouse',park:'Terrain park',powder:'Powder stash',car:'River Run lot',dollar:'Dollar Mountain',dollarPark:'Dollar big jump line',halfDollar:'Half Dollar'}[where]||'',where==='park'||where==='dollarPark'?'Tuck to the first jump, pop at the lip':where==='powder'?'Keep your speed up and sit back a touch to float':'Lean to start moving',1800);
+  if(where==='dollarPipe'&&DL.pipeO)S.psi=DL.pipeO.rot; else if(where==='dollarPark'&&DL.lineDir)S.psi=Math.atan2(DL.lineDir[0],DL.lineDir[1]); else if(where==='dollar'){const [dx,dz]=dlDown(p[0],p[1],10); S.psi=Math.atan2(dx,dz);}
+  flash({summit:'Summit',round:'Roundhouse',park:'Terrain park',powder:'Powder stash',car:'River Run lot',dollar:'Dollar Mountain',dollarPark:'Dollar big jump line',dollarPipe:'Dollar superpipe',halfDollar:'Half Dollar'}[where]||'',where==='dollarPipe'?'Cut across into a wall and let the line carry you · let go of Space up the transition to pump':where==='park'||where==='dollarPark'?'Tuck to the first jump, pop at the lip':where==='powder'?'Keep your speed up and sit back a touch to float':'Lean to start moving',1800);
 }
 document.getElementById('go-summit').onclick=()=>start('summit');
 // physics test map: a separate small world (reloads the page); the same button takes you back to Baldy
@@ -99,10 +103,10 @@ document.getElementById('go-summit').onclick=()=>start('summit');
    for(const [id,t] of [['go-summit','Black groomer 30°'],['go-round','Blue groomer 20°'],['go-powder','Deep powder 26°'],['go-park','Park lane: kickers S to XL, rails']]){const e=document.getElementById(id); if(e)e.querySelector('span').textContent=t;}}
  b.onclick=()=>{try{localStorage.setItem('baldy.map',TESTMAP?'baldy':'test');}catch(e){} const u=new URL(location.href); u.searchParams.delete('map'); location.href=u.toString();};}
 // open world: Dollar + towns are places in the same map (no reload). Towns put you in your car on the main street.
-for(const [id,w] of [['go-dollar','dollarPark'],['go-dollarTop','dollar']]){const b=document.getElementById(id); if(b){b.hidden=!!TESTMAP; b.onclick=()=>{if(starts[w])start(w);};}}
+for(const [id,w] of [['go-dollar','dollarPark'],['go-dollarPipe','dollarPipe'],['go-dollarTop','dollar']]){const b=document.getElementById(id); if(b){b.hidden=!!TESTMAP; b.onclick=()=>{if(starts[w])start(w);};}}
 for(const t of ['ketchum','village','hailey','bellevue']){const b=document.getElementById('go-town-'+t); if(b){b.hidden=!!TESTMAP; b.onclick=()=>{if(starts['town_'+t]){townCar(t);}};}}
 document.getElementById('go-car').onclick=()=>{start('car'); carEnter();};
 document.getElementById('go-round').onclick=()=>start('round');
 document.getElementById('go-park').onclick=()=>start('park');
 document.getElementById('go-powder').onclick=()=>start('powder');
-
+FEEL_GROUPS['Snow contact'].push('skiContact'); // v28 landing ski contact (own line so it merges cleanly with other branches' group edits)

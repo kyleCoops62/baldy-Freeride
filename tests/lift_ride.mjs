@@ -11,7 +11,7 @@ function fn(file,name){const s=src(file), i=s.indexOf('function '+name+'('); if(
   for(;j<s.length;j++){if(s[j]==='{')d++; else if(s[j]==='}'&&--d===0)break;} return s.slice(i,j+1);}
 const helpers=[fn('22_trees.js','rng'),fn('30_rider_model.js','roundBox'),fn('58_npc.js','npcAt'),fn('30_rider_model.js','ik'),'const _ik1=new THREE.Vector3(),_ik2=new THREE.Vector3();',src('31_rider_pose.js')].join('\n');
 const stubs=`globalThis.window=globalThis;
-const Hraw=(x,z)=>2000+0.32*z+3*Math.sin(x/40)*Math.cos(z/55), Hb=Hraw, RES=()=>0, H=(x,z)=>{const h=Hraw(x,z), w=padAt(x,z); return Math.min(PAD.cap,w?h+(PAD.h-h)*w:h);}, fineSnow=()=>0, groundY=(x,z)=>H(x,z)-0.1, lonlat=(lat,lon)=>[lon,lat];
+const Hraw=(x,z)=>2000+0.32*z+3*Math.sin(x/40)*Math.cos(z/55), Hb=Hraw, RES=()=>0, H=(x,z)=>{const h=Hraw(x,z), w=padAt(x,z); return padCap(w?h+(PAD.h-h)*w:h);}, fineSnow=()=>0, groundY=(x,z)=>H(x,z)-0.1, lonlat=(lat,lon)=>[lon,lat];
 const normalAt=(x,z,o)=>o.set(0,1,0), Y=new THREE.Vector3(0,1,0), scene={add(){}}, camera={position:new THREE.Vector3(0,2000,-60)};
 const LIFTS=[{n:'Test',c:'chair_lift',p:[[0,0],[0,150],[0,300],[0,450],[0,600],[0,750],[0,900]]},
              {n:'Back',c:'chair_lift',p:[[300,700],[300,500],[300,300],[300,100]]}]; // drawn top first
