@@ -1,5 +1,6 @@
 // The heli map's close-up run drawing: two runs of the same kind that overlap read as one shape. The overlap is tinted
 // once (not twice as dark) and neither run's edge line shows inside the other. Run lines bend smoothly through their own points.
+// Groomed snow fades in instead of switching on at one pixel (a hard cut stair-stepped along the groom raster).
 // usage (repo root, after tools/build.py): node --max-old-space-size=8000 tests/node/run.mjs tests/node/maprunpaint.mjs
 export default async function(G){
   const ev=globalThis.__X.ev; let fails=0; const check=(ok,msg)=>{console.log((ok?'PASS ':'FAIL ')+msg); if(!ok)fails++;};
@@ -38,5 +39,11 @@ export default async function(G){
   check(s.kept&&s.ends,`smoothed run lines go through every original point and keep their ends (${s.kept}, ${s.ends})`);
   check(s.turnNew<s.turnRaw*0.4,`sharpest bend between drawn points (real corners over ${ev('MD_CORNER')}° kept): ${s.turnRaw.toFixed(0)}° before, ${s.turnNew.toFixed(0)}° after smoothing`);
   check(s.worst<0.2,`the smooth line stays near its straight segments (strays at most ${(s.worst*100).toFixed(0)}% of a segment's length)`);
+  // groomed snow tint across one grid cell where the groom layer goes 0 -> 1: no single pixel takes the whole step
+  const gj=ev(`(()=>{ const G=8, G1=G+1, PX=64, lay=new Float32Array(G1*G1*6); for(let j=0;j<G1;j++)for(let i=0;i<G1;i++){const k=(j*G1+i)*6; lay[k]=0.6; lay[k+1]=7000; lay[k+4]=i>=4?1:0;}
+    const img=new Uint8Array(PX*PX*4), sc=MAPD.contour; MAPD.contour=0; try{ for(const _ of mdPixels({s:64,x0:0,z0:0,L:4},lay,img,G,PX,null,new Float32Array(G1*6),new Float32Array(G1))); } finally { MAPD.contour=sc; }
+    const row=32*PX*4; let jump=0, full=0; for(let x=1;x<PX;x++){const o=row+x*4, p=o-4; jump=Math.max(jump,Math.abs(img[o]-img[p])+Math.abs(img[o+1]-img[p+1])+Math.abs(img[o+2]-img[p+2]));}
+    full=Math.abs(img[row+(PX-1)*4]-img[row])+Math.abs(img[row+(PX-1)*4+1]-img[row+1])+Math.abs(img[row+(PX-1)*4+2]-img[row+2]); return {jump,full}; })()`);
+  check(gj.full>20&&gj.jump<=gj.full*0.5,`groomed snow fades in: biggest pixel-to-pixel step ${gj.jump} of the full ${gj.full} tint`);
   return fails;
 }
