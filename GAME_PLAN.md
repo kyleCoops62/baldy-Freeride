@@ -215,6 +215,12 @@ v12: no edge catch, easier flips (flipUp 5.4), cliff zones red fill on maps. M1 
 - tests/node/crash.mjs: four crash causes slide on, rest and get up within maxT, no body point >30 cm under the snow (12-23 cm on the hardest hits), air spin kept, tree bounce, key get-up, 30 vs 240 fps ends 0.000 m apart.
 - Weak: limbs are still the old flail on loose springs over the rigid body (not per-limb physics); skis never come off.
 
+## v32 (2026-11-26) challenges, medals and bests (audit item 5)
+- 69_challenges: 15 challenges with bronze/silver/gold marks: big run (points between crashes), best trick, hang time, spin, flips, cork/bio, switch spin, grab hold, combo, clean streak, rail slide, top speed, longest carve, powder distance in a run, all-time vert. Bests count the moment you do them; a medal slides in at the top with a chime; the HUD Goal row shows the medal you're closest to; N (or Challenges on the start menu) opens the board. Saved as baldy.goals. Settings > Challenges.
+- The trick event now carries what the trick was made of (kind air/rail/butter, deg, flips, cork, grab, grabT, air, switch, pipe, rail length, combo) for challenges and the coming style judging (item 9).
+- tests/node/challenges.mjs: bests, medals, crash ends the run and streak, sketchy landings count air but not rotation, HUD pick, board.
+- Weak: marks are one global set (not per mountain or per park line yet); no timed runs between gates yet.
+
 ## Weak list (fix as we go; each ship clears some)
 - v29: the landing assist's own tuck/open (S.shS/S.shF) changes the rotation rate but the drawn body doesn't show it yet (pose work, air trick animation thread). Rates not felt in a browser yet. v31: a tucked backflip that can't make the double stops on the single and floats open for the rest of the air (M kicker: done at 58% of the air); an M tucked 1080 held to touchdown is still 44° short 0.12 s out (at the physical limit).
 - (fixed v27c, numbers only) carving pose: knees and hips pushed toward the OUTSIDE of the turn (hint/offset sign was flipped), bindings stayed put while the skis levelled on edge (9.9 cm off), skis only matched the body's tilt; still to check on the Mac: the look from every camera, the cut groove on bright and flat light, and fps (tools/mac-test/carve_edge_look.mjs)

@@ -86,7 +86,7 @@ function sfxFrame(on,sp){ const now=performance.now(), dt=Math.min(0.1,(now-(_sf
   const R=S.rail?S.rail.o:null, isBox=o=>!!RAILM[(o.p&&o.p.kind)|0]?.box; if(R&&!SFXS.rail)sfxRailOn(isBox(R),!!S.rail.fromAir); else if(!R&&SFXS.rail)sfxRailOff(isBox(SFXS.rail)); SFXS.rail=R;
   if(S.crashed&&!(typeof CB!=='undefined'&&CB.on))sfxTumble(sp); sfxLiftWorld(sp); sfxBirds(dt,sp); }
 system('sound',{step:7,name:'Sound: snow, edges, landings, rails, crashes, lifts, music',status:'live',live:true,
-  init(){ BUS.on('land',d=>{if(AC)sfxLand(d);}); BUS.on('takeoff',d=>{if(AC)sfxTakeoff(d);}); BUS.on('crash',()=>{if(AC)sfxCrash();}); BUS.on('crash-hit',d=>{if(AC)sfxHit(d);}); BUS.on('trick',d=>{if(AC)sfxTrick(d);});
+  init(){ BUS.on('land',d=>{if(AC)sfxLand(d);}); BUS.on('takeoff',d=>{if(AC)sfxTakeoff(d);}); BUS.on('crash',()=>{if(AC)sfxCrash();}); BUS.on('crash-hit',d=>{if(AC)sfxHit(d);}); BUS.on('medal',d=>{if(AC)sfxTrick({total:[0,600,1600,4000][d.tier]||600,sketchy:false});}); /* 69_challenges */ BUS.on('trick',d=>{if(AC)sfxTrick(d);});
     BUS.on('lift-on',()=>{if(AC){sfxThump(0.2*SFX.liftK,120,60,0.15,AC.world); sfxMetal(0.05*SFX.liftK,300,0.3,AC.world);}}); },
   settings:[...[['master','Master volume'],['music','Music'],['fx','Sound effects'],['ui','Trick sounds'],['world','World (lifts, birds)'],['wind','Wind'],['snow','Skis gliding'],['carve','Carving edge'],
     ['skid','Skid / scrape'],['powder','Powder'],['rail','Rails and boxes'],['helmetMuffle','Helmet muffle in helmet cam']].map(([k,lab])=>({g:'Sound',lab:lab+' (0 off · 1 normal)',mn:0,mx:k==='master'?1:2,st:0.05,get:()=>AUD[k],set:v=>{AUD[k]=v;audSave();},def:AUD_DEF[k]})),
