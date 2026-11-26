@@ -31,7 +31,7 @@ function fluidBody(dt){
   {const lb=FEEL.lowerBody||0, e=S.ground&&!S.crashed&&!S.rail?Math.min(1,Math.max(0,(Math.abs(S.lean)-0.15)/0.6)):0; cT+=lb*(0.015*e*Math.min(1,speed/12)-0.14*B.xo);}
   pipeBody(B,dt); cT+=0.12*(B.pst||0)+0.3*(B.hdr||0); // superpipe stance + hand drag (63_superpipe_ride)
   [B.c,B.cv]=spr(B.c,B.cv,cT); B.c=THREE.MathUtils.clamp(B.c,-0.12,1.15);
-  [B.fore,B.fv]=spr(B.fore,B.fv,(S.nb||0)*(S.revTail?-0.6:0.8)+S.fore+(S.rail?S.railLean||0:0)+(S.ground?0:-0.1)+(S.poleT>0?0.35:0)+0.45*(B.sqE||0),k*0.8); // absorbing a landing you fold forward over your boots, not sit back
+  [B.fore,B.fv]=spr(B.fore,B.fv,(S.nb||0)*(S.revTail?-0.6:0.8)+S.fore*(S.ground&&!S.rail&&!S.crashed&&!(Math.abs(S.butterRot||0)>0.01)?1-(FEEL.slowStance||0)*0.65*Math.max(0,1-speed/10):1)+(S.rail?S.railLean||0:0)+(S.ground?0:-0.1)+(S.poleT>0?0.35:0)+0.45*(B.sqE||0),k*0.8); // absorbing a landing you fold forward over your boots, not sit back
   const L=S.ground?FEEL.loose:0, Lk=1/(1+0.8*L), Ld=d*(1-0.3*Math.min(1,L)); // looseness: softer, lazier upper-body springs that overshoot a touch when you link turns
   [B.lean,B.lv]=spr(B.lean,B.lv,S.lean,k*1.3);
   // edges (Kyle 11-26: "fluid edge changes"): the skis roll on their own quicker, critically damped spring, so the knees and ankles tip them onto
@@ -42,7 +42,7 @@ function fluidBody(dt){
   B.hx=B.hx??S.lean; B.hxv=B.hxv||0; B.ch=B.ch??S.lean; B.chv=B.chv||0;
   {const kh=k*1.0, kc=k*0.5; [B.hx,B.hxv]=spr(B.hx,B.hxv,S.lean,kh,2*0.6*Math.sqrt(kh)); [B.ch,B.chv]=spr(B.ch,B.chv,B.hx,kc,2*0.85*Math.sqrt(kc));} B.Lz=Lz; // hips ~10% overshoot, chest critically-ish damped and late
   // upper body: counter-rotates against the turn so the shoulders face down the hill; in the air the shoulders lead the spin
-  let twT=S.ground?THREE.MathUtils.clamp(-(S.yawRate||0)*0.16*(1+2.2*L),-0.55-0.25*L,0.55+0.25*L):THREE.MathUtils.clamp((S.spinR||0)*0.07,-0.6,0.6)*(S.tLand<0.35?0.2:1)*(1-(B.tk||0))+(B.twA||0); if(S.ground)twT+=B.coil||0; // tricks: the shoulders lead the spin; winding up they coil against it
+  let twT=S.ground?THREE.MathUtils.clamp(-(S.yawRate||0)*0.16*(1+2.2*L),-0.55-0.25*L,0.55+0.25*L):THREE.MathUtils.clamp((S.spinR||0)*0.07,-0.6,0.6)*(S.tLand<0.35?0.2:1)*(1-(B.tk||0))+(B.twA||0); if(S.ground)twT+=(B.coil||0)-(S.chkOff||0)*0.85; /* speed check: the hips turn the skis, the shoulders keep facing where you go */ // tricks: the shoulders lead the spin; winding up they coil against it
   // riding switch: shoulders open toward where you are going and the head looks over that shoulder (the side you were already turned to)
   {const on=S.swRide&&S.ground&&!S.crashed&&speed>2?1:0; if(on&&!B.swOn)B.swSide=Math.sign(B.tw||S.lean||1)||1; B.swOn=on; B.swl=(B.swl||0)+(on-(B.swl||0))*Math.min(1,dt*(on?4:6));}
   [B.tw,B.twv]=spr(B.tw,B.twv,twT+(B.swSide||1)*0.85*(B.swl||0),k*0.7*Lk,Ld);

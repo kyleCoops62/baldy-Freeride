@@ -146,9 +146,14 @@ state
 - state/config: MASS, FEEL_DEF, FEEL_UI, FEEL, S, Y
 - functions: dragK, placeAt, respawn, flash, crash, groundQuat
 
-## 38_physics.js (226 lines)
+## 38_physics.js (233 lines)
 physics
 - functions: pickGrab, step, legsReach
+
+## 38b_speed_check.js (23 lines)
+speed check (v35b)
+- state/config: CHK
+- functions: chkStep
 
 ## 39_air_landing.js (135 lines)
 air and landing: predictLand, takeoff (spin/flip wind-up), land (judging, squash, powder burst), scoreAir, awardTrick
@@ -314,7 +319,7 @@ helicopter map
 - saved settings: baldy.mapdetail
 - functions: mdDiff, mdRunStyle, mdCss, mdMaskGuard, mdMaskMat, mdMaskOn, mdMaskUpdate, mdOffset, mdFadeMat, mdClearTiles, mdReset, mdFree, mdFrame, mdDropArray, mdSatPx, mdSatAt, mdFeatures, mdNearLine, mdObjQuad, mdBuf, mdStroke, mdFill, mdPaint, mdMerge, mdTreeGeos, mdBuildCells, mdNear, mdTreeCell, mdBldCell, mdBuildLifts
 
-## 74_input.js (50 lines)
+## 74_input.js (51 lines)
 input
 - functions: moveStick, cycleCam, readInput
 

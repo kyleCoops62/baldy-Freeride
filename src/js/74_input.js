@@ -45,6 +45,7 @@ function readInput(){
   input.pole=keys.has('KeyE')||touch.pole||!!(gp&&gp.buttons[1]?.pressed);
   input.revert=keys.has('KeyQ')||!!(gp&&gp.buttons[4]?.pressed);
   input.slow=keys.has('KeyF')||!!(gp&&gp.buttons[6]?.pressed);
+  input.check=keys.has('KeyX')||!!(gp&&gp.buttons[10]?.pressed); // speed check (38b_speed_check)
   input.lean=lean;input.fore=fore;input.crouch=crouch;input.analog=analog;input.grab=grab;
 }
 
