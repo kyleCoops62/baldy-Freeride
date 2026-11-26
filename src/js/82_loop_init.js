@@ -6,6 +6,8 @@ function dynRes(rawDt){ if(!DYNRES.on)return; const maxPr=Math.min(devicePixelRa
   DR.acc+=rawDt; DR.n++; DR.t+=rawDt; if(DR.t<0.75)return; const fps=DR.n/DR.acc; DR.acc=0; DR.n=0; DR.t=0;
   let pr=DR.pr; if(fps<DYNRES.target-3)pr-=fps<DYNRES.target*0.75?0.25:0.1; else if(fps>DYNRES.target-0.5)pr+=0.05;
   pr=Math.max(Math.min(DYNRES.floor,maxPr),Math.min(maxPr,pr)); if(Math.abs(pr-DR.pr)<0.01)return; DR.pr=pr; renderer.setPixelRatio(pr); resize(); }
+system('aa',{step:4,name:'Anti-aliasing (smooth edges with post effects on)',status:'live',live:true,settings:[
+  {g:'Performance',lab:'Anti-aliasing with post effects (0 off · 1 SMAA)',mn:0,mx:1,st:1,get:()=>AAQ,set:v=>setAA(v),def:1}]});
 system('dynres',{step:4,name:'Hold 60 fps: dynamic resolution',status:'live',live:true,settings:[
   {g:'Performance',lab:'Auto resolution to hold the frame rate (0 off · 1 on)',mn:0,mx:1,st:1,get:()=>DYNRES.on,set:v=>{DYNRES.on=v;DYNRES.save(); if(!v){DR.pr=0;renderer.setPixelRatio(Math.min(devicePixelRatio,Q.pr));resize();}},def:0},
   {g:'Performance',lab:'Target frame rate',mn:30,mx:144,st:1,get:()=>DYNRES.target,set:v=>{DYNRES.target=v;DYNRES.save();},def:60},

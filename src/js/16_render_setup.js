@@ -37,7 +37,9 @@ const SUNDIR=new THREE.Vector3(-0.29,0.545,0.79).normalize(); // Sun Valley, 43.
 sky.material.uniforms.sunPosition.value.copy(SUNDIR); sun.color.set(0xfff0dc); sun.intensity=2.6;
 
 // post: ambient occlusion (GTAO), a soft bloom on bright snow glare, then tone mapping in the output pass
-let composer=null, gtao=null, bloom=null;
+let composer=null, gtao=null, bloom=null; // v30 anti-aliasing: the composer's render targets have no MSAA, so with post effects on (Medium+) the scene had none (antialias:true only covers the default framebuffer); SMAA runs last, on the tone-mapped image
+let smaa=null, AAQ=1; try{const a=localStorage.getItem('baldy.aa'); if(a!==null&&a!=='')AAQ=+a;}catch(e){}
+function setAA(v){AAQ=v; try{localStorage.setItem('baldy.aa',String(v));}catch(e){} setupPost(); resize();}
 // action-cam lens: rectilinear render -> equidistant fisheye, corners kept, centre magnified
 let fishPass=null;
 const FISH={uniforms:{tDiffuse:{value:null},k:{value:0.85},aspect:{value:1},tanV:{value:1}},
@@ -118,6 +120,7 @@ function setupPost(){
   bloom=new UnrealBloomPass(new THREE.Vector2(innerWidth,innerHeight),0.12,0.35,2.6); composer.addPass(bloom);
   fishPass=new ShaderPass(FISH); fishPass.enabled=camMode===1; composer.addPass(fishPass);
   composer.addPass(new OutputPass());
+  smaa=null; if(AAQ){const pr=renderer.getPixelRatio(); smaa=new SMAAPass(innerWidth*pr,innerHeight*pr); composer.addPass(smaa);}
   composer.setPixelRatio(renderer.getPixelRatio()); composer.setSize(innerWidth,innerHeight);
 }
 function setQuality(k){QK=k;Q=QUALITY[k];if(typeof DR!=='undefined')DR.pr=0;try{localStorage.setItem('baldy.q',k);}catch(e){}

@@ -564,6 +564,7 @@ import {RenderPass} from 'three/addons/postprocessing/RenderPass.js';
 import {UnrealBloomPass} from 'three/addons/postprocessing/UnrealBloomPass.js';
 import {GTAOPass} from 'three/addons/postprocessing/GTAOPass.js';
 import {OutputPass} from 'three/addons/postprocessing/OutputPass.js';
+import {SMAAPass} from 'three/addons/postprocessing/SMAAPass.js';
 import {ShaderPass} from 'three/addons/postprocessing/ShaderPass.js';
 
 // ---------- world, terrain-build and helmet-cam settings (saved in this browser; every value is in the Settings menu) ----------
@@ -1197,7 +1198,9 @@ const SUNDIR=new THREE.Vector3(-0.29,0.545,0.79).normalize(); // Sun Valley, 43.
 sky.material.uniforms.sunPosition.value.copy(SUNDIR); sun.color.set(0xfff0dc); sun.intensity=2.6;
 
 // post: ambient occlusion (GTAO), a soft bloom on bright snow glare, then tone mapping in the output pass
-let composer=null, gtao=null, bloom=null;
+let composer=null, gtao=null, bloom=null; // v30 anti-aliasing: the composer's render targets have no MSAA, so with post effects on (Medium+) the scene had none (antialias:true only covers the default framebuffer); SMAA runs last, on the tone-mapped image
+let smaa=null, AAQ=1; try{const a=localStorage.getItem('baldy.aa'); if(a!==null&&a!=='')AAQ=+a;}catch(e){}
+function setAA(v){AAQ=v; try{localStorage.setItem('baldy.aa',String(v));}catch(e){} setupPost(); resize();}
 // action-cam lens: rectilinear render -> equidistant fisheye, corners kept, centre magnified
 let fishPass=null;
 const FISH={uniforms:{tDiffuse:{value:null},k:{value:0.85},aspect:{value:1},tanV:{value:1}},
@@ -1278,6 +1281,7 @@ function setupPost(){
   bloom=new UnrealBloomPass(new THREE.Vector2(innerWidth,innerHeight),0.12,0.35,2.6); composer.addPass(bloom);
   fishPass=new ShaderPass(FISH); fishPass.enabled=camMode===1; composer.addPass(fishPass);
   composer.addPass(new OutputPass());
+  smaa=null; if(AAQ){const pr=renderer.getPixelRatio(); smaa=new SMAAPass(innerWidth*pr,innerHeight*pr); composer.addPass(smaa);}
   composer.setPixelRatio(renderer.getPixelRatio()); composer.setSize(innerWidth,innerHeight);
 }
 function setQuality(k){QK=k;Q=QUALITY[k];if(typeof DR!=='undefined')DR.pr=0;try{localStorage.setItem('baldy.q',k);}catch(e){}
@@ -2098,7 +2102,7 @@ function seatedGeoLo(part){ // one simple seated rider; part 'top' takes the jac
       [new THREE.CapsuleGeometry(0.07,0.38,4,8).translate(x+0.1,-2.78,0.6),0x23262c],[new THREE.BoxGeometry(0.09,0.03,1.6).translate(x-0.1,-3.06,0.7),0x14d2c8],[new THREE.BoxGeometry(0.09,0.03,1.6).translate(x+0.1,-3.06,0.7),0x14d2c8]);}
   return mergeColored(part==='top'?top:low);
 }
-const LIFTR={near:140};
+const LIFTR={near:140}; const _lfr=new THREE.Frustum(), _lpm=new THREE.Matrix4(), _lsp=new THREE.Sphere();
 // bullwheel (rope) height over the terminal origin, which sits 0.3 m under the graded pad: level with the rope at the loading
 // spot (seat LIFTF.seatH over the snow, or the gondola floor 0.3 m), matching models/lift_terminal_*.json
 const TERMH={chair:3.45,gond:5.15};
@@ -2183,9 +2187,17 @@ async function termModels(){ const {GLTFLoader}=await import('three/addons/loade
     kinds.push({hi:mk(hi),lo:mk(lo),r:k?2.8:2.4});}
   TERM.kinds=kinds; if(window._termProc)_termProc.visible=false; window.__termReady=1; }
 const _tm=new THREE.Matrix4(), _tw=new THREE.Matrix4();
-function updateTerms(dt){ if(!TERM.kinds)return; TERM.spin+=dt;
+// v30: one visibility test for lift parts (frustum _lfr is set at the top of updateLifts): kept when close enough to throw a shadow into view,
+// else only inside the view (sphere radius r plus a margin for the camera moving after this) and within LIFTF.drawFar
+function liftSeen(x,y,z,d2,r){ const k=Q.shadowR+25+r; if(d2<k*k)return true; if(d2>LIFTF.drawFar**2)return false;
+  _lsp.center.set(x,y,z); _lsp.radius=r+6+0.02*Math.sqrt(d2); return _lfr.intersectsSphere(_lsp); }
+function liftTowersCull(){ const ims=window._twIms; if(!ims)return; const cp=camera.position; let n=0;
+  for(let i=0;i<_chairTw.length;i++){const t=_chairTw[i], d2=(t[0]-cp.x)**2+(t[2]-cp.z)**2; if(!liftSeen(t[0],t[1]+8,t[2],d2,10))continue; for(const m of ims)m.setMatrixAt(n,m.userData.mt[i]); n++;}
+  for(const m of ims){m.count=n; m.instanceMatrix.needsUpdate=true;} }
+function updateTerms(dt){ liftTowersCull(); if(!TERM.kinds)return; TERM.spin+=dt;
   for(let k=0;k<2;k++){const K=TERM.kinds[k]; if(!K)continue; let nh=0,nl=0;
-    for(const [x,y,z,yaw,g] of _terms){ if(g!==k)continue; const near=(x-camera.position.x)**2+(z-camera.position.z)**2<TERM.near*TERM.near;
+    for(const [x,y,z,yaw,g] of _terms){ if(g!==k)continue; const d2=(x-camera.position.x)**2+(z-camera.position.z)**2, near=d2<TERM.near*TERM.near;
+      if(!liftSeen(x,y+8,z,d2,28))continue; // v30: out of view and too far to shadow it
       _tm.makeRotationY(yaw).setPosition(x,y,z); _tw.makeRotationY(TERM.spin*(k?5.5:4.6)/K.r).premultiply(_tm);
       const set=near?K.hi:K.lo, i=near?nh++:nl++; for(const m of set)m.setMatrixAt(i,m.userData.w?_tw:_tm);}
     for(const m of K.hi){m.count=nh; m.visible=nh>0; m.instanceMatrix.needsUpdate=true;} for(const m of K.lo){m.count=nl; m.visible=nl>0; m.instanceMatrix.needsUpdate=true;}}}
@@ -2193,8 +2205,9 @@ async function liftModels(){ termModels().catch(e=>console.warn('terminal models
   try{const T=await gltfParts('lift/lift_tower.json'); const cy=T.nodes.cable_L?T.nodes.cable_L.position.y:11.95;
     const ims=instParts(T,_chairTw.length), m4=new THREE.Matrix4(), q=new THREE.Quaternion(), sc=new THREE.Vector3();
     _chairTw.forEach(([x,y,z,yaw,cab],i)=>{q.setFromAxisAngle(Y,yaw); sc.set(1,cab/cy,1); m4.compose(_rp.set(x,y,z),q,sc); ims.forEach(m=>m.setMatrixAt(i,m4));});
-    ims.forEach(m=>m.instanceMatrix.needsUpdate=true); if(window._chairTwProc)_chairTwProc.visible=false;}catch(e){console.warn('lift tower model not loaded',e);}
-  try{const C=await gltfParts('lift/lift_chair.json'); _chairModel=instParts(C,_chairs.count); _chairs.visible=false;}catch(e){console.warn('lift chair model not loaded',e);}
+    ims.forEach(m=>m.instanceMatrix.needsUpdate=true); if(window._chairTwProc)_chairTwProc.visible=false;
+    const mt=_chairTw.map((t,i)=>{const M=new THREE.Matrix4(); ims[0].getMatrixAt(i,M); return M;}); ims.forEach(m=>m.userData.mt=mt); window._twIms=ims;}catch(e){console.warn('lift tower model not loaded',e);}
+  try{const C=await gltfParts('lift/lift_chair.json'); _chairModel=instParts(C,_chairs.instanceMatrix.count); _chairs.visible=false;}catch(e){console.warn('lift chair model not loaded',e);}
 }
 // the haul rope is one loop: a chair climbs the up side, swings round the top bullwheel (a half circle of radius gap) onto the
 // down side, and round the bottom one back again. The rope runs level through each station at seat height (graded pads, 13_height PAD), so chairDip (59_lift_ride) is only a safety net (measured < 5 cm).
@@ -2204,8 +2217,12 @@ function liftArcPose(r,out){ // position on the half circle round a bullwheel; r
   _ra.addVectors(E,O).multiplyScalar(0.5); const ux=E.x-_ra.x, uz=E.z-_ra.z, fl=Math.hypot(E.x-F.x,E.z-F.z)||1, fx=(E.x-F.x)/fl, fz=(E.z-F.z)/fl, g=Math.hypot(ux,uz)||1;
   const th=Math.min(Math.PI,r.arc/g), c=Math.cos(th), sn=Math.sin(th);
   out.set(_ra.x+ux*c+fx*g*sn,E.y+(O.y-E.y)*th/Math.PI,_ra.z+uz*c+fz*g*sn); _rf.set(-ux*sn+fx*g*c,0,-uz*sn+fz*g*c).normalize(); return g*Math.PI;}
-function updateLifts(dt){ updateTerms(dt);
+function updateLifts(dt){ camera.updateMatrixWorld(); _lpm.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse); _lfr.setFromProjectionMatrix(_lpm); updateTerms(dt);
   let ic=0,ig=0,ir=0,irF=0; const spK=LIFTF.speed, LS=LIFTF.loadS;
+  // v30 draw only what can be seen: a chair is kept when it is inside the view (with a margin for the camera moving after this) and within LIFTF.drawFar,
+  // or close enough to throw a shadow into view; seated riders past LIFTF.riderFar (under a pixel) are left out. Instanced meshes are never culled by three,
+  // so every chair on the map used to be drawn twice (scene + shadow) wherever you were: ~3M triangles a frame.
+  const cp=camera.position, keep2=(Q.shadowR+25)**2, far2=LIFTF.drawFar**2, rf2=LIFTF.riderFar**2;
   riders.forEach(r=>{let sd=r.sd; const de=r.arc!=null?0:Math.min(r.s,sd.len-r.s), det=r.gond?1:0.3+0.7*THREE.MathUtils.smoothstep(de,4,22); // detachable grips slow the chair to walking pace at the terminals
     const v=Math.abs(r.speed)*spK*det*dt;
     if(r.arc!=null){ r.arc+=v; const L=liftArcPose(r,_rp); if(r.arc>=L){const over=r.arc-L, top=r.s>0, to=sd.other; r.arc=null; r.sd=sd=to; r.speed=-r.speed; r.s=top?to.len-over:over; if(!top)liftChairUp(r);}}
@@ -2217,9 +2234,10 @@ function updateLifts(dt){ updateTerms(dt);
       const A=sd.pts[k-1],B=sd.pts[k],u=(r.s-sd.cum[k-1])/Math.max(1e-6,sd.cum[k]-sd.cum[k-1]);
       _rp.copy(A).lerp(B,u); _rp.y-=chairDip(r); const fwd=r.speed>0?1:-1; _rq.setFromAxisAngle(Y,Math.atan2((B.x-A.x)*fwd,(B.z-A.z)*fwd)); }
     _rm.compose(_rp,_rq,_rs); if(r.player)liftSeat(r,_rp,_rq);
-    if(r.gond)_cabs.setMatrixAt(ig++,_rm); else {if(_chairModel)for(const m of _chairModel)m.setMatrixAt(ic,_rm); _chairs.setMatrixAt(ic++,_rm); for(const st of r.seats){const near=_rp.distanceToSquared(camera.position)<LIFTR.near*LIFTR.near, T=near?_rtop:_rtopF, L=near?_rlow:_rlowF, k=near?ir++:irF++; _rm2.makeTranslation(st.x,0,0).premultiply(_rm); T.setMatrixAt(k,_rm2); L.setMatrixAt(k,_rm2); if(T.instanceColor&&T.userData.c?.[k]!==st.col){T.setColorAt(k,_rcol.setHex(st.col)); (T.userData.c||(T.userData.c=[]))[k]=st.col; T.instanceColor.needsUpdate=true;}}}});
-  if(_chairModel)for(const m of _chairModel)m.instanceMatrix.needsUpdate=true;
-  _chairs.instanceMatrix.needsUpdate=_cabs.instanceMatrix.needsUpdate=true; _rtop.count=_rlow.count=ir; _rtopF.count=_rlowF.count=irF;
+    const d2=_rp.distanceToSquared(cp); if(!r.player&&d2>keep2){ if(d2>far2)return; _lsp.center.copy(_rp); _lsp.radius=6+0.02*Math.sqrt(d2); if(!_lfr.intersectsSphere(_lsp))return; }
+    if(r.gond)_cabs.setMatrixAt(ig++,_rm); else {if(_chairModel)for(const m of _chairModel)m.setMatrixAt(ic,_rm); _chairs.setMatrixAt(ic++,_rm); if(d2>rf2&&!r.player)return; for(const st of r.seats){const near=d2<LIFTR.near*LIFTR.near, T=near?_rtop:_rtopF, L=near?_rlow:_rlowF, k=near?ir++:irF++; _rm2.makeTranslation(st.x,0,0).premultiply(_rm); T.setMatrixAt(k,_rm2); L.setMatrixAt(k,_rm2); if(T.instanceColor&&T.userData.c?.[k]!==st.col){T.setColorAt(k,_rcol.setHex(st.col)); (T.userData.c||(T.userData.c=[]))[k]=st.col; T.instanceColor.needsUpdate=true;}}}});
+  if(_chairModel)for(const m of _chairModel){m.count=ic; m.instanceMatrix.needsUpdate=true;}
+  _chairs.count=ic; _cabs.count=ig; _chairs.instanceMatrix.needsUpdate=_cabs.instanceMatrix.needsUpdate=true; _rtop.count=_rlow.count=ir; _rtopF.count=_rlowF.count=irF;
   for(const m of [_rtop,_rlow,_rtopF,_rlowF])m.instanceMatrix.needsUpdate=true;
 }
 // ---------- TOWNS: Ketchum, Sun Valley Village, Hailey, Bellevue (OpenStreetMap streets + buildings, streamed with distance LOD) ----------
@@ -4585,7 +4603,7 @@ system('npc',{step:8,name:'NPC skiers on the runs',status:'live: skiers ski the 
 // line, board, and at the top get off and glide into a run (58_npc calls liftNpcEnd / liftNpcQueue). 24_lifts moves the chairs
 // (one rope loop, half circles round the bullwheels) and calls liftLoad / liftUnload / liftSeat / chairDip / liftChairUp.
 // Chairs dip to seat height near the loading spots because the terminal models carry the rope 6.4 m up.
-const LIFT_DEF={loadDist:35,loadS:17,seatH:0.62,dipFlat:1.2,dipW:9,speed:1,skate:5,seat:1,camDist:6.5,camUp:2.2,lookSpeed:1.6,offSpeed:4,offDeg:50,fill:0.55,npcRide:1,npcWalk:250,npcReal:220};
+const LIFT_DEF={loadDist:35,loadS:17,seatH:0.62,dipFlat:1.2,dipW:9,speed:1,skate:5,seat:1,camDist:6.5,camUp:2.2,lookSpeed:1.6,offSpeed:4,offDeg:50,fill:0.55,npcRide:1,npcWalk:250,npcReal:220,drawFar:3000,riderFar:1500};
 const LIFTF=sysStore('baldy.lifts',LIFT_DEF);
 const LR={on:false,wait:false,r:null,L:null,spot:null,near:null,t:0,tg:1,sitT:0,yawOff:0,camInit:false,p0:new THREE.Vector3(),stand:new THREE.Vector3(),standQ:new THREE.Quaternion(),
   cpos:new THREE.Vector3(),cq:new THREE.Quaternion(),prev:new THREE.Vector3(),hasPrev:false,cam:new THREE.Vector3(),look:new THREE.Vector3(),base:null,el:null};
@@ -4732,7 +4750,7 @@ system('lifts',{step:8,name:'Ridable lifts (real time or skip)',status:'live: ri
     ['seatH','Chair seat height at the loading spot (m)',0.3,1.2,0.01,1],['dipFlat','Chair dip: level stretch (m)',0,4,0.1],['dipW','Chair dip: length of the drop (m)',2,15,0.5],
     ['skate','Skate speed to the loading spot (m/s)',2,10,0.5],['seat','Your seat on the chair (0 left to 3 right)',0,3,1],['camDist','Camera distance on the chair (m)',3,15,0.5],
     ['camUp','Camera height on the chair (m)',0.5,6,0.1],['lookSpeed','Look-around speed (A/D)',0.3,4,0.1],['offSpeed','Get-off speed (m/s)',0,10,0.5],['offDeg','Get-off angle away from the line (°)',0,90,1],
-    ['fill','Chairs with riders, out of sight (0 to 1)',0,1,0.05],['npcRide','Skiers ride the lifts (0 off · 1 on)',0,1,1],['npcWalk','Skiers ski to a lift within (m)',50,600,10,1],
+    ['fill','Chairs with riders, out of sight (0 to 1)',0,1,0.05],['drawFar','Draw chairs up to (m away)',500,12000,100],['riderFar','Draw chair riders up to (m away)',200,6000,50],['npcRide','Skiers ride the lifts (0 off · 1 on)',0,1,1],['npcWalk','Skiers ski to a lift within (m)',50,600,10,1],
     ['npcReal','Near you, only real skiers board (within m)',0,1000,10]]
     .map(([k,lab,mn,mx,st,re])=>({g:'Lifts',lab,mn,mx,st,get:()=>LIFTF[k],set:v=>{LIFTF[k]=v;LIFTF.save(); if(re)liftDips();},def:LIFT_DEF[k]}))});
 // ---------- EDITOR (F4 or menu): place cliffs, kickers, hills, rocks and trees; click any one to change just that one; sculpt the snow ----------
@@ -5760,6 +5778,8 @@ function dynRes(rawDt){ if(!DYNRES.on)return; const maxPr=Math.min(devicePixelRa
   DR.acc+=rawDt; DR.n++; DR.t+=rawDt; if(DR.t<0.75)return; const fps=DR.n/DR.acc; DR.acc=0; DR.n=0; DR.t=0;
   let pr=DR.pr; if(fps<DYNRES.target-3)pr-=fps<DYNRES.target*0.75?0.25:0.1; else if(fps>DYNRES.target-0.5)pr+=0.05;
   pr=Math.max(Math.min(DYNRES.floor,maxPr),Math.min(maxPr,pr)); if(Math.abs(pr-DR.pr)<0.01)return; DR.pr=pr; renderer.setPixelRatio(pr); resize(); }
+system('aa',{step:4,name:'Anti-aliasing (smooth edges with post effects on)',status:'live',live:true,settings:[
+  {g:'Performance',lab:'Anti-aliasing with post effects (0 off · 1 SMAA)',mn:0,mx:1,st:1,get:()=>AAQ,set:v=>setAA(v),def:1}]});
 system('dynres',{step:4,name:'Hold 60 fps: dynamic resolution',status:'live',live:true,settings:[
   {g:'Performance',lab:'Auto resolution to hold the frame rate (0 off · 1 on)',mn:0,mx:1,st:1,get:()=>DYNRES.on,set:v=>{DYNRES.on=v;DYNRES.save(); if(!v){DR.pr=0;renderer.setPixelRatio(Math.min(devicePixelRatio,Q.pr));resize();}},def:0},
   {g:'Performance',lab:'Target frame rate',mn:30,mx:144,st:1,get:()=>DYNRES.target,set:v=>{DYNRES.target=v;DYNRES.save();},def:60},
