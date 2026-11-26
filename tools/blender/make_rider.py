@@ -605,6 +605,33 @@ def separate(outer, inner, gap):
     outer.data.update(); print('separate', outer.name, 'moved', n)
 
 
+def smooth_region(o, body, pred, iters=12, keep=0.007):
+    """even out a draped garment where the cloth crumpled into small facets (the sleeves, which sag and bunch in the T-pose drape):
+    Taubin smoothing (keeps the volume) on the vertices pred(co) picks, faded in at the region's edge, then nothing is left closer than keep to the skin"""
+    from mathutils.bvhtree import BVHTree
+    me = o.data; n = len(me.vertices); co = [v.co.copy() for v in me.vertices]
+    w = [pred(c) for c in co]; nb = [[] for _ in range(n)]
+    for e in me.edges:
+        a, b = e.vertices; nb[a].append(b); nb[b].append(a)
+    for it in range(2 * iters):   # Taubin: alternate a smoothing step and a slightly bigger inflating one, so the sleeve keeps its volume
+        lam = 0.5 if it % 2 == 0 else -0.53; new = list(co)
+        for i in range(n):
+            if w[i] <= 0 or not nb[i]: continue
+            avg = sum((co[j] for j in nb[i]), V((0, 0, 0))) / len(nb[i]); new[i] = co[i] + (avg - co[i]) * (lam * w[i])
+        co = new
+    body.data.calc_loop_triangles(); tree = BVHTree.FromPolygons([v.co for v in body.data.vertices], [tuple(t.vertices) for t in body.data.loop_triangles])
+    moved = 0
+    for i, v in enumerate(me.vertices):
+        if w[i] <= 0: continue
+        c = co[i]; loc, nrm, idx, d = tree.find_nearest(c)
+        if loc is not None:
+            if nrm.dot(v.co - loc) < 0: nrm = -nrm   # outward = toward where the cloth settled
+            s = (c - loc).dot(nrm)
+            if s < keep: c = c + nrm * (keep - s)
+        v.co = c; moved += 1
+    me.update(); print('smooth_region', o.name, moved, 'verts')
+
+
 def follow_outer(inner, outer, y0, y1):
     """the band of `inner` hidden under `outer` (the pants top under the jacket) takes the jacket's own skinning, blended in from y0 to y1,
     so the two layers bend together at the hips and seat instead of the thigh bones pushing the pants out through the jacket"""
@@ -1067,6 +1094,8 @@ def build(previews=True):
     NF = 24 if FAST else 36
     drape(pa, [b], lambda c: 1.0 if c.y > PANTS_TOP - 0.05 else 0.0, NF, shrink=0.04, bend=0.15)
     drape(jk, [b, pa], lambda c: 1.0 if c.y > 1.43 and abs(c.x) < 0.32 else (0.5 if c.y > 1.40 and abs(c.x) < 0.30 else 0.0), NF, shrink=0.05, bend=0.12)
+    # the sleeves crumple into small facets in the T-pose drape; they show once the arms come down
+    smooth_region(jk, b, lambda c: min(1.0, max(0.0, (abs(c.x) - 0.19) / 0.06)) * min(1.0, max(0.0, (c.y - 1.22) / 0.06)), 20)
     hem_roll(jk); hem_roll(pa)
     for o, n in ((jk, 11000), (pa, 9000)):
         bf.decimate_to(o, n); bf.box_uv(o)
