@@ -16,13 +16,13 @@ function townCar(k){const T=TOWNS[k]; if(!T||T.x==null)return; if(CAR.in)carLeav
 // ----- streamed town tiles: every 512 m tile holds its buildings + road pieces, built on demand, two levels of detail -----
 // near (< TT.near): walls with windows (shader, from a per-vertex wall coordinate), pitched snow roofs with eaves, plowed roads
 //   with snowbanks; far (< TT.far): plain boxes + roof caps and flat road ribbons; past TT.far nothing. Tiles not seen for a while are freed.
-const TT={flow:{value:0}, tile:512, near:1100, far:7500, budget:3, job:null, tiles:new Map(), grid:new Map(), gs:24, bld:null, ready:false, built:0, ms:0, mats:null};
+const TT={flow:{value:0}, tile:512, near:1100, far:7500, budget:3, job:null, tiles:new Map(), grid:new Map(), gs:24, bld:null, ready:false, built:0, ms:0, mats:null, night:{value:0}};
 function ttKey(i,j){return i+','+j;}
 function ttDrop(){this.array=null;} // BufferAttribute.onUpload callback
 // packed vertex data (GPU memory): normals as 4 signed bytes, colours as 4 half floats (keeps the >1 water/ice colours); 4 wide keeps
 // every attribute 4-byte aligned, which Metal needs without a conversion copy
 function ttN(A){const o=new Int8Array(A.length/3*4); for(let i=0,j=0;i<A.length;i+=3,j+=4){o[j]=Math.round(A[i]*127); o[j+1]=Math.round(A[i+1]*127); o[j+2]=Math.round(A[i+2]*127);} return new THREE.BufferAttribute(o,4,true);}
-function ttC(A){const o=new Uint16Array(A.length/3*4), h=THREE.DataUtils.toHalfFloat, one=h(1); for(let i=0,j=0;i<A.length;i+=3,j+=4){o[j]=h(A[i]); o[j+1]=h(A[i+1]); o[j+2]=h(A[i+2]); o[j+3]=one;}
+function ttC(A,F){const o=new Uint16Array(A.length/3*4), h=THREE.DataUtils.toHalfFloat, one=h(1); for(let i=0,j=0;i<A.length;i+=3,j+=4){o[j]=h(A[i]); o[j+1]=h(A[i+1]); o[j+2]=h(A[i+2]); o[j+3]=F?h(F[i/3]):one;} // alpha = roof flag (1 plain, 0.5 standing seam, 0 lamp)
   const a=new THREE.BufferAttribute(o,4); a.isFloat16BufferAttribute=true; return a;}
 function townsInit(){ if(!WLD.osm)return; const O=WLD.osm, T=TT.tile;
   const tileOf=(x,z)=>{const i=Math.floor(x/T), j=Math.floor(z/T), k=ttKey(i,j); return TT.tiles.get(k)||TT.tiles.set(k,{i,j,x:(i+0.5)*T,z:(j+0.5)*T,bld:[],roads:[],rivers:[],near:null,far:null,lod:0,seen:0}).get(k);};
@@ -67,7 +67,7 @@ function rdAt(x,z){ if(!RD.segs.length)return 0; const l=RD.grid.get(Math.floor(
   let best=1e9, bh=0; for(const S of l){const dx=S.bx-S.ax,dz=S.bz-S.az,L=dx*dx+dz*dz||1,t=Math.max(0,Math.min(1,((x-S.ax)*dx+(z-S.az)*dz)/L)),e=Math.hypot(S.ax+dx*t-x,S.az+dz*t-z)-S.hw; if(e<best){best=e; bh=S.ha+(S.hb-S.ha)*t;}}
   if(best>=RD.edge)return 0; RD.h=bh; if(best<=0)return 1; const u=1-best/RD.edge; return u*u*(3-2*u);}
 // ----- town look: every number is a setting (Settings > Towns); roof changes rebuild the town tiles, wall look changes are live -----
-const TOWN_DEF={pitchMin:27,pitchMax:38,maxRise:5.5,eave:0.6,housePitched:1,wallTex:1,wallBump:1,texScale:1,stoneBase:0.45,buildMs:0.75,doors:1,signs:1,chimney:0.6,deck:0.45,deckDepth:2.4,deckLen:7,baluster:0.4,wingMinArea:6,wingFill:0.55,wingOut:0.1,wingSplit:3,wingThin:1.0}; // buildMs: least time a tile build gets each frame
+const TOWN_DEF={pitchMin:27,pitchMax:38,maxRise:5.5,eave:0.6,housePitched:1,wallTex:1,wallBump:1,texScale:1,stoneBase:0.45,buildMs:0.75,doors:1,signs:1,chimney:0.6,deck:0.45,deckDepth:2.4,deckLen:7,baluster:0.4,wingMinArea:6,wingFill:0.55,wingOut:0.1,wingSplit:3,wingThin:1.0,garage:0.55,eaveHouse:0.9,seams:1,metalShare:0.35,glow:1.2,glowLit:0.55,corners:1,driveBank:0.5}; // buildMs: least time a tile build gets each frame
 const TOWN=Object.assign({},TOWN_DEF); try{Object.assign(TOWN,JSON.parse(localStorage.getItem('baldy.town')||'{}'));}catch(e){}
 function saveTown(){try{localStorage.setItem('baldy.town',JSON.stringify(TOWN));}catch(e){}}
 function townRebuild(){ TT.rbT=performance.now()+400;} // settings slider: rebuild once it stops moving
@@ -75,7 +75,7 @@ function townRebuildNow(){ if(!TT.ready)return; for(const B of TT.bld)B.rp=B.wl=
 // roof plans cost ~0.15 ms a building, so spare frame time works through them nearest first; a tile only plans what's still missing
 function townPlanIdle(cx,cz){ if(!TT.rpo){const d=new Float64Array(TT.bld.length), ix=new Uint32Array(TT.bld.length); TT.bld.forEach((B,i)=>{d[i]=(B.cx-cx)**2+(B.cz-cz)**2; ix[i]=i;}); ix.sort((a,b)=>d[a]-d[b]); TT.rpo=Array.from(ix,i=>TT.bld[i]); TT.rpi=0;}
   while(TT.rpi<TT.rpo.length&&streamLeft()>0)roofPlan(TT.rpo[TT.rpi++]);}
-function townLive(){ const U=TT.wallU; if(!U)return; U.wTex.value=TOWN.wallTex; U.wBump.value=TOWN.wallBump; U.wScl.value=TOWN.texScale;}
+function townLive(){ const U=TT.wallU; if(!U)return; U.wTex.value=TOWN.wallTex; U.wBump.value=TOWN.wallBump; U.wScl.value=TOWN.texScale; U.wGlow.value=TOWN.glow; U.wLit.value=TOWN.glowLit; if(TT.roofU){TT.roofU.rSeam.value=TOWN.seams; TT.roofU.rGlow.value=TOWN.glow;}}
 // wall materials: CC0 photo scans from ambientCG (tools/world/make_walltex.py packs them into tex/town_wall_*.webp, one layer each).
 // s = tile size in metres [along the wall, up]; m = mean colour of the photo (sRGB, used before the texture arrives and with photo
 // walls switched off); t = stain/paint tints, multipliers on the photo (the stucco layer is neutral, its tints are paint colours)
@@ -122,46 +122,74 @@ function townMats(){
   const L=WALLMAT.length, mA=new Uint8Array(L*4), mN=new Uint8Array(L*4);
   WALLMAT.forEach((M,i)=>{for(let c=0;c<3;c++)mA[i*4+c]=Math.round(M.m[c]*255); mA[i*4+3]=255; mN.set([128,128,170,255],i*4);});
   const U={wAlb:{value:wallArray(mA,1,L,true)}, wNrm:{value:wallArray(mN,1,L,false)}, wSz:{value:WALLMAT.map(M=>new THREE.Vector2(...M.s))},
-    wMean:{value:WALLMAT.map(M=>new THREE.Color().setRGB(...M.m,THREE.SRGBColorSpace))}, wTex:{value:TOWN.wallTex}, wBump:{value:TOWN.wallBump}, wScl:{value:TOWN.texScale}};
+    wMean:{value:WALLMAT.map(M=>new THREE.Color().setRGB(...M.m,THREE.SRGBColorSpace))}, wTex:{value:TOWN.wallTex}, wBump:{value:TOWN.wallBump}, wScl:{value:TOWN.texScale}, wGlow:{value:TOWN.glow}, wLit:{value:TOWN.glowLit}, tNight:TT.night};
   TT.wallU=U; wallArrayLoad('tex/town_wall_albedo.webp',true,U.wAlb); wallArrayLoad('tex/town_wall_nrm.webp',false,U.wNrm);
   const wall=new THREE.MeshStandardMaterial({vertexColors:true,roughness:0.85,metalness:0,envMapIntensity:0.5});
   wall.onBeforeCompile=sh=>{ Object.assign(sh.uniforms,U);
     sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute vec3 wuv; attribute vec2 wmt; varying vec3 vWuv; varying vec2 vWmt; varying vec3 vTw;')
       .replace('#include <begin_vertex>','#include <begin_vertex>\nvWuv=wuv; vWmt=wmt; vTw=vec3(-objectNormal.z,0.0,objectNormal.x);');
     sh.fragmentShader=sh.fragmentShader.replace('#include <common>',`#include <common>
-uniform highp sampler2DArray wAlb; uniform highp sampler2DArray wNrm; uniform vec2 wSz[${L}]; uniform vec3 wMean[${L}]; uniform float wTex, wBump, wScl;
+uniform highp sampler2DArray wAlb; uniform highp sampler2DArray wNrm; uniform vec2 wSz[${L}]; uniform vec3 wMean[${L}]; uniform float wTex, wBump, wScl, wGlow, wLit, tNight;
 varying vec3 vWuv; varying vec2 vWmt; varying vec3 vTw;`)
       .replace('#include <color_fragment>',`#include <color_fragment>
         // photo material: the stone base band (vWmt.y m tall) switches to fieldstone; vertex colour = stain/paint tint
-        float isBase=step(vWuv.y,vWmt.y); float lay=mix(vWmt.x,6.0,isBase); int li=int(lay+0.5);
+        float cbd=step(31.5,vWmt.x), isBase=step(vWuv.y,vWmt.y); float lay=mix(vWmt.x-32.0*cbd,6.0,isBase); int li=int(lay+0.5);
         vec2 wsz=wSz[li]*wScl; vec2 wt=vec2(vWuv.x/wsz.x,-vWuv.y/wsz.y);
         vec3 alb=texture(wAlb,vec3(wt,lay)).rgb; vec4 wnr=texture(wNrm,vec3(wt,lay));
         vec3 wNt=vec3(wnr.xy*2.0-1.0,0.0); wNt.z=sqrt(max(0.05,1.0-dot(wNt.xy,wNt.xy))); float wRgh=wnr.z;
         diffuseColor.rgb=mix(vec3(1.0),diffuseColor.rgb,1.0-isBase)*mix(wMean[li],alb,wTex);
-        // vWuv.z = window style (0 none, 1..8): bay width, window size, floor height vary by style; 7-8 storefronts
-        float winM=0.0; float st=floor(vWuv.z+0.5);
+        // vWuv.z = window style (0 none, 1..8) + 16 x real-corner bits (1 start, 2 end) + 64 x wall-piece length in quarter metres; u restarts per piece, so windows sit in
+        // whole bays centred on their own wall and never wrap round a corner. Bay width, window size, floor height vary by style; 7-8 storefronts.
+        float winM=0.0; vec3 winCol=vec3(0.0); float wzc=floor(vWuv.z+0.5), st=mod(wzc,16.0), cf=mod(floor(wzc/16.0),4.0), wl=floor(wzc/64.0)*0.25;
         if(st>0.5){ float h1=fract(sin(st*12.9898)*43758.5), h2=fract(sin(st*78.233)*12345.6), h3=fract(sin(st*39.17)*24680.1);
           float bay=2.4+1.4*h1, fh=2.9+0.5*h2, ww=0.38+0.3*h3, wh=0.42+0.22*h1, sill=0.25+0.1*h2;
-          vec2 c=vec2(vWuv.x/bay,(vWuv.y-max(vWmt.y,0.4))/fh); vec2 f=fract(c); float fl=floor(c.y);
-          float shop=step(fl,0.5)*step(6.5,st);
+          float nb=max(floor((wl-0.7)/bay),step(1.5,wl)), ox=(wl-nb*bay)*0.5; // whole bays, centred, at least 35 cm from each corner
+          vec2 c=vec2((vWuv.x-ox)/bay,(vWuv.y-max(vWmt.y,0.4))/fh); vec2 f=fract(c); float fl=floor(c.y);
+          float shop=step(fl,0.5)*step(6.5,st), inRow=step(0.0,c.x)*step(c.x,nb);
           float hx=mix(ww,0.86,shop)*0.5, y0=mix(sill,0.12,shop), y1=mix(sill+wh,0.82,shop);
-          float inWin=step(0.5-hx,f.x)*step(f.x,0.5+hx)*step(y0,f.y)*step(f.y,y1)*step(0.0,c.y);
-          float fr=0.035; float inner=step(0.5-hx+fr,f.x)*step(f.x,0.5+hx-fr)*step(y0+fr*1.4,f.y)*step(f.y,y1-fr*1.4);
-          float mull=step(abs(f.x-0.5),0.012)*(1.0-shop);
-          float frame=inWin*(1.0-inner)+inner*mull; float hh=fract(sin(dot(floor(c),vec2(12.9898,78.233)))*43758.5453);
-          winM=inner*(1.0-mull);
-          // trim: white or dark bronze frames, a sill shadow under each window
-          diffuseColor.rgb=mix(diffuseColor.rgb,vec3(0.86,0.85,0.81)*mix(1.0,0.28,step(0.5,h3)),frame);
-          diffuseColor.rgb=mix(diffuseColor.rgb,mix(vec3(0.035,0.05,0.065),vec3(0.16,0.2,0.25),hh),winM);
-          }
+          float inWin=step(0.5-hx,f.x)*step(f.x,0.5+hx)*step(y0,f.y)*step(f.y,y1)*step(0.0,c.y)*inRow;
+          float fr=0.035; float inner=inWin*step(0.5-hx+fr,f.x)*step(f.x,0.5+hx-fr)*step(y0+fr*1.4,f.y)*step(f.y,y1-fr*1.4);
+          float mull=step(abs(f.x-0.5),0.012)*(1.0-shop), mullH=step(abs(f.y-(y0+y1)*0.5),0.01)*step(0.55,h2)*(1.0-shop); // centre bar; some styles get a cross
+          float frame=inWin*(1.0-inner)+inner*max(mull,mullH); float hh=fract(sin(dot(floor(c),vec2(12.9898,78.233)))*43758.5453);
+          winM=inner*(1.0-max(mull,mullH));
+          // sill: a light ledge under each window with its shadow below
+          float sx=step(0.5-hx-0.03,f.x)*step(f.x,0.5+hx+0.03)*step(0.0,c.y)*inRow*(1.0-shop), sl=sx*step(y0-0.022,f.y)*step(f.y,y0), ss=sx*step(y0-0.05,f.y)*step(f.y,y0-0.022);
+          vec3 trim=vec3(0.86,0.85,0.81)*mix(1.0,0.28,step(0.5,h3));
+          diffuseColor.rgb=mix(diffuseColor.rgb,trim,max(frame,sl)); diffuseColor.rgb*=1.0-0.35*ss;
+          float cb=cbd*(step(vWuv.x,0.14)*mod(cf,2.0)+step(wl-0.14,vWuv.x)*step(1.5,cf))*step(0.0,vWuv.y)*(1.0-isBase); diffuseColor.rgb=mix(diffuseColor.rgb,trim,min(cb,1.0)); // corner boards
+          // glass: sky-dark with a shadow band under the head and down one jamb (the frame stands proud of it)
+          float rv=smoothstep(0.0,0.05,y1-fr*1.4-f.y)*smoothstep(0.0,0.03,f.x-(0.5-hx+fr));
+          diffuseColor.rgb=mix(diffuseColor.rgb,mix(vec3(0.035,0.05,0.065),vec3(0.16,0.2,0.25),hh)*(0.45+0.55*rv),winM);
+          // night: about wLit of the windows lit warm (a few cool, TV blue), brighter toward the ceiling; some have a drawn blind below
+          float k=dot(vTw.xz,vec2(37.13,11.71))+wl*7.31+vWmt.y*3.17+st, hl=fract(sin(dot(floor(c),vec2(41.3,17.9))+k)*24634.6), hc=fract(sin(dot(floor(c),vec2(7.7,93.1))+k)*15731.7);
+          float lit=step(hl,wLit)*winM*tNight; vec3 lc=mix(vec3(1.0,0.66,0.36),vec3(0.62,0.72,1.0),step(0.86,hc))*(0.55+0.45*hc);
+          float yl=(f.y-y0)/max(y1-y0,0.01); winCol=lc*lit*wGlow*(0.55+0.45*yl)*mix(1.0,0.35,step(0.7,hl/max(wLit,0.01))*step(yl,0.4)); }
         diffuseColor.rgb*=0.78+0.22*smoothstep(0.0,1.4,vWuv.y); // splash-dark near the snow
 `)
       .replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
         { vec3 tV=normalize((viewMatrix*vec4(vTw,0.0)).xyz), bV=normalize((viewMatrix*vec4(0.0,1.0,0.0,0.0)).xyz); float k=wBump*wTex*(1.0-winM);
           normal=normalize(tV*(wNt.x*k)+bV*(wNt.y*k)+normal*wNt.z); }`)
-      .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\n roughnessFactor=mix(roughnessFactor,wRgh,wTex); roughnessFactor=mix(roughnessFactor,0.08,winM);');};
-  wall.customProgramCacheKey=()=>'townWall2';
+      .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\n roughnessFactor=mix(roughnessFactor,wRgh,wTex); roughnessFactor=mix(roughnessFactor,0.08,winM);')
+      .replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\n totalEmissiveRadiance+=winCol;');};
+  wall.customProgramCacheKey=()=>'townWall3';
   const roof=new THREE.MeshStandardMaterial({vertexColors:true,roughness:0.9,envMapIntensity:0.6});
+  // roof + detail mesh: the vertex colour alpha is a flag (ttC): 0.5 = standing-seam metal (ribs every 46 cm down the slope, dark where
+  // bare, faint through the snow, faded out with distance), 0 = a porch lamp that glows from dusk
+  const RU=TT.roofU={rSeam:{value:TOWN.seams}, rGlow:{value:TOWN.glow}, tNight:TT.night};
+  roof.onBeforeCompile=sh=>{ Object.assign(sh.uniforms,RU);
+    sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vRw; varying vec3 vRn;').replace('#include <begin_vertex>','#include <begin_vertex>\nvRw=(modelMatrix*vec4(transformed,1.0)).xyz; vRn=objectNormal;');
+    sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nuniform float rSeam, rGlow, tNight; varying vec3 vRw; varying vec3 vRn;')
+      .replace('#include <color_fragment>',`#include <color_fragment>
+        float rFl=1.0; vec3 rLamp=vec3(0.0);
+        #ifdef USE_COLOR_ALPHA
+        rFl=vColor.a; diffuseColor.a=opacity;
+        #endif
+        if(rFl>0.25&&rFl<0.75&&rSeam>0.0&&length(vRn.xz)>0.15){ vec2 t=normalize(vec2(-vRn.z,vRn.x)); float q=dot(vRw.xz,t)/0.46, w=fwidth(q), d=abs(fract(q)-0.5);
+          float rib=(1.0-smoothstep(0.0,max(w,0.03),0.5-d-0.015))*(1.0-smoothstep(0.2,0.45,w)), lum=dot(diffuseColor.rgb,vec3(0.3,0.59,0.11)), bare=1.0-smoothstep(0.55,0.8,lum);
+          diffuseColor.rgb*=1.0-rSeam*rib*(0.1+0.32*bare); }
+        if(rFl<0.25)rLamp=vec3(1.0,0.74,0.42)*2.2*rGlow*tNight;`)
+      .replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\n totalEmissiveRadiance+=rLamp;');};
+  roof.customProgramCacheKey=()=>'townRoof1';
   const road=new THREE.MeshStandardMaterial({vertexColors:true,roughness:0.75,envMapIntensity:0.4,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});
   // plowed road: packed snow at the edges, darker wet asphalt in the two wheel tracks of each lane
   road.onBeforeCompile=sh=>{sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute vec2 ruv; varying vec2 vRuv; varying vec3 vWp;').replace('#include <begin_vertex>','#include <begin_vertex>\nvRuv=ruv; vWp=(modelMatrix*vec4(position,1.0)).xyz;');
@@ -293,15 +321,25 @@ function roofPlan(B){ if(B.rp)return B.rp; const rp=B.rp={flat:true}, O=bOBB(B.p
   rp.flat=false; rp.rects=pieces; rp.cap=!(pieces.length===1&&left<0.02*tot); rp.open=left/tot; return rp;} // open: share of the footprint no piece covers (flat snow cap)
 // street details, decided once per building (cleared by townRebuild): a door on the wall facing the nearest street (porch roof on houses,
 // a sign board over shop doors), a deck on a house's sunniest long wall, a chimney on some house roofs
-function detailPlan(B){ if(B.dp)return B.dp; const dp=B.dp={door:null,deck:null,chim:null,sign:false}, t=B.t||'', p=B.p, h=k=>hashU(B.id,k);
+function detailPlan(B){ if(B.dp)return B.dp; const dp=B.dp={door:null,deck:null,chim:null,sign:false,gar:null,house:false,metal:false}, t=B.t||'', p=B.p, h=k=>hashU(B.id,k);
   const shed=t==='garage'||t==='garages'||t==='shed'||t==='barn'||t==='hangar'||t==='industrial'||t==='greenhouse'||B.a<30;
   const house=RES_T.has(t)&&!shed&&t!=='church'&&t!=='apartments'&&t!=='dormitory'&&!B.lm, shop=!house&&(t==='commercial'||t==='retail'||t==='hotel'||(B.n&&B.a>250)||(!RES_T.has(t)&&B.a>80&&townCore(B.cx,B.cz)));
-  if(B.h<2.8||shed)return dp;
+  dp.house=house; dp.metal=!B.lm&&(house||shed)&&h(40)<(shed?0.6:TOWN.metalShare); // standing-seam metal: common on Wood River Valley homes and barns
+  const garB=(t==='garage'||t==='garages')&&B.h>=2.2;
+  if(B.h<2.8&&!garB||shed&&!garB)return dp;
   const E=[]; for(let i=0;i<p.length;i++){const a=p[i], b=p[(i+1)%p.length], l=Math.hypot(b[0]-a[0],b[1]-a[1]); if(l<0.05)continue; E.push({a,l,tx:(b[0]-a[0])/l,tz:(b[1]-a[1])/l,nx:(b[1]-a[1])/l,nz:-(b[0]-a[0])/l});}
-  let best=null; for(const e of E){ if(e.l<(shop?3.4:2.6))continue; const mx=e.a[0]+e.tx*e.l/2, mz=e.a[1]+e.tz*e.l/2; let d=40; for(let s=1;s<40;s+=1.5)if(roadMask(mx+e.nx*s,mz+e.nz*s)){d=s;break;}
-    const sc=d-Math.min(e.l,12)*0.15; if(!best||sc<best.sc)best={e,sc};} // nearest street wins, longer walls break ties
+  for(const e of E){ const mx=e.a[0]+e.tx*e.l/2, mz=e.a[1]+e.tz*e.l/2; e.d=40; for(let s=1;s<40;s+=1.5)if(roadMask(mx+e.nx*s,mz+e.nz*s)){e.d=s;break;}} // street distance out from each wall (8 m mask)
+  // garage door (3 m single or 5.2 m double) on a wall facing a street within 30 m, clear of the front door; the driveway is found per tile (ttDrives)
+  const garage=(door)=>{ const dbl=h(32)<0.4, cand=E.filter(e=>e.d<30).sort((a,b)=>a.d-b.d).slice(0,2);
+    for(const W of dbl?[5.2,3]:[3]){ for(const e of cand){ if(e.l<W+1.2)continue; let lo=W/2+0.6, hi=e.l-W/2-0.6, s=e.l/2+(h(33)-0.5)*(hi-lo);
+        if(door&&door.e===e){ const a=door.s-door.w/2-0.8-W/2, b=door.s+door.w/2+0.8+W/2; s=a-lo>=hi-b?a:b; if(s<lo||s>hi)continue;}
+        return {e,s,w:W};}}
+    return null;};
+  if(garB){ if(TOWN.garage>0)dp.gar=garage(null); return dp;}
+  let best=null; for(const e of E){ if(e.l<(shop?3.4:2.6))continue; const sc=e.d-Math.min(e.l,12)*0.15; if(!best||sc<best.sc)best={e,sc};} // nearest street wins, longer walls break ties
   if(best&&TOWN.doors>0.5){const e=best.e, w=shop?1.8:1.0, s=e.l/2+(h(11)-0.5)*Math.max(0,e.l-w-2.4); dp.door={e,s,w,shop,porch:house&&e.l>3.4}; dp.sign=shop&&TOWN.signs>0.5;}
-  if(house&&B.a>=60&&B.a<=900&&h(12)<TOWN.deck){ let bd=null; for(const e of E){ if(e.l<4.5||(dp.door&&e===dp.door.e))continue; const sc=e.l*(0.4+0.6*Math.max(0,e.nz)); if(!bd||sc>bd.sc)bd={e,sc};} // z points south
+  if(house&&B.a>=90&&h(31)<TOWN.garage)dp.gar=garage(dp.door);
+  if(house&&B.a>=60&&B.a<=900&&h(12)<TOWN.deck){ let bd=null; for(const e of E){ if(e.l<4.5||(dp.door&&e===dp.door.e)||(dp.gar&&e===dp.gar.e))continue; const sc=e.l*(0.4+0.6*Math.max(0,e.nz)); if(!bd||sc>bd.sc)bd={e,sc};} // z points south
     if(bd){const e=bd.e, L=Math.min(e.l-1.2,TOWN.deckLen), D=TOWN.deckDepth, s=(e.l-L)/2, m=s+L/2;
       if(!roadMask(e.a[0]+e.tx*m+e.nx*(D+0.5),e.a[1]+e.tz*m+e.nz*(D+0.5)))dp.deck={e,s,L,D};}}
   const rp=roofPlan(B); if(house&&!rp.flat&&B.a>=40&&B.a<=700&&h(13)<TOWN.chimney){const R=rp.rects[0], span=R.gab[0]&&R.gab[1]?R.hu*0.7:Math.max(0,R.hu-R.hv)*0.8;
@@ -309,9 +347,10 @@ function detailPlan(B){ if(B.dp)return B.dp; const dp=B.dp={door:null,deck:null,
   return dp;}
 const TDC={door:[0x5a2a1e,0x2d3b2c,0x3b2a1e,0x6b4a2e,0x22303a].map(c=>new THREE.Color(c)), trim:new THREE.Color(0xcfc6b4), glass:new THREE.Color(0x1c2630), step:new THREE.Color(0x6f6a62),
   stone:new THREE.Color(0x7d776e), brick:new THREE.Color(0x7a3f2e), flue:new THREE.Color(0x2b2622), wood:new THREE.Color(0x6b5038), post:new THREE.Color(0x4a3826),
-  sign:[0x2a3d2f,0x5a1f1f,0x1f2b45,0x3a2a1a].map(c=>new THREE.Color(c)), letter:new THREE.Color(0xe8dcc0), snow:new THREE.Color(0xf4f7fb), soff:new THREE.Color(0x4a3b2f)};
+  sign:[0x2a3d2f,0x5a1f1f,0x1f2b45,0x3a2a1a].map(c=>new THREE.Color(c)), letter:new THREE.Color(0xe8dcc0), snow:new THREE.Color(0xf4f7fb), soff:new THREE.Color(0x4a3b2f),
+  gar:[0xdcd8cf,0x7a5536,0x3a3a38,0x5e3a24,0xb9b2a4].map(c=>new THREE.Color(c)), groove:new THREE.Color(0x2a2622), timber:new THREE.Color(0x3a2c20), lamp:new THREE.Color(0xffe2b0), lampBox:new THREE.Color(0x1d1b18)};
 // near-only geometry for detailPlan, into the roof mesh (vertex colours); top = wall top
-function townDetail(B,top,A,quadC){ const dp=detailPlan(B), h=k=>hashU(B.id,k), gnd=(x,z)=>Hb(x,z)+RES(x,z), C=TDC;
+function townDetail(B,top,A,quadC,setFl){ const dp=detailPlan(B), h=k=>hashU(B.id,k), gnd=(x,z)=>Hb(x,z)+RES(x,z), C=TDC;
   // box on axis (tx,tz) with half sizes ht along it, hn across, y0..y1; ct = top colour (null: no top face)
   // nb: no back face (the -n side, against a wall)
   const ob=(x,z,tx,tz,ht,hn,y0,y1,cl,ct,nb)=>{ const nx=tz, nz=-tx, c=(s,r,y)=>[x+tx*s*ht+nx*r*hn,y,z+tz*s*ht+nz*r*hn];
@@ -334,6 +373,16 @@ function townDetail(B,top,A,quadC){ const dp=detailPlan(B), h=k=>hashU(B.id,k), 
           quadC(A,[p0,C.letter],[p1,C.letter],[[p1[0],yc,p1[2]],C.letter],[[p0[0],yc,p0[2]],C.letter],[e.nx,0,e.nz]);};
         const nw=2+Math.floor(h(19)*2), wl=[]; let tot=0; for(let i=0;i<nw;i++){const w=0.5+h(20+i); wl.push(w); tot+=w;} // painted words: light blocks with gaps, centred
         const span=2*sw-0.5, gap=0.18, sc=(span-gap*(nw-1))/tot; let u=-span/2; for(const w of wl){const L=w*sc; f(u,u+L,y0+0.17,y0+0.45); u+=L+gap;}}}}
+  // porch lamp beside the front door: dark backplate, glowing glass from dusk (roof flag 0); two quads, flat on the wall
+  if(D0&&!D0.shop){ const e=D0.e, side=h(21)<0.5?-1:1, u=D0.s+side*(D0.w/2+0.32), x=e.a[0]+e.tx*u+e.nx*0.08, z=e.a[1]+e.tz*u+e.nz*0.08, y=gnd(e.a[0]+e.tx*u+e.nx*0.9,e.a[1]+e.tz*u+e.nz*0.9)+0.18+1.75;
+    if(y+0.5<top){ ob2(x,z,e.tx,e.tz,0.09,-0.05,y,y+0.28,C.lampBox); setFl(0); ob2(x,z,e.tx,e.tz,0.06,-0.045,y+0.05,y+0.23,C.lamp); setFl(1);}}
+  // garage door: trim, panel door with four horizontal panels, at driveway level
+  const G0=dp.gar; if(G0){ const e=G0.e, px=e.a[0]+e.tx*G0.s, pz=e.a[1]+e.tz*G0.s, at=o=>[px+e.nx*o,pz+e.nz*o], [qx,qz]=at(0.9), yb=gnd(qx,qz)+0.06, w=G0.w, gh=w>4?2.25:2.15;
+    if(yb+gh+0.3<top){ const [x1,z1]=at(0.05); ob(x1,z1,e.tx,e.tz,w/2+0.12,0.05,yb-0.05,yb+gh+0.14,dp.house?C.trim:C.timber,C.snow,true);
+      const dc=C.gar[Math.floor(h(34)*C.gar.length)], pf=(o,y0,y1,u0,u1,cl)=>{const a0=[px+e.tx*u0+e.nx*o,0,pz+e.tz*u0+e.nz*o], a1=[px+e.tx*u1+e.nx*o,0,pz+e.tz*u1+e.nz*o];
+        quadC(A,[[a0[0],y0,a0[2]],cl],[[a1[0],y0,a1[2]],cl],[[a1[0],y1,a1[2]],cl],[[a0[0],y1,a0[2]],cl],[e.nx,0,e.nz]);};
+      pf(0.105,yb,yb+gh,-w/2,w/2,dc); for(let k=1;k<4;k++){const y=yb+gh*k/4; pf(0.11,y-0.025,y+0.015,-w/2+0.04,w/2-0.04,C.groove);} // panel joints
+      if(w>4)pf(0.11,yb+0.04,yb+gh-0.04,-0.02,0.02,C.groove);}} // double door: centre stile
   const K=dp.chim; if(K){ const R=K.R, x=R.cx+R.ux*K.u-R.uz*K.v, z=R.cz+R.uz*K.u+R.ux*K.v, end=K.u>0?1:0;
     const ys=top+R.rise*Math.max(0,Math.min(1-Math.abs(K.v)/R.hv,R.gab[end]?1:(R.hu-Math.abs(K.u))/R.hv)), yr=top+R.rise;
     ob(x,z,R.ux,R.uz,0.42,0.42,ys-0.6,yr+0.85,K.stone?C.stone:C.brick,null); ob(x,z,R.ux,R.uz,0.5,0.5,yr+0.85,yr+1.0,C.flue,C.snow);}
@@ -352,27 +401,30 @@ function townDetail(B,top,A,quadC){ const dp=detailPlan(B), h=k=>hashU(B.id,k), 
 function ttRun(g){ let r; while(!(r=g.next()).done); return r.value;}
 function townGeo(list,lod){return ttRun(townGeoG(list,lod));}
 // yields after each building, so a tile's build can spread over frames
-function* townGeoG(list,lod){ const P=[],N=[],C=[],Wv=[],Wm=[],RP=[],RN=[],RC=[], col=new THREE.Color(), snowC=new THREE.Color(0xf4f7fb), eaveC=new THREE.Color(0x2e241d), soffC=new THREE.Color(0x4a3b2f);
-  let wm=[0,0];
+function* townGeoG(list,lod){ const P=[],N=[],C=[],Wv=[],Wm=[],RP=[],RN=[],RC=[],RF=[], col=new THREE.Color(), snowC=new THREE.Color(0xf4f7fb), eaveC=new THREE.Color(0x2e241d), soffC=new THREE.Color(0x4a3b2f);
+  let wm=[0,0], rfl=1; // rfl: roof flag for what's drawn next into the roof mesh (see ttC)
   // every triangle is wound to face its given normal (front faces only), whatever order the corners come in
   const tri=(A,a,b,c,n,cl,wa,wb,wc,wz)=>{ if(ttFlip(a,b,c,n)){[b,c]=[c,b];[wb,wc]=[wc,wb];}
-    for(const [v,w] of [[a,wa],[b,wb],[c,wc]]){A[0].push(v[0],v[1],v[2]); A[1].push(n[0],n[1],n[2]); A[2].push(cl.r,cl.g,cl.b); if(A[3]&&wz!==undefined){A[3].push(w[0],w[1],wz); A[4].push(wm[0],wm[1]);}}};
-  const triC=(A,a,b,c,n)=>{ if(ttFlip(a[0],b[0],c[0],n)){[b,c]=[c,b];} for(const [v,cl] of [a,b,c]){A[0].push(v[0],v[1],v[2]); A[1].push(n[0],n[1],n[2]); A[2].push(cl.r,cl.g,cl.b);}};
+    for(const [v,w] of [[a,wa],[b,wb],[c,wc]]){A[0].push(v[0],v[1],v[2]); A[1].push(n[0],n[1],n[2]); A[2].push(cl.r,cl.g,cl.b); if(A===Ra)RF.push(rfl); else if(A[3]&&wz!==undefined){A[3].push(w[0],w[1],wz); A[4].push(wm[0],wm[1]);}}};
+  const triC=(A,a,b,c,n)=>{ if(ttFlip(a[0],b[0],c[0],n)){[b,c]=[c,b];} for(const [v,cl] of [a,b,c]){A[0].push(v[0],v[1],v[2]); A[1].push(n[0],n[1],n[2]); A[2].push(cl.r,cl.g,cl.b); if(A===Ra)RF.push(rfl);}};
   const quadC=(A,a,b,c,d,n)=>{triC(A,a,b,c,n); triC(A,a,c,d,n);};
   const quad=(A,a,b,c,d,n,cl,arr,w)=>{ if(w){tri(A,a,b,c,n,cl,w[0],w[1],w[2],w[4]); tri(A,a,c,d,n,cl,w[0],w[2],w[3],w[4]);} else {tri(A,a,b,c,n,cl); tri(A,a,c,d,n,cl); if(A[3]&&A===Wa)for(let i=0;i<6;i++){A[3].push(0,0,0); A[4].push(0,0);}}};
-  var Wa=[P,N,C,Wv,Wm]; const Ra=[RP,RN,RC];
-  for(const B of list){ const [g0,g1]=bGround(B), base=g0-0.6, top=g1+B.h, W=wallLook(B); col.setRGB(W.tint[0],W.tint[1],W.tint[2]); wm=[W.L,W.base>0?W.base+(g1-g0):-9.0];
-    let u=0; for(let i=0;i<B.p.length;i++){const a=B.p[i], b=B.p[(i+1)%B.p.length], l=Math.hypot(b[0]-a[0],b[1]-a[1]); if(l<0.05)continue;
+  var Wa=[P,N,C,Wv,Wm]; const Ra=[RP,RN,RC,RF];
+  for(const B of list){ const [g0,g1]=bGround(B), base=g0-0.6, top=g1+B.h, W=wallLook(B), dpl=detailPlan(B); col.setRGB(W.tint[0],W.tint[1],W.tint[2]); wm=[W.L+(dpl.house&&TOWN.corners>0.5?32:0),W.base>0?W.base+(g1-g0):-9.0]; // +32: corner boards
+    for(let i=0;i<B.p.length;i++){const a=B.p[i], b=B.p[(i+1)%B.p.length], l=Math.hypot(b[0]-a[0],b[1]-a[1]); if(l<0.05)continue;
       const n=[(b[1]-a[1])/l,0,-(b[0]-a[0])/l]; // outward for clockwise-on-map rings
-      quad(Wa,[a[0],base,a[1]],[b[0],base,b[1]],[b[0],top,b[1]],[a[0],top,a[1]],n,col,null,[[u,base-g0],[u+l,base-g0],[u+l,top-g0],[u,top-g0],W.win]); u+=l;}
+      const tx=(b[0]-a[0])/l, tz=(b[1]-a[1])/l, cut=[]; for(const o of [dpl.gar,dpl.door])if(o&&o.e.a===a)cut.push([o.s-o.w/2-0.15,o.s+o.w/2+0.15]); cut.sort((x,y)=>x[0]-y[0]); // no window behind a garage or front door
+      const seg=[]; let u0=0; for(const [c0,c1] of cut){ if(c0>u0)seg.push([u0,c0,1]); seg.push([Math.max(u0,c0),Math.min(l,c1),0]); u0=Math.min(l,c1);} if(u0<l)seg.push([u0,l,1]);
+      for(const [s0,s1,wn] of seg){ const L=s1-s0; if(L<0.01)continue; const pa=[a[0]+tx*s0,a[1]+tz*s0], pb=[a[0]+tx*s1,a[1]+tz*s1];
+        quad(Wa,[pa[0],base,pa[1]],[pb[0],base,pb[1]],[pb[0],top,pb[1]],[pa[0],top,pa[1]],n,col,null,[[0,base-g0],[L,base-g0],[L,top-g0],[0,top-g0],(W.win&&wn?W.win:0)+16*((s0<0.01?1:0)+(s1>l-0.01?2:0))+64*Math.round(L*4)]);}} // u restarts per wall piece; z = style + 16 x real corners + 64 x piece length
     const rp=roofPlan(B);
     // roof colours: the real material from the photo at the eaves, snow building up toward the ridge (metal roofs shed more)
-    const rc=B.roof?new THREE.Color().setRGB(B.roof[0]/255,B.roof[1]/255,B.roof[2]/255,THREE.SRGBColorSpace):null, metal=rc&&Math.max(rc.r,rc.g,rc.b)-Math.min(rc.r,rc.g,rc.b)<0.06&&(rc.r+rc.g+rc.b)<0.5;
+    const rc=B.roof?new THREE.Color().setRGB(B.roof[0]/255,B.roof[1]/255,B.roof[2]/255,THREE.SRGBColorSpace):null, metal=rc&&(Math.max(rc.r,rc.g,rc.b)-Math.min(rc.r,rc.g,rc.b)<0.06&&(rc.r+rc.g+rc.b)<0.5||dpl.metal);
     const eaveSnow=rc?(metal?0.25:0.55):1, ridgeSnow=rc?(metal?0.7:0.92):1, cE=rc?snowC.clone().lerp(rc,1-eaveSnow):snowC, cR=rc?snowC.clone().lerp(rc,1-ridgeSnow):snowC;
     // one roof piece R (centre, long axis u, half sizes, rise; per end: gable or hip, extension into a bigger roof, gable wall).
     // Near: a real slab (snow on top, dark wood soffit under the overhang, fascia round the outer edges) so eaves read from the street.
     const roofRect=(R)=>{
-      const ov=lod===0?TOWN.eave:0.2, rise=R.rise, tp=rise/R.hv, cs=1/Math.sqrt(1+tp*tp), sn=tp*cs, ux=R.ux, uz=R.uz, vx=-uz, vz=ux;
+      const ov=lod===0?(dpl.house?TOWN.eaveHouse:TOWN.eave):0.2, rise=R.rise, tp=rise/R.hv, cs=1/Math.sqrt(1+tp*tp), sn=tp*cs, ux=R.ux, uz=R.uz, vx=-uz, vz=ux;
       const U0=R.hu+R.e[0]+(R.e[0]?0:ov), U1=R.hu+R.e[1]+(R.e[1]?0:ov), HV=R.hv+ov, ey=top-ov*tp, yr=top+rise;
       const at=(u,v,y)=>[R.cx+ux*u+vx*v,y,R.cz+uz*u+vz*v];
       let rs=R.gab[0]?-U0:-U0+HV, re=R.gab[1]?U1:U1-HV; if(rs>re){const m=(rs+re)/2; rs=re=m;}
@@ -380,7 +432,7 @@ function* townGeoG(list,lod){ const P=[],N=[],C=[],Wv=[],Wm=[],RP=[],RN=[],RC=[]
       const nL=[-vx*sn,cs,-vz*sn], nR=[vx*sn,cs,vz*sn], nE=[ux*sn,cs,uz*sn], nW=[-ux*sn,cs,-uz*sn];
       const planes=[[[a,cE],[b,cE],[r1,cR],[r0,cR],nL],[[c,cE],[d,cE],[r0,cR],[r1,cR],nR]];
       if(!R.gab[1])planes.push([[b,cE],[c,cE],[r1,cR],nE]); if(!R.gab[0])planes.push([[d,cE],[a,cE],[r0,cR],nW]);
-      for(const pl of planes){const n=pl[pl.length-1]; if(pl.length===5)quadC(Ra,pl[0],pl[1],pl[2],pl[3],n); else triC(Ra,pl[0],pl[1],pl[2],n);}
+      rfl=metal?0.5:1; for(const pl of planes){const n=pl[pl.length-1]; if(pl.length===5)quadC(Ra,pl[0],pl[1],pl[2],pl[3],n); else triC(Ra,pl[0],pl[1],pl[2],n);} rfl=1;
       for(const s of [0,1])if(R.wall[s]){const sg=s?1:-1, e=at(sg*R.hu,-R.hv,top), f=at(sg*R.hu,R.hv,top), g=at(sg*R.hu,0,yr); // gable wall triangle, same siding as the walls
         tri(Wa,e,f,g,[ux*sg,0,uz*sg],col,[0,top-g0],[2*R.hv,top-g0],[R.hv,yr-g0],0);}
       if(lod===0){ const th=0.2, dn=(p)=>[p[0],p[1]-th/cs,p[2]];
@@ -399,11 +451,11 @@ function* townGeoG(list,lod){ const P=[],N=[],C=[],Wv=[],Wm=[],RP=[],RN=[],RC=[]
       for(const [a,b,c] of tris){const A=B.p[a],Bq=B.p[b],Cq=B.p[c]; tri(Ra,[A[0],top+0.35,A[1]],[Cq[0],top+0.35,Cq[1]],[Bq[0],top+0.35,Bq[1]],[0,1,0],rc?snowC.clone().lerp(rc,0.22):snowC);}
       for(let i=0;i<B.p.length;i++){const a=B.p[i], b=B.p[(i+1)%B.p.length], l=Math.hypot(b[0]-a[0],b[1]-a[1]); if(l<0.05)continue; const n=[(b[1]-a[1])/l,0,-(b[0]-a[0])/l];
         quad(Ra,[a[0],top,a[1]],[b[0],top,b[1]],[b[0],top+0.35,b[1]],[a[0],top+0.35,a[1]],n,eaveC);}}
-    if(lod===0)townDetail(B,top,Ra,quadC);
+    if(lod===0)townDetail(B,top,Ra,quadC,f=>{rfl=f;});
     yield;
   }
   const mk=function*(A,mat,w){ if(!A[0].length)return null; const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(A[0],3)); yield; g.setAttribute('normal',ttN(A[1])); yield; // packing a tile's arrays is spread over steps too
-    g.setAttribute('color',ttC(A[2])); yield; if(w){g.setAttribute('wuv',new THREE.Float32BufferAttribute(A[3],3)); g.setAttribute('wmt',new THREE.Float32BufferAttribute(A[4],2));}
+    g.setAttribute('color',ttC(A[2],w?null:A[3])); yield; if(w){g.setAttribute('wuv',new THREE.Float32BufferAttribute(A[3],3)); g.setAttribute('wmt',new THREE.Float32BufferAttribute(A[4],2));}
     g.computeBoundingSphere(); for(const k in g.attributes)g.attributes[k].onUpload(ttDrop); const m=new THREE.Mesh(g,mat); m.castShadow=lod===0; m.receiveShadow=true; m.matrixAutoUpdate=false; return m;};
   const mw=yield* mk(Wa,TT.mats.wall,true), mr=yield* mk(Ra,TT.mats.roof); return [mw,mr].filter(Boolean);}
 // plowed road ribbons draped on the ground (every ≤5 m), snowbanks on both shoulders when near
@@ -424,6 +476,7 @@ function* ttRoadMaskG(t){ const T=TT.tile, x0=t.x-T/2-8, z0=t.z-T/2-8, n=T+16, M
           if(hi<lo)continue; const I0=Math.max(0,Math.floor(lo)), I1=Math.min(n-1,Math.floor(hi)); if(I1>=I0)M.fill(1,J*n+I0,J*n+I1+1);}}
       yield;}}
   return {x0,z0,n,M};}
+function ttMask(m,x,z){const I=Math.floor(x-m.x0),J=Math.floor(z-m.z0); return I>=0&&J>=0&&I<m.n&&J<m.n?m.M[J*m.n+I]:0;}
 function ttOnRoad(m,x,z){const I=Math.floor(x-m.x0),J=Math.floor(z-m.z0); return I>=0&&J>=0&&I<m.n&&J<m.n&&m.M[J*m.n+I]===1;}
 function roadGeo(list,lod,mask){return ttRun(roadGeoG(list,lod,mask));}
 // yields after each road; vertices go straight into flat arrays (no per-vertex arrays)
@@ -436,14 +489,15 @@ function* roadGeoG(list,lod,mask){ const P=[],N=[],C=[],U=[], BP=[],BN=[],BC=[],
   for(const r of list){ const pts=[]; for(let i=1;i<r.pts.length;i++){const a=r.pts[i-1],b=r.pts[i],n=Math.max(1,Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1])/(lod?12:5))); for(let k=0;k<n;k++)pts.push([a[0]+(b[0]-a[0])*k/n,a[1]+(b[1]-a[1])*k/n]);} pts.push(r.pts[r.pts.length-1]);
     const hw=r.w/2, side=[];
     for(let i=0;i<pts.length;i++){const a=pts[Math.max(0,i-1)], b=pts[Math.min(pts.length-1,i+1)], l=Math.hypot(b[0]-a[0],b[1]-a[1])||1, nx=-(b[1]-a[1])/l, nz=(b[0]-a[0])/l, [x,z]=pts[i];
-      const yc=(rdAt(x,z)>=1?RD.h:Hb(x,z)+RES(x,z))+0.06; side.push([x,z,nx,nz,yc,rvAt(x,z)>0]); if((i&63)===63)yield;}
+      const yc=(rdAt(x,z)>=1?RD.h:Hb(x,z)+RES(x,z))+(r.k==='driveway'?0.045:0.06); side.push([x,z,nx,nz,yc,rvAt(x,z)>0]); if((i&63)===63)yield;} // a driveway sits just under the street it meets
     for(const q of side)if(q[5])q[6]=1; // on a bridge: no snowbanks
     for(let i=0;i<side.length-1;i++){const s0=side[i], s1=side[i+1]; if((i&63)===63)yield;
       const L0x=s0[0]+s0[2]*hw, L0z=s0[1]+s0[3]*hw, R0x=s0[0]-s0[2]*hw, R0z=s0[1]-s0[3]*hw, L1x=s1[0]+s1[2]*hw, L1z=s1[1]+s1[3]*hw, R1x=s1[0]-s1[2]*hw, R1z=s1[1]-s1[3]*hw;
       up(R0x,s0[4],R0z,L0x,s0[4],L0z,L1x,s1[4],L1z,-1,1,1,r.w); up(R0x,s0[4],R0z,L1x,s1[4],L1z,R1x,s1[4],R1z,-1,1,-1,r.w);
       if(lod===0&&r.k!=='cycleway'&&mask&&!s0[6]){ // plowed snowbank on both shoulders: a rounded berm profile (offset out, height), skipped where it would cross another street
-        for(const sg of [1,-1]){ const cx=(s0[0]+s1[0])/2+s0[2]*sg*(hw+0.7), cz=(s0[1]+s1[1])/2+s0[3]*sg*(hw+0.7); if(ttOnRoad(mask,cx,cz)||ttOnRoad(mask,cx+s0[2]*sg*0.9,cz+s0[3]*sg*0.9))continue;
-          const e=(s,o,y)=>[s[0]+s[2]*sg*(hw+o),s[4]+y,s[1]+s[3]*sg*(hw+o)];
+        for(const sg of [1,-1]){ const cx=(s0[0]+s1[0])/2+s0[2]*sg*(hw+0.7), cz=(s0[1]+s1[1])/2+s0[3]*sg*(hw+0.7); if(ttOnRoad(mask,cx,cz)||ttOnRoad(mask,cx+s0[2]*sg*0.9,cz+s0[3]*sg*0.9)||r.k!=='driveway'&&(ttMask(mask,cx,cz)===2||ttMask(mask,cx+s0[2]*sg*0.9,cz+s0[3]*sg*0.9)===2))continue;
+          const dw=r.k==='driveway', bs=dw?TOWN.driveBank:1; if(dw&&Math.hypot(s0[0]-r.pts[0][0],s0[1]-r.pts[0][1])<2.5)continue; // driveways: a low shovelled bank, none against the house
+          const e=(s,o,y)=>[s[0]+s[2]*sg*(hw+o*bs),s[4]+y*bs,s[1]+s[3]*sg*(hw+o*bs)];
           for(let q=0;q<BERM.length-1;q++){const [o0,y0]=BERM[q],[o1,y1]=BERM[q+1], sl=Math.atan2(y1-y0,o1-o0), n=[-s0[2]*sg*Math.sin(sl),Math.cos(sl),-s0[3]*sg*Math.sin(sl)], c0=q===0?dirty:white;
             const A=e(s0,o0,y0),B=e(s1,o0,y0),Cc=e(s1,o1,y1),D=e(s0,o1,y1); bt(A,B,Cc,n,c0,c0,white); bt(A,Cc,D,n,c0,white,white);}}}}
     yield;}
@@ -471,7 +525,18 @@ function riverGeo(list,lod){ const P=[],N=[],U=[],C=[], IP=[],IN=[],IC=[], ice=n
   return out;}
 // a tile build is a generator: buildings, road mask, roads, rivers, one small step at a time, so it spreads over frames
 function* ttJob(t,lod){ const ms=[...(yield* townGeoG(t.bld,lod))]; const mask=lod===0&&t.roads.length?(yield* ttRoadMaskG(t)):null;
-  ms.push(...(yield* roadGeoG(t.roads,lod,mask)), ...riverGeo(t.rivers,lod)); return ms;}
+  const dr=mask?(yield* ttDrivesG(t,mask)):[];
+  ms.push(...(yield* roadGeoG(dr.length?t.roads.concat(dr):t.roads,lod,mask)), ...riverGeo(t.rivers,lod)); return ms;}
+// plowed driveways (near only): from each garage door straight out to the street it faces (1 m tile mask), drawn as one-lane plowed
+// ribbons with their own snowbanks; stamped into the tile mask so the street's bank leaves the driveway mouth open. None if another
+// building or a river is in the way, or no street within 30 m.
+function* ttDrivesG(t,m){ const out=[];
+  for(let i=0;i<t.bld.length;i++){ const B=t.bld[i], G0=B.dp&&B.dp.gar; if((i&63)===63)yield; if(!G0)continue; const e=G0.e, x0=e.a[0]+e.tx*G0.s+e.nx*0.12, z0=e.a[1]+e.tz*G0.s+e.nz*0.12;
+    let end=0; for(let k=0.5;k<=30;k+=0.5){ const x=x0+e.nx*k, z=z0+e.nz*k; if(ttOnRoad(m,x,z)){end=k+1.0; break;}
+      if(rvAt(x,z)>0)break; if(k>1&&(k%1)===0){const r=nearBuilding(x,z); if(r&&r!==B.rec)break;}}
+    if(!end)continue; const w=G0.w+0.6; out.push({pts:[[x0,z0],[x0+e.nx*end,z0+e.nz*end]],w,k:'driveway',b:B});
+    for(let k=0;k<end-1.0;k+=0.5)for(let o=-w/2;o<=w/2;o+=0.5){const I=Math.floor(x0+e.nx*k+e.tx*o-m.x0), J=Math.floor(z0+e.nz*k+e.tz*o-m.z0); if(I>=0&&J>=0&&I<m.n&&J<m.n&&!m.M[J*m.n+I])m.M[J*m.n+I]=2;}}
+  return out;}
 function ttCommit(t,lod,ms){ if(t.stale){ttFree(t,0); ttFree(t,1); t.stale=0;} for(const m of ms){m.visible=false; scene.add(m);} if(lod===0)t.near=ms; else t.far=ms; TT.built++;}
 function ttBuild(t,lod){ const t0=performance.now(); ttCommit(t,lod,ttRun(ttJob(t,lod))); TT.ms+=performance.now()-t0;}
 // step the tile job for this frame's share of the stream budget (at least TOWN.buildMs so it always moves); true when it finished
@@ -481,7 +546,7 @@ function ttStep(J,force){ const t0=performance.now(), end=force?1e18:t0+Math.max
 
 function ttFree(t,lod){const a=lod===0?t.near:t.far; if(!a)return; for(const m of a){scene.remove(m); m.geometry.dispose();} if(lod===0)t.near=null; else t.far=null;}
 let ttT=0;
-function updateTowns(dt,cx,cz,force){ if(!TT.ready)return; TT.flow.value+=dt*0.12; ttT+=dt; const now=performance.now(), t0=now; const want=[];
+function updateTowns(dt,cx,cz,force){ if(!TT.ready)return; TT.flow.value+=dt*0.12; ttT+=dt; TT.night.value=typeof SKYS!=='undefined'?1-SKYS.day:0; const now=performance.now(), t0=now; const want=[]; // night: windows and porch lamps glow from dusk
   for(const t of TT.tiles.values()){const d=Math.hypot(t.x-cx,t.z-cz)-TT.tile*0.71, lod=d<TT.near?0:d<TT.far?1:2;
     if(lod<2)t.seen=now;
     const have=lod===0?t.near:lod===1?t.far:null;
