@@ -6489,7 +6489,9 @@ function buildHeli3D(){
   for(let j=0;j<M;j+=6)for(let i=0;i<M;i+=6){const x=(i/M)*W-W/2,z=(j/M)*Hd-Hd/2; if(ROCKM(x,z)>0.55){const e=4,sl=Math.hypot(H(x+e,z)-H(x-e,z),H(x,z+e)-H(x,z-e))/(2*e); if(sl>0.6){c.fillStyle='rgba(230,30,25,.42)';c.fillRect(i-0.5,j-0.5,7,7);if(sl>0.7){c.strokeStyle='rgba(150,10,10,.9)';c.lineWidth=1.6;c.beginPath();c.moveTo(i,j+5);c.lineTo(i+5,j);c.stroke();}}}}
   // runs in trail-map style: a translucent corridor at the run's real width, then a white casing and the difficulty colour on top
   const runPath=r=>{c.beginPath(); for(const sg of r.segs)sg.forEach((q,i)=>{const [u,v]=w2px(q[0],q[1],M);i?c.lineTo(u,v):c.moveTo(u,v);});};
+  c.lineCap='butt'; /* run corridors end flat, as on the close-up tiles */
   for(const r of LINES.runs){const st=mdRunStyle(r); runPath(r); c.setLineDash(st.glade?[10,7]:[]); c.strokeStyle=mdCss(st.fc,MAPD.runFill*(st.bowl?0.7:1)); c.lineWidth=Math.max(3,st.w*M/W); c.stroke();}
+  c.lineCap='round';
   c.setLineDash([]); for(const r of LINES.runs){const st=mdRunStyle(r); runPath(r); c.strokeStyle='rgba(255,255,255,.85)'; c.lineWidth=st.lane?4.5:7.5; c.stroke();}
   for(const r of LINES.runs){const st=mdRunStyle(r); runPath(r); c.setLineDash(st.glade||st.free?[14,9]:[]); c.strokeStyle=mdCss(st.c); c.lineWidth=st.lane?2.4:st.d==='expert'?5:4.2; c.stroke();
     if(st.d==='expert'){c.setLineDash([4,6]); c.strokeStyle='rgba(255,255,255,.85)'; c.lineWidth=1.3; c.stroke();}}
@@ -6743,9 +6745,11 @@ function* mdBake(t){
   for(let j=0;j<G3;j++){ for(let i=0;i<G3;i++)hg[j*G3+i]=H(x0+(i-1)*dx,z0+(j-1)*dx); if((j&15)===15)yield;}
   const G1=G+1, nrm=own?new Float32Array(G1*G1*3):Q.nrm, lay=own?new Float32Array(G1*G1*6):Q.lay; // sh, feet, forest, rock, groom, slope
   const Lx=-0.6,Ly=0.7,Lz=-0.4, Ll=Math.hypot(Lx,Ly,Lz);
+  // the forest raster steps along cut lines (one source pixel each): soften it with a 2x2 box of samples, on every level a step could show (same filter on neighbours: no seams)
+  const fr=inB(x0+s/2,z0+s/2)?W/RW:(WLD.fs||30), fo=fr*0.55, FOR=dx<fr*4?(x,z)=>(FOREST(x-fo,z-fo)+FOREST(x+fo,z-fo)+FOREST(x-fo,z+fo)+FOREST(x+fo,z+fo))*0.25:FOREST; // (an early out on all-forest/no-forest brings the steps back)
   for(let j=0;j<G1;j++){ for(let i=0;i<G1;i++){const k=j*G1+i, c=(j+1)*G3+i+1, hx=(hg[c+1]-hg[c-1])/(2*dx), hz=(hg[c+G3]-hg[c-G3])/(2*dx), nl=Math.hypot(hx,1,hz);
       nrm[k*3]=-hx/nl; nrm[k*3+1]=1/nl; nrm[k*3+2]=-hz/nl; const x=x0+i*dx, z=z0+j*dx;
-      lay[k*6]=Math.max(0,(-hx*Lx+Ly-hz*Lz)/Ll/nl); lay[k*6+1]=(hg[c]+BASE)*3.28084; lay[k*6+2]=FOREST(x,z)*0.8; lay[k*6+3]=ROCKM(x,z); lay[k*6+4]=GROOM(x,z); lay[k*6+5]=Math.hypot(hx,hz);}
+      lay[k*6]=Math.max(0,(-hx*Lx+Ly-hz*Lz)/Ll/nl); lay[k*6+1]=(hg[c]+BASE)*3.28084; lay[k*6+2]=FOR(x,z)*0.8; lay[k*6+3]=ROCKM(x,z); lay[k*6+4]=GROOM(x,z); lay[k*6+5]=Math.hypot(hx,hz);}
     if((j&15)===15)yield;}
   const sat=t.mode==='sat'?mdSatPx():null, W2=!sat&&mdWk();
   let img=null;
@@ -6820,7 +6824,11 @@ function mdObjQuad(o){ if(!o.box&&!o.R)return null; try{ const p0=edLocal(o,o.x,
     return [W2(bx[0],bx[2]),W2(bx[1],bx[2]),W2(bx[1],bx[3]),W2(bx[0],bx[3])];}catch(e){return null;}}
 function mdBuf(PX){ if(!MD.mA||MD.mA.length!==PX*PX){MD.mA=new Float32Array(PX*PX); MD.mB=new Float32Array(PX*PX);} return [MD.mA,MD.mB];}
 // stroke a polyline (pixel coords) into mask M at full width w px; dash=[on,off] px; returns along-length
-function mdStroke(M,PX,pts,w,dash,bb,s0=0){ const h=w/2+0.75; let sAcc=s0;
+function mdStroke(M,PX,pts,w,dash,bb,s0=0,butt=false){ const h=w/2+0.75; let sAcc=s0;
+  // butt: the line stops flat across its two ends (joins stay round). The cut planes use the direction over the first/last half width, so a short
+  // first or last segment cannot leave a round cap from the next joint sticking out past the end.
+  let SA=null, EA=null; if(butt&&pts.length>1){ const ax=(k0,dk)=>{ const p0=pts[k0]; let k=k0+dk; while(k>0&&k<pts.length-1&&Math.hypot(pts[k][0]-p0[0],pts[k][1]-p0[1])<w*0.5)k+=dk;
+      const dx=pts[k][0]-p0[0], dy=pts[k][1]-p0[1], l=Math.hypot(dx,dy); return l>1e-6?[p0[0],p0[1],dx/l,dy/l]:null;}; SA=ax(0,1); EA=ax(pts.length-1,-1);}
   for(let n=0;n<pts.length-1;n++){ const ax=pts[n][0],ay=pts[n][1],bx=pts[n+1][0],by=pts[n+1][1], ux=bx-ax, uy=by-ay, L2=ux*ux+uy*uy, len=Math.sqrt(L2);
     if(len<1e-6){continue;} const y0=Math.max(0,Math.floor(Math.min(ay,by)-h)), y1=Math.min(PX-1,Math.ceil(Math.max(ay,by)+h)); if(y0>y1){sAcc+=len; continue;}
     const xa=Math.max(0,Math.floor(Math.min(ax,bx)-h)), xb=Math.min(PX-1,Math.ceil(Math.max(ax,bx)+h)); if(xa>xb){sAcc+=len; continue;}
@@ -6828,8 +6836,10 @@ function mdStroke(M,PX,pts,w,dash,bb,s0=0){ const h=w/2+0.75; let sAcc=s0;
     const steep=Math.abs(uy)>1e-3, ext=steep?h*len/Math.abs(uy):0;
     for(let py=y0;py<=y1;py++){ const cy=py+0.5; let x0=xa,x1=xb;
       if(steep){const tc=(cy-ay)/uy, xc=ax+ux*Math.max(0,Math.min(1,tc)); x0=Math.max(xa,Math.floor(xc-ext-h)); x1=Math.min(xb,Math.ceil(xc+ext+h));}
-      for(let px=x0;px<=x1;px++){ const cx=px+0.5, t=Math.max(0,Math.min(1,((cx-ax)*ux+(cy-ay)*uy)/L2)), ex=ax+ux*t-cx, ey=ay+uy*t-cy, d=Math.sqrt(ex*ex+ey*ey);
+      for(let px=x0;px<=x1;px++){ const cx=px+0.5, tr=((cx-ax)*ux+(cy-ay)*uy)/L2, t=Math.max(0,Math.min(1,tr)), ex=ax+ux*t-cx, ey=ay+uy*t-cy, d=Math.sqrt(ex*ex+ey*ey);
         let cov=w*0.5+0.5-d; if(cov<=0)continue; if(cov>1)cov=1;
+        if(SA){const a=(cx-SA[0])*SA[2]+(cy-SA[1])*SA[3]; if(a<0.5){cov*=Math.max(0,0.5+a); if(cov<=0)continue;}}
+        if(EA){const a=(cx-EA[0])*EA[2]+(cy-EA[1])*EA[3]; if(a<0.5){cov*=Math.max(0,0.5+a); if(cov<=0)continue;}}
         if(dash){const P2=dash[0]+dash[1], m=((sAcc+t*len)%P2+P2)%P2; cov*=Math.max(0,Math.min(1,Math.min(m+0.5,dash[0]-m+0.5)));}
         const k=py*PX+px; if(cov>M[k])M[k]=cov;}}
     sAcc+=len;}
@@ -6867,7 +6877,7 @@ function* mdVectors(t,img,PX){
   yield;
   // runs: translucent corridor at the run's real width with a crisp edge, then a white casing and the difficulty line on top
   const runs=F.runs.filter(f=>near(f,f.st.w));
-  for(const f of runs){ const q=toPx(f.pts), w=Math.max(2,px(f.st.w)); if(w<7)continue; mdStroke(MA,PX,q,w,f.st.glade?[px(7),px(5)]:null,bb); mdStroke(MB,PX,q,Math.max(1,w-2.6),null,bb);
+  for(const f of runs){ const q=toPx(f.pts), w=Math.max(2,px(f.st.w)); if(w<7)continue; mdStroke(MA,PX,q,w,f.st.glade?[px(7),px(5)]:null,bb,0,true); mdStroke(MB,PX,q,Math.max(1,w-2.6),null,bb,0,true);
     const ec=f.st.glade?[38,110,62]:f.st.d==='advanced'||f.st.d==='expert'?[70,74,84]:f.st.c; // corridor: a pale, snow-like tint of the run's colour, edged in it
     mdPaint(img,PX,MA,bb,ec,0.6,MB,MAPD.runFill*(f.st.bowl?0.7:1),f.st.fc); yield; }
   if(MAPD.runLine>0){ const lw=3.2*MAPD.runLine;

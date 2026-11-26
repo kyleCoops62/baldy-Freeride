@@ -316,13 +316,13 @@ helicopter map
 - state/config: HV
 - functions: mapBox, hvFit, w2h, h2w, label, drawHeliMap, openHeli, closeHeli, evUV, zoomAt
 
-## 72_heli_map_3d.js (160 lines)
+## 72_heli_map_3d.js (162 lines)
 3D helicopter map: the whole mountain as a relief you can orbit, zoom and drop into
 - state/config: MAP3D_DEF, H3
 - saved settings: baldy.map3d
 - functions: h3Fit, w2px, buildHeli3D, h3Cands, h3LabelInst, h3LabelEl, h3Hit, h3LayoutLabels, h3CamPos, h3Pick, h3Visible, renderHeli3D, h3Zoom, h3Clamp, h3MaxD, heliReadout, setHeliView, heliDrop
 
-## 73_heli_map_detail.js (350 lines)
+## 73_heli_map_detail.js (358 lines)
 3D map close-up detail (Kyle 11-26: "make the 3d map even more detailed especially when you zoom in and rework the way the runs look")
 - state/config: MAPD_DEF, MAPD, MD, MD_CELL, MD_DIFF, MD_WK_TAIL
 - saved settings: baldy.mapdetail

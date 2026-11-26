@@ -36,7 +36,9 @@ function buildHeli3D(){
   for(let j=0;j<M;j+=6)for(let i=0;i<M;i+=6){const x=(i/M)*W-W/2,z=(j/M)*Hd-Hd/2; if(ROCKM(x,z)>0.55){const e=4,sl=Math.hypot(H(x+e,z)-H(x-e,z),H(x,z+e)-H(x,z-e))/(2*e); if(sl>0.6){c.fillStyle='rgba(230,30,25,.42)';c.fillRect(i-0.5,j-0.5,7,7);if(sl>0.7){c.strokeStyle='rgba(150,10,10,.9)';c.lineWidth=1.6;c.beginPath();c.moveTo(i,j+5);c.lineTo(i+5,j);c.stroke();}}}}
   // runs in trail-map style: a translucent corridor at the run's real width, then a white casing and the difficulty colour on top
   const runPath=r=>{c.beginPath(); for(const sg of r.segs)sg.forEach((q,i)=>{const [u,v]=w2px(q[0],q[1],M);i?c.lineTo(u,v):c.moveTo(u,v);});};
+  c.lineCap='butt'; /* run corridors end flat, as on the close-up tiles */
   for(const r of LINES.runs){const st=mdRunStyle(r); runPath(r); c.setLineDash(st.glade?[10,7]:[]); c.strokeStyle=mdCss(st.fc,MAPD.runFill*(st.bowl?0.7:1)); c.lineWidth=Math.max(3,st.w*M/W); c.stroke();}
+  c.lineCap='round';
   c.setLineDash([]); for(const r of LINES.runs){const st=mdRunStyle(r); runPath(r); c.strokeStyle='rgba(255,255,255,.85)'; c.lineWidth=st.lane?4.5:7.5; c.stroke();}
   for(const r of LINES.runs){const st=mdRunStyle(r); runPath(r); c.setLineDash(st.glade||st.free?[14,9]:[]); c.strokeStyle=mdCss(st.c); c.lineWidth=st.lane?2.4:st.d==='expert'?5:4.2; c.stroke();
     if(st.d==='expert'){c.setLineDash([4,6]); c.strokeStyle='rgba(255,255,255,.85)'; c.lineWidth=1.3; c.stroke();}}
