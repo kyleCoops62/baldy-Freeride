@@ -49,7 +49,7 @@ function analyzeMix(body){
   MIX.hipsY=bp.Hips.y; MIX.headY=bp.Head.y; MIX.neckY=bp.Neck.y;
 }
 // a garment is a shell grown out of the body along its normals, so it is skinned to the same bones and folds with them
-function buildShell(src,mask,thick,tint,fill=0){
+function buildShell(src,mask,thick,tint,fill=0,rimAx=1){
   const geo=src.geo, P=geo.attributes.position, N=geo.attributes.normal, idx=geo.index.array, canon=src.canon, n=P.count;
   const tris=[]; for(let t=0;t<idx.length;t+=3){const a=idx[t],b=idx[t+1],c=idx[t+2];if(mask[a]&&mask[b]&&mask[c])tris.push(a,b,c);}
   // boundary (hems and cuffs): edges used by one triangle, on welded vertices
@@ -68,15 +68,15 @@ function buildShell(src,mask,thick,tint,fill=0){
     uv[o*2]=UV.getX(v);uv[o*2+1]=UV.getY(v); for(let k=0;k<4;k++){si[o*4+k]=SI.getComponent(c,k);sw[o*4+k]=SW.getComponent(c,k);}
     const tc=tint(x,y,z,c,r); col[o*3]=tc;col[o*3+1]=tc;col[o*3+2]=tc;}
   const ix=new Uint32Array(tris.length); for(let i=0;i<tris.length;i++)ix[i]=used[tris[i]];
-  if(fill>0){ // fabric bridges hollows (a gaiter over lips and nostrils): relax each point toward its neighbours, but only outward along its normal
+  if(fill>0||rimAx!==1){ // fabric bridges hollows (a gaiter over lips and nostrils): relax each point toward its neighbours, but only outward along its normal
     const cv=new Int32Array(m), cid=new Map(); for(let v=0;v<n;v++){const o=used[v];if(o<0)continue;const c=canon[v];if(!cid.has(c))cid.set(c,cid.size);cv[o]=cid.get(c);}
     const K=cid.size, cp=new Float32Array(K*3), cn=new Float32Array(K*3), nb=Array.from({length:K},()=>new Set());
     for(let o=0;o<m;o++){const k=cv[o];for(let j=0;j<3;j++){cp[k*3+j]=pos[o*3+j];cn[k*3+j]=nor[o*3+j];}}
     for(let t=0;t<ix.length;t+=3)for(let e=0;e<3;e++){const a=cv[ix[t+e]],b=cv[ix[t+(e+1)%3]];nb[a].add(b);nb[b].add(a);}
     const rk=new Uint8Array(K); for(let v=0;v<n;v++)if(used[v]>=0)rk[cid.get(canon[v])]=ring[canon[v]];
     const tmp=new Float32Array(K*3);
-    for(let it=0;it<8;it++){tmp.set(cp); // the cut edge follows a smooth line, not the sawtooth of the body's triangles
-      for(let k=0;k<K;k++){if(rk[k])continue;let s=0,c=0;for(const q of nb[k])if(!rk[q]){s+=tmp[q*3+1];c++;}if(c)cp[k*3+1]=0.5*tmp[k*3+1]+0.5*s/c;}}
+    for(let it=0;it<8;it++){tmp.set(cp); /* the cut edge follows a smooth line, not the sawtooth of the body's triangles: smoothed along rimAx (y round the face, x round the wrists in the bind pose) */
+      for(let k=0;k<K;k++){if(rk[k])continue;let s=0,c=0;for(const q of nb[k])if(!rk[q]){s+=tmp[q*3+rimAx];c++;}if(c)cp[k*3+rimAx]=0.5*tmp[k*3+rimAx]+0.5*s/c;}}
     for(let it=0;it<fill;it++){tmp.set(cp);
       for(let k=0;k<K;k++){if(!nb[k].size)continue;let ax=0,ay=0,az=0;for(const q of nb[k]){ax+=tmp[q*3];ay+=tmp[q*3+1];az+=tmp[q*3+2];}const c=nb[k].size;
         const d=(ax/c-tmp[k*3])*cn[k*3]+(ay/c-tmp[k*3+1])*cn[k*3+1]+(az/c-tmp[k*3+2])*cn[k*3+2]; if(d>0)for(let j=0;j<3;j++)cp[k*3+j]+=cn[k*3+j]*d;}}
@@ -118,7 +118,7 @@ function mixOutfit(){
   const bJ=mk(B,(x,y,z,i)=>B.wHand[i]<=0.12&&y>=hem&&y<collar&&B.wHead[i]<0.5);
   const bP=mk(B,(x,y,z,i)=>y<waist&&y>bootTop-0.03&&B.wHand[i]<=0.12&&!isArm(x,y));
   const bG=mk(B,(x,y,z,i)=>B.wHand[i]>0.02);
-  if(!out.drapeJ)out.jacket.push(buildShell(B,bJ,jThick,jTint)); if(!out.drapeP)out.pants.push(buildShell(B,bP,(x,y,z)=>pantsT(y,x,z),pTint)); out.gloves.push(buildShell(B,bG,(x,y,z,c)=>0.006+0.016*Math.max(0,1-B.wHand[c]/0.6),(x,y,z,c,r)=>r<=1?0.6:1)); // gauntlet cuff over the sleeve
+  if(!out.drapeJ)out.jacket.push(buildShell(B,bJ,jThick,jTint)); if(!out.drapeP)out.pants.push(buildShell(B,bP,(x,y,z)=>pantsT(y,x,z),pTint)); out.gloves.push(buildShell(B,bG,(x,y,z,c)=>0.006+0.016*Math.max(0,1-B.wHand[c]/0.6),(x,y,z,c,r)=>r<=1?0.6:1,0,0)); // gauntlet cuff over the sleeve
   // face mask: a fleece gaiter grown from the lower face and neck, pulled up to tuck under the goggles' foam
   const eyeY=M.eye.y; out.mask=[buildShell(B,mk(B,(x,y,z,i)=>B.wHand[i]<0.1&&y>collar-0.07&&y<eyeY-0.02&&!isArm(x,y)),(x,y,z)=>0.007+(z<0?0.004:0),(x,y,z,c,r)=>r===0?0.7:1,12)];
   if(T)out.jacket.push(buildShell(T,mk(T,(x,y)=>y>=hem&&y<collar),(x,y,z)=>jThick(x,y,z)-0.004,jTint));
@@ -152,8 +152,11 @@ function attachMix(R){
   // fingers wrap around the pole grip
   for(const [k,b] of Object.entries(bones)){const m=/^(Left|Right)Hand(Thumb|Index|Middle|Ring|Pinky)([123])$/.exec(k); if(!m)continue;
     const sgn=M.side[m[1]]; const dirW=bones[k].children[0]?bones[k].children[0].position.clone().applyQuaternion(bindWQ[k]).normalize():new THREE.Vector3(sgn,0,0);
-    const axisW=new THREE.Vector3().crossVectors(dirW,m[2]==='Thumb'?new THREE.Vector3(0,-0.6,0.8).normalize():new THREE.Vector3(0,-1,0)).normalize();
-    const axisL=axisW.applyQuaternion(bindWQ[k].clone().invert()); const ang=m[2]==='Thumb'?(m[3]==='1'?0.7:0.85):(m[3]==='1'?1.25:1.35);
+    // the Blender rider's thumb lies forward and down from the palm: it opens a little at the base and closes round the grip, its tip on the
+    // curled index finger (axis and angles searched offline for the tip-on-index-finger fit; the reference mirrors with the side)
+    const bfT=!!drape.jacket&&m[2]==='Thumb', tRef=bfT?new THREE.Vector3(sgn,-1,-1).normalize():new THREE.Vector3(0,-0.6,0.8).normalize();
+    const axisW=new THREE.Vector3().crossVectors(dirW,m[2]==='Thumb'?tRef:new THREE.Vector3(0,-1,0)).normalize();
+    const axisL=axisW.applyQuaternion(bindWQ[k].clone().invert()); const ang=bfT?[0,-0.4,1.0,1.0][+m[3]]:m[2]==='Thumb'?(m[3]==='1'?0.7:0.85):(m[3]==='1'?1.25:1.35);
     b.quaternion.multiply(new THREE.Quaternion().setFromAxisAngle(axisL,ang));}
   if(hair)hair.visible=false;
   R.root.add(inst); R.mix=M;
