@@ -81,10 +81,16 @@ WORLD TERRAIN: streamed quadtree over the whole valley (replaces the single 15 m
 - state/config: WT
 - functions: wtMat, wtIndex, wtNode, wtInit, wtY, wtBuild, wtFree, wtWant, wtSelect, updateWorldTerrain
 
-## 20_tracks.js (80 lines)
+## 20_tracks.js (81 lines)
 ski tracks: two thin grooves laid behind the skis
 - state/config: TN, TRK_LIFT, TCOL, TSHADE
 - functions: trkShift, trackBreak, trackPoint, trackShade, trackProfile, trackSeg, trackClear, updateTracks
+
+## 20b_powder_tracks.js (98 lines)
+lasting tracks in powder (v36, audit item 8)
+- state/config: PTR_DEF, PTR, PT_ST, PT, PT_MAXS, PTC, PT_KEY
+- saved settings: baldy.powtracks
+- functions: ptFrameXZ, ptFrame, ptProfile, ptSeg, ptHide, ptDirty, ptFlush, ptDraw, ptAdd, ptSize, ptStep, ptCrater, ptHead, ptFill, ptSave, ptLoad, ptRebuild, ptRebuildStep, ptClear
 
 ## 21_bootprints.js (17 lines)
 boot prints: alternating left/right prints pressed into the snow while you walk with skis off (deeper and darker in powder)
@@ -194,6 +200,9 @@ snow spray (42_spray): takeoff kicks, crash bursts, clearing on a drop, and the 
 
 ## 50c_far_shadow_system.js (10 lines)
 far shadows (16b_far_shadow): per-frame check and the settings
+
+## 50d_powder_tracks_system.js (16 lines)
+lasting powder tracks: per frame work and settings (20b_powder_tracks)
 
 ## 51_sky_weather.js (140 lines)
 SKY + WEATHER: the real sun path over Sun Valley from the game clock, sky/fog/light colours, weather, snowfall, night
