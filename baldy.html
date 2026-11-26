@@ -6877,9 +6877,11 @@ function* mdVectors(t,img,PX){
   yield;
   // runs: translucent corridor at the run's real width with a crisp edge, then a white casing and the difficulty line on top
   const runs=F.runs.filter(f=>near(f,f.st.w));
-  for(const f of runs){ const q=toPx(f.pts), w=Math.max(2,px(f.st.w)); if(w<7)continue; mdStroke(MA,PX,q,w,f.st.glade?[px(7),px(5)]:null,bb,0,true); mdStroke(MB,PX,q,Math.max(1,w-2.6),null,bb,0,true);
-    const ec=f.st.glade?[38,110,62]:f.st.d==='advanced'||f.st.d==='expert'?[70,74,84]:f.st.c; // corridor: a pale, snow-like tint of the run's colour, edged in it
-    mdPaint(img,PX,MA,bb,ec,0.6,MB,MAPD.runFill*(f.st.bowl?0.7:1),f.st.fc); yield; }
+  // corridors that share a look are painted as one union, so where two runs overlap the tint doesn't double and neither edge line shows inside the other
+  const cg=new Map(); for(const f of runs){ if(px(f.st.w)<7)continue; const ec=f.st.glade?[38,110,62]:f.st.d==='advanced'||f.st.d==='expert'?[70,74,84]:f.st.c, a2=MAPD.runFill*(f.st.bowl?0.7:1), k=ec+'|'+f.st.fc+'|'+a2;
+    if(!cg.has(k))cg.set(k,{ec,a2,fc:f.st.fc,l:[]}); cg.get(k).l.push(f);}
+  for(const g of cg.values()){ yield* mdEach(g.l,f=>{const q=toPx(f.pts), w=Math.max(2,px(f.st.w)); mdStroke(MA,PX,q,w,f.st.glade?[px(7),px(5)]:null,bb,0,true); mdStroke(MB,PX,q,Math.max(1,w-2.6),null,bb,0,true);});
+    mdPaint(img,PX,MA,bb,g.ec,0.6,MB,g.a2,g.fc); yield; } /* corridor: a pale, snow-like tint of the run's colour, edged in it */
   if(MAPD.runLine>0){ const lw=3.2*MAPD.runLine;
     yield* mdEach(runs,f=>{mdStroke(MA,PX,toPx(f.pts),(f.st.lane?2.2:lw)+2.6,null,bb);}); mdPaint(img,PX,MA,bb,[255,255,255],0.92); yield;
     for(const st of ['easy','intermediate','advanced','expert','freeride']){ let any=false;

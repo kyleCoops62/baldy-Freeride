@@ -71,6 +71,7 @@ v12: no edge catch, easier flips (flipUp 5.4), cliff zones red fill on maps. M1 
 - D v33b heli map sharpens faster (coordinator 11-26 "prefetch, nearest first, fade in"): whole screen has close-up map in ~0.5 s (was ~2.5 s), coarse first then refined, tiles dissolve in, nearby squares prefetched, tile painting 37% faster, fully sharp ~2.9 s (was ~3.2 s), frame spikes 35 -> ~20 ms, bake budget 12 ms (map-open frames skip the main 3D view).
 - D v33c heli map bake worker: close-up tile pixels and run/lift/road drawing move to a background thread, so fully sharp takes ~1.4 s (was ~2.6 s), with a main-thread fallback if the page blocks workers. New settings: background thread, fade-in, load nearby squares ahead.
 - D v33d heli map up close: forest edges along run cuts no longer stair-step, run corridors end flat (no round blobs past the top of a run).
+- D v33e heli map up close: run corridors of the same kind are painted as one shape, so where runs join or cross the tint no longer doubles and one run's edge line no longer shows inside the other (tests/node/maprunpaint.mjs).
 - D feel: pole push stronger (5.6 base, fades at 13 m/s), FEEL camFollowY/bite/powSink/powSpray
 - Kyle picked: main baldy.html is the base; Mac's separate game.html (lidar 1 m USGS heightmaps, career phone, garage, Blender pipeline) merges INTO it.
 - Vision (Kyle): open world, many resorts, start as broke ski bum rolling into town, work up to pro.
