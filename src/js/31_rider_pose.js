@@ -18,7 +18,8 @@ function poseRider(R,c,fore,lean,t=0,grab=null,B=null){
   const af=F?F.ankleFlex:1, ak=af*(0.05*c+0.03*Math.max(0,Math.min(1,(B&&B.load||1)-1)))*(1+0.5*(1-hb)/0.3)+0.1*c*(1-hb);
   // lower body: the hips also slide toward the inside of the turn over the feet (legs inclined more than the chest)
   const P=_v1.set(lean*(0.05+0.07*ang+0.06*hd)+Lz*0.07*(hx-lean)+Lz*0.035*hx-lb*lean*0.08,0.98-0.42*c,-0.07-0.14*c*hb+fore*0.08+ak);
-  const pitch=0.22+c*0.62*hb+fore*0.28+sw*0.5, roll=-rl*0.2+rl*0.32*ang+sw*0.4+Lz*(0.12*(hx-chL)+0.2*rl);
+  const hdr=B&&B.hdr>0.01?B.hdr:0, pst=B&&B.pst>0.01?B.pst:0; // superpipe hand drag + pipe stance (63_superpipe_ride)
+  const pitch=0.22+c*0.62*hb+fore*0.28+sw*0.5+0.12*hdr, roll=-rl*0.2+rl*0.32*ang+sw*0.4+Lz*(0.12*(hx-chL)+0.2*rl)-(hdr?B.hdS*0.5*hdr:0);
   _q.setFromEuler(_e.set(0.22+c*0.5*hb+fore*0.2,0,-lean*(0.2+0.08*ld+0.06*hd))); // pelvis tips with the legs: inside hip low, outside leg long
   R.pelvis.position.copy(P); R.pelvis.quaternion.copy(_q);
   const _qp=_q.clone();
@@ -57,7 +58,9 @@ function poseRider(R,c,fore,lean,t=0,grab=null,B=null){
         A.wr.z=0.3+0.32*reach; A.wr.y=0.17+0.22*Math.max(0,reach)-0.1*Math.max(0,-reach); A.wr.x=sx*(0.26+0.04*Math.max(0,-reach));}
       else if(B.tp>=0&&Math.sign(sx)===Math.sign(B.tpS)){const p=B.tp, sw=p<0.3?p/0.3:1-(p-0.3)/0.7, pl=(FEEL.plant||1); // flick the wrist forward, plant, let the pole drag back
         A.wr.z+=0.2*sw*pl; A.wr.y+=0.06*sw*pl; A.wr.x+=sx*0.04*sw*pl;}}
+    if(pst&&gA<=0){A.wr.z+=0.1*pst; A.wr.y-=0.06*pst; A.wr.x-=sx*0.05*pst;} // pipe stance: hands forward and in, ready for the wall
     A.wr.applyQuaternion(_q).add(P);
+    if(hdr&&gA<=0&&B.hdP&&Math.sign(sx)===B.hdS){A.wr.lerp(B.hdP,hdr); const dv=_v2.subVectors(A.wr,A.sh), l=dv.length(); if(l>0.55)A.wr.copy(A.sh).addScaledVector(dv,0.55/l);} // hand drag: the inside glove goes down onto the wall (as far as the arm reaches)
     if(gA>0){const g=GRABT[grab.type];
       if(Math.sign(sx)===g[0])A.wr.lerp(_gt.set(g[1],g[2],g[3]),Math.min(1,gA*1.4));
       else A.wr.lerp(_gt.set(sx*0.62,0.95,0.05),gA*0.8);}
@@ -73,6 +76,7 @@ function poseRider(R,c,fore,lean,t=0,grab=null,B=null){
     else if(B&&B.tp>=0&&Math.sign(sx)===Math.sign(B.tpS)){const p=B.tp, pl=Math.min(1,FEEL.plant||1);
       const T=p<0.25?_gt.set(sx*0.55,-0.5+0.4*c,0.8):p<0.7?_gt.set(sx*0.6,-0.97+0.42*c,0.85-1.6*(p-0.25)):_gt.set(sx*0.48,0,-0.5-0.15*c); tip.lerp(T,pl*(p<0.85?1:(1-p)/0.15));}
     if(B&&B.ar>0.3&&B.pole<0)tip.lerp(_gt.set(sx*0.7,-0.2,-0.6),Math.min(1,(B.ar-0.3)*1.2));
+    if(pst)tip.lerp(_gt.set(sx*0.45,0.15,-0.75),0.6*Math.min(1,pst)); if(hdr&&Math.sign(sx)===B.hdS)tip.lerp(_gt.set(sx*0.8,0.1,-0.9),hdr); // poles up off the pipe walls; the dragging hand's pole trails
     A.tip=(A.tip||new THREE.Vector3()).copy(tip);
     const pd=tip.sub(hand).normalize();
     A.pole.position.copy(hand); A.pole.quaternion.setFromUnitVectors(_up,pd.negate());

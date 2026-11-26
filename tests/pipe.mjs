@@ -20,14 +20,15 @@ const SK={len:1.8,waist:0.1,R:17,grip:1,glide:1,pop:1,spin:1,forgive:1,stab:1}, 
 ${sstep}
 const ED={grid:new Map(),objs:[]}; const EDK=(i,j)=>(i+4096)*8192+(j+4096); ${edLocal}
 ${rd('13_height.js')}
-${rd('14_superpipe.js').replace(/const _pipeDye[\s\S]*$/,'')}
+const terrainColor=(x,z,n,c)=>c.setRGB(1,1,1), snowMat=null;
+${rd('14_superpipe.js')}
 ${rd('36_state_feel.js')}
 ${rd('38_physics.js')}
 ${rd('39_air_landing.js')}
 ${rd('63_superpipe_ride.js')}
 function addPipe(p){const o={id:1,t:'pipe',x:${TMAP?'TM.x0+10.5*TM.w':0},z:${TMAP?'TM.top+50':-300},rot:0,p:Object.assign(${pipeT.replace(/\[([-\d.]+),[^\]]*\]/g,'$1')},p||{})}; pipeDims(o); ED.objs=[o]; PIPE.list=[o]; ED.grid.clear();
   const r=o.R; for(let i=Math.floor((o.x-r)/32);i<=Math.floor((o.x+r)/32);i++)for(let j=Math.floor((o.z-r)/32);j<=Math.floor((o.z+r)/32);j++)ED.grid.set(EDK(i,j),[o]); return o;}
-export {THREE,S,FEEL,PIPEF,input,step,H,pipeAt,pipeSurf,pipeProf,addPipe,flashes,normalAt,placeAt,g};`;
+export {THREE,S,FEEL,PIPEF,input,step,H,pipeAt,pipeSurf,pipeProf,addPipe,flashes,normalAt,placeAt,g,pipeMesh};`;
 fs.writeFileSync(OUT,mod);
 const G=await import(pathToFileURL(OUT).href+'?'+Date.now());
 const {S,FEEL,PIPEF,input,THREE}=G; if(process.env.FJ)Object.assign(FEEL,JSON.parse(process.env.FJ)); if(process.env.PJ)Object.assign(PIPEF,JSON.parse(process.env.PJ));
@@ -76,3 +77,12 @@ if(sc==='sum'){const hits=[]; G.placeAt(o.x,o.z-P.E-6); S.vel.set(0,0,3); const 
 if(sc==='deck'){G.placeAt(o.x+P.W2+P.dTop+2,o.z+30); S.vel.set(0,0,6); const dt=1/360; let k=0;
   for(let t=0;t<8;t+=dt){input.lean=0; input.crouch=false; const v=S.pos.x-o.x; if(S.ground&&v>P.W2+P.dTop-0.5)input.lean=+(process.env.L||0.6); G.step(dt);
     if(++k%60===0)console.log(`t ${t.toFixed(2)} u ${(S.pos.z-o.z).toFixed(1)} v ${(S.pos.x-o.x).toFixed(2)} d ${S.pipeZ?S.pipeZ.d.toFixed(2):'-'} sp ${S.vel.length().toFixed(1)} vel ${S.vel.x.toFixed(1)},${S.vel.y.toFixed(1)},${S.vel.z.toFixed(1)} psi ${(S.psi*57.3).toFixed(0)} gr ${S.ground?1:0} cr ${S.crashed>0?1:0} air ${S.pipeAir?(S.pipeAir.drop?'drop':'out'):0} | ${G.flashes.slice(-1)[0]||''}`);}}
+// ---- 3. mesh: the drawn pipe (true vert + coping lip) against the physics surface, mid-pipe, right wall
+if(sc==='all'||sc==='mesh'){const m=G.pipeMesh(o), a=m.geometry.attributes.position; let nan=0; for(let i=0;i<a.array.length;i++)if(!isFinite(a.array[i]))nan++;
+  const u=P.u0+Math.round((P.L/2-P.u0)/0.6)*0.6, pts=[]; for(let k=0;k<a.count;k++){const x=a.getX(k), z=a.getZ(k); if(Math.abs(z-(o.z+u))<0.02&&x-o.x>P.W2&&x-o.x-P.W2<P.dTopV+0.3)pts.push([x-o.x-P.W2,a.getY(k)]);}
+  const fl=G.H(o.x,o.z+u), cop=fl+o.p.wall; let vMin=1e9,vMax=-1e9,lipIn=1e9,maxGap=0;
+  for(const [d,y] of pts){if(y>fl+P.hArcV+0.02&&y<cop-0.12){vMin=Math.min(vMin,d);vMax=Math.max(vMax,d);} if(y>cop-0.3&&y<=cop+0.01)lipIn=Math.min(lipIn,d);
+    if(d>0.1&&d<P.dTop){const hp=G.H(o.x+P.W2+d,o.z+u); if(y<cop-0.35)maxGap=Math.max(maxGap,Math.abs(y-0.02-hp)<0.5?0:0);}}
+  // horizontal gap between the drawn wall and the physics wall at the same height
+  let hg=0; for(const [d,y] of pts){if(d<=0||y>cop-0.3)continue; let lo=0,hi=P.dTop; for(let i=0;i<40;i++){const mm=(lo+hi)/2; if(G.H(o.x+P.W2+mm,o.z+u)<y-0.02)lo=mm; else hi=mm;} hg=Math.max(hg,Math.abs(lo-d));}
+  console.log(`mesh: ${a.count} verts, ${nan} NaN; vert face from ${(P.hArcV).toFixed(2)} m to the lip spans ${(vMax-vMin).toFixed(3)} m across (0 = true vert); lip reaches ${(P.dTopV-lipIn).toFixed(2)} m out over the wall (P.lip ${P.lip}); drawn wall to ridden wall at the same height: ${(hg*100).toFixed(1)} cm at most`);}

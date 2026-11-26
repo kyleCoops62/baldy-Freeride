@@ -43,11 +43,11 @@ terrain park: four real tabletop kickers (S, M, L, XL) on an open 18° fall line
 - state/config: PARK, KICK, KICK_DEF
 - functions: kickDims, initPark, parkUV, parkLip, kickerProfile, kickCut, kickWall, kickRampAt, rampFoot, parkCheck, parkH
 
-## 14_superpipe.js (83 lines)
+## 14_superpipe.js (102 lines)
 SUPERPIPE: a 22 ft competition halfpipe (Kyle 11-26 "there's no superpipe"), an editor object (F4) that replaces the snow under it
-- state/config: PIPE, PIPE_DEF, PIPEF
+- state/config: PIPE, PIPE_DEF, PIPEF, PIPE_VPHYS
 - saved settings: baldy.pipe
-- functions: pipeDims, pipeBase, pipeFit, pipeProf, pipeSurf, pipeObj, pipeH, pipeAt, pipeNormal, pipePatch, pipeTerrainSync, pipeMesh
+- functions: pipeDims, pipeBase, pipeFit, pipeProf, pipeDV, pipeSurf, pipeObj, pipeH, pipeAt, pipeNormal, pipePatch, pipeTerrainSync, pipeMesh
 
 ## 15_testmap.js (63 lines)
 PHYSICS TEST MAP: a compact course built from the game's own pieces, for tuning feel fast (menu: Test map)
@@ -118,7 +118,7 @@ rider model (shared materials, so the menu preview and the game always match)
 - state/config: MAT
 - functions: applyColors, roundBox, capsule, mesh, skiGeometry, skiTopsheet, makeTube, setTube, ik, buildRider, applyStyle
 
-## 31_rider_pose.js (80 lines)
+## 31_rider_pose.js (84 lines)
 rider pose: poseRider (2-bone IK for legs and arms, grabs GRABT, walk cycle from R.walk)
 - state/config: GRABT
 - functions: poseRider
@@ -147,7 +147,7 @@ physics
 air and landing: predictLand, takeoff (spin/flip wind-up), land (judging, squash, powder burst), scoreAir, awardTrick
 - functions: predictLand, airPitchNow, airPitch, airFollowStep, endButter, takeoff, land, scoreAir, awardTrick
 
-## 40_body_pose.js (144 lines)
+## 40_body_pose.js (145 lines)
 visuals per frame
 - state/config: SKID
 - functions: fluidBody, edgeRoll, skiDentMat, skiDent, carveLift, updateSkier, crashBody
@@ -216,9 +216,9 @@ rails and boxes: Blender models + their slide line, ridden by railStep()
 - state/config: RAIL_FILES, RAIL_NAMES, RAILM, RAILF
 - functions: loadRailModels, railWorld, railAt, railTry, railStep, railOff
 
-## 63_superpipe_ride.js (50 lines)
+## 63_superpipe_ride.js (83 lines)
 SUPERPIPE riding: heading on the walls, wall load, pumping, launching off the coping, the air swing, pipe trick names
-- functions: skiFwd, psiFrom, pipeKeep, pipeLoad, pipePump, pipeEdge, pipeAirStep, pipeLine, pipeSnow, pipeScore
+- functions: skiFwd, psiFrom, pipeKeep, pipeLoad, pipePump, pipeEdge, pipeAirStep, pipeLipCatch, pipeLine, pipeScore, pipeBody, pipeDragSlow, pipeTrickName
 
 ## 64_rail_gardens.js (7 lines)
 seeded rail gardens: bottom of Lower College and the top of Upper College (Saddle)

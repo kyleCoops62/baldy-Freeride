@@ -929,14 +929,19 @@ function parkH(x,z){
 
 // ---------- SUPERPIPE: a 22 ft competition halfpipe (Kyle 11-26 "there's no superpipe"), an editor object (F4) that replaces the snow under it ----------
 // Shape across the pipe (d = distance past the edge of the flat bottom): flat floor, a round transition of radius p.trans that steepens
-// to p.vert° (a heightfield can't hold a true 90° vert, so the last bit is a straight p.vert° face up to the coping), a flat deck,
+// to p.vert° (90 = true vert), then a straight vert face up to the coping, a flat deck,
 // then an outer berm down to the natural snow. Along the pipe the floor is a straight line fitted to the slope (or p.pitch°),
 // dug p.dig m into it; a drop-in ramp at the top, the walls taper away at the bottom. H() asks pipeH() to replace the snow here,
 // so the physics rides exactly the surface the pipe mesh draws. Riding (wall launches, air swing, tricks) is in 63_superpipe_ride.
 const PIPE={list:[],skip:false,info:{o:null,u:0,v:0,d:0,side:1,ang:0,kap:0,fl:0,cop:0,ws:1,inner:false}};
-const PIPE_DEF={drift:0.25,inset:0.3,pump:1,swing:1,line:0.35,lineAng:60,upAng:65,rate:4,vmax:14,soft:0.5,amp:60,grip:1};
+const PIPE_DEF={drift:0.1,land:1,inset:0.3,pump:1,swing:1,line:0.35,lineAng:60,upAng:65,rate:4,stroke:0.55,ice:2,amp:60,grip:1,stance:1,drag:1};
 const PIPEF=sysStore('baldy.pipe',PIPE_DEF);
-function pipeDims(o){const p=o.p, P=o.P={}, am=Math.min(89,p.vert)*Math.PI/180, r=p.trans;
+// The physics rides a heightfield, which can't stand at 90°, so its arc stops at PIPE_VPHYS° and the last metre is a straight face that
+// steep (the snow you ride is never more than ~5 cm from the drawn wall). The mesh draws the real shape: each row is placed at the
+// height the physics gives it, but across the pipe where the true p.vert° wall has that height, so a 90° pipe looks and launches vertical.
+const PIPE_VPHYS=86;
+function pipeDims(o){const p=o.p, P=o.P={}, am=Math.min(PIPE_VPHYS,p.vert)*Math.PI/180, r=p.trans; P.lip=p.lip??0.15; P.lipT=0.1+P.lip*0.4;
+  {const av=Math.min(90,p.vert)*Math.PI/180, ha=r*(1-Math.cos(av)); P.amV=av; if(p.wall<=ha){const a=Math.acos(1-p.wall/r); P.amV=a; P.hArcV=p.wall; P.dTopV=r*Math.sin(a);} else {P.hArcV=ha; P.dTopV=r*Math.sin(av)+(p.wall-ha)/Math.max(1e-9,Math.tan(av));}}
   P.W2=p.flat/2; P.r=r; P.wall=p.wall; P.am=am; P.L=p.len; P.E=p.entry; P.Lo=20; P.deck=p.deck; P.tb=Math.tan(Math.max(15,p.berm)*Math.PI/180);
   const hArc=r*(1-Math.cos(am));
   if(p.wall<=hArc){const a=Math.acos(1-p.wall/r); P.dArc=r*Math.sin(a); P.dTop=P.dArc; P.am=a;} else {P.dArc=r*Math.sin(am); P.dTop=P.dArc+(p.wall-hArc)/Math.tan(am);}
@@ -957,6 +962,9 @@ function pipeProf(P,d,out){
   if(d<P.dTop){out.h=P.hArc+(d-P.dArc)*Math.tan(P.am); out.ang=P.am; out.kap=0; return out;}
   out.h=P.wall; out.ang=0; out.kap=0; return out;}
 const _pp={h:0,ang:0,kap:0};
+// where across the pipe the drawn (true-vert) wall reaches the height the physics wall has at d
+function pipeDV(P,d){ if(d<=0)return d; if(d>=P.dTop)return d+(P.dTopV-P.dTop)*(1-sstep(P.dTop,P.dDeck,d));
+  const h=pipeProf(P,d,_pp).h; if(h<=P.hArcV){const r=P.r; return r*Math.sin(Math.acos(Math.min(1,1-h/r)));} return Math.min(P.dTopV,P.r*Math.sin(P.amV)+(h-P.hArcV)/Math.max(1e-9,Math.tan(P.amV)));}
 // full pipe surface at (u,v) over natural snow T; fills PIPE.info for the physics
 function pipeSurf(o,u,v,T){const P=o.P, F=P.fit||pipeFit(o), av=Math.abs(v), d=av-P.W2, I=PIPE.info;
   const fl=F.a+F.b*u, ws=u<=P.L?1:1-sstep(P.L,P.L+P.Lo,u);
@@ -996,15 +1004,26 @@ function pipeTerrainSync(){ const sig=PIPE.list.map(o=>[o.x,o.z,o.rot,JSON.strin
 const _pipeDye=new THREE.Color(0x2f62d0);
 function pipeMesh(o){ if(!o.P)pipeDims(o); const P=o.P; if(!P.fit)pipeFit(o); const ds=[]; // d past the flat, one side
   for(let d=-P.W2;d<0;d+=0.5)ds.push(d); const da=0.28/P.r; for(let a=0;a<P.am;a+=da)ds.push(P.r*Math.sin(a));
-  for(let i=0;i<=4;i++)ds.push(P.dArc+(P.dTop-P.dArc)*i/4); ds.push(P.dTop+0.04,P.dTop+0.22); for(let d=P.dTop+0.5;d<P.dDeck;d+=0.5)ds.push(d);
+  for(let i=0;i<=8;i++)ds.push(i===8?P.dTop:P.dArc+(P.dTop-P.dArc)*i/8); const iTop=ds.length-1; // the last vert row: the lip rows go right after it
+  // the coping lip: a lip of hard snow that hangs P.lip m out over the vert (rows fold back inward: dv = how far the row sits
+  // back toward the floor from the top of the vert, dy = its height under the deck), then the deck behind it
+  const lipT=P.lipT, lipRows=P.lip>0.01?[[P.lip*0.55,lipT*0.85],[P.lip,lipT*0.45],[P.lip*0.9,0.02],[P.lip*0.45,-0.006]]:[]; // underside, nose, top, back onto the deck
+  const nLip=lipRows.length; ds.push(P.dTop+0.04,P.dTop+0.22); for(let d=P.dTop+0.5;d<P.dDeck;d+=0.5)ds.push(d);
   for(let d=P.dDeck;d<=P.dOut+1;d+=0.6)ds.push(d);
-  const vs=[...ds.slice(1).reverse().map(d=>-(d+P.W2)),...ds.map(d=>d+P.W2)], us=[]; for(let u=P.u0;u<=P.u1;u+=0.6)us.push(u);
+  const half=[]; for(let j=0;j<ds.length;j++){half.push({d:ds[j]}); if(j===iTop)for(const [dv,dy] of lipRows)half.push({d:P.dTop,lip:[dv,dy]});}
+  const rows=[...half.slice(1).reverse().map(r=>({...r,sg:-1})),...half.map(r=>({...r,sg:1}))], vs=rows.map(r=>r.sg*(r.d+P.W2)), us=[]; for(let u=P.u0;u<=P.u1;u+=0.6)us.push(u);
   const nu=us.length, nv=vs.length, n=nu*nv, s=Math.sin(o.rot), c=Math.cos(o.rot);
   const pos=new Float32Array(n*3),col=new Float32Array(n*3),uv=new Float32Array(n*2),sf=new Float32Array(n*3),cu=new Float32Array(n*2), nv3=new THREE.Vector3(), tc=new THREE.Color();
-  const arc=new Float32Array(nv); for(let j=1;j<nv;j++){const a=pipeProf(P,Math.abs(vs[j-1])-P.W2,{}).h, b=pipeProf(P,Math.abs(vs[j])-P.W2,{}).h; arc[j]=arc[j-1]+Math.hypot(vs[j]-vs[j-1],b-a);}
-  for(let j=0;j<nv;j++)for(let i=0;i<nu;i++){const k=j*nu+i, u=us[i], v=vs[j], x=o.x+u*s+v*c, z=o.z+u*c-v*s, d=Math.abs(v)-P.W2;
-    pos[k*3]=x; pos[k*3+1]=H(x,z)+0.02; pos[k*3+2]=z; uv[k*2]=x/5; uv[k*2+1]=z/5;
-    normalAt(x,z,nv3,0.1); terrainColor(x,z,nv3,tc,0); if(d>P.dTop&&d<P.dTop+0.3&&u>-2&&u<P.L)tc.lerp(_pipeDye,0.65); else if(d>0&&d<P.dTop)tc.multiplyScalar(0.97+0.03*nv3.y); // blue dye along the coping, like a real pipe
+  const arc=new Float32Array(nv); for(let j=1;j<nv;j++){const a=pipeProf(P,rows[j-1].d,{}).h, b=pipeProf(P,rows[j].d,{}).h; arc[j]=arc[j-1]+Math.hypot(vs[j]-vs[j-1],b-a)+(rows[j].lip||rows[j-1].lip?0.05:0);}
+  for(let j=0;j<nv;j++)for(let i=0;i<nu;i++){const k=j*nu+i, u=us[i], v=vs[j], R=rows[j], d=R.d, sg=R.sg, x=o.x+u*s+v*c, z=o.z+u*c-v*s;
+    const wsu=u<=P.L?1:1-sstep(P.L,P.L+P.Lo,u), inW=u>-P.E*0.3&&wsu>0.02; // true vert and the lip only where the pipe has full walls
+    let y=H(x,z)+0.02, dv=d; if(inW&&d>0){const kw=Math.min(1,wsu*1.5); dv=d+(pipeDV(P,d)-d)*kw;
+      if(nLip&&d>P.dArc*0.9&&d<=P.dTop&&!R.lip){const vt=sg*(P.dTop+P.W2), yc=H(o.x+u*s+vt*c,o.z+u*c-vt*s)+0.02; y=Math.min(y,yc-lipT*kw);} // the vert ends under the lip
+      if(R.lip){const L=R.lip[0]*Math.min(1,wsu*1.5); dv=P.dTopV-L; y=H(x,z)+0.02-R.lip[1]*Math.min(1,wsu*1.5);}}
+    else if(R.lip)y=H(x,z)+0.02;
+    const vv=sg*(dv+P.W2), xd=o.x+u*s+vv*c, zd=o.z+u*c-vv*s;
+    pos[k*3]=xd; pos[k*3+1]=y; pos[k*3+2]=zd; uv[k*2]=xd/5; uv[k*2+1]=zd/5;
+    normalAt(x,z,nv3,0.1); terrainColor(x,z,nv3,tc,0); if((d>P.dTop&&d<P.dTop+0.3||R.lip)&&u>-2&&u<P.L)tc.lerp(_pipeDye,0.65); else if(d>0&&d<P.dTop)tc.multiplyScalar(0.97+0.03*nv3.y); // blue dye along the coping, like a real pipe
     col[k*3]=tc.r; col[k*3+1]=tc.g; col[k*3+2]=tc.b; sf[k*3]=0.9; sf[k*3+1]=0; sf[k*3+2]=0; cu[k*2]=arc[j]/0.9; cu[k*2+1]=u/6;} // cutter lines run down the pipe
   const idx=new Uint32Array((nu-1)*(nv-1)*6); let q=0; for(let j=0;j<nv-1;j++)for(let i=0;i<nu-1;i++){const a=j*nu+i,bb=a+1,cc=a+nu,dd=cc+1; idx[q++]=a;idx[q++]=bb;idx[q++]=cc;idx[q++]=bb;idx[q++]=dd;idx[q++]=cc;}
   const geo=new THREE.BufferGeometry(); geo.setAttribute('position',new THREE.BufferAttribute(pos,3)); geo.setAttribute('color',new THREE.BufferAttribute(col,3)); geo.setAttribute('uv',new THREE.BufferAttribute(uv,2));
@@ -2606,7 +2625,8 @@ function poseRider(R,c,fore,lean,t=0,grab=null,B=null){
   const af=F?F.ankleFlex:1, ak=af*(0.05*c+0.03*Math.max(0,Math.min(1,(B&&B.load||1)-1)))*(1+0.5*(1-hb)/0.3)+0.1*c*(1-hb);
   // lower body: the hips also slide toward the inside of the turn over the feet (legs inclined more than the chest)
   const P=_v1.set(lean*(0.05+0.07*ang+0.06*hd)+Lz*0.07*(hx-lean)+Lz*0.035*hx-lb*lean*0.08,0.98-0.42*c,-0.07-0.14*c*hb+fore*0.08+ak);
-  const pitch=0.22+c*0.62*hb+fore*0.28+sw*0.5, roll=-rl*0.2+rl*0.32*ang+sw*0.4+Lz*(0.12*(hx-chL)+0.2*rl);
+  const hdr=B&&B.hdr>0.01?B.hdr:0, pst=B&&B.pst>0.01?B.pst:0; // superpipe hand drag + pipe stance (63_superpipe_ride)
+  const pitch=0.22+c*0.62*hb+fore*0.28+sw*0.5+0.12*hdr, roll=-rl*0.2+rl*0.32*ang+sw*0.4+Lz*(0.12*(hx-chL)+0.2*rl)-(hdr?B.hdS*0.5*hdr:0);
   _q.setFromEuler(_e.set(0.22+c*0.5*hb+fore*0.2,0,-lean*(0.2+0.08*ld+0.06*hd))); // pelvis tips with the legs: inside hip low, outside leg long
   R.pelvis.position.copy(P); R.pelvis.quaternion.copy(_q);
   const _qp=_q.clone();
@@ -2645,7 +2665,9 @@ function poseRider(R,c,fore,lean,t=0,grab=null,B=null){
         A.wr.z=0.3+0.32*reach; A.wr.y=0.17+0.22*Math.max(0,reach)-0.1*Math.max(0,-reach); A.wr.x=sx*(0.26+0.04*Math.max(0,-reach));}
       else if(B.tp>=0&&Math.sign(sx)===Math.sign(B.tpS)){const p=B.tp, sw=p<0.3?p/0.3:1-(p-0.3)/0.7, pl=(FEEL.plant||1); // flick the wrist forward, plant, let the pole drag back
         A.wr.z+=0.2*sw*pl; A.wr.y+=0.06*sw*pl; A.wr.x+=sx*0.04*sw*pl;}}
+    if(pst&&gA<=0){A.wr.z+=0.1*pst; A.wr.y-=0.06*pst; A.wr.x-=sx*0.05*pst;} // pipe stance: hands forward and in, ready for the wall
     A.wr.applyQuaternion(_q).add(P);
+    if(hdr&&gA<=0&&B.hdP&&Math.sign(sx)===B.hdS){A.wr.lerp(B.hdP,hdr); const dv=_v2.subVectors(A.wr,A.sh), l=dv.length(); if(l>0.55)A.wr.copy(A.sh).addScaledVector(dv,0.55/l);} // hand drag: the inside glove goes down onto the wall (as far as the arm reaches)
     if(gA>0){const g=GRABT[grab.type];
       if(Math.sign(sx)===g[0])A.wr.lerp(_gt.set(g[1],g[2],g[3]),Math.min(1,gA*1.4));
       else A.wr.lerp(_gt.set(sx*0.62,0.95,0.05),gA*0.8);}
@@ -2661,6 +2683,7 @@ function poseRider(R,c,fore,lean,t=0,grab=null,B=null){
     else if(B&&B.tp>=0&&Math.sign(sx)===Math.sign(B.tpS)){const p=B.tp, pl=Math.min(1,FEEL.plant||1);
       const T=p<0.25?_gt.set(sx*0.55,-0.5+0.4*c,0.8):p<0.7?_gt.set(sx*0.6,-0.97+0.42*c,0.85-1.6*(p-0.25)):_gt.set(sx*0.48,0,-0.5-0.15*c); tip.lerp(T,pl*(p<0.85?1:(1-p)/0.15));}
     if(B&&B.ar>0.3&&B.pole<0)tip.lerp(_gt.set(sx*0.7,-0.2,-0.6),Math.min(1,(B.ar-0.3)*1.2));
+    if(pst)tip.lerp(_gt.set(sx*0.45,0.15,-0.75),0.6*Math.min(1,pst)); if(hdr&&Math.sign(sx)===B.hdS)tip.lerp(_gt.set(sx*0.8,0.1,-0.9),hdr); // poles up off the pipe walls; the dragging hand's pole trails
     A.tip=(A.tip||new THREE.Vector3()).copy(tip);
     const pd=tip.sub(hand).normalize();
     A.pole.position.copy(hand); A.pole.quaternion.setFromUnitVectors(_up,pd.negate());
@@ -3101,12 +3124,12 @@ function step(dt){
     // no edge catches: sliding sideways on the downhill edge just scrubs speed
     // friction: wax on snow, scraping when skidding, plowing through deep untracked snow
     vf=S.vel.dot(f);
-    const muLong=(0.03+0.02*Math.exp(-speed/8))*SK.glide*WORLD.friction*(groomed>0.5?0.9:stp===1?0.85:1)*(ctAt(S.pos.x,S.pos.z)>0.5?CT.glide:1)*(1-0.15*crustK)+0.15*Math.min(1,Math.abs(vs)/6)*(1-0.5*Math.min(1,pd/0.3))+(S.fore<-0.6?0.03:0);
+    const muLong=(0.03+0.02*Math.exp(-speed/8))*SK.glide*WORLD.friction*(groomed>0.5?0.9:stp===1?0.85:1)*(ctAt(S.pos.x,S.pos.z)>0.5?CT.glide:1)*(1-0.15*crustK)*(PZ?PIPEF.ice:1)+0.15*Math.min(1,Math.abs(vs)/6)*(1-0.5*Math.min(1,pd/0.3))+(S.fore<-0.6?0.03:0);
     // plowing: snow in front of the boots and shins has to be pushed aside, more when you sink deeper
     if(S.sink>0.01){const pr=S.sink*(1.3+0.2*speed)/Math.pow(floatK,1.5)*(1+0.5*Math.max(0,S.fore));S.vel.addScaledVector(S.vel,-Math.min(1,pr*dt/Math.max(speed,0.5)));}
     if(Math.abs(vf)>0.05) S.vel.addScaledVector(f,-Math.sign(vf)*Math.min(Math.abs(vf),muLong*N0*dt));
     S.vel.addScaledVector(S.vel,-(dragK()*speed+deep*0.05*floaty)*dt);
-    if(PZ){pipePump(PZ,f,dt,!input.crouch&&S.crouch>0.05); pipeSnow(PZ,dt);}
+    pipePump(PZ,f,dt); pipeDragSlow(dt);
     {const vc=parkCheck(S.pos.x,S.pos.z); if(vc>0&&speed>vc){const sp=S.vel.length(); if(sp>0.1)S.vel.multiplyScalar(Math.max(vc,sp-Math.min(sp-vc,12*dt))/sp);}} // brushed speed-check run-in before each kicker
     const vn=S.vel.dot(n); S.vel.addScaledVector(n,-vn);
     // off-piste chop knocks you around a little
@@ -3226,7 +3249,7 @@ function takeoff(kind){
   S.toLean=input.lean; S.toFore=input.fore; S.airArm=kind==='pop'; // air control is armed by a pop, or by pressing a key in the air (a lean held off a roller is not a spin)
   const fwd=S.pipeZ&&S.ground?skiFwd(tmp2,normalAt(S.pos.x,S.pos.z,tmp3,0.1)):tmp2.set(Math.sin(S.psi),0,Math.cos(S.psi));
   S.switchTO=S.vel.dot(fwd)<-1;
-  S.tLandK=0; const late=!S.ground; if(!late)S.pipeAir=S.pipeAirNext||null; S.pipeAirNext=null; S.lipTO=(kind==='lip'||kind==='pipe')&&S.crouchHeld; S.ground=false; S.airT=0; if(!late){S.spin=0; S.flip=0;} S.grabT=0; S.airGrab=null; S.grab=null;
+  S.tLandK=0; S.pipeCr=null; const late=!S.ground; if(!late)S.pipeAir=S.pipeAirNext||null; S.pipeAirNext=null; S.lipTO=(kind==='lip'||kind==='pipe')&&S.crouchHeld; S.ground=false; S.airT=0; if(!late){S.spin=0; S.flip=0;} S.grabT=0; S.airGrab=null; S.grab=null;
   if(!late){groundQuat(S.qAir); S.qAir.multiply(qb.setFromAxisAngle(Zv,-S.lean*MAXEDGE*0.75));
     const vh=Math.hypot(S.vel.x,S.vel.z); if(S.toPitch!=null&&vh>1){airPitch(S.toPitch-airPitchNow(),S.vel.x/vh,S.vel.z/vh);} // off a kicker: skis leave at the lip angle
     S.ap0=S.apC=airPitchNow();}
@@ -3296,10 +3319,10 @@ function scoreAir(sketchy,grabbing){
   else if(flips>=1){rot=`${['','','Double ','Triple '][Math.min(3,flips)]}${S.flip>0?'Front flip':'Backflip'}`;pts+=flips*700;}
   else if(deg>=360&&fl>Math.PI*0.35){rot=`Cork ${deg}`;pts+=deg*1.3+300;}
   else if(deg>=180){rot=`${deg}`;pts+=deg*1.1;}
-  const ps=pipeScore(); if(ps){pts+=ps.pts; if(ps.oop&&rot)rot='Alley-oop '+rot;} // superpipe: height above the coping scores, spins against the swing are alley-oops
+  const ps=pipeScore(); if(ps){pts+=ps.pts; rot=pipeTrickName(rot,deg,flips,fl,ps);} // superpipe: height above the coping scores, pipe names (63_superpipe_ride)
   const g=S.airGrab; const tweak=S.grabT>0.6;
   if(g)pts+=200+Math.min(1,S.grabT)*400;
-  let name=(S.switchTO&&rot?'Switch ':'')+rot+(g?(rot?' ':'')+(tweak?'Tweaked ':'')+g+(rot?'':' grab'):'');
+  let name=(S.switchTO&&rot?'Switch ':'')+rot+(g?(rot?' ':'')+(tweak?'Tweaked ':'')+g+(rot?'':ps?' air':' grab'):'');
   if(!name&&air>(ps?0.6:0.9))name='Straight air';
   if(!name){if(sketchy&&air>0.3)flash('Sketchy landing','Rode it out',1100,'var(--accent)');return;}
   if(S.switchTO&&rot)pts*=1.3; if(S.goodPop)pts*=1.15;
@@ -3342,6 +3365,7 @@ function fluidBody(dt){
   // lower body (Kyle 11-26: "the upper body movement is good but we need more lower body movement"): the legs extend further through each
   // crossover and flex deeper as the new edges load, so the hips rise and sink under a quiet upper body
   {const lb=FEEL.lowerBody||0, e=S.ground&&!S.crashed&&!S.rail?Math.min(1,Math.max(0,(Math.abs(S.lean)-0.15)/0.6)):0; cT+=lb*(0.015*e*Math.min(1,speed/12)-0.14*B.xo);}
+  pipeBody(B,dt); cT+=0.12*(B.pst||0)+0.3*(B.hdr||0); // superpipe stance + hand drag (63_superpipe_ride)
   [B.c,B.cv]=spr(B.c,B.cv,cT); B.c=THREE.MathUtils.clamp(B.c,-0.12,1.15);
   [B.fore,B.fv]=spr(B.fore,B.fv,(S.nb||0)*(S.revTail?-0.6:0.8)+S.fore+(S.rail?S.railLean||0:0)+(S.ground?0:-0.1)+(S.poleT>0?0.35:0)+0.45*(B.sqE||0),k*0.8); // absorbing a landing you fold forward over your boots, not sit back
   const L=S.ground?FEEL.loose:0, Lk=1/(1+0.8*L), Ld=d*(1-0.3*Math.min(1,L)); // looseness: softer, lazier upper-body springs that overshoot a touch when you link turns
@@ -4047,7 +4071,7 @@ const ED_TYPES={
   hill:{n:'Hill / pillow',p:{h:[3,-12,25,0.1,'Height (m, below 0 = hole)'],r:[10,2,90,0.5,'Radius (m)'],sharp:[1,0.3,3,0.05,'Shape (round to pointy)'],stretch:[1,0.3,4,0.05,'Stretch']}},
   rock:{n:'Rock',p:{size:[2,0.4,12,0.1,'Size (m)'],tall:[0.8,0.3,2.5,0.05,'Height ratio'],seed:[1,1,99,1,'Shape']}},
   tree:{n:'Tree',p:{size:[1,0.4,2.6,0.05,'Size'],kind:[0,0,2,1,'Kind (fir, pine, snowy)']}},
-  pipe:{n:'Superpipe',p:{len:[150,40,240,1,'Length (m)'],wall:[6.7,2,8,0.1,'Wall height (m, 6.7 = 22 ft)'],trans:[6.2,2,9,0.1,'Transition radius (m)'],vert:[84,60,88,1,'Vert at the top of the wall (°)'],flat:[8,3,20,0.5,'Flat bottom width (m)'],deck:[4,1.5,10,0.5,'Deck width (m)'],pitch:[0,0,24,0.5,'Pitch (°, 0 = follow the slope)'],dig:[3,0,6,0.1,'Floor dug into the slope (m)'],entry:[22,10,40,1,'Drop-in ramp length (m)'],berm:[34,20,60,1,'Outer berm steepness (°)']}},
+  pipe:{n:'Superpipe',p:{len:[150,40,240,1,'Length (m)'],wall:[6.7,2,8,0.1,'Wall height (m, 6.7 = 22 ft)'],trans:[6.2,2,9,0.1,'Transition radius (m)'],vert:[90,60,90,1,'Vert at the top of the wall (°, 90 = true vert)'],lip:[0.15,0,0.4,0.01,'Coping lip overhang (m)'],flat:[8,3,20,0.5,'Flat bottom width (m)'],deck:[4,1.5,10,0.5,'Deck width (m)'],pitch:[0,0,24,0.5,'Pitch (°, 0 = follow the slope)'],dig:[3,0,6,0.1,'Floor dug into the slope (m)'],entry:[22,10,40,1,'Drop-in ramp length (m)'],berm:[34,20,60,1,'Outer berm steepness (°)']}},
   rail:{n:'Rail / box',p:{kind:[0,0,6,1,'Model: 0 flat rail · 1 down rail · 2 kink · 3 rainbow · 4 flat box · 5 rainbow box · 6 wide down box'],lift:[0,-0.6,1.5,0.05,'Raise (m)'],follow:[1,0,1,1,'Follow the slope (1 on, 0 level)']}}
 };
 const ED={on:false,objs:[],nextId:1,sel:null,tool:'select',mode:'raise',brushR:12,brushS:0.6,sculpt:new Map(),grid:new Map(),meshes:new Map(),undo:[],redo:[],
@@ -4192,7 +4216,7 @@ const RAILF={press:0.5,pressFric:0.02,half:0.85,downLean:2.5}; // press body tip
 // is drawn with), so a line held straight across the pipe climbs straight up the wall instead of folding along it.
 // Leaving the coping you go straight up (the vert), then your body swings round its own up axis from the climb to the drop
 // back in, the way a real straight air does, so a no-spin air lands forward; spins and flips add on top of that swing.
-const _pq=new THREE.Quaternion(), _pv=new THREE.Vector3(), _pw=new THREE.Vector3(), _pn=new THREE.Vector3();
+const _pp2={h:0,ang:0,kap:0}, _pq=new THREE.Quaternion(), _pv=new THREE.Vector3(), _pw=new THREE.Vector3(), _pn=new THREE.Vector3();
 // ski forward on the snow from S.psi: in a pipe the snow-plane map, elsewhere the old level heading
 function skiFwd(out,nrm){ if(S.pipeZ&&nrm){_pq.setFromUnitVectors(Y,nrm); return out.set(Math.sin(S.psi),0,Math.cos(S.psi)).applyQuaternion(_pq);} return out.set(Math.sin(S.psi),0,Math.cos(S.psi));}
 // heading back from a forward vector on snow with normal nrm (inverse of skiFwd)
@@ -4202,24 +4226,37 @@ function pipeKeep(I){if(!I)return null; const o=I.o; return {o,u:I.u,d:I.d,side:
 // extra normal load from riding round the transition: v²·κ for the part of your speed going across the curve
 function pipeLoad(Z,vel){ if(!Z||Z.kap<=0)return 0; const ca=Math.cos(Z.ang), sa=Math.sin(Z.ang); // across-the-curve tangent: out along the wall and up
   const t=vel.x*Z.ax*ca+vel.z*Z.az*ca+vel.y*sa; return t*t*Z.kap;}
-// pumping the transition: extend as the curve loads you and you gain speed (real riders keep their height this way)
-function pipePump(Z,f,dt,extending){ if(!Z||Z.kap<=0||!extending||PIPEF.pump<=0)return; const L=Math.min(30,pipeLoad(Z,S.vel)); S.vel.addScaledVector(f,L*0.06*PIPEF.pump*dt);}
+// pumping the transition: the work your legs do. Extending by dExt while the curve loads you with v²κ on top of gravity pushes
+// your body along the wall with that extra force, so the energy you gain is v²κ·dExt per kg (crouching on the flat floor costs
+// only your weight, which you get back): one stroke of PIPEF.stroke metres per wall, the way real riders hold their height
+function pipePump(Z,f,dt){ const c0=S.pipeCr==null?S.crouch:S.pipeCr; S.pipeCr=S.crouch; if(!Z||Z.kap<=0||PIPEF.pump<=0)return;
+  const dExt=Math.max(0,c0-S.crouch)*PIPEF.stroke; if(dExt<=0)return; const sp=S.vel.length(); if(sp<1)return;
+  const w=Math.min(40,pipeLoad(Z,S.vel))*dExt*PIPEF.pump, vf=S.vel.dot(f); if(vf<=0.5)return;
+  const vf2=Math.sqrt(vf*vf+2*w); S.vel.addScaledVector(f,vf2-vf);}
 // after the ground move: crossing the coping outward = air straight up the vert; crossing it inward from the deck = drop in
 function pipeEdge(Z){ const Z2=pipeKeep(pipeAt(S.pos.x,S.pos.z));
   const out=Z.d<Z.dTop&&(!Z2||Z2.o!==Z.o||Z2.d>=Z.dTop-0.01)&&S.vel.y>0, dropIn=Z.d>=Z.dTop&&Z2&&Z2.o===Z.o&&Z2.d<Z.dTop;
   if(!out&&!dropIn)return false;
-  if(out){const al=S.vel.x*Z.lx+S.vel.z*Z.lz, sp=S.vel.length(), vin=-PIPEF.drift, vy=Math.sqrt(Math.max(0.25,sp*sp-al*al-vin*vin));
+  if(out){const al=S.vel.x*Z.lx+S.vel.z*Z.lz, sp=S.vel.length(), vy0=Math.sqrt(Math.max(0.25,sp*sp-al*al)), P=Z.o.P;
+    // drift back in just enough to come down PIPEF.land m below the coping, on the steep top of the wall where a landing rides away
+    // smoothly (that's how riders hold big airs), never less than PIPEF.drift
+    let lo=0, hi=P.dTop; const hL=Math.max(0.3,P.wall-PIPEF.land); for(let i=0;i<24;i++){const m=(lo+hi)/2; if(pipeProf(P,m,_pp2).h<hL)lo=m; else hi=m;}
+    const T=Math.max(0.3,2*vy0/g), vin=-Math.max(PIPEF.drift,Math.max(0,P.dTop-PIPEF.inset-lo)/T), vy=Math.sqrt(Math.max(0.25,vy0*vy0-vin*vin));
     // the vert sends you straight up; the little bit of outward speed a heightfield wall leaves is turned up too, and you drift back in
     S.vel.set(Z.lx*al+Z.ax*vin, vy, Z.lz*al+Z.az*vin); const dd=Z.dTop-PIPEF.inset-Math.max(Z.d,Z2?Z2.d:Z.dTop); S.pos.x+=Z.ax*dd; S.pos.z+=Z.az*dd; S.pos.y=Math.max(S.pos.y,Z.cop)+0.02;}
   normalAt(S.pos.x-Z.ax*0.3,S.pos.z-Z.az*0.3,_pn,0.1);
   S.pipeAirNext={o:Z.o,n:_pn.clone(),cop:Z.cop,top:S.pos.y,h0:S.vel.clone().addScaledVector(_pn,-S.vel.dot(_pn)).normalize(),th:0,ap:0,drop:dropIn,out};
   const A=S.pipeAirNext; takeoff(out?'pipe':'lip'); S.ap0=null; A.h0.copy(S.vel).addScaledVector(S.pipeAir.n,-S.vel.dot(S.pipeAir.n)); if(A.h0.lengthSq()<1e-4)A.h0.set(Z.lx,0,Z.lz); A.h0.normalize(); return true;}
 // in the air: swing about the wall normal from the climb heading to the predicted landing heading, spread over the flight
-function pipeAirStep(){const A=S.pipeAir; if(!A||PIPEF.swing<=0)return; A.top=Math.max(A.top,S.pos.y); const tl=Math.max(0.02,Math.min(S.tLand||9,4));
+function pipeAirStep(){const A=S.pipeAir; if(!A)return; A.top=Math.max(A.top,S.pos.y); if(pipeLipCatch(A))return; if(PIPEF.swing<=0)return; const tl=Math.max(0.02,Math.min(S.tLand||9,4));
   const nl=normalAt(S.landX,S.landZ,_pn,0.1); _pv.set(S.vel.x,S.vel.y-g*tl,S.vel.z); _pv.addScaledVector(nl,-_pv.dot(nl)); if(_pv.lengthSq()<0.25)return; _pv.normalize();
   _pw.copy(_pv).addScaledVector(A.n,-_pv.dot(A.n)); if(_pw.lengthSq()<1e-4)return; _pw.normalize(); const h0=A.h0;
   const th=Math.atan2(A.n.dot(_pv.crossVectors(h0,_pw)),h0.dot(_pw)); A.th=th; const fr=Math.min(1,S.airT/(S.airT+tl)), sm=fr*fr*(3-2*fr);
   const tgt=th*sm*Math.min(1.5,PIPEF.swing), d=tgt-A.ap; A.ap=tgt; _pq.setFromAxisAngle(A.n,d); S.qAir.premultiply(_pq);}
+// the coping lip hangs over the vert: coming back down too close to the wall (the skis reach ~0.1 m past your feet) you hang up on it
+function pipeLipCatch(A){ if(A.drop||S.vel.y>=0||!A.o.P||A.o.P.lip<0.01)return false; const P=A.o.P, [u,v]=edLocal(A.o,S.pos.x,S.pos.z), d=Math.abs(v)-P.W2;
+  if(u<0||u>P.L||d<P.dTopV-P.lip-0.1||d>P.dTop+0.3||S.pos.y>A.cop+0.05||S.pos.y<A.cop-P.lipT-0.5)return false;
+  crash('Hung up on the coping. Drift a little further into the pipe.'); return true;}
 // line help in the pipe: a gentle pull of your heading so a steady rider keeps crossing (0 = off). On the floor and on the way down
 // toward lineAng across the pipe; on the way up a wall toward straight up it, the way riders turn up the transition to go vertical
 function pipeLine(Z,dt,f,n){ Z.n=n; if(!Z||PIPEF.line<=0||S.vel.length()<4||Math.abs(input.lean)>0.2||S.revT>0)return; // only when you aren't steering
@@ -4228,14 +4265,34 @@ function pipeLine(Z,dt,f,n){ Z.n=n; if(!Z||PIPEF.line<=0||S.vel.length()<4||Math
   if(!up&&Z.d>0.5&&Math.sign(ac)===Z.side)return; // coming down a wall: let the swing's heading carry you to the floor
   let e=want-now; e=Math.atan2(Math.sin(e),Math.cos(e)); const sp=S.vel.length(), da=THREE.MathUtils.clamp(e*PIPEF.line*PIPEF.rate, -g*1.1/sp, g*1.1/sp)*dt; // no harder than a real carve could turn you
   S.psi+=da; _pq.setFromAxisAngle(_pn.copy(Z.n),da); S.vel.applyQuaternion(_pq);} // the help carves: your speed turns with the skis instead of skidding off
-// the pipe's snow won't let you build speed without end: above vmax it slows you, so 18° of pitch doesn't turn every hit into a bigger one
-function pipeSnow(Z,dt){ if(!Z||PIPEF.vmax<=0)return; const sp=S.vel.length(), over=sp-PIPEF.vmax; if(over>0)S.vel.multiplyScalar(1-Math.min(0.5,PIPEF.soft*over/sp*dt));}
 // trick name prefix + points for pipe airs
 function pipeScore(){const A=S.pipeLast; if(!A||!A.out)return null; const amp=Math.max(0,A.top-A.cop), deg=Math.round(Math.abs(S.spin)/Math.PI)*180;
   const oop=deg>=180&&Math.abs(A.th)>0.4&&Math.sign(S.spin)===-Math.sign(A.th); return {amp,oop,pts:amp*PIPEF.amp};}
+// pipe body (40_body_pose calls this each frame): a compact pipe stance (hands forward and low, poles up off the walls, legs a little
+// deeper), and a hand drag: laid over on an edge high on the wall you put the inside hand down on the snow (it rubs a little speed off)
+const _hdW=new THREE.Vector3(), _hdN=new THREE.Vector3(), _hdF=new THREE.Vector3();
+function pipeBody(B,dt){ const Z=S.ground&&!S.crashed&&!S.rail?S.pipeZ:null; B.pst=(B.pst||0)+((Z&&PIPEF.stance>0?PIPEF.stance:0)-(B.pst||0))*Math.min(1,dt*4);
+  let hd=0; if(Z&&PIPEF.drag>0&&Z.ang>0.6&&Math.abs(S.lean)>0.45&&S.vel.length()>5&&(S.vel.x*Z.ax+S.vel.z*Z.az)>1){
+    if(!(B.hdr>0.02))B.hdS=-Math.sign(S.lean); // the inside hand, the same one a turn's pole plant uses
+    hd=Math.min(1,(Z.ang-0.6)/0.4)*Math.min(1,(Math.abs(S.lean)-0.45)/0.3)*Math.min(1,PIPEF.drag);
+    normalAt(S.pos.x,S.pos.z,_hdN,0.1); skiFwd(_hdF,_hdN); _hdW.crossVectors(_hdN,_hdF).multiplyScalar(B.hdS); // the rider's +x side is n×f
+    _hdW.multiplyScalar(0.72).addScaledVector(_hdF,-0.15).addScaledVector(_hdN,0.04).add(S.pos); B.hdP=skier.worldToLocal(_hdW.clone());}
+  B.hdr=(B.hdr||0)+(hd-(B.hdr||0))*Math.min(1,dt*(hd>(B.hdr||0)?7:10)); S.handDrag=B.hdr>0.5;}
+// the glove on the snow rubs off a little speed (~0.3 m/s² at full drag)
+function pipeDragSlow(dt){ if(S.handDrag&&S.pipeZ)S.vel.multiplyScalar(1-0.02*dt);}
+// pipe trick names, the way they're called in a halfpipe: spin direction (Left/Right) on every spin, Alley-oop when you spin against
+// the way you're travelling down the pipe, a backflip off the wall is a Flair, a front flip a Michalchuk, off-axis spins are corks
+// (Double Cork when the axis goes over twice); the park names stay for anything else
+function pipeTrickName(rot,deg,flips,fl,ps){ const dir=S.spin>0?'Left':'Right', oop=ps.oop?'Alley-oop ':'', nf=['','','Double ','Triple '][Math.min(3,flips)];
+  if(S.cork&&deg>=180){const k=Math.max(1,Math.round(fl/Math.PI)); return `${oop}${dir} ${['','','Double ','Triple '][Math.min(3,k)]}${S.cork>0?'Cork':'Bio'} ${deg}`;}
+  if(flips>=1&&deg>=360)return `${oop}${dir} ${nf}${S.flip<0?'Rodeo':'Misty'} ${deg}`;
+  if(flips>=1)return `${oop}${nf}${S.flip<0?'Flair':'Michalchuk'}${deg>=180?' '+deg:''}`;
+  if(deg>=360&&fl>Math.PI*0.35)return `${oop}${dir} Cork ${deg}`;
+  if(deg>=180)return `${oop}${dir} ${deg}`;
+  return rot;}
 system('pipe',{step:12,name:'Superpipe',status:'live: Dollar superpipe + test map lane 11',live:true,
-  settings:[['drift','Superpipe: drift back into the pipe off the vert (m/s)',0,1.5,0.05],['inset','Superpipe: how far inside the coping you fly (m)',0.1,0.8,0.05],['pump','Superpipe: speed from pumping the transitions (extend as it loads you)',0,3,0.05],
-    ['swing','Superpipe: body swings from the climb to the drop in the air (0 = off, you land backwards)',0,1.5,0.05],['line','Superpipe: floor line help toward the next wall (0 = off)',0,1,0.05],['lineAng','Superpipe: line help heading across the floor (° off straight down)',30,85,1],['upAng','Superpipe: line help heading up the walls (°)',30,89,1],['vmax','Superpipe: speed the pipe snow lets you hold (m/s, 0 = no limit)',0,30,0.5],['soft','Superpipe: how hard the snow slows you above that (m/s² per m/s over)',0,3,0.05],['grip','Superpipe: edge grip on the walls',0.3,2,0.05],['amp','Superpipe: points per metre above the coping',0,200,5]]
+  settings:[['drift','Superpipe: least drift back into the pipe off the vert (m/s)',0,1.5,0.05],['land','Superpipe: how far below the coping you come back in (m)',0.2,3,0.05],['inset','Superpipe: how far inside the coping you fly (m)',0.1,0.8,0.05],['pump','Superpipe: how well you time the pump (1 = all of the stroke goes into speed)',0,1.5,0.05],
+    ['swing','Superpipe: body swings from the climb to the drop in the air (0 = off, you land backwards)',0,1.5,0.05],['line','Superpipe: floor line help toward the next wall (0 = off)',0,1,0.05],['lineAng','Superpipe: line help heading across the floor (° off straight down)',30,85,1],['upAng','Superpipe: line help heading up the walls (°)',30,89,1],['stroke','Superpipe: leg stroke you pump with on each wall (m)',0,0.8,0.01],['ice','Superpipe: wall snow friction (hard pipe snow is slick)',0.3,2,0.05],['grip','Superpipe: edge grip on the walls',0.3,2,0.05],['stance','Superpipe: pipe stance (hands forward, poles up)',0,1.5,0.05],['drag','Superpipe: hand drag when laid over high on the wall (0 = off)',0,1,0.05],['amp','Superpipe: points per metre above the coping',0,200,5]]
     .map(([k,lab,mn,mx,st])=>({g:'Superpipe',lab,mn,mx,st,get:()=>PIPEF[k],set:v=>{PIPEF[k]=v;PIPEF.save();},def:PIPE_DEF[k]}))});
 // ---------- seeded rail gardens: bottom of Lower College and the top of Upper College (Saddle) ----------
 function seedRails(){if(ED.railSeeded||!LINES||!LINES.runs)return; const add=(run,atTop,label)=>{const r=LINES.runs.find(q=>q.n===run); if(!r)return;
@@ -4435,7 +4492,7 @@ function edGhostUpdate(){const placing=ED.on&&ED_TYPES[ED.tool]&&ED.mouse&&!ED.d
     geo=new THREE.BufferGeometry(); geo.setAttribute('position',new THREE.BufferAttribute(pos,3)); geo.setIndex(idx);}
   geo.computeVertexNormals(); edGhostM=new THREE.Mesh(geo,edGhostMat); edGhostM.renderOrder=8; edGhostM.castShadow=true; scene.add(edGhostM);}
 
-function edLoad(){let s=null; try{s=localStorage.getItem((TESTMAP?'baldy.edits.test'+TM.ver:'baldy.edits'));}catch(e){} if(s){edApply(s); let mig=0; for(const o of ED.objs)if(o.t==='kicker'&&o.p&&(o.p.landAng===13||o.p.landAng===kLandAng24(o.p.lip))&&o.p.landAng!==kLandAng(o.p.lip)){o.p.landAng=kLandAng(o.p.lip); mig=1;} if(mig){edRebuildAll(); edSave();}} // v24: landings were 13° (thudding); 20° matches the flight
+function edLoad(){let s=null; try{s=localStorage.getItem((TESTMAP?'baldy.edits.test'+TM.ver:'baldy.edits'));}catch(e){} if(s){edApply(s); let mig=0; for(const o of ED.objs)if(o.t==='kicker'&&o.p&&(o.p.landAng===13||o.p.landAng===kLandAng24(o.p.lip))&&o.p.landAng!==kLandAng(o.p.lip)){o.p.landAng=kLandAng(o.p.lip); mig=1;} for(const o of ED.objs)if(o.t==='pipe'&&o.p&&o.p.lip==null){o.p.lip=0.15; if(o.p.vert===84)o.p.vert=90; mig=1;} /* v27g: true vert + coping lip */ if(mig){edRebuildAll(); edSave();}} // v24: landings were 13° (thudding); 20° matches the flight
   if(TESTMAP&&!ED.parkSeeded){tmSeed(); edRebuildAll(); edSave();}
   if(!ED.parkSeeded&&parkDir){const rot=Math.atan2(parkDir[0],parkDir[1]);
     for(const K of KICK){const o={id:ED.nextId++,t:'kicker',x:PARK.a[0]+parkDir[0]*K.u0,z:PARK.a[1]+parkDir[1]*K.u0,rot,name:'Park '+K.n,p:Object.assign(edDefaults('kicker'),{lip:K.lip,ang:K.ang,gap:K.gap,width:+(2*(4+K.lip*0.9)).toFixed(1),landAng:kLandAng(K.lip),vIn:K.vIn})}; ED.objs.push(o);}
