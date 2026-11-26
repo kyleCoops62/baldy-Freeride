@@ -1,5 +1,5 @@
 // The heli map's close-up run drawing: two runs of the same kind that overlap read as one shape. The overlap is tinted
-// once (not twice as dark) and neither run's edge line shows inside the other.
+// once (not twice as dark) and neither run's edge line shows inside the other. Run lines bend smoothly through their own points.
 // usage (repo root, after tools/build.py): node --max-old-space-size=8000 tests/node/run.mjs tests/node/maprunpaint.mjs
 export default async function(G){
   const ev=globalThis.__X.ev; let fails=0; const check=(ok,msg)=>{console.log((ok?'PASS ':'FAIL ')+msg); if(!ok)fails++;};
@@ -20,5 +20,23 @@ export default async function(G){
   check(Math.abs(r.one[0]-r.bg)>5,`a run's corridor is tinted (${r.one.map(v=>v.toFixed(0))} on grey 128)`);
   check(d<1,`overlapping runs tint once: overlap ${r.both.map(v=>v.toFixed(0))} vs one run ${r.one.map(v=>v.toFixed(0))}`);
   check(r.worst<1,`no edge line of one run shows inside the other (largest change along run A's middle: ${r.worst.toFixed(1)})`);
+  // smooth run lines: every original point is kept, the ends don't move, and the sharpest bend between drawn points is small
+  const s=ev(`(()=>{ let worst=0, kept=true, ends=true, turnRaw=0, turnNew=0, maxStep=0;
+    const turn=p=>{let m=0; for(let i=1;i<p.length-1;i++){const a=Math.atan2(p[i][1]-p[i-1][1],p[i][0]-p[i-1][0]), b=Math.atan2(p[i+1][1]-p[i][1],p[i+1][0]-p[i][0]); let d=Math.abs(b-a); if(d>Math.PI)d=2*Math.PI-d; m=Math.max(m,d);} return m*180/Math.PI;};
+    for(const r of LINES.runs)for(const sg of r.segs){ if(sg.length<3)continue; const q=mdSmooth(sg);
+      ends=ends&&q[0][0]===sg[0][0]&&q[0][1]===sg[0][1]&&q[q.length-1][0]===sg[sg.length-1][0]&&q[q.length-1][1]===sg[sg.length-1][1];
+      for(const p of sg)if(!q.some(u=>Math.abs(u[0]-p[0])<1e-6&&Math.abs(u[1]-p[1])<1e-6))kept=false;
+      for(let i=1;i<q.length;i++){const l=Math.hypot(q[i][0]-q[i-1][0],q[i][1]-q[i-1][1]); if(l<200)maxStep=Math.max(maxStep,l);}
+      /* bends at points that are not a kept corner of the original line */
+      const corner=new Set(); for(let i=1;i<sg.length-1;i++)if(mdTurn(sg[i-1],sg[i],sg[i+1])>MD_CORNER)corner.add(sg[i][0]+','+sg[i][1]);
+      for(let i=1;i<sg.length-1;i++){const d=mdTurn(sg[i-1],sg[i],sg[i+1]); if(d<=MD_CORNER&&Math.hypot(sg[i][0]-sg[i-1][0],sg[i][1]-sg[i-1][1])>1&&Math.hypot(sg[i+1][0]-sg[i][0],sg[i+1][1]-sg[i][1])>1)turnRaw=Math.max(turnRaw,d);}
+      for(let i=1;i<q.length-1;i++){ if(corner.has(q[i][0]+','+q[i][1]))continue; if(Math.hypot(q[i][0]-q[i-1][0],q[i][1]-q[i-1][1])<0.5||Math.hypot(q[i+1][0]-q[i][0],q[i+1][1]-q[i][1])<0.5)continue; turnNew=Math.max(turnNew,mdTurn(q[i-1],q[i],q[i+1]));}
+      /* how far the curve strays from the straight segments it replaces */
+      for(let i=0,j=0;i<sg.length-1;i++){ const a=sg[i],b=sg[i+1],L=Math.hypot(b[0]-a[0],b[1]-a[1]); if(L<1e-6)continue; while(j<q.length&&!(Math.abs(q[j][0]-a[0])<1e-6&&Math.abs(q[j][1]-a[1])<1e-6))j++;
+        for(let k=j+1;k<q.length;k++){ const p=q[k]; if(Math.abs(p[0]-b[0])<1e-6&&Math.abs(p[1]-b[1])<1e-6)break; const dd=Math.abs((p[0]-a[0])*(b[1]-a[1])-(p[1]-a[1])*(b[0]-a[0]))/L; worst=Math.max(worst,dd/L);}}}
+    return {kept,ends,turnRaw,turnNew,maxStep,worst}; })()`);
+  check(s.kept&&s.ends,`smoothed run lines go through every original point and keep their ends (${s.kept}, ${s.ends})`);
+  check(s.turnNew<s.turnRaw*0.4,`sharpest bend between drawn points (real corners over ${ev('MD_CORNER')}° kept): ${s.turnRaw.toFixed(0)}° before, ${s.turnNew.toFixed(0)}° after smoothing`);
+  check(s.worst<0.2,`the smooth line stays near its straight segments (strays at most ${(s.worst*100).toFixed(0)}% of a segment's length)`);
   return fails;
 }
