@@ -31,9 +31,12 @@ function edLoad(){let s=null; try{s=localStorage.getItem((TESTMAP?'baldy.edits.t
   if(WLD.on&&(ED.dollarSeeded||0)<DL.ver){ // (re)seed Dollar's park when its layout version moves on; your own objects stay
     for(const o of ED.objs.filter(o=>/^(Dollar big|Prospector|Dollar superpipe)/.test(o.name||''))){edDisposeMesh(o); ED.objs.splice(ED.objs.indexOf(o),1);} dollarSeed(); edRebuildAll(); edSave();}
   seedRails(); loadRailModels();}
+const KCH={loss:0.14}; // m of height lost per m ridden at run-in speeds (snow + air drag), measured on Dollar's big line
 // run-in speed check and lip dye for every editor kicker that has them
 function edSpeedCheck(x,z){ if(!ED.grid.size)return 0; const l=ED.grid.get(EDK(Math.floor(x/32),Math.floor(z/32))); if(!l)return 0; let vc=0;
-  for(const o of l){if(o.t!=='kicker'||!(o.p.vIn>0))continue; const [u,v]=edLocal(o,x,z); if(u>-26&&u<-2&&Math.abs(v)<o.K.hw+3){const t=o.p.auto?kickSweet(o):o.p.vIn; vc=vc?Math.min(vc,t):t;}} return vc;}
+  for(const o of l){if(o.t!=='kicker'||!(o.p.vIn>0))continue; const [u,v]=edLocal(o,x,z); if(u>-26&&u<-2&&Math.abs(v)<o.K.hw+3){let t=o.p.auto?kickSweet(o):o.p.vIn;
+    if(o.K.chain)t=Math.sqrt(Math.max(1,t*t+2*g*(o.K.hm2-H(x,z)+KCH.loss*(-2-u)))); // a run-in in the runout of the table above (Dollar's big line) dips and climbs: cap the energy instead (height + what snow and air take per m), so the rider still reaches the zone's end at the check speed (v29)
+    vc=vc?Math.min(vc,t):t;}} return vc;}
 // sweet-spot run-in speed: flies a rider off this lip (same gravity and air drag as the game) and finds the speed that lands a bit past the knuckle without popping, so a pop still lands in the landing
 // landing steepness that suits a jump's size: bigger jumps fly steeper, so their landings are steeper (relative to the slope they sit on)
 function kLandAng(lip){return Math.round(Math.min(32,Math.max(18,13+4.2*lip))*2)/2;} // v25: big jumps need big-jump landings (M 24°, L 28°, XL 32°): popped 2 s airs come down at ~30°, so the landing matches the flight
@@ -47,7 +50,7 @@ function kickSweet(o){const K=o.K; if(K.vs)return K.vs; const ax=Math.sin(o.rot)
   const pv=0;
   const fly=v=>{let u=K.Lt,y=y0,vu=v*c-pv*m*c,vy=v*m*c+pv*c; const h=1/120; for(let t=0;t<6;t+=h){const sp=Math.hypot(vu,vy), d=dragK()*sp*h; vu-=vu*d; vy-=vy*d+g*h; u+=vu*h; y+=vy*h; if(u>K.Lt+K.Lw&&y<=hf(u))return u;} return u;};
   let lo=2,hi=35; for(let i=0;i<30;i++){const mid=(lo+hi)/2; if(fly(mid)<want)lo=mid; else hi=mid;}
-  const vLip=(lo+hi)/2, drop=hb(-2)-hb(K.Lt); {const w0=want-1.1*Math.max(0,K.lip-1.6); let a=2,b=35; for(let i=0;i<30;i++){const mid=(a+b)/2; if(fly(mid)<w0)a=mid; else b=mid;} K.vLip=(a+b)/2;} K.vs=Math.sqrt(Math.max(1,vLip*vLip+2*g*(K.lip-drop)))*1.07; return K.vs;} // ×1.07 for ramp friction and drag the simple flight leaves out // K.vLip: the simple-flight lip speed that lands where the game's straight air really lands (the jump customizer flies from it)
+  const vLip=(lo+hi)/2, drop=hb(-2)-hb(K.Lt); {const w0=want-1.1*Math.max(0,K.lip-1.6); let a=2,b=35; for(let i=0;i<30;i++){const mid=(a+b)/2; if(fly(mid)<w0)a=mid; else b=mid;} K.vLip=(a+b)/2;} K.hm2=hf(-2); K.chain=[-26,-20,-14,-8,-2].some(u=>hb(u)-hf(u)>0.3); K.vs=Math.sqrt(Math.max(1,vLip*vLip+2*g*(K.lip-drop+Math.max(0,hb(-2)-hf(-2)))))*1.07; return K.vs;} // v29: plus any depth the zone's end still sits below the slope (it is in the runout of the table above), which the rider climbs out of before the lip // ×1.07 for ramp friction and drag the simple flight leaves out // K.vLip: the simple-flight lip speed that lands where the game's straight air really lands (the jump customizer flies from it)
 function edLip(x,z){ if(!ED.grid.size)return false; const l=ED.grid.get(EDK(Math.floor(x/32),Math.floor(z/32))); if(!l)return false;
   for(const o of l){if(o.t!=='kicker')continue; const K=o.K, [u,v]=edLocal(o,x,z); if(Math.abs(v)<K.hw&&((u>K.Lt-0.7&&u<K.Lt)||Math.abs(u-(K.Lt+K.Lw+K.gap))<0.5))return true;} return false;}
 
