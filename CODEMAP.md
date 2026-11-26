@@ -60,6 +60,12 @@ three setup
 - state/config: QUALITY, QK, Q, SKY, SUNDIR, FISH
 - functions: loadEnv, setAA, fixDepthNormals, halfDepthAO, setupPost, setQuality, resize
 
+## 16b_far_shadow.js (71 lines)
+far shadows (v34, audit item 7)
+- state/config: FARSH_DEF, FARSH, FARQ, FS, FS_N
+- saved settings: baldy.farshadow
+- functions: farShadowSetup, fsTerrainStart, fsTerrainStep, fsTrees, fsDraw, farShadowFrame
+
 ## 17_dollar.js (47 lines)
 DOLLAR MOUNTAIN: Sun Valley's park hill, part of the open world (real 1 m lidar, real runs, lifts and lodge from OSM)
 - state/config: DL
@@ -180,6 +186,9 @@ SYSTEMS: the frame every roadmap step plugs into
 
 ## 50b_spray_system.js (18 lines)
 snow spray (42_spray): takeoff kicks, crash bursts, clearing on a drop, and the settings
+
+## 50c_far_shadow_system.js (10 lines)
+far shadows (16b_far_shadow): per-frame check and the settings
 
 ## 51_sky_weather.js (140 lines)
 SKY + WEATHER: the real sun path over Sun Valley from the game clock, sky/fog/light colours, weather, snowfall, night

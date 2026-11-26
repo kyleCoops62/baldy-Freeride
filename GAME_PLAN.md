@@ -229,6 +229,12 @@ v12: no edge catch, easier flips (flipUp 5.4), cliff zones red fill on maps. M1 
 - tests/node/spray.mjs: carve and skid direction, skid vs carve amount, clouds hang, landing and crash bursts, same rate at 30 and 144 fps, nothing under the snow or NaN, cost of a full buffer.
 - Weak: no soft-particle depth fade where a big cloud meets the snow (the soft underside hides most of it); NPC skiers make no spray yet (item 10).
 
+## v34 (2026-11-26) far shadows (audit item 7)
+- The sun's shadow only reached Q.shadowR (90 m on Ultra), so ridges, far trees and valleys were lit flat. A second wide shadow map now covers about ±700 m (Medium), ±900 m (High) and ±1.1 km (Ultra); Low has none.
+- 16b_far_shadow: sunFar (a DirectionalLight with intensity 0) casts a 2048/4096 map drawn by hand from its own small scene: a 160x160 terrain cast 1 m under the snow (rebuilt over frames when you move, 2 ms a frame) and one InstancedMesh per forest piece that shares the forest's own vlo geometry and instance matrices. Redrawn when you move 20% of its reach, when the sun moves, or every 20 s; an idle frame costs about 0.3 us.
+- three's lights_fragment_begin is patched at load: in a scene with exactly two shadow-casting directional lights, the sun blends its near map into the far map over the near map's outer edge, and the far light adds nothing. Every other scene keeps three's own code. If three's text ever changes, far shadows switch off with a console warning.
+- Settings (Shadows): far shadows on/off, reach, redraw interval, redraw distance, mountains cast, trees cast. Test: tests/node/farshadow.mjs.
+
 ## Weak list (fix as we go; each ship clears some)
 - v29: the landing assist's own tuck/open (S.shS/S.shF) changes the rotation rate but the drawn body doesn't show it yet (pose work, air trick animation thread). Rates not felt in a browser yet. v31: a tucked backflip that can't make the double stops on the single and floats open for the rest of the air (M kicker: done at 58% of the air); an M tucked 1080 held to touchdown is still 44° short 0.12 s out (at the physical limit).
 - (fixed v27c, numbers only) carving pose: knees and hips pushed toward the OUTSIDE of the turn (hint/offset sign was flipped), bindings stayed put while the skis levelled on edge (9.9 cm off), skis only matched the body's tilt; still to check on the Mac: the look from every camera, the cut groove on bright and flat light, and fps (tools/mac-test/carve_edge_look.mjs)

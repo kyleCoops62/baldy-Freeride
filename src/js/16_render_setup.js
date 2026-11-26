@@ -127,7 +127,7 @@ function setQuality(k){QK=k;Q=QUALITY[k];if(typeof DR!=='undefined')DR.pr=0;try{
   renderer.setPixelRatio(Math.min(devicePixelRatio,Q.pr));
   sun.shadow.mapSize.set(Q.shadow,Q.shadow); if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null;}
   sc.left=-Q.shadowR;sc.right=Q.shadowR;sc.top=Q.shadowR;sc.bottom=-Q.shadowR;sc.updateProjectionMatrix();
-  scene.fog.far=Q.fog*TER.view; resize(); setupPost(); if(typeof updateChunks==='function')updateChunks(1,camera.position.x,camera.position.z,true);}
+  scene.fog.far=Q.fog*TER.view; resize(); setupPost(); if(typeof updateChunks==='function')updateChunks(1,camera.position.x,camera.position.z,true); try{farShadowSetup();}catch(e){}}
 function resize(){const w=innerWidth,h=innerHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();if(composer){composer.setPixelRatio(renderer.getPixelRatio());composer.setSize(w,h);}}
 addEventListener('resize',resize); resize(); setupPost();
 
