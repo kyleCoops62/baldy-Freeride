@@ -16,6 +16,14 @@ function settingsList(){const L=[], fu=Object.fromEntries(FEEL_UI.map(r=>[r[0],r
   C2('chestOut','Mount distance in front of chest (m)',0.05,0.5,0.01); C2('up','Mount height (m)',-0.6,0.4,0.01); C2('fwd','Mount forward (m)',-0.5,0.5,0.01);
   for(const [k,lab,mn,mx,st] of [['res','3D map terrain detail',0.4,2,0.1],['trees','3D map trees shown',0,1,0.05],['overlay','3D map run/cliff sharpness',0.5,2,0.25],['relief','3D map relief shading',0,2,0.05]])
     L.push({g:'Heli map (reopen to apply)',lab,mn,mx,st,get:()=>MAP3D[k],set:v=>{MAP3D[k]=v;MAP3D.save();H3.built=false;if(h3S){h3S.traverse(o=>{if(o.geometry)o.geometry.dispose();});h3l.innerHTML='';h3Labels=[];}},def:MAP3D_DEF[k]});
+  // 3D map close-up (73_heli_map_detail): live ones re-pick tiles next frame, the rest rebake tiles (and the far map) when the map opens
+  for(const [k,lab,mn,mx,st,live] of [['on','Close-up detail tiles (1 on)',0,1,1,0],['maxLvl','Close-up deepest level (4 = 25 cm pixels)',1,5,1,1],['split','Close-up sharpness (higher = finer tiles further out)',1.2,4,0.1,1],
+      ['ms','Close-up build time a frame (ms)',2,30,1,1],['cache','Close-up tiles kept in memory',20,300,10,1],['px','Close-up tile texture size (px)',256,1024,256,0],['grid','Close-up terrain mesh per tile (cells)',32,256,32,0],
+      ['contour','Contour lines (density, 0 = off)',0,2,0.25,0],['runW','Run corridor width',0.3,2.5,0.05,0],['runFill','Run corridor tint',0,0.8,0.02,0],['runLine','Run line width (0 = corridors only)',0,2,0.1,0],['arrows','Downhill arrows on runs (1 on)',0,1,1,0],
+      ['trees3d','Detailed 3D trees up close (1 on)',0,1,1,1],['treeNear','Detailed trees within (m)',200,5000,100,1],['bld3d','Real building shapes up close (1 on)',0,1,1,1],['bldNear','Building shapes within (m)',200,6000,100,1],
+      ['chairs','Chairs on the lift ropes (1 on)',0,1,1,0],['minD','Closest zoom (m)',40,400,10,1]])
+    L.push({g:'Heli map close-up',lab,mn,mx,st,get:()=>MAPD[k],set:v=>{MAPD[k]=v;MAPD.save(); if(live){if(k==='trees3d'||k==='bld3d'||k==='treeNear'||k==='bldNear')return; mdClearTiles(); return;}
+      H3.built=false; if(h3S){h3S.traverse(o=>{if(o.geometry)o.geometry.dispose();});h3l.innerHTML='';h3Labels=[];}},def:MAPD_DEF[k]});
   const TW=(k,lab,mn,mx,st,geo)=>L.push({g:'Towns',lab,mn,mx,st,get:()=>TOWN[k],set:v=>{TOWN[k]=v;saveTown(); geo?townRebuild():townLive();},def:TOWN_DEF[k]});
   TW('wallTex','Photo walls (0 = plain colour)',0,1,0.05); TW('wallBump','Wall relief (siding, brick, stone)',0,2,0.05); TW('texScale','Wall texture size',0.5,2,0.05);
   TW('stoneBase','Houses with a stone base (share)',0,1,0.05,true); TW('housePitched','Houses always pitched (1 on, 0 trust photo)',0,1,1,true);

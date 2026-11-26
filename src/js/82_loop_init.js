@@ -63,7 +63,7 @@ function frame(now){
   sysUpdate(dt,running&&!paused);
   if(!heliEl.hidden&&H3.on&&mapImg)renderHeli3D();
   if(window.__shot){const c=window.__shot;camera.position.set(...c.p);camera.lookAt(...c.l);updateChunks(1,c.p[0],c.p[2],true);updateWorldTerrain(c.p[0],c.p[1],c.p[2],true);updateTowns(1,c.p[0],c.p[2],true);if(patch.mesh&&c.patch)updatePatch(c.patch[0],c.patch[1]);}
-  if(composer)composer.render(); else renderer.render(scene,camera);
+  if(heliEl.hidden||window.__shot){if(composer)composer.render(); else renderer.render(scene,camera);} // the heli map covers the whole screen: skip the game view under it
   renderPreview(now);
 }
 

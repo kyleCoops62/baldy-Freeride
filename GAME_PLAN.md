@@ -67,6 +67,7 @@ v12: no edge catch, easier flips (flipUp 5.4), cliff zones red fill on maps. M1 
 - D systems skeleton (tools/systems.js): BUS events (trick, crash, drop, car-in/out, money, rep, day), SYS slots per roadmap step, CLOCK (baldy.clock), REPLAY ring buffer 30 s, STATS best scores (baldy.best), CAREER/JOBS/HOUSING/RESORTS (baldy.career, sandbox money on)
 - D car (tools/car.js): CAR wagon at River Run lot, G in/out, CARF settings (baldy.car)
 - D 3D heli map detail (MAP3D settings: res, trees, overlay, relief)
+- D v33 heli map close-up (Kyle 11-26 "more detailed when you zoom in, rework the runs"): streamed detail tiles to 128 m with finer contours, streets, buildings, real-width run corridors in trail-map colours (green/blue/black/double black from OSM + pitch), towers/chairs/ropes, detailed trees and buildings near the camera, run and street names along their paths. Weak: not yet seen in a real browser, fps unmeasured, ~2 s to fully sharpen a fresh close view
 - D feel: pole push stronger (5.6 base, fades at 13 m/s), FEEL camFollowY/bite/powSink/powSpray
 - Kyle picked: main baldy.html is the base; Mac's separate game.html (lidar 1 m USGS heightmaps, career phone, garage, Blender pipeline) merges INTO it.
 - Vision (Kyle): open world, many resorts, start as broke ski bum rolling into town, work up to pro.

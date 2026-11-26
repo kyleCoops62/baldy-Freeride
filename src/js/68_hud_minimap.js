@@ -25,7 +25,7 @@ function buildMap(){
   const P=(x,z)=>[(x+W/2)/W*M,(z+Hd/2)/Hd*M];
   // runs
   c.lineCap='round'; c.lineJoin='round';
-  for(const r of LINES.runs){const blk=r.k==='bowl'||r.k==='chute'||r.drop>380; c.strokeStyle=r.k==='glade'?'rgba(20,70,40,.8)':blk?'rgba(15,15,20,.75)':'rgba(30,95,191,.85)'; c.lineWidth=r.k==='bowl'?7:4; c.setLineDash(r.k==='glade'?[10,8]:[]);
+  for(const r of LINES.runs){const st=mdRunStyle(r); c.strokeStyle=mdCss(st.c,0.85); c.lineWidth=r.k==='bowl'?7:st.lane?2.5:4; c.setLineDash(st.glade||st.free?[10,8]:[]); // trail-map difficulty colours (73)
     for(const sg of r.segs){c.beginPath();sg.forEach(([x,z],i)=>{const [u,v]=P(x,z);i?c.lineTo(u,v):c.moveTo(u,v);});c.stroke();}}
   c.setLineDash([]);
   {const [u0,v0]=P(PARK.a[0],PARK.a[1]),[u1,v1]=P(PARK.b[0],PARK.b[1]); c.lineWidth=10; c.strokeStyle='#ff7a1a'; c.beginPath(); c.moveTo(u0,v0); c.lineTo(u1,v1); c.stroke();}
@@ -52,7 +52,7 @@ function buildWorldMap(){ const ps=12, Mw=Math.round((WLD.x1-WLD.x0)/ps), Mh=Mat
   for(const rv of O.rivers){c.strokeStyle='#5f8fb8'; c.lineWidth=Math.max(0.6,rv.w/ps); c.beginPath(); for(let i=0;i<rv.p.length;i+=2){const [u,v]=P(rv.p[i]/10,rv.p[i+1]/10); i?c.lineTo(u,v):c.moveTo(u,v);} c.stroke();}
   for(const B of (TT.bld||[])){c.fillStyle='#8a6f5a'; c.beginPath(); B.p.forEach(([x,z],i)=>{const [u,v]=P(x,z); i?c.lineTo(u,v):c.moveTo(u,v);}); c.closePath(); c.fill();}
   for(const r of O.roads){const main=MAINROADS.includes(r.k); c.strokeStyle=main?'#f3d27a':'#fbf6ea'; c.lineWidth=Math.max(main?1.4:0.9,r.w/ps); c.beginPath(); for(let i=0;i<r.p.length;i+=2){const [u,v]=P(r.p[i]/10,r.p[i+1]/10); i?c.lineTo(u,v):c.moveTo(u,v);} c.stroke();}
-  for(const r of LINES.runs){if(r.area!=='dollar')continue; c.strokeStyle=r.k==='chute'?'rgba(15,15,20,.75)':r.d==='easy'?'rgba(30,140,60,.85)':'rgba(30,95,191,.85)'; c.lineWidth=1.6; for(const sg of r.segs){c.beginPath(); sg.forEach(([x,z],i)=>{const [u,v]=P(x,z); i?c.lineTo(u,v):c.moveTo(u,v);}); c.stroke();}}
+  for(const r of LINES.runs){if(r.area!=='dollar')continue; c.strokeStyle=mdCss(mdRunStyle(r).c,0.85); c.lineWidth=1.6; for(const sg of r.segs){c.beginPath(); sg.forEach(([x,z],i)=>{const [u,v]=P(x,z); i?c.lineTo(u,v):c.moveTo(u,v);}); c.stroke();}}
   for(const Lf of liftW){c.lineWidth=1.4; c.strokeStyle='#c0392b'; c.beginPath(); Lf.p.forEach(([x,z],i)=>{const [u,v]=P(x,z); i?c.lineTo(u,v):c.moveTo(u,v);}); c.stroke();}
   mapW={cv,ps};}
 // crisp map detail drawn live in world metres (caller sets the transform): river + creeks, streets (true width), buildings, names.
