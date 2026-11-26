@@ -22,12 +22,12 @@ Status keys: D=done P=partial T=todo. Update after each milestone; don't reread 
 - D DEM 512² (baldy.png), detail.png 4m, features.png (sat rock, feature height, snow type), sat.jpg Sentinel-2, lines.json (101 OSM runs, 13 classic lines), run signs, cornices/pillows/spines/lips, windpack/sastrugi
 - P every run as accurate as possible (OSM+DEM; no true lidar access, USGS TNM blocked)
 - P Dollar Mtn (D v25: 3DEP DEM map, 3 big jumps, small line, rails, jump customizer; T: lifts, lodge, Half Dollar features, superpipe)
-- T far scenery M2 (Kyle 11-23): extend map to whole Wood River Valley (topo DEM + Sentinel-2): Ketchum, Sun Valley, Hailey, Bellevue towns; lodges (River Run, Warm Springs, Roundhouse, Seattle Ridge, Lookout) modeled from satellite footprints
+- D (v27) far scenery M2 (Kyle 11-23, 11-25 "one big map"): extend map to whole Wood River Valley (topo DEM + Sentinel-2): Ketchum, Sun Valley, Hailey, Bellevue towns; lodges (River Run, Warm Springs, Roundhouse, Seattle Ridge, Lookout) modeled from satellite footprints
 - T valley scope (Kyle 11-23): towns walkable up close w/ lots of detail + enterable shops (gear/clothing tied to customizer), NPC townspeople, things to do; lodges walkable interiors (Roundhouse, Seattle Ridge, Warm Springs, River Run, Lookout); backcountry hills around valley skiable
 - D v12 park: KICK S/M/L/XL tabletops (kickerProfile), crisp 20cm kicker meshes (buildKickers; patch subtracts parkH), speed-check run-ins (parkCheck, K.vIn) so pop lands sweet spot; corridor trees cleared. P rework (Kyle 11-23): mix of sizes S..XL, real kickers (shaped ramp, sharp lip, flat deck/knuckle, steep landing), never bumps; same rule for Dollar. T rails/boxes
 - T bootpack: B toggles skis off/on, walk/hike, skis animate onto back, poles+legs hiking anim
 ## World
-- T day/night real sun, night groomer lights + lights on lift towers (Kyle 11-23), weather menu pick + auto toggle (M3)
+- D v26a day/night real sun (51_sky_weather: solar path for Sun Valley, twilight dome, moon, stars), night groomer lamps + lift tower lamps + headlamp, weather presets + snowfall + auto weather (Settings: Time of day / Weather / Night)
 - P tracks (patch); T persist all day, storms refill + fresh snow
 - T NPC skiers, light lift lines (M5); P lifts drawn/animated, T ride every lift real-time w/ scenic view + key to skip to top; teleport stays (heli drop D)
 ## Camera/UI
@@ -111,6 +111,32 @@ v12: no edge catch, easier flips (flipUp 5.4), cliff zones red fill on maps. M1 
 - Kickers render as white snow (crisp editor meshes were wound upside down and lit only by the blue sky fill); sloped side walls (wallAng); no seam step at the box edge.
 - Models PR #1 (Mac): fps cost cut ~half (rock far LOD, near-only rock shadows, very-far tree band, lighter mid trees); hood windows; wagon nose/headlights/grille. Ultra on the Mac: riding Baldy 59.5 / Dollar 59.4 fps, 1% low ~54; customizer 60.
 - Reference: played cork7 (Rail Yard) for feel: quick edge-to-edge carves with strong inclination, spray off the tails, low level chase cam, flat pop ~0.7 s air, instant spin response.
+## v25.1-v25.3 (2026-11-25) models merged, switch skiing, presses
+- Models PR #1 merged (Blender terminals, gondola station, wagon, boulders, forest LOD); Ultra on the Mac: riding 59.4 fps, lift base 56-60.
+- Switch (Kyle: "switch skiing like carving is all messed up"): A/D were reversed riding backwards and the skid fought the carve; now A/D turn where you go (switchSteer), shoulders + head turn to look over the shoulder, helmet cam looks where you go (switchLook), chase cam + minimap follow travel. tests/switch.js: switch = forward (90° arc, 12.3 m/s, 5 clean edge changes).
+- Rails/boxes: nose press (W) and tail press (S) with the pressed ski end on the rail (pressTilt, pressPts), lean forward on down features, sliding off a press no longer flips you; slide lines sampled along mesh edges (boxes had ±60° steps and riders sank through). tests/press.js: 21/21 slides land the right trick.
+- Jump customizer arcs fitted to the game (K.vLip from the speed check, JC.spring 1.25): landing spot within ~0.5 m and hardness within ~0.2 m of 18 real test jumps.
+## v26a (2026-11-26) time of day, weather, night skiing
+- Sun follows the real path over Sun Valley from the game clock (mid-Feb: rise ~7:30, set ~17:55, noon 33.7°; June noon 69°), sky, fog and light colour follow it; the daylight sky image dims with the sun; twilight dome + stars + moonlight at night; exposure lift for moonlit snow.
+- Weather: clear, high cloud, overcast flat light, snowing, storm (visibility 10-100%), GPU snowfall around the camera, optional auto weather; night: headlamp, lamps on every lift tower, night-skiing lamp posts along the groomers (4 nearest real lights). Snow spray takes the scene light.
+- Ultra on the Mac: 56-60 fps capped in every case; in-page A/B shows snowfall and night lights cost nothing measurable.
+## v26b (2026-11-26) Kyle's carving + butter notes
+- Carving (Kyle: more lower body, hip drag at speed, easier carving, no tail drag on any ski): a laid-over carve now loads the edge with g/cos(edge) (FEEL.carveLoad), so every ski holds a full-lean carve: tail skid 7-22° -> 2-3° (tests/carve.js, all 4 skis, 10-22 m/s); hips drop toward the snow and inside the turn at speed (FEEL.hipDrop), knees drive into the turn and the pelvis tips with the legs (FEEL.legDrive).
+- Reverts (Q) are now nose butter 180s: rock up onto the tips (hold S for tails), the skis bow, pivot round on them (FEEL.revTime 0.7 s, nbTilt, nbBend); awarded as Nose/Tail butter 180 (to switch).
+- Run signs and cat tracks are in the valley-map thread (it owns buildSigns and 13_cat_tracks).
+## v26c (2026-11-26) replay, photo mode, crash slow-mo
+- Y = replay of the last seconds with your body pose (recorder now keeps lean, fore, crouch, grab): drone, trackside and chase cameras, pause, scrub, 0.1-2x speed; the run carries on where you left it. O = photo mode: frozen world, fly the camera, zoom, hide hints, Enter saves a PNG. Crashes drop the world to 0.3x for 1.2 s (settings). Real GPU: 60 fps in replay and photo mode (tools/mac-test/replay_look.mjs).
+## v26d (2026-11-26) fewer wipeouts leaning into turns
+- Kyle: "eating it too easily when I lean into my turn". Leaning in too far is now forgiving (FEEL.leanInTol 1.9x, only above 11 m/s) and a fast locked carve no longer adds pivot steering on top of the edge (it out-turned your lean and high-sided you). tests/wipe.js: full-lean hold + linked turns at 6-26 m/s on 6 lanes: 0 crashes except one landing off a mogul at 22 m/s (was crashing on the black at 26 m/s and on steep holds).
+## v27 (2026-11-26) ONE open world: Baldy + Dollar + Ketchum + Sun Valley Village + Hailey + Bellevue (Kyle 11-25)
+- One seamless map, 19 x 31 km, on real USGS 3DEP elevation (10 m valley grid; Baldy keeps its 15 m + 4 m lidar; Dollar has its own 2 m lidar region); heights and layers blend across region edges. No load screens; ?map=dollar is gone (Dollar is part of the world).
+- Streaming quadtree terrain (19_world_terrain): 64x64-cell nodes from 32 km down to 256 m leaves (4 m cells, lidar relief), split by distance, built in the background, parent drawn until children are ready, skirts, LRU free. ~200 nodes drawn. Near: the 1.5 m patch as before.
+- Dollar rebuilt from real data: OSM runs (Dollar Face, Old/New Bowl, Dragon's Back, Bitteroot Bowl, Poverty Flats, Forbidden Fruit, ...), groomed wall to wall inside the real ski-area boundary, real chairs (Dollar, Half Dollar, Quarter Dollar, Elkhorn, carpets), base lodge + village buildings; 3 big tables down the real jump line beside the Half Dollar chair (found from summer snow piles in the aerial photo), small line + rails in Prospector Park. All jumps land (kickland).
+- Towns (25_towns): 9,700 OSM buildings (walls with window/siding/stone-base styles, pitched snow roofs with eaves or flat snow caps), plowed streets with snowbanks that stop at intersections; 512 m tiles, near/far LOD, freed behind you; building collisions; trees kept off streets/roofs. Menu: drive from Ketchum, SV Village, Hailey or Bellevue.
+- Valley forest from the NAIP photo, streamed in 256 m chunks, freed behind you. World minimap (whole valley: streets, buildings, river, Dollar runs, lifts).
+- Kyle notes: cat tracks (13_cat_tracks: I-80 + Lanes flat across, never climbing, ≥4° where fill allows, faster packed snow); run signs at run entrances, off to the side.
+- Perf: one 4 ms streaming budget per frame; Ultra branch-card trees to 280 m (520 before) fixed the lift-base dip (River Run lot + SV Village 56 → steady 60 in same-page A/B). Memory ~450 MB heap (GPU copies freed from JS).
+- Fixed on the way: negative frame time after menu starts flung the skier (wipeout on drop-in), summer roads drawn across Baldy's runs.
 ## Weak list (fix as we go; each ship clears some)
 - (measured 11-25, Mac) the models cost ~4-6 fps at the lift base; cut with rock far LOD (4.0M -> 1.25M tris), rock shadows only near, a very-far tree band (30 tris), lighter mid trees; remaining models cost ~2-3 fps (tools/mac-test/ab_models.mjs). The lift base itself is ~45-50 fps on Ultra in BOTH v24 and this branch on a warm Air: near branch-card trees (to 520 m) are ~1/3 of the frame
 - (fixed 11-25) terminal hood glass band now four framed windows; wagon nose rounded with swept projector headlights and a real grille
@@ -118,19 +144,28 @@ v12: no edge catch, easier flips (flipUp 5.4), cliff zones red fill on maps. M1 
 - no snow on the car roof / terminal hood beyond what's modeled; buildings (lodges) still not placed
 - outfit motion is a spring approximation, not real cloth
 - editor object colors at the snow line
-- no roads (car drives on terrain)
+- (part fixed v27) roads drawn + plowed in towns; car still drives on the terrain surface (no road physics), no traffic
 - (boot prints fixed v24) knees a bit bent walking
 - (fixed 11-25, Mac) Ultra steady 60: carving 60/56.5, helmet cam 60/56.4, park jump 59.9/46 (AO 4x cheaper, teleport shader stall gone); re-verify once the Mac is on power
 - groomer ski sink ~0.15 m; small spine snaps linking turns (Mac test)
 - snow sticking on rider not built
+- replay: no ragdoll in crashes yet, no clip export from replay (V records live), drone cam does not avoid trees
+- weather: no falling-snow accumulation or wind-blown ground snow; lamp posts are plain poles; flakes nearly invisible against white snow in daylight (true to life, but subtle)
 - headless capture can't measure Ultra fps (Mac run pending)
 - helmet cam: ground view on steeps shows little horizon; skis disappear under deep powder (hands only)
 - rollers lane pops 1 s airs at 20+ m/s (physically right; absorb with Space) - check against refs
 - deep-landing ~45° roll in helmet cam not reproduced in cloud tests (needs Mac recheck)
 - (fixed v25) popped airs on L/XL kickers landed like a ~2 m drop; now 0.8-1.6 m
 - (fixed v25) small kicker late pop + spin landing in the rounded bottom
-- Dollar: no chairlifts, lodge or base buildings yet (hike or use menu starts); off-piste between the groomed lanes holds deep powder (real Dollar is groomed wall to wall); trail names are original, not the real ones; jump positions are fitted to the terrain, not surveyed
-- jump customizer preview reads popped landings ~0.3 m harder than the game does (conservative); 2 m/s too fast overshoots read as very hard (true, but no warning in-game yet)
+- presses are W/S on the rail; no butter-press spins onto/off features yet
+- (fixed v27) Dollar: real runs, names, chairs, lodge, wall-to-wall grooming, big line where the real one is
+- Dollar: lifts can't be ridden yet (all lifts); no superpipe (the real pipe sits at -114.34805, 43.68492); big tables spaced ~45 m+run-in instead of the real 58 m pile spacing so the game's full landings fit
+- (fixed v25.3) jump customizer preview now within ~0.2 m of the game; too-fast overshoots read as very hard (true, no in-game warning yet)
 - Dollar big 1 spun pop lands at 1.6 m drop (rest <=1.5)
-- lift base on a warm Air: ~45-50 fps uncapped at the terminals in both v24 and v25 (near branch-card trees ~1/3 of the frame); riding is 59.5
+- (fixed v27) lift base fps: branch-card trees to 280 m + shared streaming budget: 60 at River Run lot / SV Village in same-page A/B
 - open-loop carve audit now clips a tree at 27 s (test path changed with the loose body, not a physics fault; test needs steering)
+- v27 open world: buildings are generic footprint extrusions (no real facades, interiors or shops yet; named lodges look like any building); Hailey/Bellevue have no ski content; valley forest is all conifers (cottonwoods along the river should be bare in winter)
+- v27: heli map (2D + 3D) still shows Baldy only; NPC skiers only on Baldy runs
+- v27: far terrain beyond ~6 km uses 64-128 m cells (silhouettes are smooth); map edge beyond the valley box extends flat
+- v27: fps could not be confirmed at 60 at the end of the session: the Claude app was using the GPU during the final runs and current main (with v26a sky/weather) measured 28-42 fps under the same conditions, v27 within ~10% of it; earlier cool runs had v27 at 60 at summit, Dollar, Ketchum, Village and River Run
+- v27: test controller can't hold Olympic Lane at speed (steering test artefact, not a terrain step); cat-track profiles off far nodes beyond ~1.5 km are not flattened

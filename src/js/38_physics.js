@@ -15,8 +15,8 @@ function step(dt){
    else{S.leanV+=(w*w*(inLean-S.lean)-2*w*S.leanV)*dt; S.lean+=S.leanV*dt; S.foreV+=(w*w*(input.fore-S.fore)-2*w*S.foreV)*dt; S.fore+=S.foreV*dt;
      S.lean=THREE.MathUtils.clamp(S.lean,-1.1,1.1); S.fore=THREE.MathUtils.clamp(S.fore,-1.1,1.1);}}
   S.sinceLand+=dt;
-  // revert: a quick 180 pivot on the snow, from forward to switch or back
-  if(input.revert&&!S.revHeld&&S.ground&&!S.crashed&&S.revT<=0){S.revT=0.34;S.revDir=Math.sign(S.yawRate||input.lean||1)||1;S.revFrom=S.psi;
+  // revert = a nose butter 180 (Kyle 11-26): you rock up onto your ski tips, the skis bend, and you pivot round on the noses (hold S for a tail butter)
+  if(input.revert&&!S.revHeld&&S.ground&&!S.crashed&&S.revT<=0){S.revT=FEEL.revTime; S.revDur=FEEL.revTime; S.revTail=input.fore<-0.3;S.revDir=Math.sign(S.yawRate||input.lean||1)||1;S.revFrom=S.psi;
     const sw=S.vel.dot(tmp2.set(Math.sin(S.psi),0,Math.cos(S.psi)))<0; S.revAward=S.sinceLand<0.7;}
   S.revHeld=!!input.revert;
   // wind-up: holding Space while leaning coils your upper body against the skis; releasing the pop unwinds it into a spin
@@ -88,13 +88,13 @@ function step(dt){
     const Rbal=speed*speed/(g*Math.tan(Math.max(0.03,ea*0.92)));
     const Rc=Math.max(Rmin,Rbal)/FEEL.turn;
     const carveRate=-Math.sign(S.lean)*vf/Rc*kc;
-    const steer=-S.lean*coil*FEEL.turn*(butter?3.0*SK.spin*(1-kc):(1-0.5*kc)*Math.max(0.5,2.2-speed/7)*(vf<-1?-1:1)); // riding switch the skid pivot turns the same way as the carve (they fought each other before) // you can always pivot and skid the skis around, most easily when slow
+    const steer=-S.lean*coil*FEEL.turn*(butter?3.0*SK.spin*(1-kc):(1-0.5*kc-0.42*kc*Math.min(1,speed/20))*Math.max(0.5,2.2-speed/7)*(vf<-1?-1:1)); // at speed a locked carve is all edge: little extra pivot on top (it out-turned your lean and high-sided you) // riding switch the skid pivot turns the same way as the carve (they fought each other before) // you can always pivot and skid the skis around, most easily when slow
     {const yT=carveRate+steer; S.yawRate=(S.yawRate||0)+(yT-(S.yawRate||0))*Math.min(1,dt*FEEL.carveFlow);} // turn rate flows from edge to edge instead of snapping
     // washout: if the skis are already sliding well sideways at speed, the turn stalls into a skid instead of spinning you out
     {const va=Math.abs(S.vel.dot(s))/Math.max(1,speed); if(speed>8&&va>0.6)S.yawRate*=Math.max(0.25,1-(va-0.6)*2.5);}
     if(S.straightT>0){S.straightT-=dt; let dd=S.psiTo-S.psi; dd=Math.atan2(Math.sin(dd),Math.cos(dd)); S.psi+=dd*Math.min(1,dt/Math.max(0.03,S.straightT+dt)); S.vel.multiplyScalar(1-Math.min(0.5,Math.abs(dd))*0.9*dt);}
-    if(S.revT>0){const r=Math.min(S.revT,dt); S.revT-=dt; S.yawRate=S.revDir*Math.PI/0.34; S.psi+=S.revDir*Math.PI/0.34*r;
-      if(S.revT<=0){S.yawRate=0;const fw=Math.cos(S.psi)*S.vel.z+Math.sin(S.psi)*S.vel.x<0; if(S.revAward)awardTrick(fw?'Revert to switch':'Revert',150,false); else flash(fw?'Switch':'Forward','',700,'var(--accent)');}}
+    if(S.revT>0){const r=Math.min(S.revT,dt); S.revT-=dt; const ph=1-S.revT/S.revDur, w=Math.PI/S.revDur*(Math.PI/2)*Math.sin(Math.PI*Math.min(1,ph)); S.yawRate=S.revDir*w; S.psi+=S.revDir*w*r; // slow onto the tips, quick through the middle, settle at the end
+      if(S.revT<=0){S.yawRate=0;const fw=Math.cos(S.psi)*S.vel.z+Math.sin(S.psi)*S.vel.x<0; awardTrick((S.revTail?'Tail':'Nose')+' butter 180'+(fw?' to switch':''),S.revAward?220:120,false);}}
     else S.psi+=S.yawRate*dt;
     if(butter){S.butterRot+=steer*dt;S.butterNose=S.fore>0;} else if(Math.abs(S.butterRot)>0.01){endButter();}
     // edge grip resists sideways sliding; it needs edge angle and some speed to bite
@@ -108,7 +108,8 @@ function step(dt){
     const gripEdge=Math.max(ae*(0.55+0.45*Math.min(1,speed/8)),holdEdge);
     const releasing=S.lean*S.leanV<0?Math.min(1,Math.abs(S.leanV)/4):0;
     const muLat=(0.12+1.55*Math.sin(gripEdge)+0.12*S.fore)*SK.grip*surfGrip*(butter?0.25:1)*(S.revT>0?0.12:1)*(1-0.22*FEEL.drift*releasing*Math.min(1,speed/10));
-    const sp0=S.vel.length(); const dvs=THREE.MathUtils.clamp(-vs,-muLat*N0*dt,muLat*N0*dt); S.vel.addScaledVector(s,dvs);
+    const sp0=S.vel.length(); const cLoad=1+kc*FEEL.carveLoad*(1/Math.cos(Math.min(ea,1.15))-1); // a carving skier's weight presses the edge harder as they lean (g/cos edge): the grip that holds a laid-over carve without the tails washing
+    const dvs=THREE.MathUtils.clamp(-vs,-muLat*N0*cLoad*dt,muLat*N0*cLoad*dt); S.vel.addScaledVector(s,dvs);
     // a carved edge redirects your momentum along the new arc instead of scrubbing it off
     {const sp1=S.vel.length(); if(kc>0.2&&sp1>0.5&&!butter){const tgt=sp1+(sp0-sp1)*Math.min(0.92,kc*0.95); S.vel.multiplyScalar(tgt/sp1);}}
     S.skid=Math.abs(vs); S.carving=kc>0.6&&S.skid<1.2&&speed>6;
@@ -130,8 +131,10 @@ function step(dt){
     const latAcc=-vf*carveRate;
     const need=Math.atan2(latAcc,N0), body=edge*0.85*coil, mis=body-need, lim=0.55*FEEL.wipeTol*Math.sqrt(SK.stab);
     // you only go down if you stay past the limit (leaning in further than your speed holds up) for about half a second
-    const over=speed>6&&Math.abs(mis)>lim;
-    if(over)S.overT+=dt*(1+(Math.abs(mis)-lim)*2); else S.overT=Math.max(0,S.overT-dt*2);
+    // leaning in too far is forgiving (Kyle 11-26: "eating it too easily when I lean into my turn"): a carve slowing across the hill just tightens;
+    // only a big over-lean at real speed takes you down. Not leaning enough (high-siding) keeps the old limit.
+    const limIn=lim*FEEL.leanInTol, lm=mis>0?limIn:lim, over=(mis>0?speed>11:speed>6)&&Math.abs(mis)>lm;
+    if(over)S.overT+=dt*(1+(Math.abs(mis)-lm)*2); else S.overT=Math.max(0,S.overT-dt*2);
     const chatter=Math.max(0,speed-24*SK.stab)/14;
     if(chatter>0){S.overT+=dt*chatter*0.35*(Math.abs(S.lean)+0.3); S.flexV+=(Math.random()-0.5)*chatter*30*dt*60;}
     if(S.wobT>0){S.wobT-=dt; S.lean+=Math.sin(S.wobT*19)*dt*1.6; S.fore+=Math.cos(S.wobT*13)*dt*1.2;}

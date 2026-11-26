@@ -102,7 +102,7 @@ rider model (shared materials, so the menu preview and the game always match)
 - state/config: MAT
 - functions: applyColors, roundBox, capsule, mesh, skiGeometry, skiTopsheet, makeTube, setTube, ik, buildRider, applyStyle
 
-## 31_rider_pose.js (64 lines)
+## 31_rider_pose.js (65 lines)
 rider pose: poseRider (2-bone IK for legs and arms, grabs GRABT, walk cycle from R.walk)
 - state/config: GRABT
 - functions: poseRider
@@ -123,7 +123,7 @@ state
 - state/config: MASS, FEEL_DEF, FEEL_UI, FEEL, S, Y
 - functions: dragK, placeAt, respawn, flash, crash, groundQuat
 
-## 38_physics.js (214 lines)
+## 38_physics.js (217 lines)
 physics
 - functions: pickGrab, step, legsReach
 
@@ -131,7 +131,7 @@ physics
 air and landing: predictLand, takeoff (spin/flip wind-up), land (judging, squash, powder burst), scoreAir, awardTrick
 - functions: predictLand, airPitchNow, airPitch, airFollowStep, endButter, takeoff, land, scoreAir, awardTrick
 
-## 40_body_pose.js (79 lines)
+## 40_body_pose.js (86 lines)
 visuals per frame
 - functions: fluidBody, updateSkier
 
@@ -158,6 +158,12 @@ SYSTEMS: the frame every roadmap step plugs into
 - state/config: BUS, SYS, CLOCK_DEF, CLOCK, REPLAY_DEF, REPLAY, STATS
 - saved settings: baldy.clock, baldy.replay, baldy.best
 - functions: system, sysInit, sysUpdate, sysSettings, sysStore
+
+## 51_sky_weather.js (141 lines)
+SKY + WEATHER: the real sun path over Sun Valley from the game clock, sky/fog/light colours, weather, snowfall, night
+- state/config: WX_DEF, WX, WXP, SKYS, SKYDEG
+- saved settings: baldy.weather
+- functions: solarPos, dirFromAltAz, skyBuild, skyLamps, skyGlowTex, skyUpdate
 
 ## 52_world_career.js (39 lines)
 WORLD + CAREER skeleton: many resorts, you roll into town broke and work your way up
@@ -188,9 +194,9 @@ EDITOR (F4 or menu): place cliffs, kickers, hills, rocks and trees; click any on
 - state/config: ED_TYPES, ED, EDK
 - functions: edLocal, edDims, edObjH, edRegrid, edSculptAt, editH, edCover, edDisposeMesh, edBuildMesh
 
-## 62_rails.js (64 lines)
+## 62_rails.js (76 lines)
 rails and boxes: Blender models + their slide line, ridden by railStep()
-- state/config: RAIL_FILES, RAIL_NAMES, RAILM
+- state/config: RAIL_FILES, RAIL_NAMES, RAILM, RAILF
 - functions: loadRailModels, railWorld, railAt, railTry, railStep, railOff
 
 ## 64_rail_gardens.js (7 lines)
@@ -243,8 +249,13 @@ menu tabs, customizer, ski picker, 3D preview
 - state/config: TABS, STATLAB
 - functions: showTab, buildSwatches, buildSkiList, buildStyles, setSpeedo, saveFeel, buildTune, toggleTune, renderPreview
 
-## 82_loop_init.js (77 lines)
+## 82_loop_init.js (78 lines)
 loop
 - state/config: DYNRES, DR
 - saved settings: baldy.dynres2
 - functions: dynRes, frame
+
+## 84_replay_photo.js (68 lines)
+REPLAY (Y) + PHOTO MODE (O) + crash slow-mo
+- state/config: RP, PH, RPF, GRABN
+- functions: rpHud, rpSample, rpOpen, rpClose, rpFrame, phOpen, phClose, phFrame, phSave

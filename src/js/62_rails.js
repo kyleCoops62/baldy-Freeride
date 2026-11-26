@@ -6,7 +6,11 @@ const edRailMat=new THREE.MeshStandardMaterial({color:0x9aa3ad,metalness:0.8,rou
 async function loadRailModels(){await Promise.all(RAIL_FILES.map(async(f,i)=>{try{const parts=await gltfParts('park/'+f+'.json'); const R=RAILM[i];
     const sz=parts.nodes.slide?parts.nodes.slide.position.z:0; let hw=0, zmax=0; const bins=new Map();
     // the slide surface is the top of the mesh: highest vertex in each 20 cm slice along the feature
-    for(const pt of parts){const a=pt.geo.attributes.position; for(let k=0;k<a.count;k++){const x=a.getX(k),y=a.getY(k),z=a.getZ(k); zmax=Math.max(zmax,z); if(z<sz-0.01)continue; const b=Math.round(z/0.2); if(!bins.has(b)||bins.get(b).y<y)bins.set(b,{y,x:Math.abs(x)});}}
+    // (sampled along every triangle edge, not just at vertices: a long box top is a few big quads, so most 20 cm slices hold no vertex and picked a leg instead)
+    const put=(x,y,z)=>{zmax=Math.max(zmax,z); if(z<sz-0.01)return; const b=Math.round(z/0.2); if(!bins.has(b)||bins.get(b).y<y)bins.set(b,{y,x:Math.abs(x)});};
+    for(const pt of parts){const a=pt.geo.attributes.position, ix=pt.geo.index, n=ix?ix.count:a.count, I=k=>ix?ix.getX(k):k;
+      for(let t=0;t+2<n;t+=3)for(let e=0;e<3;e++){const i0=I(t+e), i1=I(t+(e+1)%3), x0=a.getX(i0),y0=a.getY(i0),z0=a.getZ(i0),x1=a.getX(i1),y1=a.getY(i1),z1=a.getZ(i1), m=Math.max(1,Math.ceil(Math.abs(z1-z0)/0.1));
+        for(let j=0;j<=m;j++){const f=j/m; put(x0+(x1-x0)*f,y0+(y1-y0)*f,z0+(z1-z0)*f);}}}
     for(const pt of parts){const a=pt.geo.attributes.position; for(let k=0;k<a.count;k++){const b=Math.round(a.getZ(k)/0.2), t=bins.get(b); if(t&&a.getY(k)>t.y-0.02)hw=Math.max(hw,Math.abs(a.getX(k)));}}
     R.prof=[...bins.entries()].sort((a,b)=>a[0]-b[0]).map(([b,v])=>[b*0.2,v.y]); R.hw=Math.max(0.04,hw); R.len=zmax; R.parts=parts;}catch(e){console.warn('rail model',f,e);}}));
   for(const o of ED.objs)if(o.t==='rail')edBuildMesh(o);}
@@ -50,15 +54,23 @@ function railStep(dt){const R=S.rail, r=R.o.rail; R.t+=dt; const P=_rq2; const s
   // body frame: up is square to the rail, skis turned by the slide angle, rolled by your balance
   _rn.set(0,1,0).addScaledVector(_rt,-_rt.y).normalize(); const fw=_rx.set(Math.sin(S.psi),0,Math.cos(S.psi)); fw.addScaledVector(_rn,-fw.dot(_rn)).normalize();
   const xx=tmp.crossVectors(_rn,fw); _rb.makeBasis(xx,_rn,fw); S.qAir.setFromRotationMatrix(_rb); S.qAir.multiply(qa.setFromAxisAngle(Zv,S.railBal*0.35));
+  // presses: hold W for a nose press, S for a tail press; the skis bend and the body tips over the pressed end (a little grippier, a lot more style)
+  {const pr=Math.abs(input.fore)>RAILF.press?Math.sign(input.fore):0; if(pr){R.pressT=(R.pressT||0)+dt; R.pressSide=pr;} R.pr=(R.pr||0)+((pr?input.fore:0)-(R.pr||0))*Math.min(1,dt*8);
+   const a=R.pr*FEEL.pressTilt; S.qAir.multiply(qa.setFromAxisAngle(Xv,a)); S.pos.y+=RAILF.half*Math.sin(Math.abs(a)); if(pr)R.v-=Math.sign(R.v)*RAILF.pressFric*g*dt;} // the pressed ski end rests on the rail, the other end lifts
+  // on a down rail or box you stay over your feet (upright to gravity), not square to the steel: the body leans forward down the slope
+  S.railLean=THREE.MathUtils.clamp(-_rt.y*Math.sign(R.v)*RAILF.downLean,0,0.8);
   // pop off the end or mid-rail: lean while popping to spin out
   if(input.crouch){S.crouch=Math.min(1,S.crouch+dt*3);S.crouchHeld=true;} else if(S.crouchHeld){S.crouchHeld=false; railOff(null,false,true);}
 }
-function railOff(why,fall,pop){const R=S.rail; if(!R)return; const r=R.o.rail; S.rail=null;
+function railOff(why,fall,pop){const R=S.rail; if(!R)return; const r=R.o.rail; S.rail=null; S.railLean=0;
   const yaw=Math.atan2(_rt.x*R.dir,_rt.z*R.dir); S.psi=yaw; // slide out: skis swing back in line with your travel
   S.pos.y+=0.03; S.ground=true; S.wind=pop?S.lean*0.6:0;
   if(pop)S.vel.y+=3.2*FEEL.pop*(0.5+0.5*S.crouch);
+  if(!pop){S.fore*=0.15; S.foreV=0;} // sliding off the end of a press is not a flip: only a pop off the rail takes your fore/aft into a rotation
   S.crouch=0; takeoff(pop?'pop':'lip'); S.ground=false;
   if(fall){S.vel.addScaledVector(tmp.set(Math.cos(yaw),0,-Math.sin(yaw)),Math.sign(S.railBal||1)*1.5); if(why)crash(why); return;}
-  const deg=Math.round(Math.abs(R.rel)*180/Math.PI), kind=r.box?'Box ':'', name=deg===90?`${kind}Boardslide`:deg===180?`Switch ${kind}50-50`:`${kind}50-50`;
-  const len=Math.abs(R.t);
-  if(len>0.25)awardTrick(name+(r.kink?' through the kink':''),150+len*380+(deg===90?150:0)+(r.kink?200:0),false,`${len.toFixed(1)}s slide`);}
+  const deg=Math.round(Math.abs(R.rel)*180/Math.PI), kind=r.box?'Box ':'', len=Math.abs(R.t), pressed=(R.pressT||0)>Math.max(0.25,0.5*len)?((R.pressSide>0)===(deg!==180)?'Nose press':'Tail press'):'';
+  const name=pressed?`${kind}${deg===180?'Switch ':''}${deg===90?'Boardslide ':''}${pressed}`.replace('Boardslide Nose press','Nose press boardslide').replace('Boardslide Tail press','Tail press boardslide'):deg===90?`${kind}Boardslide`:deg===180?`Switch ${kind}50-50`:`${kind}50-50`;
+  if(len>0.25)awardTrick(name+(r.kink?' through the kink':''),150+len*380+(deg===90?150:0)+(r.kink?200:0)+(pressed?FEEL.pressPts:0),false,`${len.toFixed(1)}s slide`);}
+// press tuning: input needed, body tip (rad), extra slide friction (×g), bonus points
+const RAILF={press:0.5,pressFric:0.02,half:0.85,downLean:2.5}; // press body tip and bonus are settings (FEEL.pressTilt, FEEL.pressPts)

@@ -22,7 +22,7 @@ const {chromium}=require('playwright');
   reset('park'); run(1); run(0.5,()=>{I.crouch=true;I.lean=-1;}); I.crouch=false; let maxR=0,air=0; run(1.2,t=>{I.lean=0; if(!S.ground){air=t;maxR=Math.max(maxR,Math.abs(S.spinR||0));}}); R.spin={degps:Math.round(maxR*180/Math.PI),air:air.toFixed(2),spun:Math.round(Math.abs(S.spin)*180/Math.PI)};
   reset('park'); run(1); run(0.5,()=>{I.crouch=true;I.lean=-1;}); I.crouch=false; maxR=0; run(0.1); I.crouch=true; run(1.0,()=>{I.lean=0; if(!S.ground)maxR=Math.max(maxR,Math.abs(S.spinR||0));}); I.crouch=false; R.spinTuck=Math.round(maxR*180/Math.PI);
   // F8 revert
-  reset('park'); run(1); const p0=S.psi; run(0.02,()=>I.revert=true); run(0.5,()=>I.revert=false); R.revert={deg:Math.round(Math.abs(S.psi-p0)*180/Math.PI),crashed:S.crashed>0};
+  reset('park'); run(1); const p0=S.psi; run(0.02,()=>I.revert=true); run(0.85,()=>I.revert=false); R.revert={deg:Math.round(Math.abs(S.psi-p0)*180/Math.PI),crashed:S.crashed>0};
   // F5 landing squash: drop from 2.5 m
   reset('park'); run(0.5); S.pos.y+=2.5; S.ground=false; S.vel.y=0; let cmax=0,c0=null,tl=null,tq=[]; for(let i=0;i<500;i++){G.step(dt); if(i%6==0){G.upd(6*dt); const c=S.fluid?S.fluid.c:0; if(S.ground&&tl===null)tl=i*dt; if(tl!==null){tq.push([+(i*dt-tl).toFixed(2),+c.toFixed(2)]); cmax=Math.max(cmax,c);}}} R.land={cmax:cmax.toFixed(2),curve:tq.filter((x,i)=>i%5==0).slice(0,10).map(x=>x.join(':')).join(' ')};
   // F3 powder sink at speed
