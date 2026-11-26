@@ -12,7 +12,8 @@ function fluidBody(dt){
   B.air+=((S.ground?0:1)-B.air)*Math.min(1,dt*6);
   if(S.ground&&!S.crashed){B.curv=(B.curv||0)+((S.curvG||0)-(B.curv||0))*Math.min(1,dt*10); cT+=THREE.MathUtils.clamp(B.curv*0.32*FEEL.legsTerrain,-0.22,0.4);} // a compression pushes you down, a roller lets your legs extend
   if(S.squash>0){S.squashT+=dt; const T=FEEL.squashTime, e=S.squashT<T?1:Math.max(0,1-(S.squashT-T)/FEEL.squashRise); cT=Math.max(cT,0.15+FEEL.squashDepth*S.squash*e); B.sqE=S.squash*e; if(e<=0)S.squash=0;} else B.sqE=0;
-  if(!S.ground&&!S.crashed&&!S.rail){const tl=S.tLand||1; cT=Math.max(cT,0.38+0.25*Math.min(1,Math.abs(S.spinR||0)/6)); if(tl<0.3)cT=Math.min(cT,0.18+0.6*tl);} // legs extend to meet the snow
+  const atk=typeof airBody==='function'?airBody(B,dt):0; // trick body: tuck, head lead, arm wrap, spotting, opening up (53_air_tricks)
+  if(!S.ground&&!S.crashed&&!S.rail){const tl=S.tLand||1; cT=Math.max(cT,0.38+0.25*Math.min(1,Math.abs(S.spinR||0)/6)+atk); if(tl<0.45)cT=Math.min(cT,0.18+0.9*Math.max(0,tl-0.05));} // legs extend to meet the snow
   // the ground moving up under you pushes your hips down into a squat (terrain absorption)
   const vy=S.vel.y, ay=THREE.MathUtils.clamp((vy-B.vy)/Math.max(dt,1e-3),-30,30); B.vy=vy; B.ayF=(B.ayF||0)+(ay-(B.ayF||0))*Math.min(1,dt*8); 
   if(S.landImp){B.cv+=Math.min(S.landImp,18)*0.32+(S.squash||0)*5.5; S.landImp=0;} // the snow shoves your hips down fast, then the legs push back up
@@ -41,7 +42,7 @@ function fluidBody(dt){
   B.hx=B.hx??S.lean; B.hxv=B.hxv||0; B.ch=B.ch??S.lean; B.chv=B.chv||0;
   {const kh=k*1.0, kc=k*0.5; [B.hx,B.hxv]=spr(B.hx,B.hxv,S.lean,kh,2*0.6*Math.sqrt(kh)); [B.ch,B.chv]=spr(B.ch,B.chv,B.hx,kc,2*0.85*Math.sqrt(kc));} B.Lz=Lz; // hips ~10% overshoot, chest critically-ish damped and late
   // upper body: counter-rotates against the turn so the shoulders face down the hill; in the air the shoulders lead the spin
-  const twT=S.ground?THREE.MathUtils.clamp(-(S.yawRate||0)*0.16*(1+2.2*L),-0.55-0.25*L,0.55+0.25*L):THREE.MathUtils.clamp((S.spinR||0)*0.07,-0.6,0.6)*(S.tLand<0.35?0.2:1);
+  let twT=S.ground?THREE.MathUtils.clamp(-(S.yawRate||0)*0.16*(1+2.2*L),-0.55-0.25*L,0.55+0.25*L):THREE.MathUtils.clamp((S.spinR||0)*0.07,-0.6,0.6)*(S.tLand<0.35?0.2:1)*(1-(B.tk||0))+(B.twA||0); if(S.ground)twT+=B.coil||0; // tricks: the shoulders lead the spin; winding up they coil against it
   // riding switch: shoulders open toward where you are going and the head looks over that shoulder (the side you were already turned to)
   {const on=S.swRide&&S.ground&&!S.crashed&&speed>2?1:0; if(on&&!B.swOn)B.swSide=Math.sign(B.tw||S.lean||1)||1; B.swOn=on; B.swl=(B.swl||0)+(on-(B.swl||0))*Math.min(1,dt*(on?4:6));}
   [B.tw,B.twv]=spr(B.tw,B.twv,twT+(B.swSide||1)*0.85*(B.swl||0),k*0.7*Lk,Ld);
@@ -49,7 +50,7 @@ function fluidBody(dt){
   const swT=S.ground?-(S.yawRate||0)*speed*0.004*(1+2.2*L):(S.flipR||0)*0.05;
   [B.sw,B.swv]=spr(B.sw,B.swv,THREE.MathUtils.clamp(swT,-0.35-0.1*L,0.35+0.1*L),k*0.6*Lk,d*0.6*(1-0.3*Math.min(1,L)));
   // arms float up and out in the air, and out to the sides to catch your balance on a sketchy landing
-  const arT=B.air*0.7+(S.wobT>0?0.8:0)+Math.min(0.4,S.overT*0.6)+L*0.22*Math.min(1,Math.abs(S.yawRate||0)/1.5); // arms ride out a little through each turn
+  const arT=B.air*0.7*(1-0.8*(B.tk||0))+(S.wobT>0?0.8:0)+Math.min(0.4,S.overT*0.6)+L*0.22*Math.min(1,Math.abs(S.yawRate||0)/1.5); // arms ride out a little through each turn
   [B.ar,B.arv]=spr(B.ar,B.arv,arT,k*0.5*Lk,d*(1-0.25*Math.min(1,L)));
   B.wob=S.wobT>0?S.wobT:0; B.ang=FEEL.angul; B.L=L; B.pole=S.poleT>0?1-S.poleT/0.85:-1; B.t=performance.now()/1000;
   // turn pole plant: the new inside hand taps the snow as you roll onto the new edges
@@ -111,7 +112,10 @@ function updateSkier(dt){
   else skier.quaternion.slerp(S.qAir,Math.min(1,dt*(S.airT<0.25?14:30)));
   FLAP.value=Math.min(1,S.vel.length()/22); FLAPT.value=performance.now()/1000;
   const B=fluidBody(dt);
-  B.vlean=S.ground&&!S.crashed?(S.visLean||0):0; carveLift(B); poseRider(rider,Math.min(1.15,Math.max(B.c,S.grabAmt)),B.fore,B.lean,performance.now()/1000,S.grabAmt>0.05?{type:S.grab||S.airGrab,amt:S.grabAmt}:null,B); driveMix(rider); clothStep(rider,dt);
+  B.vlean=S.ground&&!S.crashed?(S.visLean||0):0; carveLift(B);
+  const gv=S.grabVis=S.grabAmt*(B.gr??1), gt=S.grab||S.airGrab; // the hand lets go of a grab just before touchdown (53_air_tricks)
+  {let c=Math.min(1.15,Math.max(B.c,gv)); if(gv>0.05&&GRABT[gt])c=Math.max(c,1+0.3*gv); if(typeof airPivot==='function')airPivot(B,c);} // the body turns about its middle
+  poseRider(rider,Math.min(1.15,Math.max(B.c,gv)),B.fore,B.lean,performance.now()/1000,gv>0.05?{type:gt,amt:gv}:null,B); driveMix(rider); clothStep(rider,dt);
   // ski flex: load bends the ski into reverse camber, impacts make the tips chatter
   S.flexV+=(-(S.load-1)*0.5-S.flex)*120*dt - S.flexV*9*dt; S.flex+=S.flexV*dt;
   const amp=THREE.MathUtils.clamp(-S.flex,-0.6,1.2)*0.06+(S.ground?Math.abs(S.lean)*0.03:0);

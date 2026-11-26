@@ -119,9 +119,9 @@ rider model (shared materials, so the menu preview and the game always match)
 - state/config: MAT
 - functions: applyColors, roundBox, capsule, mesh, skiGeometry, skiTopsheet, makeTube, setTube, ik, buildRider, applyStyle
 
-## 31_rider_pose.js (84 lines)
+## 31_rider_pose.js (90 lines)
 rider pose: poseRider (2-bone IK for legs and arms, grabs GRABT, walk cycle from R.walk)
-- state/config: GRABT
+- state/config: POSE_FREEARM, GRABT
 - functions: poseRider
 
 ## 32_rider_mixamo.js (180 lines)
@@ -140,7 +140,7 @@ state
 - state/config: MASS, FEEL_DEF, FEEL_UI, FEEL, S, Y
 - functions: dragK, placeAt, respawn, flash, crash, groundQuat
 
-## 38_physics.js (231 lines)
+## 38_physics.js (227 lines)
 physics
 - functions: pickGrab, step, legsReach
 
@@ -148,7 +148,7 @@ physics
 air and landing: predictLand, takeoff (spin/flip wind-up), land (judging, squash, powder burst), scoreAir, awardTrick
 - functions: predictLand, airPitchNow, airPitch, airFollowStep, endButter, takeoff, softCap, rotCap, rotCapTO, rotPace, land, scoreAir, awardTrick
 
-## 40_body_pose.js (162 lines)
+## 40_body_pose.js (166 lines)
 visuals per frame
 - state/config: SKID
 - functions: fluidBody, edgeRoll, skiDentMat, skiDent, carveLift, updateSkier, skiContact, crashBody
@@ -171,7 +171,7 @@ sound: wind that rises with speed (muffled under the helmet in helmet cam) + sno
 clip recording (V): the game canvas + game sound, saved as a .webm
 - functions: toggleRec
 
-## 50_systems.js (58 lines)
+## 50_systems.js (59 lines)
 SYSTEMS: the frame every roadmap step plugs into
 - state/config: BUS, SYS, CLOCK_DEF, CLOCK, REPLAY_DEF, REPLAY, STATS
 - saved settings: baldy.clock, baldy.replay, baldy.best
@@ -188,6 +188,12 @@ WORLD + CAREER skeleton: many resorts, you roll into town broke and work your wa
 - state/config: RESORTS, JOBS, HOUSING, CAREER_DEF, CAREER, CAREER_TUNE
 - saved settings: baldy.career, baldy.careerTune
 - functions: careerMoney, careerSpend, careerEarn, careerRep, careerJobsOpen, careerHire, careerMove, careerNextDay, careerSummary, careerNew
+
+## 53_air_tricks.js (101 lines)
+air tricks: off-axis rotation (corks, rodeos, misties) and the body through a trick (wind-up, throw, tuck, head lead, spot, open up)
+- state/config: TRK_DEF, TRK, AIRREC
+- saved settings: baldy.airtricks
+- functions: trickT, trickPr, corkAngle, trickReset, trickStep, abSpr, airBody, airPivot, airHead, airRec, airPlay
 
 ## 54_cars.js (99 lines)
 CARS: your beat-up ski-bum wagon (G to get in or out). More cars, roads and town traffic plug into CARS later.

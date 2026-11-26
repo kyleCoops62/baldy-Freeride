@@ -1,5 +1,6 @@
 // ---------- rider pose: poseRider (2-bone IK for legs and arms, grabs GRABT, walk cycle from R.walk) ----------
 const _q=new THREE.Quaternion(),_e=new THREE.Euler(),_v1=new THREE.Vector3(),_v2=new THREE.Vector3(),_hint=new THREE.Vector3(),_up=new THREE.Vector3(0,1,0),_xax=new THREE.Vector3(1,0,0);
+let POSE_FREEARM=1; // set from Settings > Air tricks (53_air_tricks)
 const GRABT={Safety:[1,0.13,0.2,0.0],Mute:[-1,-0.13,0.18,0.35],Tail:[1,0.15,0.16,-0.5],Japan:[-1,0.13,0.3,0.25],Blunt:[1,0.13,0.14,-0.75]};
 const _gt=new THREE.Vector3(), _qr=new THREE.Quaternion(), _zax=new THREE.Vector3(0,0,1);
 function poseRider(R,c,fore,lean,t=0,grab=null,B=null){
@@ -19,7 +20,7 @@ function poseRider(R,c,fore,lean,t=0,grab=null,B=null){
   // lower body: the hips also slide toward the inside of the turn over the feet (legs inclined more than the chest)
   const P=_v1.set(lean*(0.05+0.07*ang+0.06*hd)+Lz*0.07*(hx-lean)+Lz*0.035*hx-lb*lean*0.08,0.98-0.42*c,-0.07-0.14*c*hb+fore*0.08+ak);
   const hdr=B&&B.hdr>0.01?B.hdr:0, pst=B&&B.pst>0.01?B.pst:0; // superpipe hand drag + pipe stance (63_superpipe_ride)
-  const pitch=0.22+c*0.62*hb+fore*0.28+sw*0.5+0.12*hdr, roll=-rl*0.2+rl*0.32*ang+sw*0.4+Lz*(0.12*(hx-chL)+0.2*rl)-(hdr?B.hdS*0.5*hdr:0);
+  const pitch=0.22+c*0.62*hb+fore*0.28+sw*0.5+0.12*hdr+(B&&B.atp||0), roll=(B&&B.atr||0)-rl*0.2+rl*0.32*ang+sw*0.4+Lz*(0.12*(hx-chL)+0.2*rl)-(hdr?B.hdS*0.5*hdr:0);
   _q.setFromEuler(_e.set(0.22+c*0.5*hb+fore*0.2,0,-lean*(0.2+0.08*ld+0.06*hd))); // pelvis tips with the legs: inside hip low, outside leg long
   R.pelvis.position.copy(P); R.pelvis.quaternion.copy(_q);
   const _qp=_q.clone();
@@ -43,7 +44,9 @@ function poseRider(R,c,fore,lean,t=0,grab=null,B=null){
   }
   // head looks down the hill even when the body bends over
   R.headG.position.set(0,0.62,0.0).applyQuaternion(_q).add(P);
-  const swl=B&&B.swl?B.swl:0; R.headG.quaternion.copy(_q).multiply(_q.clone().setFromEuler(_e.set(-pitch*0.85+0.08,-tw*0.75*(1-swl)+(B&&B.swSide||1)*1.25*swl,-roll*0.6))); // switch: the head turns on past the shoulders to look where you are going
+  const swl=B&&B.swl?B.swl:0, tk=B&&B.tk>0?B.tk:0; // in a trick the head stops holding the line: it leads the spin, goes back or down with the flip (53_air_tricks airBody) and then spots the landing (airHead)
+  R.headG.quaternion.copy(_q).multiply(_q.clone().setFromEuler(_e.set((-pitch*0.85+0.08)*(1-0.6*tk)+(B&&B.hp||0),-tw*0.75*(1-swl)*(1-tk)+(B&&B.swSide||1)*1.25*swl+(B&&B.hy||0),-roll*0.6*(1-0.7*tk)+(B&&B.hr||0)))); // switch: the head turns on past the shoulders to look where you are going
+  if(B&&B.spW>0&&typeof airHead==='function')airHead(B,_q,R.headG.quaternion);
   // arms: hands forward and wide, elbows soft, poles trailing behind
   for(const A of R.arms){const sx=A.sx;
     A.sh.set(sx*0.2,0.5,-0.01).applyQuaternion(_q).add(P);
@@ -59,11 +62,14 @@ function poseRider(R,c,fore,lean,t=0,grab=null,B=null){
       else if(B.tp>=0&&Math.sign(sx)===Math.sign(B.tpS)){const p=B.tp, sw=p<0.3?p/0.3:1-(p-0.3)/0.7, pl=(FEEL.plant||1); // flick the wrist forward, plant, let the pole drag back
         A.wr.z+=0.2*sw*pl; A.wr.y+=0.06*sw*pl; A.wr.x+=sx*0.04*sw*pl;}}
     if(pst&&gA<=0){A.wr.z+=0.1*pst; A.wr.y-=0.06*pst; A.wr.x-=sx*0.05*pst;} // pipe stance: hands forward and in, ready for the wall
+    if(B&&B.aw&&!(gA>0&&Math.sign(sx)===GRABT[grab.type][0])){const w=Math.min(1.5,Math.abs(B.aw)); if(Math.sign(sx)===Math.sign(B.aw)){A.wr.x+=sx*0.12*w; A.wr.y+=0.1*w; A.wr.z-=0.34*w;} else {A.wr.x-=sx*0.44*w; A.wr.y+=0.1*w; A.wr.z+=0.04*w;}} // spins: lead arm swings back and out, trailing arm wraps across the chest
+    if(B&&B.opA>0){A.wr.x+=sx*0.08*B.opA; A.wr.y+=0.04*B.opA; A.wr.z+=0.2*B.opA;} // opening up for the landing: hands out in front
     A.wr.applyQuaternion(_q).add(P);
+    if(B&&B.at>0.01&&gA<=0){const L=R.legs.find(l=>Math.sign(l.sx)===Math.sign(sx))||R.legs[0]; _gt.copy(L.knee).lerp(L.ankle,0.3); _gt.z+=0.08; _gt.x+=sx*0.04; A.wr.lerp(_gt,Math.min(1,B.at));} // flip tuck: hands to the shins
     if(hdr&&gA<=0&&B.hdP&&Math.sign(sx)===B.hdS){A.wr.lerp(B.hdP,hdr); const dv=_v2.subVectors(A.wr,A.sh), l=dv.length(); if(l>0.55)A.wr.copy(A.sh).addScaledVector(dv,0.55/l);} // hand drag: the inside glove goes down onto the wall (as far as the arm reaches)
     if(gA>0){const g=GRABT[grab.type];
       if(Math.sign(sx)===g[0])A.wr.lerp(_gt.set(g[1],g[2],g[3]),Math.min(1,gA*1.4));
-      else A.wr.lerp(_gt.set(sx*0.62,0.95,0.05),gA*0.8);}
+      else {const fa=POSE_FREEARM; A.wr.lerp(_gt.set(sx*(0.62-0.2*fa),0.95-0.05*fa,0.05+0.25*fa),gA*0.8);}} // free hand: relaxed, elbow bent, a little in front (53_air_tricks TRK.freeArm; 0 = arm held straight out)
     _hint.set(sx*0.7,-0.3,-1).applyQuaternion(_q);
     ik(A.sh,A.wr,0.29,0.27,_hint,A.el);
     setTube(A.mesh.geometry,[A.sh,A.el,A.wr],u=>(0.074-0.016*u+0.006*Math.exp(-(((u-0.5)/0.1)**2))+0.005*Math.exp(-(((u-0.52)/0.12)**2))*Math.sin(u*62))*armK+(u>0.86?0.012*(u-0.86)/0.14:0),_xax);

@@ -19,7 +19,7 @@ function takeoff(kind){
   S.tLandK=0; S.pipeCr=null; const late=!S.ground; if(!late)S.pipeAir=S.pipeAirNext||null; S.pipeAirNext=null; S.lipTO=(kind==='lip'||kind==='pipe')&&S.crouchHeld; S.ground=false; S.airT=0; if(!late){S.spin=0; S.flip=0;} S.grabT=0; S.airGrab=null; S.grab=null;
   if(!late){groundQuat(S.qAir); S.qAir.multiply(qb.setFromAxisAngle(Zv,-S.lean*MAXEDGE*0.75));
     const vh=Math.hypot(S.vel.x,S.vel.z); if(S.toPitch!=null&&vh>1){airPitch(S.toPitch-airPitchNow(),S.vel.x/vh,S.vel.z/vh);} // off a kicker: skis leave at the lip angle
-    S.ap0=S.apC=airPitchNow();}
+    S.ap0=S.apC=airPitchNow(); S.tLand=predictLand(); trickReset();} // the trick rotation starts from this take-off (53_air_tricks)
   S.toPitch=null;
   // wind-up: whatever rotation your body is carrying when you leave the snow
   // spin = rotation carried off the lip + the wind-up you coiled while crouched; flips = fore/aft weight at takeoff
