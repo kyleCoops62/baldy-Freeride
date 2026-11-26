@@ -144,7 +144,7 @@ state
 physics
 - functions: pickGrab, step, legsReach
 
-## 39_air_landing.js (134 lines)
+## 39_air_landing.js (135 lines)
 air and landing: predictLand, takeoff (spin/flip wind-up), land (judging, squash, powder burst), scoreAir, awardTrick
 - functions: predictLand, airPitchNow, airPitch, airFollowStep, endButter, takeoff, softCap, rotCap, rotCapTO, rotPace, rotShort, rotSettle, land, scoreAir, awardTrick
 
@@ -272,6 +272,12 @@ editor placement ghost, edLoad (Baldy or test-map save), kicker speed checks (ki
 ## 68_hud_minimap.js (116 lines)
 HUD + minimap
 - functions: buildMap, buildWorldMap, drawWorldVectors, drawGauge, drawMap, updateHUD
+
+## 69_challenges.js (75 lines)
+challenges: goals with bronze, silver and gold medals, and your best at each (v32, audit item 5)
+- state/config: FT, CHL, MEDALS, GOALS_DEF, GOALS, GS
+- saved settings: baldy.goals
+- functions: chMark, chToast, chNext, chHud, chBoardDraw, chBoard
 
 ## 70_heli_map.js (67 lines)
 helicopter map

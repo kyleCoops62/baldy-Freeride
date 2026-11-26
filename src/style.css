@@ -367,3 +367,21 @@ body.editing .hud,body.editing .touch,body.editing #tune{display:none!important}
 #jcread i{display:inline-block;width:10px;height:10px;margin-right:6px;vertical-align:-1px;border:1px solid var(--ink)}
 /* replay + photo mode: game HUD out of the way */
 body.replaying .hud, body.photo .hud, body.replaying #hint, body.photo #hint{display:none!important}
+
+/* v32 challenges (69_challenges): HUD goal row, medal pop-up, the board */
+.hr.goal span:last-child{font-family:var(--body);font-size:12px;font-weight:600;max-width:170px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--snow)}
+#medal{left:50%;top:calc(10px + env(safe-area-inset-top,0px));transform:translate(-50%,-140%);display:grid;grid-template-columns:34px auto;column-gap:10px;align-items:center;padding:8px 16px 8px 10px;
+  background:var(--paper);color:var(--ink);border:2px solid var(--ink);box-shadow:var(--hard);transition:transform .35s cubic-bezier(.2,1.4,.4,1);pointer-events:none;z-index:30}
+#medal.on{transform:translate(-50%,0)}
+#medal i{grid-row:1/3;width:30px;height:30px;border-radius:50%;border:2px solid var(--ink)}
+#medal b{font-family:var(--display);font-weight:400;font-size:18px;line-height:1.1}
+#medal small{font-size:12px;color:var(--muted)}
+#medal.m1 i,.chpips i.m1.won{background:radial-gradient(circle at 35% 30%,#f6c79a,#b8692c 60%,#7a3f14)}
+#medal.m2 i,.chpips i.m2.won{background:radial-gradient(circle at 35% 30%,#ffffff,#b9c3cf 60%,#6f7b88)}
+#medal.m3 i,.chpips i.m3.won{background:radial-gradient(circle at 35% 30%,#fff3b0,#f0b81c 60%,#9a6a00)}
+#chboard{left:50%;top:50%;right:auto;transform:translate(-50%,-50%);width:min(560px,calc(100vw - 24px));max-height:min(82vh,760px)}
+.chgrid{display:grid}
+.chrow{display:grid;grid-template-columns:62px 1fr auto;gap:10px;align-items:center;padding:7px 12px;border-bottom:1px solid rgba(0,0,0,.12)}
+.chrow b{display:block;font-size:14px}.chrow small{display:block;font-size:11px;color:var(--muted)}
+.chpips{display:flex;gap:4px}.chpips i{width:16px;height:16px;border-radius:50%;border:2px solid var(--ink);opacity:.35}.chpips i.won{opacity:1}
+.chval{text-align:right}.chval span{font-family:var(--mono);font-size:13px;font-weight:600}

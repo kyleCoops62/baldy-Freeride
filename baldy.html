@@ -373,6 +373,24 @@ body.editing .hud,body.editing .touch,body.editing #tune{display:none!important}
 #jcread i{display:inline-block;width:10px;height:10px;margin-right:6px;vertical-align:-1px;border:1px solid var(--ink)}
 /* replay + photo mode: game HUD out of the way */
 body.replaying .hud, body.photo .hud, body.replaying #hint, body.photo #hint{display:none!important}
+
+/* v32 challenges (69_challenges): HUD goal row, medal pop-up, the board */
+.hr.goal span:last-child{font-family:var(--body);font-size:12px;font-weight:600;max-width:170px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--snow)}
+#medal{left:50%;top:calc(10px + env(safe-area-inset-top,0px));transform:translate(-50%,-140%);display:grid;grid-template-columns:34px auto;column-gap:10px;align-items:center;padding:8px 16px 8px 10px;
+  background:var(--paper);color:var(--ink);border:2px solid var(--ink);box-shadow:var(--hard);transition:transform .35s cubic-bezier(.2,1.4,.4,1);pointer-events:none;z-index:30}
+#medal.on{transform:translate(-50%,0)}
+#medal i{grid-row:1/3;width:30px;height:30px;border-radius:50%;border:2px solid var(--ink)}
+#medal b{font-family:var(--display);font-weight:400;font-size:18px;line-height:1.1}
+#medal small{font-size:12px;color:var(--muted)}
+#medal.m1 i,.chpips i.m1.won{background:radial-gradient(circle at 35% 30%,#f6c79a,#b8692c 60%,#7a3f14)}
+#medal.m2 i,.chpips i.m2.won{background:radial-gradient(circle at 35% 30%,#ffffff,#b9c3cf 60%,#6f7b88)}
+#medal.m3 i,.chpips i.m3.won{background:radial-gradient(circle at 35% 30%,#fff3b0,#f0b81c 60%,#9a6a00)}
+#chboard{left:50%;top:50%;right:auto;transform:translate(-50%,-50%);width:min(560px,calc(100vw - 24px));max-height:min(82vh,760px)}
+.chgrid{display:grid}
+.chrow{display:grid;grid-template-columns:62px 1fr auto;gap:10px;align-items:center;padding:7px 12px;border-bottom:1px solid rgba(0,0,0,.12)}
+.chrow b{display:block;font-size:14px}.chrow small{display:block;font-size:11px;color:var(--muted)}
+.chpips{display:flex;gap:4px}.chpips i{width:16px;height:16px;border-radius:50%;border:2px solid var(--ink);opacity:.35}.chpips i.won{opacity:1}
+.chval{text-align:right}.chval span{font-family:var(--mono);font-size:13px;font-weight:600}
 </style>
 
 <canvas id="c"></canvas>
@@ -385,6 +403,7 @@ body.replaying .hud, body.photo .hud, body.replaying #hint, body.photo #hint{dis
     <div class="hr"><span class="lab">Snow</span><span id="surf">—</span></div>
     <div class="hr"><span class="lab">Score</span><span id="score" class="sc">0</span></div>
     <div class="hr run"><span class="lab">Run</span><span id="runname">—</span></div>
+    <div class="hr goal"><span class="lab">Goal</span><span id="goal">—</span></div>
   </div>
 </div>
 <div class="hud" id="mapwrap"><canvas id="map" width="400" height="400"></canvas><span class="mn">N</span></div>
@@ -520,7 +539,7 @@ import * as THREE from 'three';
 // so every system keeps listening for its usual code. Saved in this browser (baldy.keys). Gamepad and touch are unchanged.
 const KEYACTS=[['Carve / spin left','KeyA'],['Carve / spin right','KeyD'],['Fore (tuck, front flip, bio)','KeyW'],['Aft (brake, backflip, cork)','KeyS'],
   ['Pop · tuck in the air','Space'],['Grab','ShiftLeft'],['Pole push','KeyE'],['Butter 180','KeyQ'],['Slow time','KeyF'],['Camera','KeyC'],['Helicopter map','KeyH'],
-  ['Reset','KeyR'],['Skis off (hike)','KeyB'],['Car','KeyG'],['Record clip','KeyV'],['Replay','KeyY'],['Photo mode','KeyO'],['Jump customizer','KeyJ'],['Speedometer','KeyU'],['Keys help','KeyK']];
+  ['Reset','KeyR'],['Skis off (hike)','KeyB'],['Car','KeyG'],['Record clip','KeyV'],['Replay','KeyY'],['Photo mode','KeyO'],['Jump customizer','KeyJ'],['Speedometer','KeyU'],['Keys help','KeyK'],['Challenges','KeyN']];
 const KMAP=(()=>{try{return JSON.parse(localStorage.getItem('baldy.keys')||'{}')||{};}catch(e){return {};}})(); // default code -> your code
 let KM_T=null, kmListen=null;
 function kmTable(){const t={}; for(const [,def] of KEYACTS){const mine=KMAP[def]; if(mine&&mine!==def){t[mine]=def; if(!Object.values(KMAP).includes(def)&&!t[def])t[def]='__none';}} return KM_T=t;} // a default key you moved away from does nothing unless something else uses it
@@ -3588,7 +3607,7 @@ function step(dt){
     {const va=Math.abs(S.vel.dot(s))/Math.max(1,speed); if(speed>8&&va>0.6)S.yawRate*=Math.max(0.25,1-(va-0.6)*2.5);}
     if(S.straightT>0){S.straightT-=dt; let dd=S.psiTo-S.psi; dd=Math.atan2(Math.sin(dd),Math.cos(dd)); S.psi+=dd*Math.min(1,dt/Math.max(0.03,S.straightT+dt)); S.vel.multiplyScalar(1-Math.min(0.5,Math.abs(dd))*0.9*dt);}
     if(S.revT>0){const r=Math.min(S.revT,dt); S.revT-=dt; const ph=1-S.revT/S.revDur, w=Math.PI/S.revDur*(Math.PI/2)*Math.sin(Math.PI*Math.min(1,ph)); S.yawRate=S.revDir*w; S.psi+=S.revDir*w*r; // slow onto the tips, quick through the middle, settle at the end
-      if(S.revT<=0){S.yawRate=0;const fw=Math.cos(S.psi)*S.vel.z+Math.sin(S.psi)*S.vel.x<0; awardTrick((S.revTail?'Tail':'Nose')+' butter 180'+(fw?' to switch':''),S.revAward?220:120,false);}}
+      if(S.revT<=0){S.yawRate=0;const fw=Math.cos(S.psi)*S.vel.z+Math.sin(S.psi)*S.vel.x<0; awardTrick((S.revTail?'Tail':'Nose')+' butter 180'+(fw?' to switch':''),S.revAward?220:120,false,'',{kind:'butter',deg:180});}}
     else S.psi+=S.yawRate*dt;
     if(PZ)pipeLine(PZ,dt,f,n);
     if(butter){S.butterRot+=steer*dt;S.butterNose=S.fore>0;} else if(Math.abs(S.butterRot)>0.01){endButter();}
@@ -3735,7 +3754,7 @@ function airFollowStep(){if(S.pipeAir){pipeAirStep();return;} const vh=Math.hypo
   const e=1.2, lp=Math.atan((H(S.landX+dx*e,S.landZ+dz*e)-H(S.landX-dx*e,S.landZ-dz*e))/(2*e)), fr=Math.min(1,S.airT/(S.airT+tl)), s=fr*fr*(3-2*fr);
   const tgt=S.ap0+(lp-S.ap0)*s, d=(tgt-S.apC)*Math.min(1.5,FEEL.airFollow); S.apC=tgt; airPitch(d,dx,dz);}
 function endButter(){const r=Math.abs(S.butterRot);S.butterRot=0;
-  if(r>2.5){const deg=Math.round(r/Math.PI)*180;awardTrick(`${S.butterNose?'Nose':'Tail'} butter ${deg}`,deg*0.8+150,false);}}
+  if(r>2.5){const deg=Math.round(r/Math.PI)*180;awardTrick(`${S.butterNose?'Nose':'Tail'} butter ${deg}`,deg*0.8+150,false,'',{kind:'butter',deg});}}
 function takeoff(kind){ BUS.emit('takeoff',{kind,late:!S.ground}); // 55_sound_fx
   S.toLean=input.lean; S.toFore=input.fore; S.airArm=kind==='pop'; // air control is armed by a pop, or by pressing a key in the air (a lean held off a roller is not a spin)
   const fwd=S.pipeZ&&S.ground?skiFwd(tmp2,normalAt(S.pos.x,S.pos.z,tmp3,0.1)):tmp2.set(Math.sin(S.psi),0,Math.cos(S.psi));
@@ -3847,12 +3866,13 @@ function scoreAir(sketchy,grabbing){
   if(!name&&air>(ps?0.6:0.9))name='Straight air';
   if(!name){if(sketchy&&air>0.3)flash('Sketchy landing','Rode it out',1100,'var(--accent)');return;}
   if(S.switchTO&&rot)pts*=1.3; if(S.goodPop)pts*=1.15;
-  awardTrick(name,pts,sketchy,`${air.toFixed(1)}s air${ps&&ps.amp>0.3?' · '+ps.amp.toFixed(1)+' m out':''}${S.goodPop?' · perfect pop':''}`);
+  awardTrick(name,pts,sketchy,`${air.toFixed(1)}s air${ps&&ps.amp>0.3?' · '+ps.amp.toFixed(1)+' m out':''}${S.goodPop?' · perfect pop':''}`,
+    {kind:'air',deg,flips,cork:/^(Cork|Bio) /.test(rot),grab:g||'',grabT:g?S.grabT:0,air,sw:!!(S.switchTO&&rot),pipe:!!ps});
 }
-function awardTrick(name,pts,sketchy,sub=''){
+function awardTrick(name,pts,sketchy,sub='',info=null){ // info: what the trick was made of, for challenges and judges (69_challenges)
   if(S.comboT<3)S.combo++; else S.combo=0; S.comboT=0;
   const mult=1+0.5*S.combo, total=Math.round(pts*(sketchy?0.5:1)*mult/10)*10;
-  BUS.emit('trick',{name,total,pts,sketchy}); S.score+=total; S.slowE=Math.min(1,S.slowE+Math.min(0.6,total/2500)); // bigger tricks refill slow time faster
+  BUS.emit('trick',Object.assign({kind:'other'},info,{name,total,pts,sketchy,combo:S.combo+1})); S.score+=total; S.slowE=Math.min(1,S.slowE+Math.min(0.6,total/2500)); // bigger tricks refill slow time faster
   flash(name,`+${total.toLocaleString()}${S.combo?` · combo x${mult}`:''}${sketchy?' · sketchy':''}${sub?' · '+sub:''}`,1700,'var(--accent)');
 }
 
@@ -4703,7 +4723,7 @@ function sfxFrame(on,sp){ const now=performance.now(), dt=Math.min(0.1,(now-(_sf
   const R=S.rail?S.rail.o:null, isBox=o=>!!RAILM[(o.p&&o.p.kind)|0]?.box; if(R&&!SFXS.rail)sfxRailOn(isBox(R),!!S.rail.fromAir); else if(!R&&SFXS.rail)sfxRailOff(isBox(SFXS.rail)); SFXS.rail=R;
   if(S.crashed&&!(typeof CB!=='undefined'&&CB.on))sfxTumble(sp); sfxLiftWorld(sp); sfxBirds(dt,sp); }
 system('sound',{step:7,name:'Sound: snow, edges, landings, rails, crashes, lifts, music',status:'live',live:true,
-  init(){ BUS.on('land',d=>{if(AC)sfxLand(d);}); BUS.on('takeoff',d=>{if(AC)sfxTakeoff(d);}); BUS.on('crash',()=>{if(AC)sfxCrash();}); BUS.on('crash-hit',d=>{if(AC)sfxHit(d);}); BUS.on('trick',d=>{if(AC)sfxTrick(d);});
+  init(){ BUS.on('land',d=>{if(AC)sfxLand(d);}); BUS.on('takeoff',d=>{if(AC)sfxTakeoff(d);}); BUS.on('crash',()=>{if(AC)sfxCrash();}); BUS.on('crash-hit',d=>{if(AC)sfxHit(d);}); BUS.on('medal',d=>{if(AC)sfxTrick({total:[0,600,1600,4000][d.tier]||600,sketchy:false});}); /* 69_challenges */ BUS.on('trick',d=>{if(AC)sfxTrick(d);});
     BUS.on('lift-on',()=>{if(AC){sfxThump(0.2*SFX.liftK,120,60,0.15,AC.world); sfxMetal(0.05*SFX.liftK,300,0.3,AC.world);}}); },
   settings:[...[['master','Master volume'],['music','Music'],['fx','Sound effects'],['ui','Trick sounds'],['world','World (lifts, birds)'],['wind','Wind'],['snow','Skis gliding'],['carve','Carving edge'],
     ['skid','Skid / scrape'],['powder','Powder'],['rail','Rails and boxes'],['helmetMuffle','Helmet muffle in helmet cam']].map(([k,lab])=>({g:'Sound',lab:lab+' (0 off · 1 normal)',mn:0,mx:k==='master'?1:2,st:0.05,get:()=>AUD[k],set:v=>{AUD[k]=v;audSave();},def:AUD_DEF[k]})),
@@ -5345,7 +5365,7 @@ function railOff(why,fall,pop){const R=S.rail; if(!R)return; const r=R.o.rail; S
   if(fall){S.vel.addScaledVector(tmp.set(Math.cos(yaw),0,-Math.sin(yaw)),Math.sign(S.railBal||1)*1.5); if(why)crash(why); return;}
   const deg=Math.round(Math.abs(R.rel)*180/Math.PI), kind=r.box?'Box ':'', len=Math.abs(R.t), pressed=(R.pressT||0)>Math.max(0.25,0.5*len)?((R.pressSide>0)===(deg!==180)?'Nose press':'Tail press'):'';
   const name=pressed?`${kind}${deg===180?'Switch ':''}${deg===90?'Boardslide ':''}${pressed}`.replace('Boardslide Nose press','Nose press boardslide').replace('Boardslide Tail press','Tail press boardslide'):deg===90?`${kind}Boardslide`:deg===180?`Switch ${kind}50-50`:`${kind}50-50`;
-  if(len>0.25)awardTrick(name+(r.kink?' through the kink':''),150+len*380+(deg===90?150:0)+(r.kink?200:0)+(pressed?FEEL.pressPts:0),false,`${len.toFixed(1)}s slide`);}
+  if(len>0.25)awardTrick(name+(r.kink?' through the kink':''),150+len*380+(deg===90?150:0)+(r.kink?200:0)+(pressed?FEEL.pressPts:0),false,`${len.toFixed(1)}s slide`,{kind:'rail',len,deg,box:!!r.box,press:!!pressed});}
 // press tuning: input needed, body tip (rad), extra slide friction (×g), bonus points
 const RAILF={press:0.5,pressFric:0.02,half:0.85,downLean:2.5}; // press body tip and bonus are settings (FEEL.pressTilt, FEEL.pressPts)
 // ---------- SUPERPIPE riding: heading on the walls, wall load, pumping, launching off the coping, the air swing, pipe trick names ----------
@@ -5776,6 +5796,81 @@ function updateHUD(dt){
   drawMap();
 }
 
+// ---------- challenges: goals with bronze, silver and gold medals, and your best at each (v32, audit item 5) ----------
+// Kyle: "make the game look crisp and fun to play". Something to chase on every run: 15 challenges across scoring, air, spins, flips,
+// corks, grabs, combos, clean streaks, rails, speed, carving, powder and vert. Each has three medal marks; your best counts as soon as you
+// do it (no menus to start one), a medal pops up with a chime when you pass a mark, and the HUD's Goal row shows the medal you are closest
+// to next. N opens the board (or Challenges on the start menu). Saved in this browser (baldy.goals).
+// "Run" = from a drop or getting up after a crash to the next crash: crashing ends the run's score and the clean streak.
+const FT=3.28084;
+const CHL=[
+  {id:'run',name:'Big run',desc:'Points in one run without crashing',tiers:[3000,8000,20000],f:v=>Math.round(v).toLocaleString()},
+  {id:'trick',name:'Best trick',desc:'Points from one trick',tiers:[600,1600,3500],f:v=>Math.round(v).toLocaleString()},
+  {id:'air',name:'Hang time',desc:'Longest air on a trick you ride away from',tiers:[1.5,2.5,4],f:v=>v.toFixed(1)+' s'},
+  {id:'spin',name:'Spin it',desc:'Biggest spin landed clean',tiers:[360,720,1080],f:v=>Math.round(v)+'°'},
+  {id:'flip',name:'Flip side',desc:'Most flips in one trick, landed clean',tiers:[1,2,3],f:v=>v===1?'1 flip':v+' flips'},
+  {id:'cork',name:'Off axis',desc:'Biggest cork or bio landed clean',tiers:[540,900,1260],f:v=>Math.round(v)+'°'},
+  {id:'switch',name:'Switch it up',desc:'Biggest spin taken off switch, landed clean',tiers:[180,540,900],f:v=>Math.round(v)+'°'},
+  {id:'grab',name:'Hold it',desc:'Longest grab on a clean landing',tiers:[0.6,1.2,2],f:v=>v.toFixed(1)+' s'},
+  {id:'combo',name:'Chain it',desc:'Tricks in one combo (each within 3 s of the last)',tiers:[3,5,8],f:v=>v+' tricks'},
+  {id:'streak',name:'Clean streak',desc:'Clean tricks in a row (no crash, no sketchy landing)',tiers:[4,8,15],f:v=>v+' clean'},
+  {id:'rail',name:'Rail rat',desc:'Longest slide on a rail or box',tiers:[1,2.5,4],f:v=>v.toFixed(1)+' s'},
+  {id:'speed',name:'Straight line',desc:'Top speed',tiers:[45,58,70],f:v=>Math.round(v)+' mph'},
+  {id:'carve',name:'Laid over',desc:'Longest single carve',tiers:[40,100,200],f:v=>Math.round(v*FT)+' ft'},
+  {id:'powder',name:'Face shots',desc:'Distance in deep powder in one run',tiers:[150,500,1200],f:v=>Math.round(v*FT).toLocaleString()+' ft'},
+  {id:'vert',name:'Vert hound',desc:'Vertical skied, all time',tiers:[1000,5000,20000],f:v=>Math.round(v*FT).toLocaleString()+' ft'}];
+const MEDALS=['Bronze','Silver','Gold'];
+const GOALS_DEF=Object.assign({hud:1,toast:1},Object.fromEntries(CHL.map(c=>[c.id,0])));
+const GOALS=sysStore('baldy.goals',GOALS_DEF);
+const GS={run:0,streak:0,powder:0,carve:0,vertLast:0,saveT:0,dirty:false,drawT:0};
+const chMedal=(c,v)=>v>=c.tiers[2]?3:v>=c.tiers[1]?2:v>=c.tiers[0]?1:0;
+// a new value for a challenge: keep the best, and pop a medal for every mark it passes
+function chMark(id,v){const c=CHL.find(x=>x.id===id); if(!c||!(v>GOALS[id]))return; const m0=chMedal(c,GOALS[id]), m1=chMedal(c,v); GOALS[id]=v; GS.saveT=1;
+  if(m1>m0){BUS.emit('medal',{id,tier:m1,name:c.name,v}); if(GOALS.toast>0)chToast(c,m1,v); GOALS.save(); GS.saveT=0;}
+  GS.dirty=true;}
+let chToastT=null;
+function chToast(c,m,v){let el=document.getElementById('medal'); if(!el){el=document.createElement('div'); el.id='medal'; el.className='hud'; document.body.appendChild(el);}
+  const next=m<3?`next: ${MEDALS[m].toLowerCase()} at ${c.f(c.tiers[m])}`:'all three medals';
+  el.className='hud m'+m; el.innerHTML=`<i></i><b>${MEDALS[m-1]} · ${c.name}</b><small>${c.f(v)} · ${next}</small>`; el.classList.add('on');
+  clearTimeout(chToastT); chToastT=setTimeout(()=>el.classList.remove('on'),3200);}
+// HUD Goal row: the medal you are closest to (by how far along you are toward its mark)
+function chNext(){let best=null; for(const c of CHL){const v=GOALS[c.id], m=chMedal(c,v); if(m>=3)continue; const lo=m?c.tiers[m-1]:0, k=(v-lo)/Math.max(1e-9,c.tiers[m]-lo); if(!best||k>best.k)best={c,m,k,v};} return best;}
+function chHud(){const el=document.getElementById('goal'); if(!el)return; const row=el.parentElement; if(row)row.style.display=GOALS.hud>0?'':'none'; if(!(GOALS.hud>0))return;
+  const n=chNext(); el.textContent=n?`${n.c.name}: ${MEDALS[n.m].toLowerCase()} ${n.c.f(n.c.tiers[n.m])}`:'every medal won'; el.title=n?`${n.c.desc}. Best ${n.c.f(n.v)}`:'';}
+// the board: every challenge, its three medals and your best
+function chBoardDraw(){const el=document.getElementById('chboard'); if(!el)return; let won=0; for(const c of CHL)won+=chMedal(c,GOALS[c.id]);
+  el.innerHTML=`<header><h3>Challenges</h3><span class="eyebrow">${won} of ${CHL.length*3} medals · N closes</span></header><div class="chgrid"></div>
+    <div class="edrow"><button class="ghost" data-a="reset">Reset progress</button><button class="ghost go" data-a="close">Done</button></div>`;
+  const g=el.querySelector('.chgrid');
+  for(const c of CHL){const v=GOALS[c.id], m=chMedal(c,v), r=document.createElement('div'); r.className='chrow';
+    r.innerHTML=`<div class="chpips">${[1,2,3].map(i=>`<i class="m${i}${m>=i?' won':''}" title="${MEDALS[i-1]}: ${c.f(c.tiers[i-1])}"></i>`).join('')}</div>
+      <div><b></b><small></small></div><div class="chval"><span></span><small></small></div>`;
+    r.querySelector('b').textContent=c.name; r.querySelector('div small').textContent=c.desc;
+    r.querySelector('.chval span').textContent=v>0?c.f(v):'—'; r.querySelector('.chval small').textContent=m<3?`${MEDALS[m].toLowerCase()} ${c.f(c.tiers[m])}`:'done'; g.appendChild(r);}
+  el.querySelector('[data-a=close]').onclick=()=>el.remove();
+  el.querySelector('[data-a=reset]').onclick=()=>{if(!confirm('Clear every challenge best and medal?'))return; for(const c of CHL)GOALS[c.id]=0; GOALS.save(); GS.vertLast=S.vert||0; chBoardDraw(); chHud();};}
+function chBoard(){let el=document.getElementById('chboard'); if(el){el.remove(); return;} el=document.createElement('div'); el.id='chboard'; el.className='edcard'; document.body.appendChild(el); chBoardDraw();}
+addEventListener('keydown',e=>{if(e.code!=='KeyN'||e.repeat||/INPUT|SELECT|TEXTAREA/.test((document.activeElement||{}).tagName||''))return; chBoard();});
+setTimeout(()=>{const k=document.getElementById('b-keys')||document.getElementById('b-set'); if(k&&!document.getElementById('b-goals')){const b=document.createElement('button'); b.className='big'; b.id='b-goals';
+  b.innerHTML='<b>Challenges</b><span>Medals and your bests</span>'; b.onclick=chBoard; k.after(b);} chHud();},0);
+system('challenges',{step:13,name:'Challenges: medals and bests',status:'live',live:true,
+  init(){BUS.on('trick',d=>{GS.run+=d.total||0; chMark('run',GS.run); chMark('trick',d.total||0); chMark('combo',d.combo||1);
+      if(d.sketchy)GS.streak=0; else {GS.streak++; chMark('streak',GS.streak);}
+      if(d.kind==='air'){chMark('air',d.air||0); if(!d.sketchy){chMark('spin',d.deg||0); chMark('flip',d.flips||0); if(d.cork)chMark('cork',d.deg||0); if(d.sw)chMark('switch',d.deg||0); if(d.grab)chMark('grab',d.grabT||0);}}
+      if(d.kind==='rail')chMark('rail',d.len||0);});
+    BUS.on('crash',()=>{GS.run=0; GS.streak=0; GS.powder=0; GS.carve=0;});
+    BUS.on('drop',()=>{GS.run=0; GS.powder=0; GS.carve=0; GS.vertLast=0;});
+    GS.vertLast=S.vert||0; chHud();},
+  update(dt,playing){if(!playing)return; chMark('speed',S.topMph||0);
+    // vert: what S.vert gained since last frame (it restarts at 0 on a drop)
+    const vt=S.vert||0; if(vt<GS.vertLast)GS.vertLast=vt; if(vt>GS.vertLast){const nv=GOALS.vert+vt-GS.vertLast; GS.vertLast=vt; chMark('vert',nv);}
+    const on=S.ground&&!S.crashed&&!S.rail&&!(typeof LR!=='undefined'&&LR.on)&&!(typeof BOOT!=='undefined'&&BOOT.on)&&!(typeof CAR!=='undefined'&&CAR.in), sp=Math.hypot(S.vel.x,S.vel.z);
+    if(on&&sp>3&&POW(S.pos.x,S.pos.z)>0.3){GS.powder+=sp*dt; chMark('powder',GS.powder);}
+    if(on&&S.carving){GS.carve+=sp*dt; chMark('carve',GS.carve);} else GS.carve=0;
+    if(GS.saveT>0){GS.saveT-=dt; if(GS.saveT<=0)GOALS.save();}
+    GS.drawT-=dt; if(GS.dirty&&GS.drawT<=0){GS.dirty=false; GS.drawT=0.25; chHud(); chBoardDraw();}},
+  settings:[{g:'Challenges',lab:'Show the next medal on the HUD (0 off)',mn:0,mx:1,st:1,get:()=>GOALS.hud,set:v=>{GOALS.hud=v;GOALS.save();chHud();},def:1},
+    {g:'Challenges',lab:'Pop up a medal when you win one (0 off)',mn:0,mx:1,st:1,get:()=>GOALS.toast,set:v=>{GOALS.toast=v;GOALS.save();},def:1}]});
 // ---------- helicopter map ----------
 const heliEl=document.getElementById('heli'), hm=document.getElementById('helimap'), hcx=hm.getContext('2d'), heliPt=document.getElementById('helipt');
 let heliWasPaused=false, heliHover=null;
@@ -6309,7 +6404,7 @@ function frame(now){
       sun.position.copy(sp); sun.target.position.copy(st); sun.target.updateMatrixWorld(); if(fe!==null)fishPass.enabled=fe;
       renderer.shadowMap.needsUpdate=true; if(typeof composer!=="undefined"&&composer)composer.render(); else renderer.render(scene,camera);}catch(e){console.warn("precompile",e);} for(const o of hidden)o.visible=false;} // compile every shader (incl. shadow + post) now, not mid-ride
   document.getElementById('loading').textContent='Pick where to drop in'; document.getElementById('b-start').disabled=false;
-  window.__game={Q,H3,HV,setHeliView,RV,rvAt,CT,ctAt,Hb,RES,wt:()=>({nodes:WT.nodes,drawn:WT.drawn,queue:WT.queue.length,built:WT.built,ms:Math.round(WT.ms)}),townCar,WLD,starts,THREE,crash,sky:{solarPos,WX,SKYS,CLOCK,sun,hemi,renderer},jc:{fly:jcFly,lipV:jcLipV,pop:jcPop,JC,sweet:kickSweet},terms:()=>_terms,bootPrints:()=>bootPrints,spray,edRebuildAll,renderer,scene,chunks,patch,patchAt:(x,z)=>updatePatch(x,z,true),treeList:()=>trees,tracks:typeof updateTracks!=="undefined"?updateTracks:null,camReset:()=>{camInit=false;camInit2=false;S.camRel=null;hcInit=false;},setCam:m=>{camMode=m;input.fp=m===2;hcInit=false;},railTry,updateLifts,KICK_:()=>KICK,groundY,NPC,CAR,BOOT,bootToggle,carEnter,carNear,CARF,SYS,BUS,CLOCK,REPLAY,STATS,CAREER,RESORTS,JOBS,HOUSING,careerNextDay,careerHire,careerNew,ED,treeAt:i=>trees[i],GROOM,FOREST,COV,scene:()=>scene,gtao:()=>gtao,drawnAt:drawnSnowY,towerAt:i=>towers[i],camera,park:()=>({PARK,parkDir,KICK,kickDims}),FEEL,setSkiType,SKIS,S,starts,input,start,step,H,heliDrop,openHeli,trees:()=>trees.length,riders:()=>riders.length,towers:()=>towers.length,upd:updateSkier,loopStep:dt=>{physFrame(dt); updateSkier(dt);},CB,CRASH,crashStart,crashGetUp,PHYS,PHYSL,normalAt,rider,skier,updCam:updateCamera,LINES:()=>LINES,startLine,HV:()=>HV,zoomAt:typeof zoomAt!=="undefined"?zoomAt:null};
+  window.__game={Q,H3,HV,setHeliView,RV,rvAt,CT,ctAt,Hb,RES,wt:()=>({nodes:WT.nodes,drawn:WT.drawn,queue:WT.queue.length,built:WT.built,ms:Math.round(WT.ms)}),townCar,WLD,starts,THREE,crash,sky:{solarPos,WX,SKYS,CLOCK,sun,hemi,renderer},jc:{fly:jcFly,lipV:jcLipV,pop:jcPop,JC,sweet:kickSweet},terms:()=>_terms,bootPrints:()=>bootPrints,spray,edRebuildAll,renderer,scene,chunks,patch,patchAt:(x,z)=>updatePatch(x,z,true),treeList:()=>trees,tracks:typeof updateTracks!=="undefined"?updateTracks:null,camReset:()=>{camInit=false;camInit2=false;S.camRel=null;hcInit=false;},setCam:m=>{camMode=m;input.fp=m===2;hcInit=false;},railTry,updateLifts,KICK_:()=>KICK,groundY,NPC,CAR,BOOT,bootToggle,carEnter,carNear,CARF,SYS,BUS,CLOCK,REPLAY,STATS,CAREER,RESORTS,JOBS,HOUSING,careerNextDay,careerHire,careerNew,ED,treeAt:i=>trees[i],GROOM,FOREST,COV,scene:()=>scene,gtao:()=>gtao,drawnAt:drawnSnowY,towerAt:i=>towers[i],camera,park:()=>({PARK,parkDir,KICK,kickDims}),FEEL,setSkiType,SKIS,S,starts,input,start,step,H,heliDrop,openHeli,trees:()=>trees.length,riders:()=>riders.length,towers:()=>towers.length,upd:updateSkier,loopStep:dt=>{physFrame(dt); updateSkier(dt);},CB,CRASH,crashStart,crashGetUp,PHYS,PHYSL,normalAt,GOALS,CHL,GS,chBoard,chNext,rider,skier,updCam:updateCamera,LINES:()=>LINES,startLine,HV:()=>HV,zoomAt:typeof zoomAt!=="undefined"?zoomAt:null};
 })();
 requestAnimationFrame(frame);
 // ---------- REPLAY (Y) + PHOTO MODE (O) + crash slow-mo ----------

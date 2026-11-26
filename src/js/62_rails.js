@@ -71,6 +71,6 @@ function railOff(why,fall,pop){const R=S.rail; if(!R)return; const r=R.o.rail; S
   if(fall){S.vel.addScaledVector(tmp.set(Math.cos(yaw),0,-Math.sin(yaw)),Math.sign(S.railBal||1)*1.5); if(why)crash(why); return;}
   const deg=Math.round(Math.abs(R.rel)*180/Math.PI), kind=r.box?'Box ':'', len=Math.abs(R.t), pressed=(R.pressT||0)>Math.max(0.25,0.5*len)?((R.pressSide>0)===(deg!==180)?'Nose press':'Tail press'):'';
   const name=pressed?`${kind}${deg===180?'Switch ':''}${deg===90?'Boardslide ':''}${pressed}`.replace('Boardslide Nose press','Nose press boardslide').replace('Boardslide Tail press','Tail press boardslide'):deg===90?`${kind}Boardslide`:deg===180?`Switch ${kind}50-50`:`${kind}50-50`;
-  if(len>0.25)awardTrick(name+(r.kink?' through the kink':''),150+len*380+(deg===90?150:0)+(r.kink?200:0)+(pressed?FEEL.pressPts:0),false,`${len.toFixed(1)}s slide`);}
+  if(len>0.25)awardTrick(name+(r.kink?' through the kink':''),150+len*380+(deg===90?150:0)+(r.kink?200:0)+(pressed?FEEL.pressPts:0),false,`${len.toFixed(1)}s slide`,{kind:'rail',len,deg,box:!!r.box,press:!!pressed});}
 // press tuning: input needed, body tip (rad), extra slide friction (×g), bonus points
 const RAILF={press:0.5,pressFric:0.02,half:0.85,downLean:2.5}; // press body tip and bonus are settings (FEEL.pressTilt, FEEL.pressPts)
