@@ -10,3 +10,6 @@
 - Fonts: Barlow, Barlow Condensed, IBM Plex Mono (Google Fonts, OFL).
 - Satellite imagery and rock/snow features: contains modified Copernicus Sentinel-2 data (2023-02-12, scene S2A_11TQJ_20230212), via sentinel-cogs on AWS. Free and open (Copernicus data policy).
 - Rider: character model uploaded by Kyle (Mixamo "Remy", Adobe Mixamo license, free for use in games); converted to glTF and dressed in procedural ski gear by the game.
+- Valley elevation (v27): USGS 3D Elevation Program (3DEP) 1 m lidar and 1/3 arc-second DEM via the USGS National Map ImageServer. Public domain.
+- Valley forest (v27): USDA NAIP aerial imagery via the USGS National Map. Public domain.
+- Streets, buildings, rivers, Dollar's runs, lifts and ski-area boundaries (v27): © OpenStreetMap contributors, ODbL (world/osm.json is derived from OSM).

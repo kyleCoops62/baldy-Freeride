@@ -14,14 +14,29 @@ the sun: original drawn mark; player can swap in their own image (kept only in t
 world, terrain-build and helmet-cam settings (saved in this browser; every value is in the Settings menu)
 - state/config: WORLD_DEF, TER_DEF, TER, CAM_DEF, CAM, WORLD
 
-## 12_terrain_data.js (111 lines)
+## 12_terrain_data.js (120 lines)
 terrain data
 - state/config: MAPID, DEM, N, LIFTS, RW
-- functions: loadDEM, FEAT, STYPE, SAT, samp4, GROOM, FOREST, ROCKM, buildPowder, sampN, offPiste, POW, CRUST, RES, MOG, buildMoguls
+- functions: loadDEM, FEAT, STYPE, SAT, samp4, GROOM, FOREST, ROCKM, buildPowder, powderGrid, sampN, offPiste, POW, CRUST, RES, resB, MOG, buildMoguls
 
-## 13_height.js (30 lines)
+## 12_world_data.js (63 lines)
+open world data: the Wood River Valley grid (WLD), lidar regions (REG: Dollar), and how heights/layers blend
+- state/config: WLD, STREAM, REG
+- functions: outOfWorld, inB, edgeW, loadPx, loadWorld, loadRegion, gridS, Hw, regHb, regRes, regIn, regGroom, regRock, worldForest, worldPow, buildWorldPowder, dollarRegionLines
+
+## 13_cat_tracks.js (43 lines)
+CAT TRACKS (Kyle 11-25: "make them flatter but still let you gain momentum")
+- state/config: CT
+- functions: ctBuild, ctAt
+
+## 13_height.js (37 lines)
 snow height: H() is the surface you ride (terrain + park + features + editor), Hb() the bare DEM, normals, lat/lon
-- functions: groundY, H, fineSnow, Hb, COV, normalAt, lonlat
+- functions: groundY, H, fineSnow, Hb, HbB, COV, normalAt, lonlat
+
+## 13_rivers.js (32 lines)
+RIVERS (Kyle 11-26: "there's no Big Wood River")
+- state/config: RV
+- functions: rvBuild, rvAt, rvNear, rvCarve
 
 ## 14_park_kickers.js (52 lines)
 terrain park: four real tabletop kickers (S, M, L, XL) on an open 18° fall line
@@ -38,15 +53,20 @@ three setup
 - state/config: QUALITY, QK, Q, SKY, SUNDIR, FISH
 - functions: loadEnv, fixDepthNormals, halfDepthAO, setupPost, setQuality, resize
 
-## 17_dollar.js (51 lines)
-DOLLAR MOUNTAIN (?map=dollar): Sun Valley's park hill on real 3DEP elevation, with a big-jump line and a jump customizer
+## 17_dollar.js (37 lines)
+DOLLAR MOUNTAIN: Sun Valley's park hill, part of the open world (real 1 m lidar, real runs, lifts and lodge from OSM)
 - state/config: DL
-- functions: dlH, dlFall, dlPitch, dollarLayers, dollarStarts, dlJumpStart, dollarSeed
+- functions: dollarLifts, dlRun, dlDown, dollarStarts, dollarSeed
 
 ## 18_terrain_mesh.js (187 lines)
 snow surface textures, generated once: a tileable crust/ripple normal map and a sparse glitter map
 - state/config: TX, C_POW, C_ROCK2, PS
 - functions: periodicNoiseTex, makeSnowTextures, ntex, terrainColor, buildTerrain, buildKickers, farHole, rebuildPark, buildPatch, Hdisp, patchRows, patchDone, patchDir, updatePatch, drawnSnowY
+
+## 19_world_terrain.js (71 lines)
+WORLD TERRAIN: streamed quadtree over the whole valley (replaces the single 15 m Baldy mesh in the open world)
+- state/config: WT
+- functions: wtMat, wtIndex, wtNode, wtInit, wtBuild, wtFree, wtWant, wtSelect, updateWorldTerrain
 
 ## 20_tracks.js (22 lines)
 ski tracks: two thin grooves laid behind the skis
@@ -58,10 +78,10 @@ boot prints: alternating left/right prints pressed into the snow while you walk 
 - state/config: BPN
 - functions: updateBootPrints
 
-## 22_trees.js (185 lines)
+## 22_trees.js (237 lines)
 trees
-- state/config: CH, TREEGEO, TREEVF
-- functions: rng, vnoise, distToLifts, pickVariant, branchTexture, treeGeometry, makeTreeAssets, buildHiChunk, skirtTree, treeMidGeo, treeFarGeo, treeVFarGeo, buildTrees, updateChunks, nearTree
+- state/config: CH, TREEGEO, CWV, TREEVF, TREELOD
+- functions: rng, vnoise, distToLifts, pickVariant, branchTexture, treeGeometry, cottonwoodGeometry, makeTreeAssets, buildHiChunk, skirtTree, treeMidGeo, treeFarGeo, treeVFarGeo, buildTrees, worldTreeChunk, worldTreeFree, updateWorldTrees, nearWorldTree, updateChunks, nearTree
 
 ## 23_rocks.js (72 lines)
 rocks: fractured granite boulders (shared by the mountain scatter and the F4 editor)
@@ -72,6 +92,11 @@ rocks: fractured granite boulders (shared by the mountain scatter and the F4 edi
 lifts (OpenStreetMap aerialway lines via Overture Maps)
 - state/config: STEEL, LIFTR, TERM
 - functions: nearLiftBox, mergeColored, towerGeo, terminalGeo, chairGeo, cabinGeo, lowSki, seatedGeo, seatedGeoLo, buildLifts, gltfParts, instParts, termModels, updateTerms, liftModels, updateLifts
+
+## 25_towns.js (257 lines)
+TOWNS: Ketchum, Sun Valley Village, Hailey, Bellevue (OpenStreetMap streets + buildings, streamed with distance LOD)
+- state/config: TOWNS, MAINROADS, TT, RD, LANDMARK, TPAL, BERM
+- functions: roadNear, townStarts, townCar, ttKey, ttDrop, townsInit, rdBuild, rdAt, townMats, ttFlip, rectDecomp, bGround, bOBB, townGeo, ttRoadMask, ttOnRoad, roadGeo, riverGeo, ttBuild, ttFree, updateTowns, roadMask, nearBuilding, worldForce
 
 ## 26_helicopter.js (13 lines)
 helicopter
@@ -108,7 +133,7 @@ state
 - state/config: MASS, FEEL_DEF, FEEL_UI, FEEL, S, Y
 - functions: dragK, placeAt, respawn, flash, crash, groundQuat
 
-## 38_physics.js (223 lines)
+## 38_physics.js (224 lines)
 physics
 - functions: pickGrab, step, legsReach
 
@@ -197,24 +222,24 @@ JUMP CUSTOMIZER: every kicker number grouped, presets, and a live flight preview
 an object's height change reaches its neighbours' meshes too, so rebuild everything it overlaps
 - functions: edRefresh, edRebuildAll, edPatchSoon, edState, edApply, edDefaults, edPush, edUndo, edRedo, edExport, edEnter, edExit, edPick, edPickObj, edSelBox, edBrushRing, edSculpt, edFrame, edPanel, edDelete
 
-## 67_editor_ghost_kick.js (48 lines)
+## 67_editor_ghost_kick.js (49 lines)
 editor placement ghost, edLoad (Baldy or test-map save), kicker speed checks (kickSweet auto sweet spot) and lip dye
 - functions: edGhostUpdate, edLoad, edSpeedCheck, kLandAng, kLandAng24, kickSweet, edLip
 
-## 68_hud_minimap.js (76 lines)
+## 68_hud_minimap.js (116 lines)
 HUD + minimap
-- functions: buildMap, drawGauge, drawMap, updateHUD
+- functions: buildMap, buildWorldMap, drawWorldVectors, drawGauge, drawMap, updateHUD
 
-## 70_heli_map.js (57 lines)
+## 70_heli_map.js (67 lines)
 helicopter map
 - state/config: HV
-- functions: hvFit, w2h, h2w, label, drawHeliMap, openHeli, closeHeli, evUV, zoomAt
+- functions: mapBox, hvFit, w2h, h2w, label, drawHeliMap, openHeli, closeHeli, evUV, zoomAt
 
-## 72_heli_map_3d.js (126 lines)
+## 72_heli_map_3d.js (141 lines)
 3D helicopter map: the whole mountain as a relief you can orbit, zoom and drop into
 - state/config: MAP3D_DEF, H3
 - saved settings: baldy.map3d
-- functions: h3Fit, w2px, buildHeli3D, h3CamPos, h3Pick, h3Visible, renderHeli3D, h3Zoom, h3Clamp, heliReadout, setHeliView, heliDrop
+- functions: h3Fit, w2px, buildHeli3D, h3CamPos, h3Pick, h3Visible, renderHeli3D, h3Zoom, h3Clamp, h3MaxD, heliReadout, setHeliView, heliDrop
 
 ## 74_input.js (49 lines)
 input
@@ -224,10 +249,10 @@ input
 menu
 - functions: showScreen
 
-## 78_settings.js (100 lines)
+## 78_settings.js (108 lines)
 settings: every tuned number is a player setting (search, per-row + per-group reset, presets)
 - state/config: FEEL_GROUPS, PRESETS
-- functions: settingsList, saveWorld, savePark, buildSettings, flashSet, fillReport, setPaused, lineEntry, startLine, buildLineList, buildSigns, start
+- functions: settingsList, saveWorld, savePark, buildSettings, flashSet, fillReport, setPaused, lineEntry, startLine, buildLineList, signSpot, buildSigns, start
 
 ## 80_menu_customizer.js (56 lines)
 menu tabs, customizer, ski picker, 3D preview

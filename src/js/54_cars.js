@@ -46,7 +46,7 @@ function buildCar(){const g=new THREE.Group();
   [0xd9b23a,0x2a6f9e].forEach((c,i)=>{const sk=add(new THREE.BoxGeometry(0.09,0.025,1.8),new THREE.MeshStandardMaterial({color:c,roughness:0.35}),-0.2+i*0.14,1.73,-0.75); const tip=add(new THREE.BoxGeometry(0.09,0.025,0.16),sk.material,-0.2+i*0.14,1.76,0.2); tip.rotation.x=-0.35;});
   const roofSnow=add(new THREE.BoxGeometry(1.2,0.05,1.0),snowM,0.18,1.62,-1.5); roofSnow.rotation.z=0.03;
   return g;}
-function carSpawn(){const rr=LIFTS.find(l=>l.n==='River Run')||LIFTS[0], dl=DOLLAR&&DL.paths.north; const a=rr?lonlat(rr.p[0][1],rr.p[0][0]):dl?dl[dl.length-1]:[TM.x0+TM.w*0.5,TM.top+TM.len+120], b=rr?lonlat(rr.p[1][1],rr.p[1][0]):dl?dl[Math.max(0,dl.length-8)]:[a[0],a[1]-60]; // Dollar: the car waits at the bottom of the face // test map: the car waits on the runout
+function carSpawn(){const rr=LIFTS.find(l=>l.n==='River Run')||LIFTS[0], dl=null; const a=rr?lonlat(rr.p[0][1],rr.p[0][0]):dl?dl[dl.length-1]:[TM.x0+TM.w*0.5,TM.top+TM.len+120], b=rr?lonlat(rr.p[1][1],rr.p[1][0]):dl?dl[Math.max(0,dl.length-8)]:[a[0],a[1]-60]; // Dollar: the car waits at the bottom of the face // test map: the car waits on the runout
   const dx=a[0]-b[0], dz=a[1]-b[1], l=Math.hypot(dx,dz)||1; // park ~45 m past the bottom terminal, nose toward the lift
   CAR.x=a[0]+dx/l*45+dz/l*12; CAR.z=a[1]+dz/l*45-dx/l*12; CAR.yaw=Math.atan2(-dx,-dz); CAR.y=H(CAR.x,CAR.z); CAR.v=0;
   starts.car=[CAR.x+Math.cos(CAR.yaw)*3,CAR.z-Math.sin(CAR.yaw)*3];
@@ -82,8 +82,8 @@ function carStep(dt){const k=keys, f=(k.has('KeyW')||k.has('ArrowUp')?1:0), b=(k
   // a little slide when the handbrake is on or you turn hard at speed, then grip pulls it back
   CAR.side+=(hb?yawRate*CAR.v*0.03:0)*dt*10; CAR.side-=CAR.side*Math.min(1,CARF.grip*dt);
   const s=Math.sin(CAR.yaw),c=Math.cos(CAR.yaw); let nx=CAR.x+(s*CAR.v+c*CAR.side)*dt, nz=CAR.z+(c*CAR.v-s*CAR.side)*dt;
-  const t=nearTree(nx,nz)||nearTree(nx+s*2,nz+c*2); if(t){CAR.v*=-0.25; flash('Bonk','Trees are harder than they look',900); nx=CAR.x; nz=CAR.z;}
-  nx=Math.max(-W/2+40,Math.min(W/2-40,nx)); nz=Math.max(-Hd/2+40,Math.min(Hd/2-40,nz)); CAR.x=nx; CAR.z=nz; carPose(dt);
+  const t=nearTree(nx,nz)||nearTree(nx+s*2,nz+c*2)||(rvAt(nx,nz)>=1&&RV.d<-1&&!roadMask(nx,nz)?[nx,0,nz,1,'river']:null); if(t){CAR.v*=-0.25; flash('Bonk',t[4]==='river'?'That is the Big Wood River':t[4]==='building'?'Buildings are harder than they look':'Trees are harder than they look',900); nx=CAR.x; nz=CAR.z;}
+  if(WLD.on){nx=Math.max(WLD.x0+40,Math.min(WLD.x1-40,nx)); nz=Math.max(WLD.z0+40,Math.min(WLD.z1-40,nz));} else {nx=Math.max(-W/2+40,Math.min(W/2-40,nx)); nz=Math.max(-Hd/2+40,Math.min(Hd/2-40,nz));} CAR.x=nx; CAR.z=nz; carPose(dt);
   S.pos.set(CAR.x,CAR.y,CAR.z); S.vel.set(s*CAR.v,0,c*CAR.v); S.psi=CAR.yaw; S.topMph=Math.max(S.topMph,Math.abs(CAR.v)*2.237); S.ground=true;}
 function carCam(dt){const s=Math.sin(CAR.yaw),c=Math.cos(CAR.yaw), want=new THREE.Vector3(CAR.x-s*CARF.camDist,0,CAR.z-c*CARF.camDist);
   want.y=Math.max(H(want.x,want.z)+1.2,CAR.y+CARF.camUp); if(!CAR.camInit){CAR.cam.copy(want);CAR.camInit=true;} CAR.cam.lerp(want,Math.min(1,dt*4));

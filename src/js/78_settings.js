@@ -62,7 +62,14 @@ function startLine(L){if(L.tm!=null){tmGo(L.tm);return;} const [ex,ez]=lineEntry
 function buildLineList(){const el=document.getElementById('linelist'); el.innerHTML='';
   for(const L of LINES.lines){const b=document.createElement('button');b.className='start k-'+(L.k==='glade'?'g':L.k==='chute'?'dd':'d');b.innerHTML=`<b>${L.t}</b><span>${Math.round(L.drop*3.28084).toLocaleString()} ft · ${L.tm!=null?'test lane '+(L.tm+1)+' (key '+((L.tm+1)%10)+')':L.k==='bowl'?'bowl':L.k==='chute'?'chutes':L.k==='glade'?'trees':'top to bottom'}</span>`;
     b.onclick=()=>startLine(L); el.appendChild(b);}}
-// run signs at the top of every named run
+// run signs at the top of every named run (Kyle 11-25: where resorts put them, never in the middle of the run):
+// at the run's entrance, set off to the side just past the groomed edge (or ~9 m out on open runs), clear of trees
+function signSpot(r){ const sg=r.segs.reduce((a,b)=>b.length>a.length?b:a,r.segs[0]); const [x,z]=r.top;
+  let q=sg[0]; for(const p of sg)if(Math.hypot(p[0]-x,p[1]-z)>25){q=p;break;} const dl=Math.hypot(q[0]-x,q[1]-z)||1, dx=(q[0]-x)/dl, dz=(q[1]-z)/dl, nx=-dz, nz=dx;
+  const ax=x+dx*6, az=z+dz*6; let best=null;
+  for(const s of [1,-1]){ let o=4; while(o<26&&GROOM(ax+nx*s*o,az+nz*s*o)>0.35)o+=1; o=Math.min(26,Math.max(o+2.5,9)); const px=ax+nx*s*o, pz=az+nz*s*o;
+    const sc=(nearTree(px,pz)?10:0)+o+(GROOM(px,pz)>0.35?20:0)+Math.abs(Hb(px,pz)-Hb(ax,az))*0.5; if(!best||sc<best[2])best=[px,pz,sc];}
+  return [best[0],best[1]];}
 const signs=[];
 function buildSigns(){
   for(const r of LINES.runs){const cv=document.createElement('canvas');cv.width=512;cv.height=128;const c=cv.getContext('2d');
@@ -72,7 +79,7 @@ function buildSigns(){
     c.fillStyle='#fff';c.font='700 46px Archivo, Arial Narrow, sans-serif';c.textBaseline='middle';c.fillText(r.n.slice(0,22),112,66);
     const t=new THREE.CanvasTexture(cv);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;
     // a real board on two posts, planted 1.2 m into the snow so it never floats over the coarser far terrain; faces uphill, readable both sides
-    const [x,z]=r.top; let px=x+3,pz=z+3; const gy=Math.min(H(px,pz),Hb(px,pz)-0.45,H(px-1.6,pz),H(px+1.6,pz),H(px,pz-1.6),H(px,pz+1.6));
+    const [px,pz]=signSpot(r); const gy=Math.min(H(px,pz),Hb(px,pz)-0.45,H(px-1.6,pz),H(px+1.6,pz),H(px,pz-1.6),H(px,pz+1.6));
     const nrm=normalAt(px,pz,new THREE.Vector3()), face=Math.atan2(-nrm.x,-nrm.z);
     const sp=new THREE.Group(); sp.position.set(px,gy,pz); sp.rotation.y=face; const bm=new THREE.MeshStandardMaterial({map:t,roughness:0.7});
     for(const ry of [0,Math.PI]){const b=new THREE.Mesh(new THREE.PlaneGeometry(3.2,0.8),bm); b.position.set(0,2.75,ry?-0.03:0.03); b.rotation.y=ry; sp.add(b);}
@@ -81,18 +88,19 @@ function buildSigns(){
     sp.visible=false; scene.add(sp);
     signs.push({sp,post,x:px,z:pz});}}
 function start(where){
-  const p=starts[where]; placeAt(p[0],p[1]); S.vert=0; camInit=false; running=true; setPaused(false);
+  const p=starts[where]; placeAt(p[0],p[1]); worldForce(p[0],p[1]); S.vert=0; camInit=false; running=true; setPaused(false);
   if(where==='park'&&!TESTMAP){S.psi=Math.atan2(parkDir[0],parkDir[1]);}
-  flash({summit:'Summit',round:'Roundhouse',park:'Terrain park',powder:'Powder stash',car:'River Run lot'}[where],where==='park'?'Tuck to the first jump, pop at the lip':where==='powder'?'Keep your speed up and sit back a touch to float':'Lean to start moving',1800);
+  if(where==='dollarPark'&&DL.lineDir)S.psi=Math.atan2(DL.lineDir[0],DL.lineDir[1]); else if(where==='dollar'){const [dx,dz]=dlDown(p[0],p[1],10); S.psi=Math.atan2(dx,dz);}
+  flash({summit:'Summit',round:'Roundhouse',park:'Terrain park',powder:'Powder stash',car:'River Run lot',dollar:'Dollar Mountain',dollarPark:'Dollar big jump line',halfDollar:'Half Dollar'}[where]||'',where==='park'||where==='dollarPark'?'Tuck to the first jump, pop at the lip':where==='powder'?'Keep your speed up and sit back a touch to float':'Lean to start moving',1800);
 }
 document.getElementById('go-summit').onclick=()=>start('summit');
 // physics test map: a separate small world (reloads the page); the same button takes you back to Baldy
 {const b=document.getElementById('go-test'); if(TESTMAP){b.querySelector('b').textContent='Back to Baldy'; b.querySelector('span').textContent='Leave the test map';
    for(const [id,t] of [['go-summit','Black groomer 30°'],['go-round','Blue groomer 20°'],['go-powder','Deep powder 26°'],['go-park','Park lane: kickers S to XL, rails']]){const e=document.getElementById(id); if(e)e.querySelector('span').textContent=t;}}
  b.onclick=()=>{try{localStorage.setItem('baldy.map',TESTMAP?'baldy':'test');}catch(e){} const u=new URL(location.href); u.searchParams.delete('map'); location.href=u.toString();};}
-{const b=document.getElementById('go-dollar'); if(b){if(DOLLAR){b.querySelector('b').textContent='Back to Baldy'; b.querySelector('span').textContent='Leave Dollar Mountain';
-   for(const [id,t] of [['go-summit','Dollar summit'],['go-round','Mid Dollar Face'],['go-powder','Westside, top'],['go-park','Top of the big jump line']]){const e=document.getElementById(id); if(e)e.querySelector('span').textContent=t;}}
- b.onclick=()=>{try{localStorage.setItem('baldy.map',DOLLAR?'baldy':'dollar');}catch(e){} const u=new URL(location.href); u.searchParams.delete('map'); location.href=u.toString();};}}
+// open world: Dollar + towns are places in the same map (no reload). Towns put you in your car on the main street.
+for(const [id,w] of [['go-dollar','dollarPark'],['go-dollarTop','dollar']]){const b=document.getElementById(id); if(b){b.hidden=!!TESTMAP; b.onclick=()=>{if(starts[w])start(w);};}}
+for(const t of ['ketchum','village','hailey','bellevue']){const b=document.getElementById('go-town-'+t); if(b){b.hidden=!!TESTMAP; b.onclick=()=>{if(starts['town_'+t]){townCar(t);}};}}
 document.getElementById('go-car').onclick=()=>{start('car'); carEnter();};
 document.getElementById('go-round').onclick=()=>start('round');
 document.getElementById('go-park').onclick=()=>start('park');
