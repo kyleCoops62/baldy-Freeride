@@ -52,7 +52,7 @@ function drawMap(){
   // heading-up circular minimap, ~1.4 km across
   const Wc=400, c=mcx, V=1400, ppm=Wc/V, Mi=mapImg.width;
   c.save(); c.clearRect(0,0,Wc,Wc); c.translate(Wc/2,Wc/2);
-  const head=Math.atan2(Math.sin(S.psi),Math.cos(S.psi)); c.rotate(head+Math.PI);
+  const hp=S.psi+(S.swRide?Math.PI:0), head=Math.atan2(Math.sin(hp),Math.cos(hp)); c.rotate(head+Math.PI); // riding switch the map turns with where you are going
   c.scale(ppm*W/Mi,ppm*Hd/Mi); c.translate(-((S.pos.x+W/2)/W)*Mi,-((S.pos.z+Hd/2)/Hd)*Mi);
   c.imageSmoothingEnabled=true; c.drawImage(mapImg,0,0); c.restore();
   c.save(); c.translate(Wc/2,Wc/2); c.fillStyle='#ff7a1a'; c.strokeStyle='#0f1b2a'; c.lineWidth=3;

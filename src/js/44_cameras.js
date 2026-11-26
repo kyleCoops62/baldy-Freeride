@@ -2,7 +2,7 @@
 const camPos=new THREE.Vector3(), camLook=new THREE.Vector3(); let camInit=false, camYaw=0, camH=0, camLY=0, camInit2=false;
 function updateCamera(dt){
   const sp=Math.hypot(S.vel.x,S.vel.z);
-  const dir=tmp.set(Math.sin(S.psi),0,Math.cos(S.psi));
+  const dir=tmp.set(Math.sin(S.psi),0,Math.cos(S.psi)); if(S.swRide)dir.negate(); // riding switch: behind where you are going
   if(sp>3&&!S.crashed) dir.lerp(tmp2.set(S.vel.x,0,S.vel.z).normalize(),0.75).normalize();
   if(camMode===1){helmetCam(dt,sp); return;}
   camera.layers.enable(3); if(fishPass)fishPass.enabled=false; if(camera.fov!==TER.fov||camera.near!==0.1){camera.fov=TER.fov;camera.near=0.1;camera.updateProjectionMatrix();}
@@ -52,6 +52,9 @@ function helmetCam(dt,sp){
   // action-cam chatter: speed and rough snow shake the mount a little
   hcT+=dt; const sh=CAM.shake*Math.min(1,sp/28)*(0.6+0.8*Math.min(1,S.skid||0)+(S.ground?0:-0.5)), a=0.006*Math.max(0,sh);
   _he.set(a*(Math.sin(hcT*37.1)+0.6*Math.sin(hcT*61.7)),a*0.6*Math.sin(hcT*43.3),a*(Math.sin(hcT*29.9+1)+0.5*Math.sin(hcT*71.3)),'XYZ'); _hq2.multiply(_hq3.setFromEuler(_he)); _he.order='YXZ';
+  // riding switch: a helmet view over your shoulder, looking where you are going: heading = your travel, horizon nearly level (a little roll into the turn)
+  {const sl=(S.fluid&&S.fluid.swl||0)*CAM.switchLook; if(sl>0.001){const hv=Math.atan2(S.vel.x,S.vel.z);
+    _hq.setFromAxisAngle(Y,hv).multiply(_hq3.setFromAxisAngle(Y,Math.PI)).multiply(_hq3.setFromAxisAngle(Xv,-0.3)).multiply(_hq3.setFromAxisAngle(Zv,(S.fluid.lean||0)*0.18)); _hq2.slerp(_hq,Math.min(1,sl*1.25));}}
   if(!hcInit||S.crashed){camera.quaternion.copy(_hq2);hcInit=true;} else camera.quaternion.slerp(_hq2,Math.min(1,dt*CAM.stiff));
   if(rider.mix){const B=rider.mix.b; B.Spine2.getWorldPosition(camPos);
     // the chest's real facing (from the shoulders and spine), so a tuck or a twisted wind-up never buries the lens in the jacket
@@ -60,5 +63,8 @@ function helmetCam(dt,sp){
     _hcv.copy(_hcF).multiplyScalar(CAM.chestOut+0.02+CAM.fwd+(0.05+0.07*hcAir)*Math.min(1,S.crouch||0)).addScaledVector(_hcU,0.06+CAM.up+0.08*Math.max(0,Math.min(1,(S.fluid?S.fluid.c:0)-0.3)));} else {head.getWorldPosition(camPos); _hcv.set(0,-0.3+CAM.up,0.2+CAM.chestOut+CAM.fwd).applyQuaternion(skier.quaternion);} _hcv.add(camPos); // chest harness on the outside of the jacket: you see your arms, poles, knees and ski tips, and nothing slices through the lens
   // in the air the mount stays strapped to your chest (moving it back or up drags the lens through your head or body in a spin)
   camera.position.copy(_hcv);
+  // riding switch the chest lens would stare into your own shoulder: the view moves up to the helmet and looks back from there
+  {const sl=(S.fluid&&S.fluid.swl||0)*CAM.switchLook; if(sl>0.001){if(rider.mix)(rider.mix.b.Head||rider.mix.b.Neck).getWorldPosition(_hcR); else head.getWorldPosition(_hcR);
+    _hcU.set(Math.sin(Math.atan2(S.vel.x,S.vel.z)),0,Math.cos(Math.atan2(S.vel.x,S.vel.z))); _hcR.addScaledVector(_hcU,0.28).add(_hcF.set(0,0.12,0)); camera.position.lerp(_hcR,Math.min(1,sl*1.4));}}
   {const out=hcAir*CAM.airSteady>0.45; head.visible=goggles.visible=out; if(out)camera.layers.enable(3);} // floated up above you: show your head and pack again
 }

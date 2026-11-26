@@ -7,9 +7,12 @@ function pickGrab(){const l=S.lean,f=S.fore;
 function step(dt){
   // lean eases in and out (exponential approach) so linked turns flow instead of snapping edge to edge
   // lean follows a critically damped spring: no snap at the start of an edge change, no lag at the end
-  {const rel=Math.abs(input.lean)<Math.abs(S.lean)-0.05&&Math.sign(input.lean||S.lean)===Math.sign(S.lean); const w=FEEL.leanEase*(input.analog?1.8:1)*1.55/Math.max(0.35,FEEL.inSmooth)*(rel?0.62:1)*(Math.abs(input.lean)>0.3&&Math.sign(input.lean)!==Math.sign(S.lean)&&Math.abs(S.lean)>0.05?FEEL.edgeSnap:1); // edge-to-edge crossovers are quicker than small corrections
-   if(FEEL.inSmooth<0.05){const ek=1-Math.exp(-dt*FEEL.leanEase*(input.analog?1.8:1));S.lean+=(input.lean-S.lean)*ek;S.fore+=(input.fore-S.fore)*ek;S.leanV=S.foreV=0;}
-   else{S.leanV+=(w*w*(input.lean-S.lean)-2*w*S.leanV)*dt; S.lean+=S.leanV*dt; S.foreV+=(w*w*(input.fore-S.fore)-2*w*S.foreV)*dt; S.fore+=S.foreV*dt;
+  // riding switch: A/D steer where you are GOING (screen left/right behind you), so on the snow the lean flips into the rider's own frame
+  if(S.ground){const vfw=S.vel.x*Math.sin(S.psi)+S.vel.z*Math.cos(S.psi); if(vfw<-1.5)S.swRide=true; else if(vfw>1.5)S.swRide=false;} else if(!S.ground&&S.airT>0.05)S.swRide=false;
+  const inLean=input.lean*(S.swRide&&S.ground&&FEEL.switchSteer?-1:1);
+  {const rel=Math.abs(inLean)<Math.abs(S.lean)-0.05&&Math.sign(inLean||S.lean)===Math.sign(S.lean); const w=FEEL.leanEase*(input.analog?1.8:1)*1.55/Math.max(0.35,FEEL.inSmooth)*(rel?0.62:1)*(Math.abs(inLean)>0.3&&Math.sign(inLean)!==Math.sign(S.lean)&&Math.abs(S.lean)>0.05?FEEL.edgeSnap:1); // edge-to-edge crossovers are quicker than small corrections
+   if(FEEL.inSmooth<0.05){const ek=1-Math.exp(-dt*FEEL.leanEase*(input.analog?1.8:1));S.lean+=(inLean-S.lean)*ek;S.fore+=(input.fore-S.fore)*ek;S.leanV=S.foreV=0;}
+   else{S.leanV+=(w*w*(inLean-S.lean)-2*w*S.leanV)*dt; S.lean+=S.leanV*dt; S.foreV+=(w*w*(input.fore-S.fore)-2*w*S.foreV)*dt; S.fore+=S.foreV*dt;
      S.lean=THREE.MathUtils.clamp(S.lean,-1.1,1.1); S.fore=THREE.MathUtils.clamp(S.fore,-1.1,1.1);}}
   S.sinceLand+=dt;
   // revert: a quick 180 pivot on the snow, from forward to switch or back
@@ -85,7 +88,7 @@ function step(dt){
     const Rbal=speed*speed/(g*Math.tan(Math.max(0.03,ea*0.92)));
     const Rc=Math.max(Rmin,Rbal)/FEEL.turn;
     const carveRate=-Math.sign(S.lean)*vf/Rc*kc;
-    const steer=-S.lean*coil*FEEL.turn*(butter?3.0*SK.spin*(1-kc):(1-0.5*kc)*Math.max(0.5,2.2-speed/7)); // you can always pivot and skid the skis around, most easily when slow
+    const steer=-S.lean*coil*FEEL.turn*(butter?3.0*SK.spin*(1-kc):(1-0.5*kc)*Math.max(0.5,2.2-speed/7)*(vf<-1?-1:1)); // riding switch the skid pivot turns the same way as the carve (they fought each other before) // you can always pivot and skid the skis around, most easily when slow
     {const yT=carveRate+steer; S.yawRate=(S.yawRate||0)+(yT-(S.yawRate||0))*Math.min(1,dt*FEEL.carveFlow);} // turn rate flows from edge to edge instead of snapping
     // washout: if the skis are already sliding well sideways at speed, the turn stalls into a skid instead of spinning you out
     {const va=Math.abs(S.vel.dot(s))/Math.max(1,speed); if(speed>8&&va>0.6)S.yawRate*=Math.max(0.25,1-(va-0.6)*2.5);}

@@ -103,7 +103,7 @@ state
 - state/config: MASS, FEEL_DEF, FEEL_UI, FEEL, S, Y
 - functions: dragK, placeAt, respawn, flash, crash, groundQuat
 
-## 38_physics.js (211 lines)
+## 38_physics.js (214 lines)
 physics
 - functions: pickGrab, step, legsReach
 
@@ -111,7 +111,7 @@ physics
 air and landing: predictLand, takeoff (spin/flip wind-up), land (judging, squash, powder burst), scoreAir, awardTrick
 - functions: predictLand, airPitchNow, airPitch, airFollowStep, endButter, takeoff, land, scoreAir, awardTrick
 
-## 40_body_pose.js (77 lines)
+## 40_body_pose.js (79 lines)
 visuals per frame
 - functions: fluidBody, updateSkier
 
@@ -120,7 +120,7 @@ spray particles (soft round snow puffs)
 - state/config: PN
 - functions: puffTex, spray
 
-## 44_cameras.js (64 lines)
+## 44_cameras.js (70 lines)
 camera
 - functions: updateCamera, helmetCam
 

@@ -26,7 +26,7 @@ function poseRider(R,c,fore,lean,t=0,grab=null,B=null){
   }
   // head looks down the hill even when the body bends over
   R.headG.position.set(0,0.62,0.0).applyQuaternion(_q).add(P);
-  R.headG.quaternion.copy(_q).multiply(_q.clone().setFromEuler(_e.set(-pitch*0.85+0.08,-tw*0.75,-roll*0.6)));
+  const swl=B&&B.swl?B.swl:0; R.headG.quaternion.copy(_q).multiply(_q.clone().setFromEuler(_e.set(-pitch*0.85+0.08,-tw*0.75*(1-swl)+(B&&B.swSide||1)*1.25*swl,-roll*0.6))); // switch: the head turns on past the shoulders to look where you are going
   // arms: hands forward and wide, elbows soft, poles trailing behind
   for(const A of R.arms){const sx=A.sx;
     A.sh.set(sx*0.2,0.5,-0.01).applyQuaternion(_q).add(P);
