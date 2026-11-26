@@ -135,3 +135,16 @@ const sysSrc=src('50_systems.js'), rpSrc=src('84_replay_photo.js');
 const replay=sysSrc.slice(sysSrc.indexOf('const REPLAY_DEF'),sysSrc.indexOf('\n',sysSrc.indexOf("settings:[{g:'Replay'")))+'\n'+rpSrc.slice(rpSrc.indexOf('const RPF='),rpSrc.indexOf('const _rps='));
 const code=helpers+'\n'+stubs+'\n'+src('24_lifts.js')+'\n'+src('59_lift_ride.js')+'\n'+replay+'\n'+pads+'\n'+driver;
 vm.runInNewContext(code,{THREE,console,Math,performance,process},{filename:'lift_ride_sandbox.js'});
+
+// the Blender terminals must carry the rope at the game's TERMH (rope level through the loading spot), and the chair
+// terminal's hood must reach the loading spot so riders load and unload under it
+{ const lifts=src('24_lifts.js'), m=lifts.match(/const TERMH=\{chair:([\d.]+),gond:([\d.]+)\}/), loadS=+src('59_lift_ride.js').match(/loadS:([\d.]+)/)?.[1]||17;
+  let bad=0; const lines=[];
+  for(const [n,want] of [['lift_terminal_drive',+m[1]],['lift_terminal_gondola',+m[2]],['lift_terminal_drive_lod1',+m[1]],['lift_terminal_gondola_lod1',+m[2]]]){
+    const d=JSON.parse(fs.readFileSync(path.join(root,'models',n+'.json'),'utf8')), w=d.nodes.find(o=>o.name==='bullwheel'), y=w&&w.translation?w.translation[1]:NaN;
+    if(!(Math.abs(y-want)<0.01))bad++; lines.push(n+' '+(+y).toFixed(2)+'/'+want);}
+  const acc=d=>{const a=d.accessors; let zmax=-1e9; for(const x of a)if(x.type==='VEC3'&&x.max&&x.min&&x.max.length===3&&Math.abs(x.max[1])<40)zmax=Math.max(zmax,x.max[2]); return zmax;};
+  const zd=acc(JSON.parse(fs.readFileSync(path.join(root,'models/lift_terminal_drive.json'),'utf8')));
+  console.log((bad?'FAIL':'PASS')+' terminal models carry the rope at the game height  '+lines.join(', '));
+  console.log((zd>=loadS+2?'PASS':'FAIL')+' chair terminal reaches past the loading spot  model to '+zd.toFixed(1)+' m, spot '+loadS+' m');
+  if(bad||zd<loadS+2)process.exitCode=1; }

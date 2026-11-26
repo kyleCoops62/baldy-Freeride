@@ -57,6 +57,9 @@ function padBuild(){ PAD.list.length=0; PAD.grid.clear(); if(!PAD.on||typeof LIF
       for(let gi=Math.floor((P.x-r)/PAD.gs);gi<=Math.floor((P.x+r)/PAD.gs);gi++)for(let gj=Math.floor((P.z-r)/PAD.gs);gj<=Math.floor((P.z+r)/PAD.gs);gj++){const k=gi*100003+gj;(PAD.grid.get(k)||PAD.grid.set(k,[]).get(k)).push(P);}}}}
 // pad weight at (x,z) (0 = not on a pad); writes the pad's height into PAD.h. Past the loading spot the snow is also kept under
 // the rope (PAD.cap, else Infinity): loaded skis just clear it, and the banks of that cut rise at 45 degrees
+// the raw ground (Hb+RES) with the station pads applied: for the drawn terrain (near patch edge, far world nodes) and anything
+// standing on raw ground (buildings), so they agree with H() at the lift terminals
+function padGround(x,z,y){const w=padAt(x,z); if(w>0)y+=(PAD.h-y)*w; return y>PAD.cap?PAD.cap:y;}
 function padAt(x,z){ PAD.cap=Infinity; if(!PAD.list.length)return 0; const l=PAD.grid.get(Math.floor(x/PAD.gs)*100003+Math.floor(z/PAD.gs)); if(!l)return 0; let best=0;
   for(const P of l){ const rx=x-P.x, rz=z-P.z, u=rx*P.fx+rz*P.fz, v=Math.abs(rz*P.fx-rx*P.fz);
     if(u>P.LS&&u<P.capEnd+8&&v<P.gap+12){const c=P.h+P.c0+(P.g<0?P.g*(u-P.LS):P.g*Math.max(0,u-P.LS-3))+Math.max(0,v-P.gap-2)+Math.max(0,u-P.capEnd); if(c<PAD.cap)PAD.cap=c;}

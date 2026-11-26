@@ -185,7 +185,8 @@ v12: no edge catch, easier flips (flipUp 5.4), cliff zones red fill on maps. M1 
 - presses are W/S on the rail; no butter-press spins onto/off features yet
 - (fixed v27) Dollar: real runs, names, chairs, lodge, wall-to-wall grooming, big line where the real one is
 - (fixed v28) lifts can't be ridden yet (all lifts)
-- v28 lifts: chairs dip to seat height at the stations (terminal models carry the rope at 6.4 m; real fix is a low-rail Blender terminal on the Mac); a chair draws 2 riders but 1-2 NPCs get off; replay shows a standing pose during a ride; not yet play-tested in a browser or fps-checked on the Mac
+- (fixed v28b) chairs dipped at the stations (rope now level through graded pads, terminals rebuilt low in Blender); rider count on a chair now matches who gets off; replays show the seated ride
+- v28b lifts: not yet play-tested in a browser or fps-checked on the Mac (Kyle checks fps); 4 OSM buildings stand on or by a station pad (tops of Broadway, Lookout, Lookout Express; Christmas): their bases now follow the pad, but check they still look seated; the snow trench under the rope past a steep station may read as a notch; terminal renders are Cycles CPU previews only
 - Dollar: no superpipe (the real pipe sits at -114.34805, 43.68492); big tables spaced ~45 m+run-in instead of the real 58 m pile spacing so the game's full landings fit
 - (fixed v25.3) jump customizer preview now within ~0.2 m of the game; too-fast overshoots read as very hard (true, no in-game warning yet)
 - Dollar big 1 spun pop lands at 1.6 m drop (rest <=1.5)

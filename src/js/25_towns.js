@@ -134,7 +134,7 @@ function rectDecomp(p,O){ const ux=O.ux,uz=O.uz, L=p.map(([x,z])=>[x*ux+z*uz,-x*
   const R=[]; for(const c of out)for(const [v0,v1] of c.iv){ const hu=(c.u1-c.u0)/2, hv=(v1-v0)/2; if(hu<1.2||hv<1.2)continue; const cu=(c.u0+c.u1)/2, cv=(v0+v1)/2;
     const r={cx:cu*ux-cv*uz,cz:cu*uz+cv*ux,ux,uz,hu,hv}; if(hu<hv){[r.ux,r.uz]=[-uz,ux]; [r.hu,r.hv]=[hv,hu];} R.push(r);}
   return R.length&&R.length<=8?R:null;}
-function bGround(B){let lo=1e9,hi=-1e9; for(const [x,z] of B.p){const h=Hb(x,z)+RES(x,z); lo=Math.min(lo,h); hi=Math.max(hi,h);} return [lo,hi];}
+function bGround(B){let lo=1e9,hi=-1e9; for(const [x,z] of B.p){const h=padGround(x,z,Hb(x,z)+RES(x,z)); lo=Math.min(lo,h); hi=Math.max(hi,h);} return [lo,hi];}
 // minimum-area rectangle around the footprint (rotating calipers over its edges): centre, axes, half sizes
 function bOBB(p){let best=null; for(let i=0;i<p.length;i++){const a=p[i], b=p[(i+1)%p.length], l=Math.hypot(b[0]-a[0],b[1]-a[1]); if(l<0.5)continue; const ux=(b[0]-a[0])/l, uz=(b[1]-a[1])/l;
     let u0=1e9,u1=-1e9,v0=1e9,v1=-1e9; for(const q of p){const u=q[0]*ux+q[1]*uz, v=-q[0]*uz+q[1]*ux; u0=Math.min(u0,u); u1=Math.max(u1,u); v0=Math.min(v0,v); v1=Math.max(v1,v);}

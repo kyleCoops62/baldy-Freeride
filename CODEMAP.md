@@ -29,10 +29,10 @@ CAT TRACKS (Kyle 11-25: "make them flatter but still let you gain momentum")
 - state/config: CT
 - functions: ctBuild, ctAt
 
-## 13_height.js (64 lines)
+## 13_height.js (67 lines)
 snow height: H() is the surface you ride (terrain + park + features + editor), Hb() the bare DEM, normals, lat/lon
 - state/config: PAD
-- functions: groundY, H, fineSnow, Hb, HbB, COV, normalAt, lonlat, liftKeep, padBuild, padAt
+- functions: groundY, H, fineSnow, Hb, HbB, COV, normalAt, lonlat, liftKeep, padBuild, padGround, padAt
 
 ## 13_rivers.js (32 lines)
 RIVERS (Kyle 11-26: "there's no Big Wood River")

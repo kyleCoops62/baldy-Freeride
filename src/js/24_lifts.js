@@ -181,7 +181,7 @@ async function liftModels(){ termModels().catch(e=>console.warn('terminal models
   try{const C=await gltfParts('lift/lift_chair.json'); _chairModel=instParts(C,_chairs.count); _chairs.visible=false;}catch(e){console.warn('lift chair model not loaded',e);}
 }
 // the haul rope is one loop: a chair climbs the up side, swings round the top bullwheel (a half circle of radius gap) onto the
-// down side, and round the bottom one back again. Near each loading spot the chair dips to seat height (chairDip, 59_lift_ride).
+// down side, and round the bottom one back again. The rope runs level through each station at seat height (graded pads, 13_height PAD), so chairDip (59_lift_ride) is only a safety net (measured < 5 cm).
 const _ra=new THREE.Vector3(), _rf=new THREE.Vector3();
 function liftArcPose(r,out){ // position on the half circle round a bullwheel; returns the travel direction in _rf
   const sd=r.sd, top=r.s>0, n=sd.pts.length, E=top?sd.pts[n-1]:sd.pts[0], F=top?sd.pts[n-2]:sd.pts[1], O=top?sd.other.pts[sd.other.pts.length-1]:sd.other.pts[0];

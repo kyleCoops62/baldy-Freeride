@@ -505,10 +505,14 @@ def preview(name, objs, view=(1.0, 0.55, 1.2), lens=35, target=None, margin=1.15
     sun.rotation_euler = look_rot(Vector((0.6, 1.0, 0.5)), Vector((0, 0, 0)))
     w = bpy.data.worlds.new('Sky'); sc.world = w; w.use_nodes = True
     bg = w.node_tree.nodes['Background']; bg.inputs['Color'].default_value = (0.52, 0.68, 0.95, 1); bg.inputs['Strength'].default_value = 1.0
-    sc.render.engine = 'BLENDER_EEVEE'
-    try:
-        sc.eevee.use_raytracing = True; sc.eevee.use_shadows = True; sc.eevee.taa_render_samples = 64
-    except Exception as e: print('eevee', e)
+    if os.environ.get('BF_ENGINE', '').upper() == 'CYCLES':   # headless boxes with no GPU/OpenGL: CPU path tracing
+        sc.render.engine = 'CYCLES'; sc.cycles.device = 'CPU'; sc.cycles.samples = int(os.environ.get('BF_SAMPLES', '48'))
+        sc.cycles.use_denoising = True
+    else:
+        sc.render.engine = 'BLENDER_EEVEE'
+        try:
+            sc.eevee.use_raytracing = True; sc.eevee.use_shadows = True; sc.eevee.taa_render_samples = 64
+        except Exception as e: print('eevee', e)
     sc.view_settings.view_transform = 'AgX'; sc.view_settings.look = 'AgX - Medium High Contrast' if 'AgX - Medium High Contrast' in [l.identifier for l in sc.view_settings.bl_rna.properties['look'].enum_items] else 'None'
     sc.render.resolution_x, sc.render.resolution_y = res
     os.makedirs(os.path.join(OUT, 'preview'), exist_ok=True)

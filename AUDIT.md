@@ -53,6 +53,7 @@ Status: PASS / FAIL / PART / TODO (roadmap step not reached yet). How checked: A
 | W6 | 3D heli map detailed: zoom, run names, lifts, lines, cliffs; fullscreen, opaque, only 3D/2D + Cancel | capture | A | PASS |
 | W7 | Background scenery as good as foreground | distant capture | A | PART (valley is roadmap 10) |
 | W8 | Ride every lift in real time, skip to top, NPCs ride (roadmap 4) | seat 0.62 m at all loading spots, chairs loop without jumps (kink <2 cm), ride time matches rope speed, ski-off outward, NPC queue/board/unload (tests/lift_ride.mjs) | N | PASS (numbers; browser + Mac fps check pending) |
+| W8b | Lifts: no dip at the stations, riders on a chair = who gets off, replays show the seated ride (11-26) | dip < 5 cm at every loading spot, rope level from bullwheel to spot (< 0.1 m), empty chair clears the snow > 0.12 m, seat count = riders, replay hips on the seat and ghost chair in place, models' bullwheel = game rope height (tests/lift_ride.mjs) | N + Cycles previews | PART (numbers pass; browser look + Mac fps pending) |
 
 ## 6. UI
 | U1 | Unique UI (navy and gold Sun Valley look), keybind bar fits any screen | capture at 1280 and 800 wide | A | PASS |
