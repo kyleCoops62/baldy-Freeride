@@ -55,6 +55,21 @@ function buildWorldMap(){ const ps=12, Mw=Math.round((WLD.x1-WLD.x0)/ps), Mh=Mat
   for(const r of LINES.runs){if(r.area!=='dollar')continue; c.strokeStyle=r.k==='chute'?'rgba(15,15,20,.75)':r.d==='easy'?'rgba(30,140,60,.85)':'rgba(30,95,191,.85)'; c.lineWidth=1.6; for(const sg of r.segs){c.beginPath(); sg.forEach(([x,z],i)=>{const [u,v]=P(x,z); i?c.lineTo(u,v):c.moveTo(u,v);}); c.stroke();}}
   for(const Lf of liftW){c.lineWidth=1.4; c.strokeStyle='#c0392b'; c.beginPath(); Lf.p.forEach(([x,z],i)=>{const [u,v]=P(x,z); i?c.lineTo(u,v):c.moveTo(u,v);}); c.stroke();}
   mapW={cv,ps};}
+// crisp map detail drawn live in world metres (caller sets the transform): river + creeks, streets (true width), buildings, names.
+// Only the 512 m town tiles overlapping the view box are visited, so it stays cheap at any zoom.
+function drawWorldVectors(c,x0,z0,x1,z1,ppm,opt={}){ if(!TT.ready)return; const T=TT.tile, px=1/ppm;
+  const tiles=[]; for(let j=Math.floor(z0/T);j<=Math.floor(z1/T);j++)for(let i=Math.floor(x0/T);i<=Math.floor(x1/T);i++){const t=TT.tiles.get(ttKey(i,j)); if(t)tiles.push(t);}
+  c.lineCap='round'; c.lineJoin='round';
+  c.strokeStyle='#4f86b5'; for(const t of tiles)for(const r of t.rivers){c.lineWidth=Math.max(r.W,1.6*px); c.beginPath(); r.pts.forEach(([x,z],i)=>i?c.lineTo(x,z):c.moveTo(x,z)); c.stroke();}
+  if(ppm>0.12){c.fillStyle='#9a7a62'; c.strokeStyle='rgba(60,40,30,.55)'; c.lineWidth=0.8*px;
+    for(const t of tiles)for(const B of t.bld){c.beginPath(); B.p.forEach(([x,z],i)=>i?c.lineTo(x,z):c.moveTo(x,z)); c.closePath(); c.fill(); if(ppm>0.6)c.stroke();}}
+  for(const pass of [0,1])for(const t of tiles)for(const r of t.roads){const main=MAINROADS.includes(r.k); if(pass===0){c.strokeStyle='rgba(80,70,60,.55)'; c.lineWidth=Math.max(r.w,(main?2.4:1.6)*px)+1.4*px;} else {c.strokeStyle=main?'#f6d77e':'#fdfaf2'; c.lineWidth=Math.max(r.w,(main?2.4:1.6)*px);}
+    c.beginPath(); r.pts.forEach(([x,z],i)=>i?c.lineTo(x,z):c.moveTo(x,z)); c.stroke();}
+  if(opt.labels&&ppm>0.35){ // street names along the longest piece of each named street in view
+    const seen=new Set(); c.textAlign='center'; c.textBaseline='middle'; c.font=`600 ${11*px}px Barlow, system-ui, sans-serif`;
+    for(const t of tiles)for(const r of t.roads){ if(!r.n||seen.has(r.n)||r.pts.length<2)continue; const a=r.pts[0],b=r.pts[r.pts.length-1]; if(Math.hypot(b[0]-a[0],b[1]-a[1])<60)continue; seen.add(r.n);
+      const m=r.pts[r.pts.length>>1], q=r.pts[Math.min(r.pts.length-1,(r.pts.length>>1)+1)], ang=Math.atan2(q[1]-m[1],q[0]-m[0]); c.save(); c.translate(m[0],m[1]); c.rotate(Math.abs(ang)>Math.PI/2?ang+Math.PI:ang);
+      c.lineWidth=3*px; c.strokeStyle='rgba(255,255,255,.9)'; c.strokeText(r.n,0,0); c.fillStyle='#3a3026'; c.fillText(r.n,0,0); c.restore();}}}
 const gcv=document.getElementById('gauge'), gcx=gcv.getContext('2d'), mnEl=document.querySelector('#mapwrap .mn');
 function drawGauge(mph){
   const c=gcx, R=150, cx=180, cy=180, a0=Math.PI*0.75, a1=Math.PI*2.25, max=90, f=Math.min(1,mph/max);
@@ -77,8 +92,9 @@ function drawMap(){
   const hp=S.psi+(S.swRide?Math.PI:0), head=Math.atan2(Math.sin(hp),Math.cos(hp)); c.rotate(head+Math.PI); // riding switch the map turns with where you are going
   c.imageSmoothingEnabled=true;
   if(mapW){c.save(); c.scale(ppm,ppm); c.translate(-S.pos.x,-S.pos.z); c.drawImage(mapW.cv,WLD.x0,WLD.z0,mapW.cv.width*mapW.ps,mapW.cv.height*mapW.ps); c.restore();} // the valley, then Baldy's detailed map on top
-  c.scale(ppm*W/Mi,ppm*Hd/Mi); c.translate(-((S.pos.x+W/2)/W)*Mi,-((S.pos.z+Hd/2)/Hd)*Mi);
-  c.drawImage(mapImg,0,0); c.restore();
+  c.save(); c.scale(ppm*W/Mi,ppm*Hd/Mi); c.translate(-((S.pos.x+W/2)/W)*Mi,-((S.pos.z+Hd/2)/Hd)*Mi); c.drawImage(mapImg,0,0); c.restore();
+  if(mapW){c.scale(ppm,ppm); c.translate(-S.pos.x,-S.pos.z); drawWorldVectors(c,S.pos.x-V*0.75,S.pos.z-V*0.75,S.pos.x+V*0.75,S.pos.z+V*0.75,ppm);} // crisp streets, buildings, river on top
+  c.restore();
   c.save(); c.translate(Wc/2,Wc/2); c.fillStyle='#ff7a1a'; c.strokeStyle='#0f1b2a'; c.lineWidth=3;
   c.beginPath(); c.moveTo(0,-16); c.lineTo(11,12); c.lineTo(0,6); c.lineTo(-11,12); c.closePath(); c.fill(); c.stroke(); c.restore();
   // keep the N marker on the ring, pointing to north

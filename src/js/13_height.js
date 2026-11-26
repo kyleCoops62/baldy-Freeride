@@ -4,6 +4,7 @@ function H(x,z){
   let h=Hb(x,z)+RES(x,z);
   const cw=ctAt(x,z); if(cw>0)h+=(CT.h-h)*cw; // graded cat tracks (13_cat_tracks)
   h=rvCarve(x,z,h); // river channels (13_rivers)
+  {const rw=rdAt(x,z); if(rw>0)h+=(RD.h-h)*rw;} // plowed streets lie flat (25_towns)
   const gr=GROOM(x,z), bumpRun=Math.max(0,1-Math.abs(gr-0.5)/0.22), groomed=Math.max(0,(gr-0.6)/0.4);
   const m=Math.max(MOG(x,z),bumpRun)*(1-groomed); if(m>0.02)h+=m*0.26*TER.moguls*(vnoise(x/4.2+3.3,z/4.2-8.1)*2-1);
   const st=stA?STYPE(x,z):0; if(st===2)h+=0.07*TER.sastrugi*Math.sin(x*1.9+z*0.7+vnoise(x/6,z/6)*4); // sastrugi ridges

@@ -10,7 +10,7 @@ const DL={ver:4,
 // Dollar's chairs + carpets from OSM (Baldy's chairs already came from Overture in LIFTS)
 function dollarLifts(){ if(!WLD.osm)return; for(const L of WLD.osm.lifts){ if(!['chair_lift','magic_carpet','platter','rope_tow','gondola'].includes(L.c))continue;
   if(LIFTS.some(q=>q.n===L.n))continue; const a=L.p[0], b=L.p[L.p.length-1]; const [ax,az]=lonlat(a[1],a[0]), [bx,bz]=lonlat(b[1],b[0]);
-  const p=Hb(ax,az)<Hb(bx,bz)?L.p:L.p.slice().reverse(); LIFTS.push({n:L.n,c:L.c==='chair_lift'?'chair_lift':'carpet',p});}}
+  const p=Hb(ax,az)<Hb(bx,bz)?L.p:L.p.slice().reverse(); LIFTS.push({n:['magic_carpet','platter','rope_tow','chair_lift','gondola'].includes(L.n)?'':L.n,c:L.c==='chair_lift'?'chair_lift':'carpet',p});}}
 function dlRun(n){return LINES.runs.find(r=>r.n===n&&r.area==='dollar');}
 // fall-line direction (unit, downhill) at a point, from the bare ground
 function dlDown(x,z,e=6){const gx=Hb(x+e,z)-Hb(x-e,z), gz=Hb(x,z+e)-Hb(x,z-e), l=Math.hypot(gx,gz)||1; return [-gx/l,-gz/l];}

@@ -88,7 +88,7 @@ function buildLifts(){
   const liftMat=new THREE.MeshStandardMaterial({vertexColors:true,roughness:0.55,metalness:0.35,envMapIntensity:0.7});
   const cableSteel=new THREE.MeshStandardMaterial({color:0x2a2f35,roughness:0.35,metalness:0.9});
   const tParts=[], cParts=[], termParts=[]; window._chairTw=[]; window._terms=[];
-  for(const L of liftW){
+  for(const L of liftW){ if(L.c==='carpet')continue; // carpets/tows get no towers or chairs
     const gond=L.c==='gondola', TH=gond?17:11.5, gap=gond?2.8:2.4, cab=TH-0.95, termH=6.4;
     const xs=L.p.map(p=>p[0]), zs=L.p.map(p=>p[1]);
     liftBoxes.push([Math.min(...xs)-15,Math.max(...xs)+15,Math.min(...zs)-15,Math.max(...zs)+15]);

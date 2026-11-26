@@ -35,7 +35,7 @@ function townsInit(){ if(!WLD.osm)return; const O=WLD.osm, T=TT.tile;
   O.roads=O.roads.filter(r=>{ if(r.k==='track'||r.k==='cycleway')return false; for(let i=0;i<r.p.length;i+=2)for(const A of O.areas)if(inPoly(A.p,r.p[i]/10,r.p[i+1]/10))return false; return true;});
   for(const r of O.roads){const p=r.p; let cur=null, ck=null;
     for(let i=0;i<p.length;i+=2){const x=p[i]/10, z=p[i+1]/10, k=ttKey(Math.floor(x/T),Math.floor(z/T));
-      if(k!==ck){ if(cur)cur.pts.push([x,z]); cur={w:r.w,k:r.k,pts:cur?[cur.pts[cur.pts.length-2],[x,z]]:[[x,z]]}; ck=k; tileOf(x,z).roads.push(cur);} else cur.pts.push([x,z]);}}
+      if(k!==ck){ if(cur)cur.pts.push([x,z]); cur={w:r.w,k:r.k,n:r.n,pts:cur?[cur.pts[cur.pts.length-2],[x,z]]:[[x,z]]}; ck=k; tileOf(x,z).roads.push(cur);} else cur.pts.push([x,z]);}}
   for(const [k,t] of TT.tiles)t.roads=t.roads.filter(r=>r.pts.length>1);
   // river pieces per tile (same split as roads, one shared point so they join)
   for(const pc of RV.pieces){let cur=null, ck=null; pc.P.forEach(([x,z],i)=>{const k=ttKey(Math.floor(x/T),Math.floor(z/T));
@@ -45,7 +45,22 @@ function townsInit(){ if(!WLD.osm)return; const O=WLD.osm, T=TT.tile;
   for(const r of O.roads){const p=r.p, rad=r.w/2+3; for(let i=2;i<p.length;i+=2){const ax=p[i-2]/10,az=p[i-1]/10,bx=p[i]/10,bz=p[i+1]/10,n=Math.max(1,Math.ceil(Math.hypot(bx-ax,bz-az)/3));
     for(let k=0;k<=n;k++){const x=ax+(bx-ax)*k/n, z=az+(bz-az)*k/n, ci=Math.floor((x-WLD.x0)/rs), cj=Math.floor((z-WLD.z0)/rs), m=Math.ceil(rad/rs);
       for(let b=-m;b<=m;b++)for(let a=-m;a<=m;a++){const I=ci+a,J=cj+b; if(I<0||J<0||I>=rw||J>=rh)continue; const qx=WLD.x0+(I+0.5)*rs-x, qz=WLD.z0+(J+0.5)*rs-z; if(qx*qx+qz*qz<=(rad+rs*0.5)**2)TT.rmask[J*rw+I]=1;}}}}
-  TT.mats=townMats(); TT.ready=true;}
+  rdBuild(O.roads); TT.mats=townMats(); TT.ready=true;}
+// ----- plowed road surface: each street gets a smoothed height profile (decks spanning river crossings) and H() blends the snow
+// flat to it across the road + RD.edge m, so the drawn road never has snow poking over its edge and the car drives on flat streets
+const RD={edge:2.5, smooth:10, gs:32, grid:new Map(), segs:[], h:0};
+function rdBuild(roads){ RD.grid.clear(); RD.segs.length=0;
+  for(const r of roads){ const P=[]; for(let i=2;i<r.p.length;i+=2){const ax=r.p[i-2]/10,az=r.p[i-1]/10,bx=r.p[i]/10,bz=r.p[i+1]/10,n=Math.max(1,Math.ceil(Math.hypot(bx-ax,bz-az)/5)); for(let k=0;k<n;k++)P.push([ax+(bx-ax)*k/n,az+(bz-az)*k/n]);} P.push([r.p[r.p.length-2]/10,r.p[r.p.length-1]/10]);
+    if(P.length<2)continue; const raw=P.map(([x,z])=>Hb(x,z)+RES(x,z)), riv=P.map(([x,z])=>rvAt(x,z)>0), d=[0]; for(let i=1;i<P.length;i++)d.push(d[i-1]+Math.hypot(P[i][0]-P[i-1][0],P[i][1]-P[i-1][1]));
+    for(let i=0;i<P.length;i++)if(riv[i]){let j=i; while(j<P.length&&riv[j])j++; const a=raw[Math.max(0,i-1)], b=raw[Math.min(P.length-1,j)]; for(let k=i;k<j;k++)raw[k]=a+(b-a)*(k-i+1)/(j-i+1); i=j;} // bridge decks
+    const h=raw.map((_,i)=>{let s=0,w=0; for(let j=i;j>=0&&d[i]-d[j]<=RD.smooth;j--){s+=raw[j];w++;} for(let j=i+1;j<P.length&&d[j]-d[i]<=RD.smooth;j++){s+=raw[j];w++;} return s/w;});
+    for(let i=1;i<P.length;i++){const S={ax:P[i-1][0],az:P[i-1][1],bx:P[i][0],bz:P[i][1],ha:h[i-1],hb:h[i],hw:r.w/2}; RD.segs.push(S);
+      const e=S.hw+RD.edge, x0=Math.min(S.ax,S.bx)-e, x1=Math.max(S.ax,S.bx)+e, z0=Math.min(S.az,S.bz)-e, z1=Math.max(S.az,S.bz)+e;
+      for(let gi=Math.floor(x0/RD.gs);gi<=Math.floor(x1/RD.gs);gi++)for(let gj=Math.floor(z0/RD.gs);gj<=Math.floor(z1/RD.gs);gj++){const k=gi*100003+gj;(RD.grid.get(k)||RD.grid.set(k,[]).get(k)).push(S);}}}}
+// 1 on the road surface, fading to 0 RD.edge m past its edge; the road height goes to RD.h
+function rdAt(x,z){ if(!RD.segs.length)return 0; const l=RD.grid.get(Math.floor(x/RD.gs)*100003+Math.floor(z/RD.gs)); if(!l)return 0;
+  let best=1e9, bh=0; for(const S of l){const dx=S.bx-S.ax,dz=S.bz-S.az,L=dx*dx+dz*dz||1,t=Math.max(0,Math.min(1,((x-S.ax)*dx+(z-S.az)*dz)/L)),e=Math.hypot(S.ax+dx*t-x,S.az+dz*t-z)-S.hw; if(e<best){best=e; bh=S.ha+(S.hb-S.ha)*t;}}
+  if(best>=RD.edge)return 0; RD.h=bh; if(best<=0)return 1; const u=1-best/RD.edge; return u*u*(3-2*u);}
 function townMats(){
   // walls: vertex colour + procedural windows from the wall coordinate (u = metres along the wall, v = metres up, w = 1 if windowed)
   const wall=new THREE.MeshStandardMaterial({vertexColors:true,roughness:0.85,metalness:0,envMapIntensity:0.5});
@@ -151,10 +166,8 @@ function roadGeo(list,lod,mask){ const P=[],N=[],C=[],U=[], BP=[],BN=[],BC=[], w
   for(const r of list){ const pts=[]; for(let i=1;i<r.pts.length;i++){const a=r.pts[i-1],b=r.pts[i],n=Math.max(1,Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1])/(lod?12:5))); for(let k=0;k<n;k++)pts.push([a[0]+(b[0]-a[0])*k/n,a[1]+(b[1]-a[1])*k/n]);} pts.push(r.pts[r.pts.length-1]);
     const hw=r.w/2, side=[];
     for(let i=0;i<pts.length;i++){const a=pts[Math.max(0,i-1)], b=pts[Math.min(pts.length-1,i+1)], l=Math.hypot(b[0]-a[0],b[1]-a[1])||1, nx=-(b[1]-a[1])/l, nz=(b[0]-a[0])/l, [x,z]=pts[i];
-      const yc=Hb(x,z)+RES(x,z)+0.12; side.push([x,z,nx,nz,yc,rvAt(x,z)>0]);}
-    // bridges: the bare-earth lidar dips to the riverbed under a bridge, so span the deck straight between the banks either side
-    for(let i=0;i<side.length;i++)if(side[i][5]){let j=i; while(j<side.length&&side[j][5])j++; const a=side[Math.max(0,i-1)], b=side[Math.min(side.length-1,j)];
-      for(let k=i;k<j;k++){const t=(k-i+1)/(j-i+1); side[k][4]=Math.max(a[4]+(b[4]-a[4])*t, side[k][4]); if(!a[5]&&!b[5])side[k][4]=a[4]+(b[4]-a[4])*t; side[k][6]=1;} i=j;}
+      const yc=(rdAt(x,z)>=1?RD.h:Hb(x,z)+RES(x,z))+0.06; side.push([x,z,nx,nz,yc,rvAt(x,z)>0]);}
+    for(const q of side)if(q[5])q[6]=1; // on a bridge: no snowbanks
     for(let i=0;i<side.length-1;i++){const s0=side[i], s1=side[i+1];
       const L0=[s0[0]+s0[2]*hw,s0[4],s0[1]+s0[3]*hw], R0=[s0[0]-s0[2]*hw,s0[4],s0[1]-s0[3]*hw], L1=[s1[0]+s1[2]*hw,s1[4],s1[1]+s1[3]*hw], R1=[s1[0]-s1[2]*hw,s1[4],s1[1]-s1[3]*hw];
       for(const T of [[[R0,-1],[L0,1],[L1,1]],[[R0,-1],[L1,1],[R1,-1]]]){ if(ttFlip(T[0][0],T[1][0],T[2][0],[0,1,0]))T.reverse(); for(const [v,u] of T){P.push(...v); N.push(0,1,0); C.push(1,1,1); U.push(u,r.w);}}

@@ -24,7 +24,7 @@ CAT TRACKS (Kyle 11-25: "make them flatter but still let you gain momentum")
 - state/config: CT
 - functions: ctBuild, ctAt
 
-## 13_height.js (36 lines)
+## 13_height.js (37 lines)
 snow height: H() is the surface you ride (terrain + park + features + editor), Hb() the bare DEM, normals, lat/lon
 - functions: groundY, H, fineSnow, Hb, HbB, COV, normalAt, lonlat
 
@@ -88,10 +88,10 @@ lifts (OpenStreetMap aerialway lines via Overture Maps)
 - state/config: STEEL, LIFTR, TERM
 - functions: nearLiftBox, mergeColored, towerGeo, terminalGeo, chairGeo, cabinGeo, lowSki, seatedGeo, seatedGeoLo, buildLifts, gltfParts, instParts, termModels, updateTerms, liftModels, updateLifts
 
-## 25_towns.js (212 lines)
+## 25_towns.js (225 lines)
 TOWNS: Ketchum, Sun Valley Village, Hailey, Bellevue (OpenStreetMap streets + buildings, streamed with distance LOD)
-- state/config: TOWNS, MAINROADS, TT, TPAL, BERM
-- functions: roadNear, townStarts, townCar, ttKey, ttDrop, townsInit, townMats, ttFlip, bGround, bOBB, townGeo, ttRoadMask, ttOnRoad, roadGeo, riverGeo, ttBuild, ttFree, updateTowns, roadMask, nearBuilding, worldForce
+- state/config: TOWNS, MAINROADS, TT, RD, TPAL, BERM
+- functions: roadNear, townStarts, townCar, ttKey, ttDrop, townsInit, rdBuild, rdAt, townMats, ttFlip, bGround, bOBB, townGeo, ttRoadMask, ttOnRoad, roadGeo, riverGeo, ttBuild, ttFree, updateTowns, roadMask, nearBuilding, worldForce
 
 ## 26_helicopter.js (13 lines)
 helicopter
@@ -221,20 +221,20 @@ an object's height change reaches its neighbours' meshes too, so rebuild everyth
 editor placement ghost, edLoad (Baldy or test-map save), kicker speed checks (kickSweet auto sweet spot) and lip dye
 - functions: edGhostUpdate, edLoad, edSpeedCheck, kLandAng, kLandAng24, kickSweet, edLip
 
-## 68_hud_minimap.js (100 lines)
+## 68_hud_minimap.js (116 lines)
 HUD + minimap
-- functions: buildMap, buildWorldMap, drawGauge, drawMap, updateHUD
+- functions: buildMap, buildWorldMap, drawWorldVectors, drawGauge, drawMap, updateHUD
 
-## 70_heli_map.js (57 lines)
+## 70_heli_map.js (67 lines)
 helicopter map
 - state/config: HV
-- functions: hvFit, w2h, h2w, label, drawHeliMap, openHeli, closeHeli, evUV, zoomAt
+- functions: mapBox, hvFit, w2h, h2w, label, drawHeliMap, openHeli, closeHeli, evUV, zoomAt
 
-## 72_heli_map_3d.js (126 lines)
+## 72_heli_map_3d.js (141 lines)
 3D helicopter map: the whole mountain as a relief you can orbit, zoom and drop into
 - state/config: MAP3D_DEF, H3
 - saved settings: baldy.map3d
-- functions: h3Fit, w2px, buildHeli3D, h3CamPos, h3Pick, h3Visible, renderHeli3D, h3Zoom, h3Clamp, heliReadout, setHeliView, heliDrop
+- functions: h3Fit, w2px, buildHeli3D, h3CamPos, h3Pick, h3Visible, renderHeli3D, h3Zoom, h3Clamp, h3MaxD, heliReadout, setHeliView, heliDrop
 
 ## 74_input.js (49 lines)
 input
