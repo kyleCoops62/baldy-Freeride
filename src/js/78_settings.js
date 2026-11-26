@@ -22,7 +22,7 @@ function settingsList(){const L=[], fu=Object.fromEntries(FEEL_UI.map(r=>[r[0],r
   TW('wallTex','Photo walls (0 = plain colour)',0,1,0.05); TW('wallBump','Wall relief (siding, brick, stone)',0,2,0.05); TW('texScale','Wall texture size',0.5,2,0.05);
   TW('stoneBase','Houses with a stone base (share)',0,1,0.05,true); TW('housePitched','Houses always pitched (1 on, 0 trust photo)',0,1,1,true);
   TW('doors','Doors, porches and steps (1 on)',0,1,1,true); TW('signs','Shop sign boards (1 on)',0,1,1,true); TW('chimney','Houses with a chimney (share)',0,1,0.05,true); TW('deck','Houses with a deck (share)',0,1,0.05,true); TW('deckDepth','Deck depth (m)',1.2,4,0.1,true); TW('deckLen','Deck length, longest (m)',3,12,0.5,true); TW('baluster','Deck baluster gap (m, 0 = none)',0,1,0.05,true);
-  TW('buildMs','Town build time a frame, at least (ms)',0.25,4,0.25); TW('pitchMin','Roof pitch, lowest (degrees)',10,45,1,true); TW('pitchMax','Roof pitch, steepest (degrees)',10,50,1,true); TW('maxRise','Tallest roof rise (m)',2,10,0.25,true); TW('eave','Eave overhang (m)',0,1.5,0.05,true);
+  TW('buildMs','Town build time a frame, at least (ms)',0.25,4,0.25); TW('pitchMin','Roof pitch, lowest (degrees)',10,45,1,true); TW('pitchMax','Roof pitch, steepest (degrees)',10,50,1,true); TW('maxRise','Tallest roof rise (m)',2,10,0.25,true); TW('eave','Eave overhang (m)',0,1.5,0.05,true); TW('wingMinArea','Angled wing roof, smallest patch (m²)',4,40,1,true); TW('wingFill','Angled wing roof, how boxy a patch must be',0.5,0.95,0.01,true); TW('wingOut','Angled wing roof, most it may hang past the walls',0,0.4,0.01,true);
   sysSettings(L);
   return L;}
 function saveWorld(){try{localStorage.setItem('baldy.world',JSON.stringify(WORLD));}catch(e){}}

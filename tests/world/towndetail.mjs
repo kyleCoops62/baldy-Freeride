@@ -39,4 +39,13 @@ let left=0; for(const B of TT.bld){const d=G.detailPlan(B); if(d.door||d.deck||d
 const [nOff]=near(); console.log('near tris with details',nOn,'without',nOff,'(+'+((nOn/nOff-1)*100).toFixed(1)+'%)');
 check(left===0,'details all off: '+left+' buildings still have one');
 check(nOn<nOff*1.75,"details add under 75% to the near triangles");
+// angled wings: a wing roof sits on its own walls, and the pass shrinks the flat-capped share of pitched roofs
+const inP=(P,x,z)=>{let c=false; for(let i=0,j=P.length-1;i<P.length;j=i++){const a=P[i],b=P[j]; if((a[1]>z)!==(b[1]>z)&&x<(b[0]-a[0])*(z-a[1])/(b[1]-a[1])+a[0])c=!c;} return c;};
+const capShare=()=>{let a=0,t=0,w=0,wOut=0; for(const B of TT.bld){B.rp=null; const rp=G.roofPlan(B); if(rp.flat)continue; t+=B.a; a+=rp.open*B.a;
+  for(const R of rp.rects||[]){if(!R.ang)continue; w++; let n=0,o=0; for(let i=-4;i<=4;i++)for(let j=-4;j<=4;j++){const x=R.cx+R.ux*R.hu*i/4.5-R.uz*R.hv*j/4.5, z=R.cz+R.uz*R.hu*i/4.5+R.ux*R.hv*j/4.5; n++; if(!inP(B.p,x,z))o++;} if(o/n>0.3)wOut++;}}
+  return [a/t,w,wOut];};
+const [shOn,wN,wOut]=capShare(); const wf=G.TOWN.wingFill; G.TOWN.wingFill=2; const [shOff]=capShare(); G.TOWN.wingFill=wf;
+console.log('flat-capped share of pitched roof area: wings on',(shOn*100).toFixed(2)+'%, off',(shOff*100).toFixed(2)+'%');
+check(wN>100&&wOut/wN<0.03,'angled wing roofs stay on their walls: '+wOut+' of '+wN+' overhang by over 30%');
+check(shOn<shOff,'angled wings shrink the flat-capped roof share');
 process.exit(fail?1:0);
