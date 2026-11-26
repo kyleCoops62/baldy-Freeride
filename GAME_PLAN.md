@@ -111,6 +111,11 @@ v12: no edge catch, easier flips (flipUp 5.4), cliff zones red fill on maps. M1 
 - Kickers render as white snow (crisp editor meshes were wound upside down and lit only by the blue sky fill); sloped side walls (wallAng); no seam step at the box edge.
 - Models PR #1 (Mac): fps cost cut ~half (rock far LOD, near-only rock shadows, very-far tree band, lighter mid trees); hood windows; wagon nose/headlights/grille. Ultra on the Mac: riding Baldy 59.5 / Dollar 59.4 fps, 1% low ~54; customizer 60.
 - Reference: played cork7 (Rail Yard) for feel: quick edge-to-edge carves with strong inclination, spray off the tails, low level chase cam, flat pop ~0.7 s air, instant spin response.
+## v25.1-v25.3 (2026-11-25) models merged, switch skiing, presses
+- Models PR #1 merged (Blender terminals, gondola station, wagon, boulders, forest LOD); Ultra on the Mac: riding 59.4 fps, lift base 56-60.
+- Switch (Kyle: "switch skiing like carving is all messed up"): A/D were reversed riding backwards and the skid fought the carve; now A/D turn where you go (switchSteer), shoulders + head turn to look over the shoulder, helmet cam looks where you go (switchLook), chase cam + minimap follow travel. tests/switch.js: switch = forward (90° arc, 12.3 m/s, 5 clean edge changes).
+- Rails/boxes: nose press (W) and tail press (S) with the pressed ski end on the rail (pressTilt, pressPts), lean forward on down features, sliding off a press no longer flips you; slide lines sampled along mesh edges (boxes had ±60° steps and riders sank through). tests/press.js: 21/21 slides land the right trick.
+- Jump customizer arcs fitted to the game (K.vLip from the speed check, JC.spring 1.25): landing spot within ~0.5 m and hardness within ~0.2 m of 18 real test jumps.
 ## Weak list (fix as we go; each ship clears some)
 - (measured 11-25, Mac) the models cost ~4-6 fps at the lift base; cut with rock far LOD (4.0M -> 1.25M tris), rock shadows only near, a very-far tree band (30 tris), lighter mid trees; remaining models cost ~2-3 fps (tools/mac-test/ab_models.mjs). The lift base itself is ~45-50 fps on Ultra in BOTH v24 and this branch on a warm Air: near branch-card trees (to 520 m) are ~1/3 of the frame
 - (fixed 11-25) terminal hood glass band now four framed windows; wagon nose rounded with swept projector headlights and a real grille
@@ -129,8 +134,9 @@ v12: no edge catch, easier flips (flipUp 5.4), cliff zones red fill on maps. M1 
 - deep-landing ~45° roll in helmet cam not reproduced in cloud tests (needs Mac recheck)
 - (fixed v25) popped airs on L/XL kickers landed like a ~2 m drop; now 0.8-1.6 m
 - (fixed v25) small kicker late pop + spin landing in the rounded bottom
+- presses are W/S on the rail; no butter-press spins onto/off features yet
 - Dollar: no chairlifts, lodge or base buildings yet (hike or use menu starts); off-piste between the groomed lanes holds deep powder (real Dollar is groomed wall to wall); trail names are original, not the real ones; jump positions are fitted to the terrain, not surveyed
-- jump customizer preview reads popped landings ~0.3 m harder than the game does (conservative); 2 m/s too fast overshoots read as very hard (true, but no warning in-game yet)
+- (fixed v25.3) jump customizer preview now within ~0.2 m of the game; too-fast overshoots read as very hard (true, no in-game warning yet)
 - Dollar big 1 spun pop lands at 1.6 m drop (rest <=1.5)
 - lift base on a warm Air: ~45-50 fps uncapped at the terminals in both v24 and v25 (near branch-card trees ~1/3 of the frame); riding is 59.5
 - open-loop carve audit now clips a tree at 27 s (test path changed with the loose body, not a physics fault; test needs steering)

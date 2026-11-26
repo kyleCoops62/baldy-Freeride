@@ -168,9 +168,9 @@ EDITOR (F4 or menu): place cliffs, kickers, hills, rocks and trees; click any on
 - state/config: ED_TYPES, ED, EDK
 - functions: edLocal, edDims, edObjH, edRegrid, edSculptAt, editH, edCover, edDisposeMesh, edBuildMesh
 
-## 62_rails.js (64 lines)
+## 62_rails.js (76 lines)
 rails and boxes: Blender models + their slide line, ridden by railStep()
-- state/config: RAIL_FILES, RAIL_NAMES, RAILM
+- state/config: RAIL_FILES, RAIL_NAMES, RAILM, RAILF
 - functions: loadRailModels, railWorld, railAt, railTry, railStep, railOff
 
 ## 64_rail_gardens.js (7 lines)

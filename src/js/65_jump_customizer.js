@@ -2,7 +2,7 @@
 // The preview flies a rider off the lip with the game's own gravity, drag and pop: straight at the sweet-spot speed (green), fully popped (blue),
 // and fully popped at the speed check's speed + JC.over (orange, too fast). Each arc reports air time, peak height and how hard it lands
 // (equivalent fall height: the drop you would feel landing on flat ground; under 1.5 m reads as smooth).
-const JC={over:2, popCrouch:1, lines:[], groups:[['Takeoff',['lip','ang']],['Deck + knuckle',['gap','width','knuckle']],['Landing',['landAng','cut','cutRun']],['Run-in speed check',['vIn','auto']],['Side walls',['wallAng']]],
+const JC={over:2, popCrouch:1, spring:1.25, lines:[], groups:[['Takeoff',['lip','ang']],['Deck + knuckle',['gap','width','knuckle']],['Landing',['landAng','cut','cutRun']],['Run-in speed check',['vIn','auto']],['Side walls',['wallAng']]],
   presets:{'Small':{lip:1.6,ang:24,gap:5,width:9},'Medium':{lip:2.6,ang:27,gap:9,width:12},'Large':{lip:3.6,ang:30,gap:13,width:14},'XL':{lip:4.6,ang:32,gap:17,width:16},'Pro 20 m':{lip:5.2,ang:33,gap:20,width:18},'Step-down (flat lip)':{lip:1.2,ang:18,gap:3,width:10}}};
 // flight off kicker o at lip speed v (m/s along the lip) with a pop of `pop` m/s square to the flight; returns {pts,air,peak,land,efh}
 function jcFly(o,v,pop){const K=o.K, ax=Math.sin(o.rot), az=Math.cos(o.rot), P=u=>[o.x+ax*u,o.z+az*u], hb=u=>{const [x,z]=P(u); return H(x,z)-editH(x,z)-parkH(x,z);};
@@ -14,9 +14,9 @@ function jcFly(o,v,pop){const K=o.K, ax=Math.sin(o.rot), az=Math.cos(o.rot), P=u
       pts.push(new THREE.Vector3(x,y,z)); return {pts,air:t,peak,land:u,efh:imp*imp/(2*g)};}}
   return {pts,air:t,peak,land:u,efh:99};}
 // lip speed from run-in speed (same energy balance as kickSweet)
-function jcLipV(o,vIn){const K=o.K, ax=Math.sin(o.rot), az=Math.cos(o.rot), hb=u=>{const x=o.x+ax*u,z=o.z+az*u; return H(x,z)-editH(x,z)-parkH(x,z);}; const drop=hb(-2)-hb(K.Lt);
-  return Math.sqrt(Math.max(1,(vIn/1.07)**2-2*g*(K.lip-drop)));}
-function jcPop(){return (1.4+2.8*JC.popCrouch)*SK.pop*FEEL.pop*FEEL.lipPop;}
+// lip speed for a run-in speed: the speed check's own tuned lip speed (K.vLip, so the straight arc matches the game), plus the extra energy of coming in faster
+function jcLipV(o,vIn){const K=o.K, vs=kickSweet(o); return Math.sqrt(Math.max(1,K.vLip*K.vLip+(vIn*vIn-vs*vs)/(1.07*1.07)));}
+function jcPop(){return (1.4+2.8*JC.popCrouch)*SK.pop*FEEL.pop*FEEL.lipPop*JC.spring;} // JC.spring: the ramp loads the skis, so a pop off a lip springs ~25% harder (fitted on 18 real jumps)
 function jcClear(){for(const l of JC.lines){scene.remove(l); l.geometry.dispose();} JC.lines.length=0;}
 function jcUpdate(o){jcClear(); const box=document.getElementById('jcread'); if(!o||o.t!=='kicker'||!ED.on){if(box)box.innerHTML=''; return;}
   o.K.vs=0; const vs=kickSweet(o), vLip=jcLipV(o,vs), K=o.K, kn=K.Lt+K.Lw+K.gap, le=kn+(K.deck+K.cut)/(K.deck/K.land)+K.r/2;
