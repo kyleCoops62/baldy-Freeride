@@ -14,7 +14,7 @@ terrain data
 - state/config: MAPID, DEM, N, LIFTS, RW
 - functions: loadDEM, FEAT, STYPE, SAT, samp4, GROOM, FOREST, ROCKM, buildPowder, powderGrid, sampN, offPiste, POW, CRUST, RES, resB, MOG, buildMoguls
 
-## 12_world_data.js (62 lines)
+## 12_world_data.js (63 lines)
 open world data: the Wood River Valley grid (WLD), lidar regions (REG: Dollar), and how heights/layers blend
 - state/config: WLD, STREAM, REG
 - functions: outOfWorld, inB, edgeW, loadPx, loadWorld, loadRegion, gridS, Hw, regHb, regRes, regIn, regGroom, regRock, worldForest, worldPow, buildWorldPowder, dollarRegionLines
@@ -28,10 +28,10 @@ CAT TRACKS (Kyle 11-25: "make them flatter but still let you gain momentum")
 snow height: H() is the surface you ride (terrain + park + features + editor), Hb() the bare DEM, normals, lat/lon
 - functions: groundY, H, fineSnow, Hb, HbB, COV, normalAt, lonlat
 
-## 13_rivers.js (29 lines)
+## 13_rivers.js (32 lines)
 RIVERS (Kyle 11-26: "there's no Big Wood River")
 - state/config: RV
-- functions: rvBuild, rvAt, rvCarve
+- functions: rvBuild, rvAt, rvNear, rvCarve
 
 ## 14_park_kickers.js (52 lines)
 terrain park: four real tabletop kickers (S, M, L, XL) on an open 18° fall line
@@ -73,10 +73,10 @@ boot prints: alternating left/right prints pressed into the snow while you walk 
 - state/config: BPN
 - functions: updateBootPrints
 
-## 22_trees.js (217 lines)
+## 22_trees.js (237 lines)
 trees
-- state/config: CH, TREEGEO, TREEVF, TREELOD
-- functions: rng, vnoise, distToLifts, pickVariant, branchTexture, treeGeometry, makeTreeAssets, buildHiChunk, skirtTree, treeMidGeo, treeFarGeo, treeVFarGeo, buildTrees, worldTreeChunk, worldTreeFree, updateWorldTrees, nearWorldTree, updateChunks, nearTree
+- state/config: CH, TREEGEO, CWV, TREEVF, TREELOD
+- functions: rng, vnoise, distToLifts, pickVariant, branchTexture, treeGeometry, cottonwoodGeometry, makeTreeAssets, buildHiChunk, skirtTree, treeMidGeo, treeFarGeo, treeVFarGeo, buildTrees, worldTreeChunk, worldTreeFree, updateWorldTrees, nearWorldTree, updateChunks, nearTree
 
 ## 23_rocks.js (72 lines)
 rocks: fractured granite boulders (shared by the mountain scatter and the F4 editor)
@@ -88,9 +88,9 @@ lifts (OpenStreetMap aerialway lines via Overture Maps)
 - state/config: STEEL, LIFTR, TERM
 - functions: nearLiftBox, mergeColored, towerGeo, terminalGeo, chairGeo, cabinGeo, lowSki, seatedGeo, seatedGeoLo, buildLifts, gltfParts, instParts, termModels, updateTerms, liftModels, updateLifts
 
-## 25_towns.js (225 lines)
+## 25_towns.js (239 lines)
 TOWNS: Ketchum, Sun Valley Village, Hailey, Bellevue (OpenStreetMap streets + buildings, streamed with distance LOD)
-- state/config: TOWNS, MAINROADS, TT, RD, TPAL, BERM
+- state/config: TOWNS, MAINROADS, TT, RD, LANDMARK, TPAL, BERM
 - functions: roadNear, townStarts, townCar, ttKey, ttDrop, townsInit, rdBuild, rdAt, townMats, ttFlip, bGround, bOBB, townGeo, ttRoadMask, ttOnRoad, roadGeo, riverGeo, ttBuild, ttFree, updateTowns, roadMask, nearBuilding, worldForce
 
 ## 26_helicopter.js (13 lines)

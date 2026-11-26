@@ -25,7 +25,7 @@ function townsInit(){ if(!WLD.osm)return; const O=WLD.osm, T=TT.tile;
   TT.bld=O.bld.map((b,id)=>{const p=[]; for(let i=0;i<b.p.length;i+=2)p.push([b.p[i]/10,b.p[i+1]/10]);
     let a=0; for(let i=0;i<p.length;i++){const q=p[i],r=p[(i+1)%p.length]; a+=q[0]*r[1]-r[0]*q[1];} if(a<0)p.reverse(); // z points south: positive area = clockwise on the map = outward normals with this winding
     let cx=0,cz=0; for(const q of p){cx+=q[0];cz+=q[1];} cx/=p.length; cz/=p.length;
-    const B={id,p,cx,cz,h:b.h,r:b.r,t:b.t,a:b.a,n:b.n}; tileOf(cx,cz).bld.push(B);
+    const LM=LANDMARK[b.n], B={id,p,cx,cz,h:LM?LM.h:b.h,r:LM&&LM.roof?{flat:0,gable:1,hip:2}[LM.roof]:b.roof?b.roof[3]:b.r,t:b.t,a:b.a,n:b.n,roof:b.roof,lm:LM}; tileOf(cx,cz).bld.push(B);
     let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9; for(const q of p){x0=Math.min(x0,q[0]);x1=Math.max(x1,q[0]);z0=Math.min(z0,q[1]);z1=Math.max(z1,q[1]);} B.box=[x0,z0,x1,z1];
     for(let gi=Math.floor(x0/TT.gs);gi<=Math.floor(x1/TT.gs);gi++)for(let gj=Math.floor(z0/TT.gs);gj<=Math.floor(z1/TT.gs);gj++){const k=ttKey(gi,gj);(TT.grid.get(k)||TT.grid.set(k,[]).get(k)).push(B);}
     return B;});
@@ -110,6 +110,14 @@ function townMats(){
   water.onBeforeCompile=sh=>{sh.uniforms.uFlow=TT.flow; sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nuniform float uFlow;').replace('#include <uv_vertex>','#include <uv_vertex>\n #ifdef USE_NORMALMAP\n vNormalMapUv=(modelMatrix*vec4(position,1.0)).xz*0.07+vec2(uFlow*0.6,uFlow);\n #endif');};
   water.customProgramCacheKey=()=>'riverWater';
   return {wall,roof,road,bank,water};}
+// landmarks: OSM has their footprints but not their height or look; these are set from public photos of the real buildings
+// (h = wall height m, wall = colour, win = window style 1-8, roof = 'gable'|'hip'|'flat')
+const LANDMARK={'Sun Valley Resort':{h:15.5,wall:0xa88a63,win:3,roof:'hip'}, 'Opera House':{h:9,wall:0x7a5a40,win:2}, 'Knob Hill Inn':{h:12.5,wall:0xe6dccb,win:4},
+  'Limelight Hotel':{h:15,wall:0x4a443e,win:7,roof:'flat'}, 'Sun Valley Pavilion':{h:12,wall:0xb9a98f,win:0,roof:'flat'}, 'Warm Springs Day Lodge':{h:10,wall:0x5d4632,win:3},
+  'River Run Plaza':{h:11,wall:0x5d4632,win:3}, 'Dollar Mountain Lodge':{h:9.5,wall:0x6e5a44,win:3}, 'The Sun Valley Club':{h:9,wall:0x6e5a44,win:3},
+  'Pioneer Saloon':{h:6,wall:0x7b5a3a,win:8,roof:'flat'}, 'Our Lady of the Snows Catholic Church':{h:9,wall:0x8a8278,win:1,roof:'gable'}, 'Sun Valley Indoor Ice Rink':{h:11,wall:0x6f6a62,win:0},
+  'The Observatory Sun Valley, A Viceroy Resort':{h:13,wall:0x3f4a44,win:7,roof:'flat'}, 'Tamarack Lodge':{h:12,wall:0x5d4632,win:2}, 'Village Market':{h:7,wall:0x7a5a40,win:8},
+  'Hailey Air Traffic Control Tower':{h:30,wall:0xb8ad97,win:1,roof:'flat'}, 'Zenergy Health Club & Spa':{h:9,wall:0x56504a,win:7}};
 // a few real mountain-town palettes: dark stained wood, cedar, grey stone, cream stucco, barn red
 const TPAL=[0x4a3a2e,0x5d4632,0x6e5a44,0x8a8278,0x6f6a62,0xcfc3ad,0xb8ad97,0x7b2f26,0x3f4a44,0x56504a];
 function ttFlip(a,b,c,n){const ux=b[0]-a[0],uy=b[1]-a[1],uz=b[2]-a[2],vx=c[0]-a[0],vy=c[1]-a[1],vz=c[2]-a[2]; return (uy*vz-uz*vy)*n[0]+(uz*vx-ux*vz)*n[1]+(ux*vy-uy*vx)*n[2]<0;}
@@ -124,27 +132,33 @@ function townGeo(list,lod){ const P=[],N=[],C=[],Wv=[],RP=[],RN=[],RC=[], col=ne
   // every triangle is wound to face its given normal (front faces only), whatever order the corners come in
   const tri=(A,a,b,c,n,cl,wa,wb,wc,wz)=>{ if(ttFlip(a,b,c,n)){[b,c]=[c,b];[wb,wc]=[wc,wb];}
     for(const [v,w] of [[a,wa],[b,wb],[c,wc]]){A[0].push(v[0],v[1],v[2]); A[1].push(n[0],n[1],n[2]); A[2].push(cl.r,cl.g,cl.b); if(A[3]&&wz!==undefined)A[3].push(w[0],w[1],wz);}};
+  const triC=(A,a,b,c,n)=>{ if(ttFlip(a[0],b[0],c[0],n)){[b,c]=[c,b];} for(const [v,cl] of [a,b,c]){A[0].push(v[0],v[1],v[2]); A[1].push(n[0],n[1],n[2]); A[2].push(cl.r,cl.g,cl.b);}};
+  const quadC=(A,a,b,c,d,n)=>{triC(A,a,b,c,n); triC(A,a,c,d,n);};
   const quad=(A,a,b,c,d,n,cl,arr,w)=>{ if(w){tri(A,a,b,c,n,cl,w[0],w[1],w[2],w[4]); tri(A,a,c,d,n,cl,w[0],w[2],w[3],w[4]);} else {tri(A,a,b,c,n,cl); tri(A,a,c,d,n,cl); if(A[3]&&A===Wa)for(let i=0;i<6;i++)A[3].push(0,0,0);}};
   var Wa=[P,N,C,Wv]; const Ra=[RP,RN,RC];
-  for(const B of list){ const [g0,g1]=bGround(B), base=g0-0.6, top=g1+B.h, h=((B.id*2654435761)>>>0)/4294967296; col.setHex(TPAL[Math.floor(h*TPAL.length)]);
-    const shop=B.t==='commercial'||B.t==='retail'||B.t==='hotel'||(B.n&&B.a>250), win=(B.t==='garage'||B.t==='shed'||B.t==='barn'||B.a<30)?0:shop?7+Math.floor(h*7%2):1+Math.floor(h*13%6);
+  for(const B of list){ const [g0,g1]=bGround(B), base=g0-0.6, top=g1+B.h, h=((B.id*2654435761)>>>0)/4294967296; col.setHex(B.lm?B.lm.wall:TPAL[Math.floor(h*TPAL.length)]);
+    const shop=B.t==='commercial'||B.t==='retail'||B.t==='hotel'||(B.n&&B.a>250), win=B.lm?B.lm.win:(B.t==='garage'||B.t==='shed'||B.t==='barn'||B.a<30)?0:shop?7+Math.floor(h*7%2):1+Math.floor(h*13%6);
     let u=0; for(let i=0;i<B.p.length;i++){const a=B.p[i], b=B.p[(i+1)%B.p.length], l=Math.hypot(b[0]-a[0],b[1]-a[1]); if(l<0.05)continue;
       const n=[(b[1]-a[1])/l,0,-(b[0]-a[0])/l]; // outward for clockwise-on-map rings
       quad(Wa,[a[0],base,a[1]],[b[0],base,b[1]],[b[0],top,b[1]],[a[0],top,a[1]],n,col,null,[[u,base-g0],[u+l,base-g0],[u+l,top-g0],[u,top-g0],win]); u+=l;}
-    const O=bOBB(B.p), fill=O?B.a/(4*O.hu*O.hv):0, pitched=B.r>0&&O&&fill>0.72&&O.hv<14;
+    const O=bOBB(B.p), fill=O?B.a/(4*O.hu*O.hv):0, pitched=B.r>0&&O&&fill>(B.roof?0.6:0.72)&&O.hv<(B.roof?18:14);
+    if(pitched&&B.roof&&B.roof[4]){[O.ux,O.uz]=[-O.uz,O.ux]; [O.hu,O.hv]=[O.hv,O.hu];} // the photo says the ridge runs across the short way
+    // roof colours: the real material from the photo at the eaves, snow building up toward the ridge (metal roofs shed more)
+    const rc=B.roof?new THREE.Color().setRGB(B.roof[0]/255,B.roof[1]/255,B.roof[2]/255,THREE.SRGBColorSpace):null, metal=rc&&Math.max(rc.r,rc.g,rc.b)-Math.min(rc.r,rc.g,rc.b)<0.06&&(rc.r+rc.g+rc.b)<0.5;
+    const eaveSnow=rc?(metal?0.25:0.55):1, ridgeSnow=rc?(metal?0.7:0.92):1, cE=rc?snowC.clone().lerp(rc,1-eaveSnow):snowC, cR=rc?snowC.clone().lerp(rc,1-ridgeSnow):snowC;
     if(pitched){ const pitch=B.a>300?0.5:0.62, ov=lod===0?0.6:0.2, hu=O.hu+ov, hv=O.hv+ov, rise=O.hv*Math.tan(pitch), ux=O.ux, uz=O.uz, vx=-uz, vz=ux;
       const at=(u,v,y)=>[O.cx+ux*u+vx*v,y,O.cz+uz*u+vz*v], ridgeU=B.r===2?Math.max(0,hu-hv):hu, ey=top-ov*Math.tan(pitch);
       // two sloped planes (gable) or four (hip), snow on top; gable ends filled with wall colour
       const nL=[vx*-Math.sin(pitch),Math.cos(pitch),vz*-Math.sin(pitch)], nR=[vx*Math.sin(pitch),Math.cos(pitch),vz*Math.sin(pitch)];
       const r0=at(-ridgeU,0,top+rise), r1=at(ridgeU,0,top+rise);
-      quad(Ra,at(-hu,-hv,ey),at(hu,-hv,ey),r1,r0,nL,snowC); quad(Ra,at(hu,hv,ey),at(-hu,hv,ey),r0,r1,nR,snowC);
-      if(B.r===2){tri(Ra,at(hu,-hv,ey),at(hu,hv,ey),r1,[ux*Math.sin(pitch),Math.cos(pitch),uz*Math.sin(pitch)],snowC); tri(Ra,at(-hu,hv,ey),at(-hu,-hv,ey),r0,[-ux*Math.sin(pitch),Math.cos(pitch),-uz*Math.sin(pitch)],snowC);}
+      quadC(Ra,[at(-hu,-hv,ey),cE],[at(hu,-hv,ey),cE],[r1,cR],[r0,cR],nL); quadC(Ra,[at(hu,hv,ey),cE],[at(-hu,hv,ey),cE],[r0,cR],[r1,cR],nR);
+      if(B.r===2){triC(Ra,[at(hu,-hv,ey),cE],[at(hu,hv,ey),cE],[r1,cR],[ux*Math.sin(pitch),Math.cos(pitch),uz*Math.sin(pitch)]); triC(Ra,[at(-hu,hv,ey),cE],[at(-hu,-hv,ey),cE],[r0,cR],[-ux*Math.sin(pitch),Math.cos(pitch),-uz*Math.sin(pitch)]);}
       else for(const s of [-1,1]){const e=at(s*O.hu,-O.hv,top), f=at(s*O.hu,O.hv,top), g=at(s*O.hu,0,top+rise); tri(Wa,e,f,g,[ux*s,0,uz*s],col,[0,0],[0,0],[0,0],0);}
       if(lod===0){ // dark fascia under the eaves so the roof edge reads
         quad(Ra,at(-hu,-hv,ey-0.25),at(hu,-hv,ey-0.25),at(hu,-hv,ey),at(-hu,-hv,ey),[-vx,0,-vz],eaveC); quad(Ra,at(hu,hv,ey-0.25),at(-hu,hv,ey-0.25),at(-hu,hv,ey),at(hu,hv,ey),[vx,0,vz],eaveC);}
     } else { // flat roof: snow cap on the footprint + a dark parapet edge
       const tris=THREE.ShapeUtils.triangulateShape(B.p.map(q=>new THREE.Vector2(q[0],q[1])),[]);
-      for(const [a,b,c] of tris){const A=B.p[a],Bq=B.p[b],Cq=B.p[c]; tri(Ra,[A[0],top+0.35,A[1]],[Cq[0],top+0.35,Cq[1]],[Bq[0],top+0.35,Bq[1]],[0,1,0],snowC);}
+      for(const [a,b,c] of tris){const A=B.p[a],Bq=B.p[b],Cq=B.p[c]; tri(Ra,[A[0],top+0.35,A[1]],[Cq[0],top+0.35,Cq[1]],[Bq[0],top+0.35,Bq[1]],[0,1,0],rc?snowC.clone().lerp(rc,0.22):snowC);}
       for(let i=0;i<B.p.length;i++){const a=B.p[i], b=B.p[(i+1)%B.p.length], l=Math.hypot(b[0]-a[0],b[1]-a[1]); if(l<0.05)continue; const n=[(b[1]-a[1])/l,0,-(b[0]-a[0])/l];
         quad(Ra,[a[0],top,a[1]],[b[0],top,b[1]],[b[0],top+0.35,b[1]],[a[0],top+0.35,a[1]],n,eaveC);}}
   }

@@ -18,7 +18,8 @@ async function loadWorld(){
   if(typeof TESTMAP!=='undefined'&&TESTMAP)return;
   try{
     const J=await (await fetch('world/world.json')).json(), S=await (await fetch('world/sat.json')).json();
-    const [D,F,O]=await Promise.all([loadPx('world/world_dem.png'),loadPx('world/world_forest.png'),fetch('world/osm.json').then(r=>r.json())]);
+    const [D,F,O,RF]=await Promise.all([loadPx('world/world_dem.png'),loadPx('world/world_forest.png'),fetch('world/osm.json').then(r=>r.json()),fetch('world/roofs.json').then(r=>r.ok?r.json():null).catch(()=>null)]);
+    if(RF)O.bld.forEach((b,i)=>{b.roof=RF[i]||null;}); // real roof colour/shape per building from the aerial photo (tools/world/make_roofs.mjs)
     Object.assign(WLD,{nx:J.nx,nz:J.nz,x0:J.x0,x1:J.x1,z0:J.z0,z1:J.z1,dx:(J.x1-J.x0)/(J.nx-1),dz:(J.z1-J.z0)/(J.nz-1),fw:S.fw,fh:S.fh,fs:S.fs,osm:O});
     WLD.dem=new Float32Array(J.nx*J.nz); for(let i=0;i<J.nx*J.nz;i++)WLD.dem[i]=(D.d[i*4]*256+D.d[i*4+1])/10-BASE;
     WLD.forest=new Uint8Array(S.fw*S.fh); for(let i=0;i<S.fw*S.fh;i++)WLD.forest[i]=F.d[i*4];

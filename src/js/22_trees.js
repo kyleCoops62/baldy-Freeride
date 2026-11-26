@@ -70,8 +70,19 @@ function treeGeometry(v){
   g.addGroup(0,cardStart,0); if(idx.length)g.addGroup(cardStart,idx.length,1);
   g.computeBoundingSphere(); return g;}
 let TREEGEO=null, TREEMAT=null;
+// winter cottonwood / aspen (the valley floor and the river): a bare, forking crown of tapered limbs, no needles
+function cottonwoodGeometry(seed){ const R=rng(seed), parts=[];
+  const limb=(p,dir,len,r0,depth)=>{ const r1=r0*0.62, c=new THREE.CylinderGeometry(r1,r0,len,depth>1?6:4,1,true); c.translate(0,len/2,0);
+    const q=new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0,1,0),dir.clone().normalize()); c.applyQuaternion(q); c.translate(p.x,p.y,p.z); parts.push(c.toNonIndexed());
+    if(depth>=4||r1<0.025)return; const end=p.clone().addScaledVector(dir.clone().normalize(),len), n=depth<2?3:2;
+    for(let k=0;k<n;k++){const a=R()*6.28, tilt=0.35+R()*0.45+depth*0.08, d=new THREE.Vector3(Math.cos(a)*Math.sin(tilt),Math.cos(tilt),Math.sin(a)*Math.sin(tilt)).lerp(dir.clone().normalize(),0.35);
+      limb(end,d,len*(0.62+R()*0.2),r1,depth+1);}};
+  const H0=3.5+R()*2.5; limb(new THREE.Vector3(0,0,0),new THREE.Vector3((R()-0.5)*0.15,1,(R()-0.5)*0.15),H0,0.32+R()*0.1,0);
+  const g=new THREE.BufferGeometry(), P=[],N=[],U=[]; for(const c of parts){P.push(...c.attributes.position.array); N.push(...c.attributes.normal.array); U.push(...c.attributes.uv.array);}
+  g.setAttribute('position',new THREE.Float32BufferAttribute(P,3)); g.setAttribute('normal',new THREE.Float32BufferAttribute(N,3)); g.setAttribute('uv',new THREE.Float32BufferAttribute(U,2)); g.computeBoundingSphere(); g.userData.shared=true; return g;}
+const CWV=11; // tree variant id for cottonwoods
 function makeTreeAssets(){
-  TREEGEO=[]; for(let v=0;v<11;v++){const g=treeGeometry(v); g.userData.shared=true; TREEGEO.push(g);}
+  TREEGEO=[]; for(let v=0;v<11;v++){const g=treeGeometry(v); g.userData.shared=true; TREEGEO.push(g);} TREEGEO.push(cottonwoodGeometry(77));
   const bark=ntex('n_bark'); bark.repeat.set(2,1);
   const trunk=new THREE.MeshStandardMaterial({color:0x4a3c31,roughness:0.95,normalMap:bark,normalScale:new THREE.Vector2(1.2,1.2)});
   const snag=new THREE.MeshStandardMaterial({color:0x8d877e,roughness:0.95,normalMap:bark,normalScale:new THREE.Vector2(1.4,1.4)});
@@ -136,7 +147,8 @@ function buildTrees(avoid){
     if(avoid.some(a=>Math.hypot(a[0]-px,a[1]-pz)<TER.treeClear)) continue;
     if(nearLiftBox(px,pz)&&distToLifts(px,pz)<9) continue; // lift lines are cut through the forest
     if(roadMask(px,pz)||rvAt(px,pz)>0.4||nearBuilding(px,pz)||nearBuilding(px+3,pz)||nearBuilding(px-3,pz)||nearBuilding(px,pz+3)||nearBuilding(px,pz-3)) continue; // Ketchum's streets and houses
-    trees.push([px,H(px,pz),pz,(0.7+R()*0.7)*TER.treeSize,null,pickVariant(H(px,pz)+BASE,R),R()]);
+    const yy=H(px,pz), low=WLD.on&&yy+BASE<1850&&(roadMask(px,pz)||rvAt(px,pz)>0||rvNear(px,pz,70)); // Ketchum's streets and the river: bare cottonwoods
+    trees.push([px,yy,pz,(0.7+R()*0.7)*TER.treeSize*(low?1.25:1),null,low&&R()<0.9?CWV:pickVariant(yy+BASE,R),R()]);
   }
   trees.forEach((t,i)=>{const key=Math.floor(t[0]/TG)+','+Math.floor(t[2]/TG);(treeGrid.get(key)||treeGrid.set(key,[]).get(key)).push(i);});
   const tg=treeMidGeo(), tgLo=treeFarGeo(), tgV=treeVFarGeo();
@@ -154,7 +166,10 @@ function buildTrees(avoid){
     sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying float vNz;').replace('#include <color_fragment>','#include <color_fragment>\n diffuseColor.rgb*=mix(0.7,1.15,vNz);');};
   // split the forest into 256 m chunks and only draw the ones near the camera
   const byChunk=new Map();
-  trees.forEach(t=>{const k=Math.floor((t[0]+W/2)/CH)+','+Math.floor((t[2]+Hd/2)/CH);(byChunk.get(k)||byChunk.set(k,[]).get(k)).push(t);});
+  const cwBy=new Map(); trees.forEach(t=>{const k=Math.floor((t[0]+W/2)/CH)+','+Math.floor((t[2]+Hd/2)/CH); const m=t[5]===CWV?cwBy:byChunk; (m.get(k)||m.set(k,[]).get(k)).push(t);});
+  if(cwBy.size){ if(!TREEGEO)makeTreeAssets(); const M=new THREE.Matrix4(),q=new THREE.Quaternion(),S=new THREE.Vector3(),Pv=new THREE.Vector3(),Y=new THREE.Vector3(0,1,0);
+    for(const [k,l] of cwBy){const im=new THREE.InstancedMesh(TREEGEO[CWV],TREEMAT[0][0],l.length); l.forEach((t,i)=>{q.setFromAxisAngle(Y,t[0]*5.3); const s=t[3]*1.6; S.set(s,s*(0.9+0.25*Math.sin(t[2])),s); Pv.set(t[0],groundY(t[0],t[2])-0.2,t[2]); M.compose(Pv,q,S); im.setMatrixAt(i,M);});
+      im.castShadow=true; im.receiveShadow=true; im.computeBoundingSphere(); im.visible=false; scene.add(im); const [ci,cj]=k.split(',').map(Number); chunks.push({cw:im,list:[],hi:null,m:null,x:(ci+0.5)*CH-W/2,z:(cj+0.5)*CH-Hd/2});}}
   const M=new THREE.Matrix4(),q=new THREE.Quaternion(),S=new THREE.Vector3(),Pv=new THREE.Vector3(),Y=new THREE.Vector3(0,1,0);
   for(const [k,list] of byChunk){
     const tm=new THREE.InstancedMesh(tg,mat,list.length);
@@ -168,15 +183,20 @@ function buildTrees(avoid){
 }
 // ----- open world: forest chunks outside Baldy's box are generated from the valley canopy map as you approach, freed behind you -----
 let TREELOD=null; const WTREES=new Map();
-function worldTreeChunk(ci,cj){ const key=ci+','+cj, x0=ci*CH-W/2, z0=cj*CH-Hd/2, R=rng(ci*92821+cj*68917+7), step=8, list=[], grid=new Map();
+function worldTreeChunk(ci,cj){ const key=ci+','+cj, x0=ci*CH-W/2, z0=cj*CH-Hd/2, R=rng(ci*92821+cj*68917+7), step=8, grid=new Map(); let list=[];
   for(let z=z0;z<z0+CH;z+=step)for(let x=x0;x<x0+CH;x+=step){ const px=x+R()*step, pz=z+R()*step, a=R(), b=R(), cR=R();
     if(inB(px,pz)||outOfWorld(px,pz,40))continue; const c=Math.min(1,FOREST(px,pz)*1.3); if(c<0.12)continue;
     if(GROOM(px,pz)>0.2||a>c*0.42*TER.treeDensity)continue;
     if(roadMask(px,pz)||rvAt(px,pz)>0.4||nearBuilding(px,pz)||nearBuilding(px+3,pz)||nearBuilding(px-3,pz)||nearBuilding(px,pz+3)||nearBuilding(px,pz-3))continue;
     if(nearLiftBox(px,pz)&&distToLifts(px,pz)<9)continue;
-    const y=H(px,pz); list.push([px,y,pz,(0.7+b*0.7)*TER.treeSize,null,pickVariant(y+BASE,R),cR]);}
-  const c={world:true,key,list,hi:null,x:x0+CH/2,z:z0+CH/2,m:null,lo:null,vlo:null,grid};
-  list.forEach(t=>{const k=Math.floor(t[0]/TG)+','+Math.floor(t[2]/TG);(grid.get(k)||grid.set(k,[]).get(k)).push(t);});
+    const y=H(px,pz), riverside=rvAt(px,pz)>0||rvNear(px,pz,70), lowland=y+BASE<1850&&(roadMask(px,pz)||riverside);
+    list.push([px,y,pz,(0.7+b*0.7)*TER.treeSize*(lowland?1.25:1),null,lowland&&R()<0.9?CWV:pickVariant(y+BASE,R),cR]);}
+  const cwl=list.filter(t=>t[5]===CWV); list=list.filter(t=>t[5]!==CWV); // bare cottonwoods: one instanced mesh, no conifer LODs
+  const c={world:true,key,list,cwl,hi:null,x:x0+CH/2,z:z0+CH/2,m:null,lo:null,vlo:null,cw:null,grid};
+  if(cwl.length){if(!TREEGEO)makeTreeAssets(); const im=new THREE.InstancedMesh(TREEGEO[CWV],TREEMAT[0][0],cwl.length), M=new THREE.Matrix4(),q=new THREE.Quaternion(),S=new THREE.Vector3(),Pv=new THREE.Vector3(),Y=new THREE.Vector3(0,1,0);
+    cwl.forEach((t,i)=>{q.setFromAxisAngle(Y,t[0]*5.3); const s=t[3]*1.6; S.set(s,s*(0.9+0.25*Math.sin(t[2])),s); Pv.set(t[0],groundY(t[0],t[2])-0.2,t[2]); M.compose(Pv,q,S); im.setMatrixAt(i,M);});
+    im.castShadow=true; im.receiveShadow=true; im.computeBoundingSphere(); im.visible=false; scene.add(im); c.cw=im; if(!list.length)chunks.push(c);}
+  [...list,...c.cwl].forEach(t=>{const k=Math.floor(t[0]/TG)+','+Math.floor(t[2]/TG);(grid.get(k)||grid.set(k,[]).get(k)).push(t);});
   if(list.length&&TREELOD){const {tg,tgLo,tgV,mat}=TREELOD, M=new THREE.Matrix4(),q=new THREE.Quaternion(),S=new THREE.Vector3(),Pv=new THREE.Vector3(),Y=new THREE.Vector3(0,1,0);
     const tm=new THREE.InstancedMesh(tg,mat,list.length);
     list.forEach((t,i)=>{q.setFromAxisAngle(Y,t[0]*7.1);S.set(t[3],t[3]*(0.9+0.3*Math.sin(t[2])),t[3]);Pv.set(t[0],groundY(t[0],t[2])-0.25,t[2]);M.compose(Pv,q,S);tm.setMatrixAt(i,M);});
@@ -185,7 +205,7 @@ function worldTreeChunk(ci,cj){ const key=ci+','+cj, x0=ci*CH-W/2, z0=cj*CH-Hd/2
     const vlo=new THREE.InstancedMesh(tgV,mat,list.length); vlo.instanceMatrix=tm.instanceMatrix; vlo.castShadow=false; vlo.boundingSphere=tm.boundingSphere; vlo.visible=false; scene.add(vlo);
     Object.assign(c,{m:tm,lo,vlo}); chunks.push(c);}
   WTREES.set(key,c); return c;}
-function worldTreeFree(c){ for(const m of [c.m,c.lo,c.vlo,...(c.hi||[])])if(m){scene.remove(m); if(m.dispose)m.dispose();} const i=chunks.indexOf(c); if(i>=0)chunks.splice(i,1); WTREES.delete(c.key);}
+function worldTreeFree(c){ for(const m of [c.m,c.lo,c.vlo,c.cw,...(c.hi||[])])if(m){scene.remove(m); if(m.dispose)m.dispose();} const i=chunks.indexOf(c); if(i>=0)chunks.splice(i,1); WTREES.delete(c.key);}
 function updateWorldTrees(cx,cz,force){ if(!WLD.on||!TREELOD)return; const R=Q.treeFar+CH, i0=Math.floor((cx-R+W/2)/CH), i1=Math.floor((cx+R+W/2)/CH), j0=Math.floor((cz-R+Hd/2)/CH), j1=Math.floor((cz+R+Hd/2)/CH);
   const t0=performance.now(), need=[];
   for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){const x=(i+0.5)*CH-W/2, z=(j+0.5)*CH-Hd/2, d=Math.hypot(x-cx,z-cz); if(d>R||WTREES.has(i+','+j))continue;
@@ -204,7 +224,7 @@ function updateChunks(dt,cx,cz,force){chunkT+=dt;if(chunkT<0.4&&!force)return;ch
   for(const c of chunks){const d=Math.hypot(c.x-cx,c.z-cz), hi=d<Q.treeHi+CH*0.5;
     if(hi&&!c.hi&&(force||(built<2&&streamLeft()>0))){buildHiChunk(c);built++;}
     const F=window.__treeLOD; // test hook: 'mid' or 'far' forces that LOD everywhere
-    const useHi=hi&&c.hi&&!F; if(c.hi)c.hi.forEach(m=>m.visible=useHi);
+    const useHi=hi&&c.hi&&!F; if(c.hi)c.hi.forEach(m=>m.visible=useHi); if(c.cw){c.cw.visible=d<Math.max(Q.treeMid??Q.treeFar,1200); c.cw.castShadow=d<Q.shadowR+CH;} if(!c.m){continue;}
     const mid=F==='mid'?1e9:F==='far'?0:Q.treeMid??Q.treeFar; c.m.visible=!useHi&&d<mid; c.m.castShadow=d<Q.shadowR+CH; const vf=Q.treeFar*TREEVF.at; if(c.lo)c.lo.visible=!useHi&&d>=mid&&d<Math.max(mid,vf); if(c.vlo)c.vlo.visible=!useHi&&d>=Math.max(mid,vf)&&d<Q.treeFar;
     const X=window.__treeHide; if(X){if(X.mid)c.m.visible=false; if(X.far&&c.lo){c.lo.visible=false;c.vlo.visible=false;} if(X.hi&&c.hi)c.hi.forEach(m=>m.visible=false); if(X.shadow)c.m.castShadow=false;}}} // test hook: hide LOD bands for perf attribution
 function nearTree(x,z){

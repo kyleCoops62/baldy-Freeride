@@ -24,6 +24,9 @@ function rvBuild(){ RV.segs.length=0; RV.pieces.length=0; RV.grid.clear(); if(!W
 function rvAt(x,z){ if(!RV.on||!RV.segs.length)return 0; const l=RV.grid.get(Math.floor(x/RV.gs)*100003+Math.floor(z/RV.gs)); if(!l)return 0;
   let best=1e9,bs=null,bt=0; for(const S of l){const dx=S.bx-S.ax,dz=S.bz-S.az,L=dx*dx+dz*dz||1,t=Math.max(0,Math.min(1,((x-S.ax)*dx+(z-S.az)*dz)/L)),qx=S.ax+dx*t-x,qz=S.az+dz*t-z,dd=qx*qx+qz*qz-S.hw*S.hw*0.0; const e=Math.sqrt(dd)-S.hw; if(e<best){best=e;bs=S;bt=t;}}
   if(!bs||best>=RV.bank)return 0; RV.lvl=bs.ha+(bs.hb-bs.ha)*bt; RV.hw=bs.hw; RV.d=best; return best<=0?1:1-best/RV.bank;}
+// within r metres of a river bank (cheap: the 48 m segment grid around the point)
+function rvNear(x,z,r){ if(!RV.segs.length)return false; const g=RV.gs, i0=Math.floor((x-r)/g), i1=Math.floor((x+r)/g), j0=Math.floor((z-r)/g), j1=Math.floor((z+r)/g);
+  for(let i=i0;i<=i1;i++)for(let j=j0;j<=j1;j++){const l=RV.grid.get(i*100003+j); if(!l)continue; for(const S of l){const dx=S.bx-S.ax,dz=S.bz-S.az,L=dx*dx+dz*dz||1,t=Math.max(0,Math.min(1,((x-S.ax)*dx+(z-S.az)*dz)/L)); if(Math.hypot(S.ax+dx*t-x,S.az+dz*t-z)-S.hw<r)return true;}} return false;}
 // carve a surface height h at (x,z): flat bed 0.6 m under the water, banks easing back up to the ground
 function rvCarve(x,z,h){ const w=rvAt(x,z); if(!w||roadMask(x,z))return h; /* under a road the crossing stays solid (bridge/culvert fill) */ const bed=RV.lvl-0.6; if(w>=1)return Math.min(h,bed);
   const t=1-w, s=t*t*(3-2*t), y=RV.lvl+0.2+(h-RV.lvl-0.2)*s; return Math.min(h,Math.max(bed,y));}

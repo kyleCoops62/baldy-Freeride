@@ -691,7 +691,8 @@ async function loadWorld(){
   if(typeof TESTMAP!=='undefined'&&TESTMAP)return;
   try{
     const J=await (await fetch('world/world.json')).json(), S=await (await fetch('world/sat.json')).json();
-    const [D,F,O]=await Promise.all([loadPx('world/world_dem.png'),loadPx('world/world_forest.png'),fetch('world/osm.json').then(r=>r.json())]);
+    const [D,F,O,RF]=await Promise.all([loadPx('world/world_dem.png'),loadPx('world/world_forest.png'),fetch('world/osm.json').then(r=>r.json()),fetch('world/roofs.json').then(r=>r.ok?r.json():null).catch(()=>null)]);
+    if(RF)O.bld.forEach((b,i)=>{b.roof=RF[i]||null;}); // real roof colour/shape per building from the aerial photo (tools/world/make_roofs.mjs)
     Object.assign(WLD,{nx:J.nx,nz:J.nz,x0:J.x0,x1:J.x1,z0:J.z0,z1:J.z1,dx:(J.x1-J.x0)/(J.nx-1),dz:(J.z1-J.z0)/(J.nz-1),fw:S.fw,fh:S.fh,fs:S.fs,osm:O});
     WLD.dem=new Float32Array(J.nx*J.nz); for(let i=0;i<J.nx*J.nz;i++)WLD.dem[i]=(D.d[i*4]*256+D.d[i*4+1])/10-BASE;
     WLD.forest=new Uint8Array(S.fw*S.fh); for(let i=0;i<S.fw*S.fh;i++)WLD.forest[i]=F.d[i*4];
@@ -839,6 +840,9 @@ function rvBuild(){ RV.segs.length=0; RV.pieces.length=0; RV.grid.clear(); if(!W
 function rvAt(x,z){ if(!RV.on||!RV.segs.length)return 0; const l=RV.grid.get(Math.floor(x/RV.gs)*100003+Math.floor(z/RV.gs)); if(!l)return 0;
   let best=1e9,bs=null,bt=0; for(const S of l){const dx=S.bx-S.ax,dz=S.bz-S.az,L=dx*dx+dz*dz||1,t=Math.max(0,Math.min(1,((x-S.ax)*dx+(z-S.az)*dz)/L)),qx=S.ax+dx*t-x,qz=S.az+dz*t-z,dd=qx*qx+qz*qz-S.hw*S.hw*0.0; const e=Math.sqrt(dd)-S.hw; if(e<best){best=e;bs=S;bt=t;}}
   if(!bs||best>=RV.bank)return 0; RV.lvl=bs.ha+(bs.hb-bs.ha)*bt; RV.hw=bs.hw; RV.d=best; return best<=0?1:1-best/RV.bank;}
+// within r metres of a river bank (cheap: the 48 m segment grid around the point)
+function rvNear(x,z,r){ if(!RV.segs.length)return false; const g=RV.gs, i0=Math.floor((x-r)/g), i1=Math.floor((x+r)/g), j0=Math.floor((z-r)/g), j1=Math.floor((z+r)/g);
+  for(let i=i0;i<=i1;i++)for(let j=j0;j<=j1;j++){const l=RV.grid.get(i*100003+j); if(!l)continue; for(const S of l){const dx=S.bx-S.ax,dz=S.bz-S.az,L=dx*dx+dz*dz||1,t=Math.max(0,Math.min(1,((x-S.ax)*dx+(z-S.az)*dz)/L)); if(Math.hypot(S.ax+dx*t-x,S.az+dz*t-z)-S.hw<r)return true;}} return false;}
 // carve a surface height h at (x,z): flat bed 0.6 m under the water, banks easing back up to the ground
 function rvCarve(x,z,h){ const w=rvAt(x,z); if(!w||roadMask(x,z))return h; /* under a road the crossing stays solid (bridge/culvert fill) */ const bed=RV.lvl-0.6; if(w>=1)return Math.min(h,bed);
   const t=1-w, s=t*t*(3-2*t), y=RV.lvl+0.2+(h-RV.lvl-0.2)*s; return Math.min(h,Math.max(bed,y));}
@@ -1491,8 +1495,19 @@ function treeGeometry(v){
   g.addGroup(0,cardStart,0); if(idx.length)g.addGroup(cardStart,idx.length,1);
   g.computeBoundingSphere(); return g;}
 let TREEGEO=null, TREEMAT=null;
+// winter cottonwood / aspen (the valley floor and the river): a bare, forking crown of tapered limbs, no needles
+function cottonwoodGeometry(seed){ const R=rng(seed), parts=[];
+  const limb=(p,dir,len,r0,depth)=>{ const r1=r0*0.62, c=new THREE.CylinderGeometry(r1,r0,len,depth>1?6:4,1,true); c.translate(0,len/2,0);
+    const q=new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0,1,0),dir.clone().normalize()); c.applyQuaternion(q); c.translate(p.x,p.y,p.z); parts.push(c.toNonIndexed());
+    if(depth>=4||r1<0.025)return; const end=p.clone().addScaledVector(dir.clone().normalize(),len), n=depth<2?3:2;
+    for(let k=0;k<n;k++){const a=R()*6.28, tilt=0.35+R()*0.45+depth*0.08, d=new THREE.Vector3(Math.cos(a)*Math.sin(tilt),Math.cos(tilt),Math.sin(a)*Math.sin(tilt)).lerp(dir.clone().normalize(),0.35);
+      limb(end,d,len*(0.62+R()*0.2),r1,depth+1);}};
+  const H0=3.5+R()*2.5; limb(new THREE.Vector3(0,0,0),new THREE.Vector3((R()-0.5)*0.15,1,(R()-0.5)*0.15),H0,0.32+R()*0.1,0);
+  const g=new THREE.BufferGeometry(), P=[],N=[],U=[]; for(const c of parts){P.push(...c.attributes.position.array); N.push(...c.attributes.normal.array); U.push(...c.attributes.uv.array);}
+  g.setAttribute('position',new THREE.Float32BufferAttribute(P,3)); g.setAttribute('normal',new THREE.Float32BufferAttribute(N,3)); g.setAttribute('uv',new THREE.Float32BufferAttribute(U,2)); g.computeBoundingSphere(); g.userData.shared=true; return g;}
+const CWV=11; // tree variant id for cottonwoods
 function makeTreeAssets(){
-  TREEGEO=[]; for(let v=0;v<11;v++){const g=treeGeometry(v); g.userData.shared=true; TREEGEO.push(g);}
+  TREEGEO=[]; for(let v=0;v<11;v++){const g=treeGeometry(v); g.userData.shared=true; TREEGEO.push(g);} TREEGEO.push(cottonwoodGeometry(77));
   const bark=ntex('n_bark'); bark.repeat.set(2,1);
   const trunk=new THREE.MeshStandardMaterial({color:0x4a3c31,roughness:0.95,normalMap:bark,normalScale:new THREE.Vector2(1.2,1.2)});
   const snag=new THREE.MeshStandardMaterial({color:0x8d877e,roughness:0.95,normalMap:bark,normalScale:new THREE.Vector2(1.4,1.4)});
@@ -1557,7 +1572,8 @@ function buildTrees(avoid){
     if(avoid.some(a=>Math.hypot(a[0]-px,a[1]-pz)<TER.treeClear)) continue;
     if(nearLiftBox(px,pz)&&distToLifts(px,pz)<9) continue; // lift lines are cut through the forest
     if(roadMask(px,pz)||rvAt(px,pz)>0.4||nearBuilding(px,pz)||nearBuilding(px+3,pz)||nearBuilding(px-3,pz)||nearBuilding(px,pz+3)||nearBuilding(px,pz-3)) continue; // Ketchum's streets and houses
-    trees.push([px,H(px,pz),pz,(0.7+R()*0.7)*TER.treeSize,null,pickVariant(H(px,pz)+BASE,R),R()]);
+    const yy=H(px,pz), low=WLD.on&&yy+BASE<1850&&(roadMask(px,pz)||rvAt(px,pz)>0||rvNear(px,pz,70)); // Ketchum's streets and the river: bare cottonwoods
+    trees.push([px,yy,pz,(0.7+R()*0.7)*TER.treeSize*(low?1.25:1),null,low&&R()<0.9?CWV:pickVariant(yy+BASE,R),R()]);
   }
   trees.forEach((t,i)=>{const key=Math.floor(t[0]/TG)+','+Math.floor(t[2]/TG);(treeGrid.get(key)||treeGrid.set(key,[]).get(key)).push(i);});
   const tg=treeMidGeo(), tgLo=treeFarGeo(), tgV=treeVFarGeo();
@@ -1575,7 +1591,10 @@ function buildTrees(avoid){
     sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying float vNz;').replace('#include <color_fragment>','#include <color_fragment>\n diffuseColor.rgb*=mix(0.7,1.15,vNz);');};
   // split the forest into 256 m chunks and only draw the ones near the camera
   const byChunk=new Map();
-  trees.forEach(t=>{const k=Math.floor((t[0]+W/2)/CH)+','+Math.floor((t[2]+Hd/2)/CH);(byChunk.get(k)||byChunk.set(k,[]).get(k)).push(t);});
+  const cwBy=new Map(); trees.forEach(t=>{const k=Math.floor((t[0]+W/2)/CH)+','+Math.floor((t[2]+Hd/2)/CH); const m=t[5]===CWV?cwBy:byChunk; (m.get(k)||m.set(k,[]).get(k)).push(t);});
+  if(cwBy.size){ if(!TREEGEO)makeTreeAssets(); const M=new THREE.Matrix4(),q=new THREE.Quaternion(),S=new THREE.Vector3(),Pv=new THREE.Vector3(),Y=new THREE.Vector3(0,1,0);
+    for(const [k,l] of cwBy){const im=new THREE.InstancedMesh(TREEGEO[CWV],TREEMAT[0][0],l.length); l.forEach((t,i)=>{q.setFromAxisAngle(Y,t[0]*5.3); const s=t[3]*1.6; S.set(s,s*(0.9+0.25*Math.sin(t[2])),s); Pv.set(t[0],groundY(t[0],t[2])-0.2,t[2]); M.compose(Pv,q,S); im.setMatrixAt(i,M);});
+      im.castShadow=true; im.receiveShadow=true; im.computeBoundingSphere(); im.visible=false; scene.add(im); const [ci,cj]=k.split(',').map(Number); chunks.push({cw:im,list:[],hi:null,m:null,x:(ci+0.5)*CH-W/2,z:(cj+0.5)*CH-Hd/2});}}
   const M=new THREE.Matrix4(),q=new THREE.Quaternion(),S=new THREE.Vector3(),Pv=new THREE.Vector3(),Y=new THREE.Vector3(0,1,0);
   for(const [k,list] of byChunk){
     const tm=new THREE.InstancedMesh(tg,mat,list.length);
@@ -1589,15 +1608,20 @@ function buildTrees(avoid){
 }
 // ----- open world: forest chunks outside Baldy's box are generated from the valley canopy map as you approach, freed behind you -----
 let TREELOD=null; const WTREES=new Map();
-function worldTreeChunk(ci,cj){ const key=ci+','+cj, x0=ci*CH-W/2, z0=cj*CH-Hd/2, R=rng(ci*92821+cj*68917+7), step=8, list=[], grid=new Map();
+function worldTreeChunk(ci,cj){ const key=ci+','+cj, x0=ci*CH-W/2, z0=cj*CH-Hd/2, R=rng(ci*92821+cj*68917+7), step=8, grid=new Map(); let list=[];
   for(let z=z0;z<z0+CH;z+=step)for(let x=x0;x<x0+CH;x+=step){ const px=x+R()*step, pz=z+R()*step, a=R(), b=R(), cR=R();
     if(inB(px,pz)||outOfWorld(px,pz,40))continue; const c=Math.min(1,FOREST(px,pz)*1.3); if(c<0.12)continue;
     if(GROOM(px,pz)>0.2||a>c*0.42*TER.treeDensity)continue;
     if(roadMask(px,pz)||rvAt(px,pz)>0.4||nearBuilding(px,pz)||nearBuilding(px+3,pz)||nearBuilding(px-3,pz)||nearBuilding(px,pz+3)||nearBuilding(px,pz-3))continue;
     if(nearLiftBox(px,pz)&&distToLifts(px,pz)<9)continue;
-    const y=H(px,pz); list.push([px,y,pz,(0.7+b*0.7)*TER.treeSize,null,pickVariant(y+BASE,R),cR]);}
-  const c={world:true,key,list,hi:null,x:x0+CH/2,z:z0+CH/2,m:null,lo:null,vlo:null,grid};
-  list.forEach(t=>{const k=Math.floor(t[0]/TG)+','+Math.floor(t[2]/TG);(grid.get(k)||grid.set(k,[]).get(k)).push(t);});
+    const y=H(px,pz), riverside=rvAt(px,pz)>0||rvNear(px,pz,70), lowland=y+BASE<1850&&(roadMask(px,pz)||riverside);
+    list.push([px,y,pz,(0.7+b*0.7)*TER.treeSize*(lowland?1.25:1),null,lowland&&R()<0.9?CWV:pickVariant(y+BASE,R),cR]);}
+  const cwl=list.filter(t=>t[5]===CWV); list=list.filter(t=>t[5]!==CWV); // bare cottonwoods: one instanced mesh, no conifer LODs
+  const c={world:true,key,list,cwl,hi:null,x:x0+CH/2,z:z0+CH/2,m:null,lo:null,vlo:null,cw:null,grid};
+  if(cwl.length){if(!TREEGEO)makeTreeAssets(); const im=new THREE.InstancedMesh(TREEGEO[CWV],TREEMAT[0][0],cwl.length), M=new THREE.Matrix4(),q=new THREE.Quaternion(),S=new THREE.Vector3(),Pv=new THREE.Vector3(),Y=new THREE.Vector3(0,1,0);
+    cwl.forEach((t,i)=>{q.setFromAxisAngle(Y,t[0]*5.3); const s=t[3]*1.6; S.set(s,s*(0.9+0.25*Math.sin(t[2])),s); Pv.set(t[0],groundY(t[0],t[2])-0.2,t[2]); M.compose(Pv,q,S); im.setMatrixAt(i,M);});
+    im.castShadow=true; im.receiveShadow=true; im.computeBoundingSphere(); im.visible=false; scene.add(im); c.cw=im; if(!list.length)chunks.push(c);}
+  [...list,...c.cwl].forEach(t=>{const k=Math.floor(t[0]/TG)+','+Math.floor(t[2]/TG);(grid.get(k)||grid.set(k,[]).get(k)).push(t);});
   if(list.length&&TREELOD){const {tg,tgLo,tgV,mat}=TREELOD, M=new THREE.Matrix4(),q=new THREE.Quaternion(),S=new THREE.Vector3(),Pv=new THREE.Vector3(),Y=new THREE.Vector3(0,1,0);
     const tm=new THREE.InstancedMesh(tg,mat,list.length);
     list.forEach((t,i)=>{q.setFromAxisAngle(Y,t[0]*7.1);S.set(t[3],t[3]*(0.9+0.3*Math.sin(t[2])),t[3]);Pv.set(t[0],groundY(t[0],t[2])-0.25,t[2]);M.compose(Pv,q,S);tm.setMatrixAt(i,M);});
@@ -1606,7 +1630,7 @@ function worldTreeChunk(ci,cj){ const key=ci+','+cj, x0=ci*CH-W/2, z0=cj*CH-Hd/2
     const vlo=new THREE.InstancedMesh(tgV,mat,list.length); vlo.instanceMatrix=tm.instanceMatrix; vlo.castShadow=false; vlo.boundingSphere=tm.boundingSphere; vlo.visible=false; scene.add(vlo);
     Object.assign(c,{m:tm,lo,vlo}); chunks.push(c);}
   WTREES.set(key,c); return c;}
-function worldTreeFree(c){ for(const m of [c.m,c.lo,c.vlo,...(c.hi||[])])if(m){scene.remove(m); if(m.dispose)m.dispose();} const i=chunks.indexOf(c); if(i>=0)chunks.splice(i,1); WTREES.delete(c.key);}
+function worldTreeFree(c){ for(const m of [c.m,c.lo,c.vlo,c.cw,...(c.hi||[])])if(m){scene.remove(m); if(m.dispose)m.dispose();} const i=chunks.indexOf(c); if(i>=0)chunks.splice(i,1); WTREES.delete(c.key);}
 function updateWorldTrees(cx,cz,force){ if(!WLD.on||!TREELOD)return; const R=Q.treeFar+CH, i0=Math.floor((cx-R+W/2)/CH), i1=Math.floor((cx+R+W/2)/CH), j0=Math.floor((cz-R+Hd/2)/CH), j1=Math.floor((cz+R+Hd/2)/CH);
   const t0=performance.now(), need=[];
   for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){const x=(i+0.5)*CH-W/2, z=(j+0.5)*CH-Hd/2, d=Math.hypot(x-cx,z-cz); if(d>R||WTREES.has(i+','+j))continue;
@@ -1625,7 +1649,7 @@ function updateChunks(dt,cx,cz,force){chunkT+=dt;if(chunkT<0.4&&!force)return;ch
   for(const c of chunks){const d=Math.hypot(c.x-cx,c.z-cz), hi=d<Q.treeHi+CH*0.5;
     if(hi&&!c.hi&&(force||(built<2&&streamLeft()>0))){buildHiChunk(c);built++;}
     const F=window.__treeLOD; // test hook: 'mid' or 'far' forces that LOD everywhere
-    const useHi=hi&&c.hi&&!F; if(c.hi)c.hi.forEach(m=>m.visible=useHi);
+    const useHi=hi&&c.hi&&!F; if(c.hi)c.hi.forEach(m=>m.visible=useHi); if(c.cw){c.cw.visible=d<Math.max(Q.treeMid??Q.treeFar,1200); c.cw.castShadow=d<Q.shadowR+CH;} if(!c.m){continue;}
     const mid=F==='mid'?1e9:F==='far'?0:Q.treeMid??Q.treeFar; c.m.visible=!useHi&&d<mid; c.m.castShadow=d<Q.shadowR+CH; const vf=Q.treeFar*TREEVF.at; if(c.lo)c.lo.visible=!useHi&&d>=mid&&d<Math.max(mid,vf); if(c.vlo)c.vlo.visible=!useHi&&d>=Math.max(mid,vf)&&d<Q.treeFar;
     const X=window.__treeHide; if(X){if(X.mid)c.m.visible=false; if(X.far&&c.lo){c.lo.visible=false;c.vlo.visible=false;} if(X.hi&&c.hi)c.hi.forEach(m=>m.visible=false); if(X.shadow)c.m.castShadow=false;}}} // test hook: hide LOD bands for perf attribution
 function nearTree(x,z){
@@ -1912,7 +1936,7 @@ function townsInit(){ if(!WLD.osm)return; const O=WLD.osm, T=TT.tile;
   TT.bld=O.bld.map((b,id)=>{const p=[]; for(let i=0;i<b.p.length;i+=2)p.push([b.p[i]/10,b.p[i+1]/10]);
     let a=0; for(let i=0;i<p.length;i++){const q=p[i],r=p[(i+1)%p.length]; a+=q[0]*r[1]-r[0]*q[1];} if(a<0)p.reverse(); // z points south: positive area = clockwise on the map = outward normals with this winding
     let cx=0,cz=0; for(const q of p){cx+=q[0];cz+=q[1];} cx/=p.length; cz/=p.length;
-    const B={id,p,cx,cz,h:b.h,r:b.r,t:b.t,a:b.a,n:b.n}; tileOf(cx,cz).bld.push(B);
+    const LM=LANDMARK[b.n], B={id,p,cx,cz,h:LM?LM.h:b.h,r:LM&&LM.roof?{flat:0,gable:1,hip:2}[LM.roof]:b.roof?b.roof[3]:b.r,t:b.t,a:b.a,n:b.n,roof:b.roof,lm:LM}; tileOf(cx,cz).bld.push(B);
     let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9; for(const q of p){x0=Math.min(x0,q[0]);x1=Math.max(x1,q[0]);z0=Math.min(z0,q[1]);z1=Math.max(z1,q[1]);} B.box=[x0,z0,x1,z1];
     for(let gi=Math.floor(x0/TT.gs);gi<=Math.floor(x1/TT.gs);gi++)for(let gj=Math.floor(z0/TT.gs);gj<=Math.floor(z1/TT.gs);gj++){const k=ttKey(gi,gj);(TT.grid.get(k)||TT.grid.set(k,[]).get(k)).push(B);}
     return B;});
@@ -1997,6 +2021,14 @@ function townMats(){
   water.onBeforeCompile=sh=>{sh.uniforms.uFlow=TT.flow; sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nuniform float uFlow;').replace('#include <uv_vertex>','#include <uv_vertex>\n #ifdef USE_NORMALMAP\n vNormalMapUv=(modelMatrix*vec4(position,1.0)).xz*0.07+vec2(uFlow*0.6,uFlow);\n #endif');};
   water.customProgramCacheKey=()=>'riverWater';
   return {wall,roof,road,bank,water};}
+// landmarks: OSM has their footprints but not their height or look; these are set from public photos of the real buildings
+// (h = wall height m, wall = colour, win = window style 1-8, roof = 'gable'|'hip'|'flat')
+const LANDMARK={'Sun Valley Resort':{h:15.5,wall:0xa88a63,win:3,roof:'hip'}, 'Opera House':{h:9,wall:0x7a5a40,win:2}, 'Knob Hill Inn':{h:12.5,wall:0xe6dccb,win:4},
+  'Limelight Hotel':{h:15,wall:0x4a443e,win:7,roof:'flat'}, 'Sun Valley Pavilion':{h:12,wall:0xb9a98f,win:0,roof:'flat'}, 'Warm Springs Day Lodge':{h:10,wall:0x5d4632,win:3},
+  'River Run Plaza':{h:11,wall:0x5d4632,win:3}, 'Dollar Mountain Lodge':{h:9.5,wall:0x6e5a44,win:3}, 'The Sun Valley Club':{h:9,wall:0x6e5a44,win:3},
+  'Pioneer Saloon':{h:6,wall:0x7b5a3a,win:8,roof:'flat'}, 'Our Lady of the Snows Catholic Church':{h:9,wall:0x8a8278,win:1,roof:'gable'}, 'Sun Valley Indoor Ice Rink':{h:11,wall:0x6f6a62,win:0},
+  'The Observatory Sun Valley, A Viceroy Resort':{h:13,wall:0x3f4a44,win:7,roof:'flat'}, 'Tamarack Lodge':{h:12,wall:0x5d4632,win:2}, 'Village Market':{h:7,wall:0x7a5a40,win:8},
+  'Hailey Air Traffic Control Tower':{h:30,wall:0xb8ad97,win:1,roof:'flat'}, 'Zenergy Health Club & Spa':{h:9,wall:0x56504a,win:7}};
 // a few real mountain-town palettes: dark stained wood, cedar, grey stone, cream stucco, barn red
 const TPAL=[0x4a3a2e,0x5d4632,0x6e5a44,0x8a8278,0x6f6a62,0xcfc3ad,0xb8ad97,0x7b2f26,0x3f4a44,0x56504a];
 function ttFlip(a,b,c,n){const ux=b[0]-a[0],uy=b[1]-a[1],uz=b[2]-a[2],vx=c[0]-a[0],vy=c[1]-a[1],vz=c[2]-a[2]; return (uy*vz-uz*vy)*n[0]+(uz*vx-ux*vz)*n[1]+(ux*vy-uy*vx)*n[2]<0;}
@@ -2011,27 +2043,33 @@ function townGeo(list,lod){ const P=[],N=[],C=[],Wv=[],RP=[],RN=[],RC=[], col=ne
   // every triangle is wound to face its given normal (front faces only), whatever order the corners come in
   const tri=(A,a,b,c,n,cl,wa,wb,wc,wz)=>{ if(ttFlip(a,b,c,n)){[b,c]=[c,b];[wb,wc]=[wc,wb];}
     for(const [v,w] of [[a,wa],[b,wb],[c,wc]]){A[0].push(v[0],v[1],v[2]); A[1].push(n[0],n[1],n[2]); A[2].push(cl.r,cl.g,cl.b); if(A[3]&&wz!==undefined)A[3].push(w[0],w[1],wz);}};
+  const triC=(A,a,b,c,n)=>{ if(ttFlip(a[0],b[0],c[0],n)){[b,c]=[c,b];} for(const [v,cl] of [a,b,c]){A[0].push(v[0],v[1],v[2]); A[1].push(n[0],n[1],n[2]); A[2].push(cl.r,cl.g,cl.b);}};
+  const quadC=(A,a,b,c,d,n)=>{triC(A,a,b,c,n); triC(A,a,c,d,n);};
   const quad=(A,a,b,c,d,n,cl,arr,w)=>{ if(w){tri(A,a,b,c,n,cl,w[0],w[1],w[2],w[4]); tri(A,a,c,d,n,cl,w[0],w[2],w[3],w[4]);} else {tri(A,a,b,c,n,cl); tri(A,a,c,d,n,cl); if(A[3]&&A===Wa)for(let i=0;i<6;i++)A[3].push(0,0,0);}};
   var Wa=[P,N,C,Wv]; const Ra=[RP,RN,RC];
-  for(const B of list){ const [g0,g1]=bGround(B), base=g0-0.6, top=g1+B.h, h=((B.id*2654435761)>>>0)/4294967296; col.setHex(TPAL[Math.floor(h*TPAL.length)]);
-    const shop=B.t==='commercial'||B.t==='retail'||B.t==='hotel'||(B.n&&B.a>250), win=(B.t==='garage'||B.t==='shed'||B.t==='barn'||B.a<30)?0:shop?7+Math.floor(h*7%2):1+Math.floor(h*13%6);
+  for(const B of list){ const [g0,g1]=bGround(B), base=g0-0.6, top=g1+B.h, h=((B.id*2654435761)>>>0)/4294967296; col.setHex(B.lm?B.lm.wall:TPAL[Math.floor(h*TPAL.length)]);
+    const shop=B.t==='commercial'||B.t==='retail'||B.t==='hotel'||(B.n&&B.a>250), win=B.lm?B.lm.win:(B.t==='garage'||B.t==='shed'||B.t==='barn'||B.a<30)?0:shop?7+Math.floor(h*7%2):1+Math.floor(h*13%6);
     let u=0; for(let i=0;i<B.p.length;i++){const a=B.p[i], b=B.p[(i+1)%B.p.length], l=Math.hypot(b[0]-a[0],b[1]-a[1]); if(l<0.05)continue;
       const n=[(b[1]-a[1])/l,0,-(b[0]-a[0])/l]; // outward for clockwise-on-map rings
       quad(Wa,[a[0],base,a[1]],[b[0],base,b[1]],[b[0],top,b[1]],[a[0],top,a[1]],n,col,null,[[u,base-g0],[u+l,base-g0],[u+l,top-g0],[u,top-g0],win]); u+=l;}
-    const O=bOBB(B.p), fill=O?B.a/(4*O.hu*O.hv):0, pitched=B.r>0&&O&&fill>0.72&&O.hv<14;
+    const O=bOBB(B.p), fill=O?B.a/(4*O.hu*O.hv):0, pitched=B.r>0&&O&&fill>(B.roof?0.6:0.72)&&O.hv<(B.roof?18:14);
+    if(pitched&&B.roof&&B.roof[4]){[O.ux,O.uz]=[-O.uz,O.ux]; [O.hu,O.hv]=[O.hv,O.hu];} // the photo says the ridge runs across the short way
+    // roof colours: the real material from the photo at the eaves, snow building up toward the ridge (metal roofs shed more)
+    const rc=B.roof?new THREE.Color().setRGB(B.roof[0]/255,B.roof[1]/255,B.roof[2]/255,THREE.SRGBColorSpace):null, metal=rc&&Math.max(rc.r,rc.g,rc.b)-Math.min(rc.r,rc.g,rc.b)<0.06&&(rc.r+rc.g+rc.b)<0.5;
+    const eaveSnow=rc?(metal?0.25:0.55):1, ridgeSnow=rc?(metal?0.7:0.92):1, cE=rc?snowC.clone().lerp(rc,1-eaveSnow):snowC, cR=rc?snowC.clone().lerp(rc,1-ridgeSnow):snowC;
     if(pitched){ const pitch=B.a>300?0.5:0.62, ov=lod===0?0.6:0.2, hu=O.hu+ov, hv=O.hv+ov, rise=O.hv*Math.tan(pitch), ux=O.ux, uz=O.uz, vx=-uz, vz=ux;
       const at=(u,v,y)=>[O.cx+ux*u+vx*v,y,O.cz+uz*u+vz*v], ridgeU=B.r===2?Math.max(0,hu-hv):hu, ey=top-ov*Math.tan(pitch);
       // two sloped planes (gable) or four (hip), snow on top; gable ends filled with wall colour
       const nL=[vx*-Math.sin(pitch),Math.cos(pitch),vz*-Math.sin(pitch)], nR=[vx*Math.sin(pitch),Math.cos(pitch),vz*Math.sin(pitch)];
       const r0=at(-ridgeU,0,top+rise), r1=at(ridgeU,0,top+rise);
-      quad(Ra,at(-hu,-hv,ey),at(hu,-hv,ey),r1,r0,nL,snowC); quad(Ra,at(hu,hv,ey),at(-hu,hv,ey),r0,r1,nR,snowC);
-      if(B.r===2){tri(Ra,at(hu,-hv,ey),at(hu,hv,ey),r1,[ux*Math.sin(pitch),Math.cos(pitch),uz*Math.sin(pitch)],snowC); tri(Ra,at(-hu,hv,ey),at(-hu,-hv,ey),r0,[-ux*Math.sin(pitch),Math.cos(pitch),-uz*Math.sin(pitch)],snowC);}
+      quadC(Ra,[at(-hu,-hv,ey),cE],[at(hu,-hv,ey),cE],[r1,cR],[r0,cR],nL); quadC(Ra,[at(hu,hv,ey),cE],[at(-hu,hv,ey),cE],[r0,cR],[r1,cR],nR);
+      if(B.r===2){triC(Ra,[at(hu,-hv,ey),cE],[at(hu,hv,ey),cE],[r1,cR],[ux*Math.sin(pitch),Math.cos(pitch),uz*Math.sin(pitch)]); triC(Ra,[at(-hu,hv,ey),cE],[at(-hu,-hv,ey),cE],[r0,cR],[-ux*Math.sin(pitch),Math.cos(pitch),-uz*Math.sin(pitch)]);}
       else for(const s of [-1,1]){const e=at(s*O.hu,-O.hv,top), f=at(s*O.hu,O.hv,top), g=at(s*O.hu,0,top+rise); tri(Wa,e,f,g,[ux*s,0,uz*s],col,[0,0],[0,0],[0,0],0);}
       if(lod===0){ // dark fascia under the eaves so the roof edge reads
         quad(Ra,at(-hu,-hv,ey-0.25),at(hu,-hv,ey-0.25),at(hu,-hv,ey),at(-hu,-hv,ey),[-vx,0,-vz],eaveC); quad(Ra,at(hu,hv,ey-0.25),at(-hu,hv,ey-0.25),at(-hu,hv,ey),at(hu,hv,ey),[vx,0,vz],eaveC);}
     } else { // flat roof: snow cap on the footprint + a dark parapet edge
       const tris=THREE.ShapeUtils.triangulateShape(B.p.map(q=>new THREE.Vector2(q[0],q[1])),[]);
-      for(const [a,b,c] of tris){const A=B.p[a],Bq=B.p[b],Cq=B.p[c]; tri(Ra,[A[0],top+0.35,A[1]],[Cq[0],top+0.35,Cq[1]],[Bq[0],top+0.35,Bq[1]],[0,1,0],snowC);}
+      for(const [a,b,c] of tris){const A=B.p[a],Bq=B.p[b],Cq=B.p[c]; tri(Ra,[A[0],top+0.35,A[1]],[Cq[0],top+0.35,Cq[1]],[Bq[0],top+0.35,Bq[1]],[0,1,0],rc?snowC.clone().lerp(rc,0.22):snowC);}
       for(let i=0;i<B.p.length;i++){const a=B.p[i], b=B.p[(i+1)%B.p.length], l=Math.hypot(b[0]-a[0],b[1]-a[1]); if(l<0.05)continue; const n=[(b[1]-a[1])/l,0,-(b[0]-a[0])/l];
         quad(Ra,[a[0],top,a[1]],[b[0],top,b[1]],[b[0],top+0.35,b[1]],[a[0],top+0.35,a[1]],n,eaveC);}}
   }
