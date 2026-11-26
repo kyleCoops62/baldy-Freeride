@@ -29,7 +29,7 @@ CAT TRACKS (Kyle 11-25: "make them flatter but still let you gain momentum")
 - state/config: CT
 - functions: ctBuild, ctAt
 
-## 13_height.js (37 lines)
+## 13_height.js (38 lines)
 snow height: H() is the surface you ride (terrain + park + features + editor), Hb() the bare DEM, normals, lat/lon
 - functions: groundY, H, fineSnow, Hb, HbB, COV, normalAt, lonlat
 
@@ -43,7 +43,13 @@ terrain park: four real tabletop kickers (S, M, L, XL) on an open 18° fall line
 - state/config: PARK, KICK, KICK_DEF
 - functions: kickDims, initPark, parkUV, parkLip, kickerProfile, kickCut, kickWall, kickRampAt, rampFoot, parkCheck, parkH
 
-## 15_testmap.js (61 lines)
+## 14_superpipe.js (83 lines)
+SUPERPIPE: a 22 ft competition halfpipe (Kyle 11-26 "there's no superpipe"), an editor object (F4) that replaces the snow under it
+- state/config: PIPE, PIPE_DEF, PIPEF
+- saved settings: baldy.pipe
+- functions: pipeDims, pipeBase, pipeFit, pipeProf, pipeSurf, pipeObj, pipeH, pipeAt, pipeNormal, pipePatch, pipeTerrainSync, pipeMesh
+
+## 15_testmap.js (63 lines)
 PHYSICS TEST MAP: a compact course built from the game's own pieces, for tuning feel fast (menu: Test map)
 - state/config: TESTMAP, TM
 - functions: tmLane, tmIdx, tmLaneH, tmH, buildTestWorld, tmGo, tmStarts, tmSeed, tmMarkers
@@ -53,10 +59,10 @@ three setup
 - state/config: QUALITY, QK, Q, SKY, SUNDIR, FISH
 - functions: loadEnv, fixDepthNormals, halfDepthAO, setupPost, setQuality, resize
 
-## 17_dollar.js (37 lines)
+## 17_dollar.js (42 lines)
 DOLLAR MOUNTAIN: Sun Valley's park hill, part of the open world (real 1 m lidar, real runs, lifts and lodge from OSM)
 - state/config: DL
-- functions: dollarLifts, dlRun, dlDown, dollarStarts, dollarSeed
+- functions: dollarLifts, dlRun, dlDown, dlPipe, dollarStarts, dollarSeed
 
 ## 18_terrain_mesh.js (199 lines)
 snow surface textures, generated once: a tileable crust/ripple normal map and a sparse glitter map
@@ -133,11 +139,11 @@ state
 - state/config: MASS, FEEL_DEF, FEEL_UI, FEEL, S, Y
 - functions: dragK, placeAt, respawn, flash, crash, groundQuat
 
-## 38_physics.js (224 lines)
+## 38_physics.js (229 lines)
 physics
 - functions: pickGrab, step, legsReach
 
-## 39_air_landing.js (101 lines)
+## 39_air_landing.js (104 lines)
 air and landing: predictLand, takeoff (spin/flip wind-up), land (judging, squash, powder burst), scoreAir, awardTrick
 - functions: predictLand, airPitchNow, airPitch, airFollowStep, endButter, takeoff, land, scoreAir, awardTrick
 
@@ -200,7 +206,7 @@ NPC SKIERS: people skiing the real runs, linking turns, then "riding up" to star
 - saved settings: baldy.npc
 - functions: npcPaths, npcAt, npcGeo, npcMesh, npcSpawn, npcColor, npcPool, npcNear, npcInit, npcStandY, npcUpdate
 
-## 60_editor_types.js (69 lines)
+## 60_editor_types.js (72 lines)
 EDITOR (F4 or menu): place cliffs, kickers, hills, rocks and trees; click any one to change just that one; sculpt the snow
 - state/config: ED_TYPES, ED, EDK
 - functions: edLocal, edDims, edObjH, edRegrid, edSculptAt, editH, edCover, edDisposeMesh, edBuildMesh
@@ -209,6 +215,10 @@ EDITOR (F4 or menu): place cliffs, kickers, hills, rocks and trees; click any on
 rails and boxes: Blender models + their slide line, ridden by railStep()
 - state/config: RAIL_FILES, RAIL_NAMES, RAILM, RAILF
 - functions: loadRailModels, railWorld, railAt, railTry, railStep, railOff
+
+## 63_superpipe_ride.js (50 lines)
+SUPERPIPE riding: heading on the walls, wall load, pumping, launching off the coping, the air swing, pipe trick names
+- functions: skiFwd, psiFrom, pipeKeep, pipeLoad, pipePump, pipeEdge, pipeAirStep, pipeLine, pipeSnow, pipeScore
 
 ## 64_rail_gardens.js (7 lines)
 seeded rail gardens: bottom of Lower College and the top of Upper College (Saddle)
@@ -236,13 +246,13 @@ helicopter map
 - state/config: HV
 - functions: mapBox, hvFit, w2h, h2w, label, drawHeliMap, openHeli, closeHeli, evUV, zoomAt
 
-## 72_heli_map_3d.js (141 lines)
+## 72_heli_map_3d.js (142 lines)
 3D helicopter map: the whole mountain as a relief you can orbit, zoom and drop into
 - state/config: MAP3D_DEF, H3
 - saved settings: baldy.map3d
 - functions: h3Fit, w2px, buildHeli3D, h3CamPos, h3Pick, h3Visible, renderHeli3D, h3Zoom, h3Clamp, h3MaxD, heliReadout, setHeliView, heliDrop
 
-## 74_input.js (49 lines)
+## 74_input.js (50 lines)
 input
 - functions: moveStick, cycleCam, readInput
 
