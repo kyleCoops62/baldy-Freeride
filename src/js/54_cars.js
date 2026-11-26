@@ -52,7 +52,7 @@ function carSpawn(){const rr=LIFTS.find(l=>l.n==='River Run')||LIFTS[0], dl=DOLL
   starts.car=[CAR.x+Math.cos(CAR.yaw)*3,CAR.z-Math.sin(CAR.yaw)*3];
   if(!CAR.obj){CAR.obj=buildCar(); scene.add(CAR.obj); carLoadModel();} carPose(0);}
 // the Blender-built hatchback replaces the stand-in as soon as it loads: ground origin, +Z forward, four named wheels
-async function carLoadModel(){ try{const {GLTFLoader}=await import('three/addons/loaders/GLTFLoader.js'); const gl=await new GLTFLoader().loadAsync('car/hatchback.json');
+async function carLoadModel(){ try{const {GLTFLoader}=await import('three/addons/loaders/GLTFLoader.js'); const L=new GLTFLoader(); let gl; try{gl=await L.loadAsync('models/car_wagon.json'); CAR.wr=0.325;}catch(e){gl=await L.loadAsync('car/hatchback.json'); CAR.wr=0.34;}
   const root=gl.scene, body=root.getObjectByName('Body'); const wheels=[];
   for(const n of ['wheel_FL','wheel_FR','wheel_RL','wheel_RR']){const w=root.getObjectByName(n); if(!w)continue; const piv=new THREE.Group(), spin=new THREE.Group(); piv.position.copy(w.position); w.position.set(0,0,0); piv.add(spin); spin.add(w); body.parent.add(piv); wheels.push(spin);}
   root.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true; if(o.material&&o.material.name==='Glass'){o.material.transparent=true;o.material.opacity=0.75;}}});
@@ -66,7 +66,7 @@ function carPose(dt){const s=Math.sin(CAR.yaw),c=Math.cos(CAR.yaw), fx=s,fz=c, r
     if(CAR.y>gy+0.05){CAR.vy-=9.81*dt; CAR.y+=CAR.vy*dt; if(CAR.y<gy){CAR.y=gy;CAR.vy=0;}} else {CAR.vy=Math.max(0,(gy-CAR.y)/Math.max(dt,1e-3))*0.0; CAR.y=gy;}}
   else {CAR.pitch=pitch;CAR.roll=roll;CAR.y=gy;}
   const o=CAR.obj; o.position.set(CAR.x,CAR.y,CAR.z); o.rotation.set(0,0,0); o.rotateY(CAR.yaw); o.rotateX(-CAR.pitch); o.rotateZ(CAR.roll);
-  for(let i=0;i<4;i++){const w=CAR.wheels[i]; w.rotation.x+=CAR.v*dt/0.34; w.parent.rotation.y=i<2?CAR.steer:0;}}
+  for(let i=0;i<4;i++){const w=CAR.wheels[i]; w.rotation.x+=CAR.v*dt/(CAR.wr||0.34); w.parent.rotation.y=i<2?CAR.steer:0;}}
 function carNear(){return CAR.obj&&Math.hypot(S.pos.x-CAR.x,S.pos.z-CAR.z)<10;}
 function carEnter(){if(!CAR.obj||CAR.in)return; CAR.in=true; CAR.camInit=false; skier.visible=false; S.vel.set(0,0,0); flash('In the car','W/S drive · A/D steer · Space handbrake · G get out',2200); BUS.emit('car-in',{});}
 function carLeave(place=true){if(!CAR.in)return; CAR.in=false; skier.visible=true; CAR.v=0;

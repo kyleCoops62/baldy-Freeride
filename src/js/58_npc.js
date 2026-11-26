@@ -12,17 +12,31 @@ function npcPaths(){ if(NPC.paths.length)return NPC.paths;
   return NPC.paths;}
 function npcAt(P,s,out){let i=1; while(i<P.cum.length-1&&P.cum[i]<s)i++; const a=P.pts[i-1],b=P.pts[i],t=(s-P.cum[i-1])/Math.max(0.01,P.cum[i]-P.cum[i-1]);
   out[0]=a[0]+(b[0]-a[0])*t; out[1]=a[1]+(b[1]-a[1])*t; const l=Math.hypot(b[0]-a[0],b[1]-a[1])||1; out[2]=(b[0]-a[0])/l; out[3]=(b[1]-a[1])/l; return out;}
+// far stand-in skier: one merged, vertex-coloured mesh (1 draw call) in an athletic stance: bent knees, torso forward,
+// hands out front, helmet + goggles, boots, real sidecut skis with turned-up tips, poles
+function npcGeo(jc,pc,hc,kc){ if(!NPC.ski)NPC.ski=lowSki(1.7,0);
+  const C=(r,l,rs=10)=>new THREE.CapsuleGeometry(r,l,3,rs), parts=[], lean=0.38;
+  for(const s of [-1,1]){ const x=s*0.12;
+    parts.push([new THREE.BoxGeometry(0.11,0.15,0.3).translate(x,0.1,0.06),0x2b2f35],      // boot
+      [C(0.072,0.36).rotateX(0.45).translate(x,0.36,0.14),pc],[C(0.085,0.36).rotateX(-0.55).translate(x,0.76,0.15),pc], // shin, thigh
+      [NPC.ski.clone().translate(x,0.0,0.06),kc],
+      [C(0.055,0.24).rotateZ(s*0.25).rotateX(-0.5).translate(s*0.24,1.2,0.12),jc],[C(0.05,0.2).rotateX(-1.2).translate(s*0.28,1.0,0.3),jc], // upper arm, forearm
+      [C(0.045,0.04).translate(s*0.29,0.93,0.43),0x1b1b1b],                                                // glove
+      [new THREE.CylinderGeometry(0.009,0.009,1.15,6).rotateX(-0.35).translate(s*0.34,0.62,0.25),0x9aa0a6]); } // pole
+  parts.push([C(0.19,0.34,12).scale(1.15,1,0.85).rotateX(lean).translate(0,1.16,0.12),jc],[C(0.15,0.1).scale(1.3,0.7,1).translate(0,1.0,0.12),pc], // jacket, hips
+    [C(0.1,0.05).translate(0,1.42,0.22),jc],                                                                      // collar
+    [new THREE.SphereGeometry(0.125,12,6,0,Math.PI*2,0,Math.PI*0.62).translate(0,1.58,0.27),hc],              // helmet
+    [new THREE.SphereGeometry(0.1,10,7).translate(0,1.54,0.28),0xd9a888],
+    [new THREE.CylinderGeometry(0.118,0.118,0.05,18,1,true,-0.9,1.8).translate(0,1.54,0.28),0x1a1d22]);         // goggles
+  const g=mergeColored(parts.filter(p=>p[0])); g.computeBoundingSphere(); return g;}
 function npcMesh(R){const g=new THREE.Group();
-  if(!NPC.geo)NPC.geo={body:new THREE.CapsuleGeometry(0.2,0.55,4,10),leg:new THREE.CapsuleGeometry(0.085,0.5,3,8),head:new THREE.SphereGeometry(0.13,12,10),ski:new THREE.BoxGeometry(0.09,0.02,1.7),pole:new THREE.CylinderGeometry(0.012,0.012,1.15,5),
-    mats:{}};
-  const M=c=>NPC.geo.mats[c]||(NPC.geo.mats[c]=new THREE.MeshStandardMaterial({color:c,roughness:0.75}));
+  if(!NPC.geo)NPC.geo={mat:new THREE.MeshStandardMaterial({vertexColors:true,roughness:0.75}),cache:{}};
   const jackets=[0xc8392b,0x245d96,0xeea93a,0x2f7d4a,0x7a3a8a,0xe8e4d8,0x1b1b1b,0xff7a1a,0x4fa3c7], pants=[0x1b1b1b,0x2d3440,0x4a4038,0x6b6f76,0x223a5a];
-  const jc=jackets[Math.floor(R()*jackets.length)], pc=pants[Math.floor(R()*pants.length)]; g.userData.col=[jc,pc]; const jk=M(jc), pt=M(pc), hel=M([0xf2f2f2,0x111111,0xc8392b,0x245d96][Math.floor(R()*4)]), sk=M([0x2a6f9e,0xd9b23a,0x111111,0xc8392b][Math.floor(R()*4)]);
-  const body=new THREE.Mesh(NPC.geo.body,jk); body.position.y=1.12; g.add(body);
-  for(const sx of [-0.12,0.12]){const l=new THREE.Mesh(NPC.geo.leg,pt); l.position.set(sx,0.48,0.05); l.rotation.x=0.25; g.add(l); const s=new THREE.Mesh(NPC.geo.ski,sk); s.position.set(sx,0.02,0.05); g.add(s);
-    const p=new THREE.Mesh(NPC.geo.pole,M(0x9aa0a6)); p.position.set(sx*3.2,0.62,-0.05); p.rotation.x=-0.35; g.add(p);}
-  const h=new THREE.Mesh(NPC.geo.head,hel); h.position.y=1.62; g.add(h);
-  g.traverse(o=>{if(o.isMesh){o.castShadow=true;}}); scene.add(g); return g;}
+  const jc=jackets[Math.floor(R()*jackets.length)], pc=pants[Math.floor(R()*pants.length)]; g.userData.col=[jc,pc];
+  const hc=[0xf2f2f2,0x111111,0xc8392b,0x245d96][Math.floor(R()*4)], kc=[0x2a6f9e,0xd9b23a,0x111111,0xc8392b][Math.floor(R()*4)], key=[jc,pc,hc,kc].join();
+  g.add(new THREE.Object3D()); // children[0]: legacy torso pivot (pose code tilts it); the lean is baked into the merged mesh
+  const m=new THREE.Mesh(NPC.geo.cache[key]||(NPC.geo.cache[key]=npcGeo(jc,pc,hc,kc)),NPC.geo.mat); m.castShadow=true; g.add(m);
+  scene.add(g); return g;}
 function npcSpawn(n,R){const P=NPC.paths[Math.floor(R()*NPC.paths.length)]; n.P=P; n.s=R()*P.len*0.9; n.ph=R()*6.28; n.amp=(P.hard?4:7)*(0.6+R()*0.8); n.v=(P.hard?8:11)*(0.7+R()*0.6); n.wav=(P.hard?14:22)*(0.7+R()*0.6); n.y=0;}
 // the skiers nearest you swap their stand-in figure for a full rider (same body, outfit cloth and pose system as yours, in their own colours)
 function npcColor(R){const M=R.mix; if(!M)return; M.mat.jacket.color.setHex(R.npcCol[0]); M.mat.puff.color.setHex(R.npcCol[0]); M.mat.pants.color.setHex(R.npcCol[1]);}

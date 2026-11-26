@@ -40,9 +40,6 @@ function edCover(x,z){ if(!ED.grid.size)return 0; const l=ED.grid.get(EDK(Math.f
 const _kWall=new THREE.Color(0x9fb2c8);
 
 // ---- meshes: one per object, rebuilt when that object changes ----
-const edRockMat=new THREE.MeshStandardMaterial({color:0x6a645e,roughness:0.95,envMapIntensity:0.5});
-const edTreeMats=[new THREE.MeshStandardMaterial({color:0x1f3d2b,roughness:0.9}),new THREE.MeshStandardMaterial({color:0x2b4a2a,roughness:0.9}),new THREE.MeshStandardMaterial({color:0xe9eef4,roughness:0.8})];
-const edTrunk=new THREE.MeshStandardMaterial({color:0x4a3a2c,roughness:0.9});
 const edSelMat=new THREE.MeshBasicMaterial({color:0xeea93a,wireframe:true,transparent:true,opacity:0.5});
 function edDisposeMesh(o){const m=ED.meshes.get(o.id); if(!m)return; scene.remove(m); m.traverse(c=>{if(c.geometry&&!c.geometry.userData.shared)c.geometry.dispose();}); ED.meshes.delete(o.id);
   if(o.tree){o.tree[0]=1e9;o.tree[2]=1e9;}}
@@ -57,12 +54,12 @@ function edBuildMesh(o){edDisposeMesh(o); const g=new THREE.Group(); g.userData.
     const geo=new THREE.BufferGeometry(); geo.setAttribute('position',new THREE.BufferAttribute(pos,3));geo.setAttribute('color',new THREE.BufferAttribute(col,3));geo.setAttribute('uv',new THREE.BufferAttribute(uv,2));
     geo.setAttribute('surf',new THREE.BufferAttribute(sf,3));geo.setAttribute('cuv',new THREE.BufferAttribute(cu,2));geo.setIndex(new THREE.BufferAttribute(idx,1));geo.computeVertexNormals();
     const m=new THREE.Mesh(geo,snowMat); m.receiveShadow=true; m.castShadow=true; m.userData.edId=o.id; g.add(m);}
-  else if(o.t==='rock'){const R=rng(p.seed*7+3), geo=new THREE.IcosahedronGeometry(1,2), pa=geo.attributes.position, ph=R()*9;
-    for(let i=0;i<pa.count;i++){const x=pa.getX(i),y=pa.getY(i),z=pa.getZ(i),k=0.72+0.55*vnoise(x*1.7+ph,z*1.7+y*2.3+ph);pa.setXYZ(i,x*k,y*k,z*k);} geo.computeVertexNormals();
-    const m=new THREE.Mesh(geo,edRockMat); m.scale.set(p.size,p.size*p.tall,p.size*0.9); m.rotation.y=o.rot+ph; m.position.set(o.x,groundY(o.x,o.z)-p.size*p.tall*0.25,o.z); m.castShadow=m.receiveShadow=true; m.userData.edId=o.id; g.add(m);}
-  else if(o.t==='tree'){const s=p.size*(1+0.0*p.kind), y0=groundY(o.x,o.z), mat=edTreeMats[p.kind|0];
-    const tr=new THREE.Mesh(new THREE.CylinderGeometry(0.2*s,0.32*s,3*s,7),edTrunk); tr.position.set(o.x,y0+1.5*s,o.z); tr.userData.edId=o.id; g.add(tr);
-    for(let i=0;i<4;i++){const r=(2.6-i*0.55)*s*(p.kind==1?0.75:1), h=(3.2-i*0.4)*s; const cn=new THREE.Mesh(new THREE.ConeGeometry(r,h,9),mat); cn.position.set(o.x,y0+(2.4+i*1.9)*s+h/2-0.6*s,o.z); cn.castShadow=true; cn.userData.edId=o.id; g.add(cn);}
+  else if(o.t==='rock'){const A=rockAssets(), ph=rng(p.seed*7+3)()*9;
+    const v=(p.seed|0)%A.geos.length, m=new THREE.Mesh(A.geos[v],A.mats?A.mats[v]:A.mat); m.scale.set(p.size,p.size*p.tall,p.size*0.9); m.rotation.y=o.rot+ph; m.position.set(o.x,groundY(o.x,o.z)-p.size*p.tall*0.22,o.z); m.castShadow=m.receiveShadow=true; m.userData.edId=o.id; g.add(m);}
+  else if(o.t==='tree'){const s=p.size*(1+0.0*p.kind), y0=groundY(o.x,o.z);
+    // same branch-card conifers as the forest (kind 0 fir, 1 lodgepole, 2 Douglas fir), so placed trees match the mountain
+    if(!TREEGEO)makeTreeAssets(); const v=[0,6,3][p.kind|0]+((o.id|0)%3), m=new THREE.Mesh(TREEGEO[Math.min(8,v)],TREEMAT[0]);
+    m.scale.setScalar(0.75*s); m.rotation.y=o.rot; m.position.set(o.x,y0-0.2,o.z); m.castShadow=m.receiveShadow=true; m.userData.edId=o.id; g.add(m);
     if(!o.tree){o.tree=[o.x,y0,o.z,0.75*s,null,0,0]; trees.push(o.tree); const key=Math.floor(o.x/TG)+','+Math.floor(o.z/TG);(treeGrid.get(key)||treeGrid.set(key,[]).get(key)).push(trees.length-1);}
     else{ // moved or resized: retire the old collision entry and add a fresh one where it stands now
       o.tree[0]=1e9;o.tree[2]=1e9; o.tree=[o.x,y0,o.z,0.75*s,null,0,0]; trees.push(o.tree); const key=Math.floor(o.x/TG)+','+Math.floor(o.z/TG);(treeGrid.get(key)||treeGrid.set(key,[]).get(key)).push(trees.length-1);}}

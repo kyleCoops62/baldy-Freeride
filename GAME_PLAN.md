@@ -92,6 +92,14 @@ v12: no edge catch, easier flips (flipUp 5.4), cliff zones red fill on maps. M1 
 - Physics test map (menu, keys 1-0): 10 lanes in pitch order 10-38° (green, park S-XL + 7 rails, rollers, blue, glade, moguls, powder, black, cliffs 3/6/10 m, steep), ridges between lanes.
 - Kickers leave at the real lip angle (was a 6 m average of the snow); speed checks fit each jump (16/16 test jumps land in the landing); crest hops ride out instead of scrubbing 40% speed; ski footprint, hop, lip pop are settings.
 - Edge change 0.24 s, pole +1.5 m/s, landing squash back up ~0.5 s; groomers clear of trees from aerial photo + fall-through fix (Mac); editor kickers solid with lit preview; chest cam tips up in deep crouch.
+
+## v24-models (2026-11-25) less blocky, way more detail (Kyle: "not just smoother but way higher detail")
+- D Blender hero models (tools/blender, Mac): chairlift drive terminal (43k tris, hood over incoming line, operator hut, spinning bullwheel), gondola station (66k, glass hall), station wagon (43k, roof box, interior), 5 granite boulders (4k); each with _lod1 (~25%) swapped by distance (TERM.near 260 m, ROCK_DEF.hiDist 320 m)
+- D rocks: 23_rocks.js, snow settles on upward faces (rockSnow), 256 m chunks; procedural fractured fallback until the models load
+- D chair riders: helmet, goggles, gloves, boots, real skis within 140 m (LIFTR.near), simple figures beyond; far NPC skiers: merged 1-draw-call figure in ski stance
+- D mid/far forest LOD: layered drooping skirts with needle noise instead of stacked cones; editor trees use the forest branch-card conifers
+- Triangle budget per spot within noise of v21 (tests/tris.js, tests/models.js); Ultra fps on the Mac still to measure
+
 ## v24 (2026-11-25) kicker lips + landings, loose turns, boot prints
 - Kicker lips (Kyle "kicker lips is messed up"): pop anywhere near the lip fires at the lip (no mid-air double jump); body follows the ramp (was flat on a 16° lip); skis leave at the lip angle and tip down to the landing slope through the air (was frozen flat, snapped at touchdown). Settings bodyFoot, airFollow.
 - Landings 14-23° sized to the jump (was 13° for all), softer lip pop (0.35), longer rounded bottom; popped landings 1-2 m equivalent fall height (v23 up to 3.8 m); 23/24 test jumps land on the steep part (Baldy + test map).
@@ -104,8 +112,12 @@ v12: no edge catch, easier flips (flipUp 5.4), cliff zones red fill on maps. M1 
 - Models PR #1 (Mac): fps cost cut ~half (rock far LOD, near-only rock shadows, very-far tree band, lighter mid trees); hood windows; wagon nose/headlights/grille. Ultra on the Mac: riding Baldy 59.5 / Dollar 59.4 fps, 1% low ~54; customizer 60.
 - Reference: played cork7 (Rail Yard) for feel: quick edge-to-edge carves with strong inclination, spray off the tails, low level chase cam, flat pop ~0.7 s air, instant spin response.
 ## Weak list (fix as we go; each ship clears some)
+- (measured 11-25, Mac) the models cost ~4-6 fps at the lift base; cut with rock far LOD (4.0M -> 1.25M tris), rock shadows only near, a very-far tree band (30 tris), lighter mid trees; remaining models cost ~2-3 fps (tools/mac-test/ab_models.mjs). The lift base itself is ~45-50 fps on Ultra in BOTH v24 and this branch on a warm Air: near branch-card trees (to 520 m) are ~1/3 of the frame
+- (fixed 11-25) terminal hood glass band now four framed windows; wagon nose rounded with swept projector headlights and a real grille
+- (fixed v25) kicker side walls were vertical boxes; now sloped (wallAng)
+- no snow on the car roof / terminal hood beyond what's modeled; buildings (lodges) still not placed
 - outfit motion is a spring approximation, not real cloth
-- car lighting/shading
+- editor object colors at the snow line
 - no roads (car drives on terrain)
 - (boot prints fixed v24) knees a bit bent walking
 - (fixed 11-25, Mac) Ultra steady 60: carving 60/56.5, helmet cam 60/56.4, park jump 59.9/46 (AO 4x cheaper, teleport shader stall gone); re-verify once the Mac is on power

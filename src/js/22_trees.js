@@ -71,7 +71,7 @@ function treeGeometry(v){
   g.computeBoundingSphere(); return g;}
 let TREEGEO=null, TREEMAT=null;
 function makeTreeAssets(){
-  TREEGEO=[]; for(let v=0;v<11;v++)TREEGEO.push(treeGeometry(v));
+  TREEGEO=[]; for(let v=0;v<11;v++){const g=treeGeometry(v); g.userData.shared=true; TREEGEO.push(g);}
   const bark=ntex('n_bark'); bark.repeat.set(2,1);
   const trunk=new THREE.MeshStandardMaterial({color:0x4a3c31,roughness:0.95,normalMap:bark,normalScale:new THREE.Vector2(1.2,1.2)});
   const snag=new THREE.MeshStandardMaterial({color:0x8d877e,roughness:0.95,normalMap:bark,normalScale:new THREE.Vector2(1.4,1.4)});
@@ -102,6 +102,28 @@ function buildHiChunk(c){
       col.setRGB(0.85+0.25*r,0.9+0.18*((r*7)%1),0.85+0.2*((r*13)%1)); m.setColorAt(i,col);});
     m.castShadow=true; m.receiveShadow=true; m.computeBoundingSphere(); scene.add(m); c.hi.push(m);}
 }
+// mid/far forest LOD: layered drooping skirts (lathe rings with clumped, scalloped edges) instead of stacked cones.
+// Vertex colours carry the snow: upward faces whiten, the shadowed undersides stay dark green.
+function skirtTree(tiers,seg,H0,base,rad,trunk,under=true){
+  const P=[],C=[],idx=[], g1=new THREE.Color(0x0a2213), g2=new THREE.Color(0x15381f), snow=new THREE.Color(0xdde6ef), c=new THREE.Color();
+  const ring=(y,r,k,wob,col)=>{const b=P.length/3; for(let i=0;i<=seg;i++){const a=i/seg*6.283, rr=r*(1+wob*Math.sin(a*5+k*1.7)+wob*0.5*Math.sin(a*3-k));
+    const j=1+wob*0.9*Math.sin(a*11+k*3.1); P.push(Math.cos(a)*rr,y,Math.sin(a)*rr); C.push(col.r*j,col.g*j,col.b*j);} return b;};
+  const strip=(r0,r1)=>{for(let i=0;i<seg;i++)idx.push(r0+i,r0+i+1,r1+i,r0+i+1,r1+i+1,r1+i);};
+  // trunk
+  if(trunk){const t0=ring(0,trunk,0,0,c.setHex(0x4a3a2c)), t1=ring(base+1,trunk*0.6,0,0,c); strip(t0,t1);}
+  for(let k=0;k<tiers;k++){const h=k/tiers, yb=base+(H0-base)*h*0.94, th=(H0-base)/tiers, yt=yb+th*1.35, R=rad*Math.pow(1-h,0.85)+0.3;
+    // skirt: tight at the top of the tier, flaring out and sagging at the tips, lip curls back under (distinct whorls of branches)
+    const top=ring(yt,R*0.14,k,0,c.copy(g2).lerp(snow,0.32)), mid=ring(yt-(yt-yb)*0.55,R*0.66,k,0.1,c.copy(g2).lerp(snow,0.18)),
+      tip=ring(yb,R,k,0.2,c.copy(g1).lerp(snow,0.06)), und=ring(yb+th*0.4,R*0.45,k,0.12,c.copy(g1).multiplyScalar(0.55));
+    strip(top,mid); strip(mid,tip); if(under)strip(tip,und);}
+  const tipY=H0+0.6, tb=ring(H0-1.2,0.35,9,0,c.copy(g2).lerp(snow,0.5)), tt=ring(tipY,0.02,9,0,c.copy(snow)); strip(tb,tt);
+  const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(P,3)); g.setAttribute('color',new THREE.Float32BufferAttribute(C,3)); g.setIndex(idx);
+  g.computeVertexNormals(); return g;}
+function treeMidGeo(){return skirtTree(5,10,12.8,1.4,2.6,0.3);} // 520-900 m: ~35 px tall, 10 sides is plenty (was 6x14, 730 tris)
+function treeFarGeo(){return skirtTree(3,6,12.2,1.8,2.5,0,false);}
+// very far (> TREEVF of the far limit, a tree is under ~10 px): one 5-sided skirt + tip with the same colours, 30 tris instead of 84
+function treeVFarGeo(){return skirtTree(1,5,11.5,1.5,2.4,0,false);}
+const TREEVF={at:0.5}; // fraction of Q.treeFar where the very-far trees take over
 function buildTrees(avoid){
   // forest density comes from ESA WorldCover (Sentinel satellite land cover, 10 m): one candidate every 8 m
   const R=rng(42), step=8;
@@ -116,15 +138,19 @@ function buildTrees(avoid){
     trees.push([px,H(px,pz),pz,(0.7+R()*0.7)*TER.treeSize,null,pickVariant(H(px,pz)+BASE,R),R()]);
   }
   trees.forEach((t,i)=>{const key=Math.floor(t[0]/TG)+','+Math.floor(t[2]/TG);(treeGrid.get(key)||treeGrid.set(key,[]).get(key)).push(i);});
-  const parts=[[new THREE.CylinderGeometry(0.22,0.34,3.2,7).translate(0,1.6,0),0x4a3a2c],
-    [new THREE.ConeGeometry(2.4,5.2,11).translate(0,5.2,0),0x2a4636],[new THREE.ConeGeometry(1.9,4.6,11).translate(0,7.9,0),0x30503e],
-    [new THREE.ConeGeometry(1.3,3.8,10).translate(0,10.6,0),0x3a5c48],[new THREE.ConeGeometry(0.75,2.2,9).translate(0,12.6,0),0xdfe8f0]];
-  const P=[],Nn=[],C=[],col=new THREE.Color();
-  for(const [geo,hex] of parts){const gg=geo.toNonIndexed();col.setHex(hex);
-    P.push(...gg.attributes.position.array);Nn.push(...gg.attributes.normal.array);for(let i=0;i<gg.attributes.position.count;i++)C.push(col.r,col.g,col.b);}
-  const tg=new THREE.BufferGeometry();tg.setAttribute('position',new THREE.Float32BufferAttribute(P,3));tg.setAttribute('normal',new THREE.Float32BufferAttribute(Nn,3));tg.setAttribute('color',new THREE.Float32BufferAttribute(C,3));
-  const tgLo=new THREE.ConeGeometry(2.3,10.5,5,1,true).translate(0,7.4,0).toNonIndexed(); {const n=tgLo.attributes.position.count,cc=new Float32Array(n*3),c2=new THREE.Color(0x2c4a3a); for(let i=0;i<n;i++){cc[i*3]=c2.r;cc[i*3+1]=c2.g;cc[i*3+2]=c2.b;} tgLo.setAttribute('color',new THREE.BufferAttribute(cc,3));}
-  const mat=new THREE.MeshStandardMaterial({vertexColors:true,roughness:0.9,normalMap:TX.bark,normalScale:new THREE.Vector2(0.8,0.8),envMapIntensity:0.5});
+  const tg=treeMidGeo(), tgLo=treeFarGeo(), tgV=treeVFarGeo();
+  const mat=new THREE.MeshStandardMaterial({vertexColors:true,roughness:0.95,envMapIntensity:0.25}); mat.name='TreeLOD';
+  // needle clumps: world-space noise darkens/lightens the skirts so they read as foliage, not plastic
+  // (per vertex: same clumps at mid/far range for a fraction of the cost; per-pixel noise over the whole far forest cost ~3 fps on the Mac)
+  mat.onBeforeCompile=sh=>{sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying float vNz;').replace('#include <begin_vertex>',`#include <begin_vertex>
+      { vec3 q=position*vec3(1.6,0.96,1.6); vec3 wq=q; 
+        #ifdef USE_INSTANCING
+          wq+=instanceMatrix[3].xyz*0.37;
+        #endif
+        vec3 i=floor(wq), f=fract(wq); f=f*f*(3.0-2.0*f);
+        #define TH(p) fract(sin(dot(p,vec3(12.99,78.23,37.72)))*43758.5)
+        vNz=mix(mix(mix(TH(i),TH(i+vec3(1,0,0)),f.x),mix(TH(i+vec3(0,1,0)),TH(i+vec3(1,1,0)),f.x),f.y),mix(mix(TH(i+vec3(0,0,1)),TH(i+vec3(1,0,1)),f.x),mix(TH(i+vec3(0,1,1)),TH(i+vec3(1,1,1)),f.x),f.y),f.z); }`);
+    sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying float vNz;').replace('#include <color_fragment>','#include <color_fragment>\n diffuseColor.rgb*=mix(0.7,1.15,vNz);');};
   // split the forest into 256 m chunks and only draw the ones near the camera
   const byChunk=new Map();
   trees.forEach(t=>{const k=Math.floor((t[0]+W/2)/CH)+','+Math.floor((t[2]+Hd/2)/CH);(byChunk.get(k)||byChunk.set(k,[]).get(k)).push(t);});
@@ -133,20 +159,22 @@ function buildTrees(avoid){
     const tm=new THREE.InstancedMesh(tg,mat,list.length);
     list.forEach((t,i)=>{q.setFromAxisAngle(Y,t[0]*7.1);S.set(t[3],t[3]*(0.9+0.3*Math.sin(t[2])),t[3]);Pv.set(t[0],groundY(t[0],t[2])-0.25,t[2]);M.compose(Pv,q,S);tm.setMatrixAt(i,M);});
     tm.castShadow=true; tm.computeBoundingSphere(); tm.visible=false; scene.add(tm);
-    const lo=new THREE.InstancedMesh(tgLo,mat,list.length); lo.instanceMatrix.array.set(tm.instanceMatrix.array); lo.castShadow=false; lo.computeBoundingSphere(); lo.visible=false; scene.add(lo);
-    const [ci,cj]=k.split(',').map(Number); chunks.push({m:tm,lo,list,hi:null,x:(ci+0.5)*CH-W/2,z:(cj+0.5)*CH-Hd/2});
+    const lo=new THREE.InstancedMesh(tgLo,mat,list.length); lo.instanceMatrix=tm.instanceMatrix; lo.castShadow=false; lo.computeBoundingSphere(); lo.visible=false; scene.add(lo);
+    const vlo=new THREE.InstancedMesh(tgV,mat,list.length); vlo.instanceMatrix=tm.instanceMatrix; vlo.castShadow=false; vlo.computeBoundingSphere(); vlo.visible=false; scene.add(vlo);
+    const [ci,cj]=k.split(',').map(Number); chunks.push({m:tm,lo,vlo,list,hi:null,x:(ci+0.5)*CH-W/2,z:(cj+0.5)*CH-Hd/2});
   }
 }
 let chunkT=0;
-function updateChunks(dt,cx,cz,force){chunkT+=dt;if(chunkT<0.4&&!force)return;chunkT=0;
+function updateChunks(dt,cx,cz,force){chunkT+=dt;if(chunkT<0.4&&!force)return;chunkT=0; updateRocks(cx,cz,force);
   // level of detail: full branch-card trees near you, simple cones further out, nothing past the far limit
   let built=0;
   for(const sg of signs){const v=Math.hypot(sg.x-cx,sg.z-cz)<260;sg.sp.visible=sg.post.visible=v;}
   for(const c of chunks){const d=Math.hypot(c.x-cx,c.z-cz), hi=d<Q.treeHi+CH*0.5;
     if(hi&&!c.hi&&built<(force?99:3)){buildHiChunk(c);built++;}
-    const useHi=hi&&c.hi; if(c.hi)c.hi.forEach(m=>m.visible=useHi);
-    const mid=Q.treeMid??Q.treeFar; c.m.visible=!useHi&&d<mid; c.m.castShadow=d<Q.shadowR+CH; if(c.lo)c.lo.visible=!useHi&&d>=mid&&d<Q.treeFar;
-    const X=window.__treeHide; if(X){if(X.mid)c.m.visible=false; if(X.far&&c.lo)c.lo.visible=false; if(X.hi&&c.hi)c.hi.forEach(m=>m.visible=false); if(X.shadow)c.m.castShadow=false;}}} // test hook: hide LOD bands for perf attribution
+    const F=window.__treeLOD; // test hook: 'mid' or 'far' forces that LOD everywhere
+    const useHi=hi&&c.hi&&!F; if(c.hi)c.hi.forEach(m=>m.visible=useHi);
+    const mid=F==='mid'?1e9:F==='far'?0:Q.treeMid??Q.treeFar; c.m.visible=!useHi&&d<mid; c.m.castShadow=d<Q.shadowR+CH; const vf=Q.treeFar*TREEVF.at; if(c.lo)c.lo.visible=!useHi&&d>=mid&&d<Math.max(mid,vf); if(c.vlo)c.vlo.visible=!useHi&&d>=Math.max(mid,vf)&&d<Q.treeFar;
+    const X=window.__treeHide; if(X){if(X.mid)c.m.visible=false; if(X.far&&c.lo){c.lo.visible=false;c.vlo.visible=false;} if(X.hi&&c.hi)c.hi.forEach(m=>m.visible=false); if(X.shadow)c.m.castShadow=false;}}} // test hook: hide LOD bands for perf attribution
 function nearTree(x,z){
   const gx=Math.floor(x/TG),gz=Math.floor(z/TG);
   for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++){const l=treeGrid.get((gx+a)+','+(gz+b));if(!l)continue;
