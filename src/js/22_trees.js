@@ -194,10 +194,11 @@ function worldTreeChunk(ci,cj){ const key=ci+','+cj, x0=ci*CH-W/2, z0=cj*CH-Hd/2
     list.push([px,y,pz,(0.7+b*0.7)*TER.treeSize*(lowland?1.25:1),null,lowland&&R()<0.9?CWV:pickVariant(y+BASE,R),cR]);}
   const cwl=list.filter(t=>t[5]===CWV); list=list.filter(t=>t[5]!==CWV); // bare cottonwoods: one instanced mesh, no conifer LODs
   const c={world:true,key,list,cwl,hi:null,x:x0+CH/2,z:z0+CH/2,m:null,lo:null,vlo:null,cw:null,grid};
+  for(const t of [...list,...cwl]){t.ox=t[0]; t.oz=t[2]; t.b3=t[3]; t.wc=c; t.ch=c;} if(typeof scatWorldChunk==='function')scatWorldChunk(c); // F4 editor moves of trees out here are kept while the chunk is freed (69_editor_entities)
   if(cwl.length){if(!TREEGEO)makeTreeAssets(); const im=new THREE.InstancedMesh(TREEGEO[CWV],TREEMAT[0][0],cwl.length), M=new THREE.Matrix4(),q=new THREE.Quaternion(),S=new THREE.Vector3(),Pv=new THREE.Vector3(),Y=new THREE.Vector3(0,1,0);
-    cwl.forEach((t,i)=>{q.setFromAxisAngle(Y,t[0]*5.3); const s=t[3]*1.6; S.set(s,s*(0.9+0.25*Math.sin(t[2])),s); Pv.set(t[0],groundY(t[0],t[2])-0.2,t[2]); M.compose(Pv,q,S); im.setMatrixAt(i,M);});
+    cwl.forEach((t,i)=>{im.setMatrixAt(i,treeCwMat(t,M)); t.ci=i;});
     im.castShadow=true; im.receiveShadow=true; im.computeBoundingSphere(); im.visible=false; scene.add(im); c.cw=im; if(!list.length)chunks.push(c);}
-  [...list,...c.cwl].forEach(t=>{const k=Math.floor(t[0]/TG)+','+Math.floor(t[2]/TG);(grid.get(k)||grid.set(k,[]).get(k)).push(t);});
+  [...list,...c.cwl].forEach(t=>{if(t.del)return; const k=Math.floor(t[0]/TG)+','+Math.floor(t[2]/TG);(grid.get(k)||grid.set(k,[]).get(k)).push(t);});
   if(list.length&&TREELOD){const {tg,tgLo,tgV,mat}=TREELOD, M=new THREE.Matrix4(),q=new THREE.Quaternion(),S=new THREE.Vector3(),Pv=new THREE.Vector3(),Y=new THREE.Vector3(0,1,0);
     const tm=new THREE.InstancedMesh(tg,mat,list.length);
     list.forEach((t,i)=>{tm.setMatrixAt(i,treeMidMat(t,M)); t.ci=i;});
@@ -206,7 +207,7 @@ function worldTreeChunk(ci,cj){ const key=ci+','+cj, x0=ci*CH-W/2, z0=cj*CH-Hd/2
     const vlo=new THREE.InstancedMesh(tgV,mat,list.length); vlo.instanceMatrix=tm.instanceMatrix; vlo.castShadow=false; vlo.boundingSphere=tm.boundingSphere; vlo.visible=false; scene.add(vlo);
     Object.assign(c,{m:tm,lo,vlo}); chunks.push(c);}
   WTREES.set(key,c); return c;}
-function worldTreeFree(c){ for(const m of [c.m,c.lo,c.vlo,c.cw,...(c.hi||[])])if(m){scene.remove(m); if(m.dispose)m.dispose();} const i=chunks.indexOf(c); if(i>=0)chunks.splice(i,1); WTREES.delete(c.key);}
+function worldTreeFree(c){ if(typeof scatWorldFree==='function')scatWorldFree(c); for(const m of [c.m,c.lo,c.vlo,c.cw,...(c.hi||[])])if(m){scene.remove(m); if(m.dispose)m.dispose();} const i=chunks.indexOf(c); if(i>=0)chunks.splice(i,1); WTREES.delete(c.key);}
 function updateWorldTrees(cx,cz,force){ if(!WLD.on||!TREELOD)return; const R=Q.treeFar+CH, i0=Math.floor((cx-R+W/2)/CH), i1=Math.floor((cx+R+W/2)/CH), j0=Math.floor((cz-R+Hd/2)/CH), j1=Math.floor((cz+R+Hd/2)/CH);
   const t0=performance.now(), need=[];
   for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){const x=(i+0.5)*CH-W/2, z=(j+0.5)*CH-Hd/2, d=Math.hypot(x-cx,z-cz); if(d>R||WTREES.has(i+','+j))continue;
@@ -216,6 +217,7 @@ function updateWorldTrees(cx,cz,force){ if(!WLD.on||!TREELOD)return; const R=Q.t
 function nearWorldTree(x,z){ if(!WTREES.size)return null; const c=WTREES.get(Math.floor((x+W/2)/CH)+','+Math.floor((z+Hd/2)/CH)); if(!c)return null;
   const gx=Math.floor(x/TG),gz=Math.floor(z/TG);
   for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++){const l=c.grid.get((gx+a)+','+(gz+b)); if(!l)continue; for(const t of l){if(Math.hypot(t[0]-x,t[2]-z)<0.75*t[3]+0.35)return t;}}
+  if(SCAT.wlive.size)for(const t of SCAT.wlive.values())if(!t.del&&Math.hypot(t[0]-x,t[2]-z)<0.75*t[3]+0.35)return t; // a tree the editor moved into the next chunk
   return null;}
 let chunkT=0;
 function updateChunks(dt,cx,cz,force){chunkT+=dt;if(chunkT<0.4&&!force)return;chunkT=0; updateRocks(cx,cz,force); updateWorldTrees(cx,cz,force);

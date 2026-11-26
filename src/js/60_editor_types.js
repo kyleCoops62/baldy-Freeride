@@ -7,7 +7,7 @@ const ED_TYPES={
   rock:{n:'Rock',p:{size:[2,0.4,12,0.1,'Size (m)'],tall:[0.8,0.3,2.5,0.05,'Height ratio'],seed:[1,1,99,1,'Shape']}},
   tree:{n:'Tree',p:{size:[1,0.4,2.6,0.05,'Size'],kind:[0,0,2,1,'Kind (fir, pine, snowy)']}},
   pipe:{n:'Superpipe',p:{len:[150,40,240,1,'Length (m)'],wall:[6.7,2,8,0.1,'Wall height (m, 6.7 = 22 ft)'],trans:[6.2,2,9,0.1,'Transition radius (m)'],vert:[90,60,90,1,'Vert at the top of the wall (°, 90 = true vert)'],lip:[0.15,0,0.4,0.01,'Coping lip overhang (m)'],flat:[8,3,20,0.5,'Flat bottom width (m)'],deck:[4,1.5,10,0.5,'Deck width (m)'],pitch:[0,0,24,0.5,'Pitch (°, 0 = follow the slope)'],dig:[3,0,6,0.1,'Floor dug into the slope (m)'],entry:[22,10,40,1,'Drop-in ramp length (m)'],berm:[34,20,60,1,'Outer berm steepness (°)']}},
-  relief:{n:'Lidar cliff',grab:true,hint:'Click a real cliff on the mountain to pick it up, then drag it',p:{r:[40,12,120,1,'Size of the piece you picked up (m)'],lift:[1,0.2,2,0.05,'Height (× the real cliff)'],keep:[0,0,1,1,'Leave the original in place (1 = copy, 0 = move)']}},
+  relief:{n:'Lidar cliff',grab:true,hint:'Click a real cliff on the mountain to pick it up, then drag it',p:{r:[40,12,280,1,'Size of the piece you picked up (m)'],lift:[1,0.2,2,0.05,'Height (× the real cliff)'],keep:[0,0,1,1,'Leave the original in place (1 = copy, 0 = move)']}},
   rail:{n:'Rail / box',p:{kind:[0,0,6,1,'Model: 0 flat rail · 1 down rail · 2 kink · 3 rainbow · 4 flat box · 5 rainbow box · 6 wide down box'],lift:[0,-0.6,1.5,0.05,'Raise (m)'],follow:[1,0,1,1,'Follow the slope (1 on, 0 level)']}}
 };
 const ED={on:false,objs:[],nextId:1,sel:null,tool:'select',mode:'raise',brushR:12,brushS:0.6,sculpt:new Map(),grid:new Map(),meshes:new Map(),undo:[],redo:[],
