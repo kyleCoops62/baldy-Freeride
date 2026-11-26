@@ -224,7 +224,7 @@ WORLD + CAREER skeleton: many resorts, you roll into town broke and work your wa
 - saved settings: baldy.career, baldy.careerTune
 - functions: careerMoney, careerSpend, careerEarn, careerRep, careerJobsOpen, careerHire, careerMove, careerNextDay, careerSummary, careerNew
 
-## 53_air_tricks.js (101 lines)
+## 53_air_tricks.js (102 lines)
 air tricks: off-axis rotation (corks, rodeos, misties) and the body through a trick (wind-up, throw, tuck, head lead, spot, open up)
 - state/config: TRK_DEF, TRK, AIRREC
 - saved settings: baldy.airtricks
