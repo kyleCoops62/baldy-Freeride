@@ -153,6 +153,9 @@ v12: no edge catch, easier flips (flipUp 5.4), cliff zones red fill on maps. M1 
 - Towns from the 0.6 m USDA NAIP photo (tools/world/make_roofs.mjs -> world/roofs.json): real roof colour, flat/gable/hip and ridge direction for 9,690 of 9,713 buildings; snow builds toward the ridge, metal roofs shed more. Landmark heights/colours (LANDMARK in 25_towns).
 - Bare winter cottonwoods on the valley floor and along the river (cottonwoodGeometry, CWV) instead of conifers.
 ## Weak list (fix as we go; each ship clears some)
+- (fixed v27c, numbers only) carving pose: knees and hips pushed toward the OUTSIDE of the turn (hint/offset sign was flipped), bindings stayed put while the skis levelled on edge (9.9 cm off), skis only matched the body's tilt; still to check on the Mac: the look from every camera, the cut groove on bright and flat light, and fps (tools/mac-test/carve_edge_look.mjs)
+- replay (Y) and NPC riders show the skis at the body's tilt only (the extra ski roll isn't in the replay buffer yet)
+- carve groove is a painted strip (shadow line + shaded floor + bright lip), not a real dent in the snow mesh; the patch is too coarse for a 3 cm cut
 - (measured 11-25, Mac) the models cost ~4-6 fps at the lift base; cut with rock far LOD (4.0M -> 1.25M tris), rock shadows only near, a very-far tree band (30 tris), lighter mid trees; remaining models cost ~2-3 fps (tools/mac-test/ab_models.mjs). The lift base itself is ~45-50 fps on Ultra in BOTH v24 and this branch on a warm Air: near branch-card trees (to 520 m) are ~1/3 of the frame
 - (fixed 11-25) terminal hood glass band now four framed windows; wagon nose rounded with swept projector headlights and a real grille
 - (fixed v25) kicker side walls were vertical boxes; now sloped (wallAng)
