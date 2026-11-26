@@ -2,19 +2,22 @@
 // One spring-damper per outfit stands in for the loose fabric. Wind from your speed blows it back, your body's acceleration
 // throws it around (it floats up as you leave the lip, slaps down on landing, swings out on a hard carve), spins flare it out,
 // and fast air makes the hem and sleeves flutter. The shader moves only the loose parts: jacket hem, sleeves, pant legs.
-const CLOTH_DEF={amount:1,wind:1,swing:1,flutter:1,flare:1,stiff:55,bounce:0.32};
+const CLOTH_DEF={amount:1,wind:1,swing:1,flutter:1,flare:1,stiff:55,bounce:0.32,tail:1,tailStiff:26,tailDamp:3.2,model:1};
 const CLOTH=sysStore('baldy.cloth',CLOTH_DEF);
-function clothState(){return {D:new THREE.Vector3(),V:new THREE.Vector3(),u:{uCloth:{value:new THREE.Vector3()},uFlut:{value:0},uFlare:{value:0},uT:{value:0},uHip:{value:1}},pv:new THREE.Vector3(),a:new THREE.Vector3(),init:false};}
+function clothState(){return {D:new THREE.Vector3(),V:new THREE.Vector3(),acc:new THREE.Vector3(0,-9.81,0),u:{uCloth:{value:new THREE.Vector3()},uFlut:{value:0},uFlare:{value:0},uT:{value:0},uHip:{value:1}},pv:new THREE.Vector3(),a:new THREE.Vector3(),init:false};}
 function clothShader(mat,C,kind){mat.onBeforeCompile=sh=>{Object.assign(sh.uniforms,C.u);
   sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nuniform vec3 uCloth; uniform float uFlut,uFlare,uT,uHip;')
    .replace('#include <begin_vertex>',`#include <begin_vertex>
     { float ax=abs(position.x); float w;
+      float wf=-1.0;
+      ${kind===2?`float arm=step(0.2,ax)*step(uHip+0.2,position.y); float slv=arm*clamp((ax-0.3)/0.3,0.0,1.0); w=slv*0.6; wf=max(w,clamp((uHip-0.05-position.y)/0.3,0.0,1.0)*(1.0-arm)*0.7);`:''}
       ${kind===0?`float arm=step(0.2,ax)*step(uHip+0.2,position.y); float hem=clamp((uHip+0.16-position.y)/0.34,0.0,1.0)*(1.0-arm); float slv=arm*clamp((ax-0.3)/0.3,0.0,1.0); w=max(hem,slv*0.6);`
-                :`w=clamp((uHip-0.2-position.y)/0.55,0.0,1.0); w*=w;`}
-      float ph=uT*(17.0+5.0*w)+position.x*23.0+position.y*13.0+position.z*7.0;
+                :kind===1?`w=clamp((uHip-0.2-position.y)/0.55,0.0,1.0); w*=w;`:''}
+      if(wf<0.0)wf=w;
+      float ph=uT*(17.0+5.0*wf)+position.x*23.0+position.y*13.0+position.z*7.0;
       float wav=sin(ph)*0.6+sin(ph*1.73+1.3)*0.4;
       vec3 rad=normalize(vec3(normal.x,0.0,normal.z)+1e-4);
-      transformed+=uCloth*w + normal*wav*0.016*uFlut*w + rad*uFlare*w; }`);};
+      transformed+=uCloth*w + normal*wav*0.016*uFlut*wf + rad*uFlare*w; }`);};
   mat.customProgramCacheKey=()=>'cloth'+kind; mat.needsUpdate=true;}
 const _cw=new THREE.Vector3(),_cq=new THREE.Quaternion(),_ca=new THREE.Vector3();
 function clothStep(R,dt){const M=R.mix; if(!M||!M.cloth||dt<=0)return; const C=M.cloth; dt=Math.min(dt,1/30);
@@ -32,7 +35,9 @@ function clothStep(R,dt){const M=R.mix; if(!M||!M.cloth||dt<=0)return; const C=M
   const amt=CLOTH.amount; C.u.uCloth.value.copy(C.D).multiplyScalar(amt);
   C.u.uFlut.value=Math.min(1.3,Math.pow(ws/20,1.5))*CLOTH.flutter*amt*(S.ground?0.8:1.2);
   const spin=Math.abs(S.ground?(S.yawRate||0):(S.spinR||0)); C.u.uFlare.value=Math.min(0.06,spin*spin*0.0016)*CLOTH.flare*amt;
-  C.u.uT.value=performance.now()/1000; C.u.uHip.value=MIX.hipsY;}
+  C.u.uT.value=performance.now()/1000; C.u.uHip.value=MIX.hipsY;
+  // the same forces, as an acceleration in your body's frame, for the jacket tail bones (tailStep): gravity, inertia, air drag
+  C.acc.set(0,-g,0).addScaledVector(C.a,-CLOTH.swing).addScaledVector(wv,0.022*ws*CLOTH.wind).applyQuaternion(_cq);}
 function aimBone(M,bn,parentWQ,D,Hn){
   const d=_va.copy(D).normalize(), h=_vb.copy(Hn).addScaledVector(d,-Hn.dot(d)); if(h.lengthSq()<1e-8)h.set(0,0,1).addScaledVector(d,-d.z); h.normalize();
   _mB.makeBasis(d,h,_vc.crossVectors(d,h)).multiply(M.aim[bn]);
@@ -76,9 +81,93 @@ function driveMix(R){const M=R.mix; if(!M||window.__nodrive)return; const b=M.b,
     const hd=_jp.subVectors(wr,el).normalize(); hd.y-=0.25; const palm=_jm.set(-sg,-0.35,0.15).applyQuaternion(torQ);
     aimBone(M,S+'Hand',wF,hd,palm);
     // pole: grip in this hand, tip where the body planted it
-    const hand=_jm.copy(b[S+'Hand'].children[0].position).multiplyScalar(0.55).applyQuaternion(M.WQ[S+'Hand']).add(_jh.copy(wr));
+    const hand=_jm.copy((b[S+'HandMiddle1']||b[S+'Hand'].children[0]).position).multiplyScalar(0.55).applyQuaternion(M.WQ[S+'Hand']).add(_jh.copy(wr));
     A.pole.position.copy(hand); if(A.tip)A.pole.quaternion.setFromUnitVectors(_up,_jp.subVectors(hand,A.tip).normalize());
   }
+  tailStep(R,M);
+}
+// ---------- jacket tail: 8 bone chains round the hips (Blender rider only), each a 2-link pendulum in your body's frame ----------
+// Rest shape = the draped jacket. Forces: gravity relative to how your hips are tilted (crouch and the back hangs straight down
+// instead of sticking out), inertia and wind (clothStep), spin flare. The thighs push the front panels out of the way; the
+// neighbours hold the ring together so it doesn't fold through itself. NPCs and the menu rider run it too (16 points, cheap).
+const TAILD=['F','FL','L','BL','B','BR','R','FR'], _tq3=new THREE.Quaternion(),_tq4=new THREE.Quaternion(),_tq5=new THREE.Quaternion(), _tq=new THREE.Quaternion(),_tq2=new THREE.Quaternion(),_tv=new THREE.Vector3(),_tw9=new THREE.Vector3(),_tg=new THREE.Vector3(),_tk=[new THREE.Vector3(),new THREE.Vector3(),new THREE.Vector3(),new THREE.Vector3(),new THREE.Vector3()];
+function tailInit(M){ if(M.tail!==undefined)return M.tail; if(!M.b.HemF1||!M.b.HemF3)return M.tail=null;
+  const bw=M.bindWQ, bp=M.bindPos, hi=bw.Hips.clone().invert();
+  const off=k=>bp[k].clone().sub(bp.Hips).applyQuaternion(hi);
+  const near=(p,a,b,out)=>{const ab=new THREE.Vector3().subVectors(b,a), t=Math.max(0,Math.min(1,new THREE.Vector3().subVectors(p,a).dot(ab)/ab.lengthSq())); return out.copy(a).addScaledVector(ab,t);};
+  // the plane through both thighs (hip joints + mid-knee): front panels stay in front of it, lying over the thighs in a crouch
+  const tp=(hl,hr,kl,kr,out)=>out.crossVectors(_tv.subVectors(hr,hl),_tw9.addVectors(kl,kr).multiplyScalar(0.5).sub(_tk[4].addVectors(hl,hr).multiplyScalar(0.5))).normalize();
+  const n0=tp(bp.LeftUpLeg,bp.RightUpLeg,bp.LeftLeg,bp.RightLeg,new THREE.Vector3()), flip=n0.z<0?-1:1, hm=bp.LeftUpLeg.clone().add(bp.RightUpLeg).multiplyScalar(0.5);
+  const ch=TAILD.map(d=>{const n=[1,2,3].map(i=>'Hem'+d+i), c={n,off:n.map(off),L:[bp[n[1]].distanceTo(bp[n[0]]),bp[n[2]].distanceTo(bp[n[1]])],
+      rel:[hi.clone().multiply(bw[n[0]]),bw[n[0]].clone().invert().multiply(bw[n[1]])], bv:bp[n[2]].clone().sub(bp[n[1]]).applyQuaternion(bw[n[0]].clone().invert()),
+      pos0:M.b[n[0]].position.clone(), root:new THREE.Vector3(), bo:[1,2].map(j=>bp[n[j]].clone().sub(bp[n[0]])), rp:[new THREE.Vector3(),new THREE.Vector3()], q:new THREE.Quaternion(),
+      // front panels lie on the thighs and move with them; the sides half; the back hangs from the hips
+      thigh:{F:[1,0.5],FL:[1,0],FR:[1,1],L:[0.35,0],R:[0.35,1],BL:[0,0],B:[0,0],BR:[0,0]}[d], x:[new THREE.Vector3(),new THREE.Vector3()],v:[new THREE.Vector3(),new THREE.Vector3()],r:[],side:[],s0:[]};
+    // per joint (root, middle, tip): how close it sits to each thigh at bind (never pushed further in than that), which side of
+    // each thigh it is on (in the thigh bone's frame, so a panel in front of the thigh rides over it), and its distance in front of the thigh plane
+    for(const p of n.map(k=>bp[k])){c.r.push(Math.min(...['Left','Right'].map(S=>p.distanceTo(near(p,bp[S+'UpLeg'],bp[S+'Leg'],_tk[0])))));
+      c.side.push(['Left','Right'].map(S=>p.clone().sub(near(p,bp[S+'UpLeg'],bp[S+'Leg'],_tk[0])).normalize().applyQuaternion(bw[S+'UpLeg'].clone().invert())));
+      c.s0.push(flip*n0.dot(_tv.subVectors(p,hm)));
+      const o=p.clone().sub(bp.Hips).applyQuaternion(hi); c.h0=c.h0||[]; c.h0.push([o.x,o.z]);} // where it sits round the hips (their own frame): the body is inside
+    return c;});
+  const ring=[1,2].map(j=>ch.map((c,i)=>bp[c.n[j]].distanceTo(bp[ch[(i+1)%8].n[j]])));
+  return M.tail={ch,ring,init:false,t:0,tp,flip,n:new THREE.Vector3(),hm:new THREE.Vector3()};}
+// keep joint j of a chain clear of the thighs: in front of the thigh plane if it started there, on its own side of each thigh, outside it
+function tailPush(T,M,ch,j,x,v,hL,hR,kL,kR){
+  // the hips and belly: a panel stays at least 60% as far out from the hips' centre (front/back and sideways) as it hung at bind
+  for(let a=0;a<2;a++){const s0=ch.h0[j][a]; if(Math.abs(s0)<0.05)continue; const ax=_tg.set(a?0:1,0,a?1:0).applyQuaternion(T.Wb), need=Math.sign(s0)*Math.min(0.6*Math.abs(s0),0.11), sd=ax.dot(_tv.subVectors(x,T.hp));
+    if(sd*Math.sign(s0)<need*Math.sign(s0)){x.addScaledVector(ax,need-sd); if(v){const vn=v.dot(ax)*Math.sign(s0); if(vn<0)v.addScaledVector(ax,-vn*Math.sign(s0));}}}
+  if(ch.s0[j]>0.03){const need=Math.min(0.6*ch.s0[j],0.115), sd=T.n.dot(_tv.subVectors(x,T.hm)); if(sd<need){x.addScaledVector(T.n,need-sd); if(v){const vn=v.dot(T.n); if(vn<0)v.addScaledVector(T.n,-vn);}}}
+  for(let li=0;li<2;li++){const A=li?hR:hL, B=li?kR:kL, ab=_tv.subVectors(B,A), t=Math.max(0,Math.min(1,_tw9.subVectors(x,A).dot(ab)/ab.lengthSq())); const q=_tw9.copy(A).addScaledVector(ab,t), d=_tk[2].subVectors(x,q), rr=Math.min(ch.r[j],0.13)+0.006; /* a thigh in baggy pants, or less if the joint sat closer at bind */
+    if(t<0.12||d.length()>rr*2.2)continue; /* only along the thigh itself: at the hip joint the pelvis and the rest shape hold the fabric */
+    const sd=_tg.copy(ch.side[j][li]).applyQuaternion(M.WQ[li?'RightUpLeg':'LeftUpLeg']); sd.addScaledVector(ab,-sd.dot(ab)/ab.lengthSq()).normalize();
+    const k=d.dot(sd); let l=d.length();
+    if(k<0){d.copy(sd).multiplyScalar(rr); l=rr;} // swept to the wrong side: back over the top, onto its own side
+    else if(l<rr){if(l<1e-5)d.copy(sd);else d.multiplyScalar(1/l); d.multiplyScalar(rr);}
+    if(k<0||l<rr){if(v){const vn=v.dot(sd); if(vn<0)v.addScaledVector(sd,-vn);} x.copy(q).add(d);}}}
+function tailStep(R,M){const T=tailInit(M); if(!T)return; const now=performance.now()/1000; let dt=now-T.t; T.t=now;
+  const W=M.WQ.Hips, hp=M.P.Hips, amt=Math.min(2,Math.max(0,CLOTH.tail*CLOTH.amount));
+  // the hips' own frame carries the rest shape; gravity "as worn" is the down direction carried by the hips at bind
+  _tq.copy(W).multiply(_tq2.copy(M.bindWQ.Hips).invert());
+  const acc=(R===rider&&M.cloth)?M.cloth.acc:_tg.set(0,-g,0); const ax=_tk[3].subVectors(acc,_tw9.set(0,-g,0).applyQuaternion(_tq)); // what differs from standing in the bind pose
+  const spin=R===rider?Math.abs(S.ground?(S.yawRate||0):(S.spinR||0)):0, flare=Math.min(14,spin*spin*0.35)*CLOTH.flare;
+  const K=CLOTH.tailStiff, c=CLOTH.tailDamp, rest=(o,out)=>out.copy(o).applyQuaternion(W).add(hp);
+  const qL=_tq3.copy(M.WQ.LeftUpLeg).multiply(_tq4.copy(M.bindWQ.LeftUpLeg).invert()), qR=_tq5.copy(M.WQ.RightUpLeg).multiply(_tq4.copy(M.bindWQ.RightUpLeg).invert());
+  // thighs, from the leg loop above (hip joint -> knee)
+  const kL=jointPos(M,'LeftLeg','LeftUpLeg',_tk[0]), kR=jointPos(M,'RightLeg','RightUpLeg',_tk[1]), hL=M.P.LeftUpLeg, hR=M.P.RightUpLeg;
+  T.tp(hL,hR,kL,kR,T.n).multiplyScalar(T.flip); T.hm.addVectors(hL,hR).multiplyScalar(0.5); T.Wb=W; T.hp=hp;
+  // chain roots sit on the hips, but a lifted thigh shoves them up and out (the jacket bunches over the hip crease)
+  for(const ch of T.ch){rest(ch.off[0],ch.root); if(amt>0)tailPush(T,M,ch,0,ch.root,null,hL,hR,kL,kR);
+    // this panel's frame: the hips', turned toward its thigh's; its rest joints hang from the (pushed) root in that frame
+    const [wt,side]=ch.thigh; ch.q.copy(_tq); if(wt>0)ch.q.slerp(_tq4.copy(qL).slerp(qR,side),wt);
+    for(const j of [0,1])ch.rp[j].copy(ch.bo[j]).applyQuaternion(ch.q).add(ch.root);}
+  if(!T.init||!(dt>0)||dt>0.5){for(const ch of T.ch)for(const j of [0,1]){ch.x[j].copy(ch.rp[j]);ch.v[j].set(0,0,0);} T.init=true; dt=0;}
+  dt=Math.min(dt,1/30); const n=dt>0?Math.max(1,Math.ceil(dt*120)):0, h=n?dt/n:0;
+  for(let it=0;it<n;it++){
+    for(const ch of T.ch){const axc=_tk[4].copy(acc).sub(_tw9.set(0,-g,0).applyQuaternion(ch.q)); // forces beyond what the panel feels standing in the bind pose
+      for(const j of [0,1]){const x=ch.x[j],v=ch.v[j], r=ch.rp[j];
+        // spring back to the draped shape + outside forces + flare outward from the hips' axis
+        const f=_tw9.subVectors(r,x).multiplyScalar(K).add(axc).addScaledVector(v,-c);
+        if(flare>0){const o=_tk[2].copy(r).sub(hp); o.y=0; const l=o.length(); if(l>1e-4)f.addScaledVector(o,flare*(j+1)*0.5/l);}
+        v.addScaledVector(f,h); x.addScaledVector(v,h);}}
+    // the ring of panels holds together, softly (no folding through each other, no splitting apart)
+    for(const j of [0,1])for(let i=0;i<8;i++){const a=T.ch[i].x[j], b=T.ch[(i+1)%8].x[j], d0=T.ring[j][i]; _tv.subVectors(b,a); const l=_tv.length()||1e-6;
+      const tgt=Math.max(d0*0.6,Math.min(d0*1.4,l)); if(tgt!==l){_tv.multiplyScalar((l-tgt)/l*0.25); a.add(_tv); b.sub(_tv);}}
+    // thighs, then the fabric's lengths last (joint 1 from the chain root, joint 2 from joint 1)
+    for(const ch of T.ch){for(const j of [0,1])tailPush(T,M,ch,j+1,ch.x[j],ch.v[j],hL,hR,kL,kR);
+      for(const j of [0,1]){const a=j?ch.x[0]:ch.root, x=ch.x[j]; _tv.subVectors(x,a); const l=_tv.length()||1e-6; x.copy(a).addScaledVector(_tv,ch.L[j]/l);}
+      // fabric doesn't fold back on itself: the lower link bends at most ~70° from the upper one
+      const e1=_tv.subVectors(ch.x[0],ch.root).normalize(), e2=_tw9.subVectors(ch.x[1],ch.x[0]).normalize(), dc=e1.dot(e2);
+      if(dc<0.34){e2.addScaledVector(e1,(0.34-dc)*1.6).normalize(); ch.x[1].copy(ch.x[0]).addScaledVector(e2,ch.L[1]);}}
+  }
+  // pose the bones: root moved by the thighs, then aim each link at the simulated joint (blended with the rest shape by Jacket tail swing)
+  for(const ch of T.ch){const r0=ch.root, r1=_tk[0].copy(ch.rp[0]);
+    M.b[ch.n[0]].position.copy(ch.pos0).add(_tk[1].subVectors(r0,rest(ch.off[0],_tk[1])).applyQuaternion(_tq2.copy(W).invert()));
+    const x1=_tv.copy(r1).lerp(ch.x[0],amt); const d0=rest(ch.off[1],_tw9).sub(rest(ch.off[0],_tk[1])).normalize(); /* the bone's own rest direction under the hips */ const d1=x1.sub(r0).normalize();
+    const w1=setWQ(M,ch.n[0],W,_tq2.setFromUnitVectors(d0,d1).multiply(_tq.copy(W).multiply(ch.rel[0])));
+    const p1=_tk[1].copy(r0).addScaledVector(d1,ch.L[0]), r2=_tk[0].copy(ch.bv).applyQuaternion(w1).add(p1).lerp(ch.x[1],amt);
+    const e0=_tw9.copy(ch.bv).applyQuaternion(w1).normalize(), e1=r2.sub(p1).normalize();
+    setWQ(M,ch.n[1],w1,_tq2.setFromUnitVectors(e0,e1).multiply(_tq.copy(w1).multiply(ch.rel[1])));}
 }
 
 const rider=buildRider(); const skier=rider.root; scene.add(skier);

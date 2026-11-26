@@ -32,9 +32,9 @@ Status: PASS / FAIL / PART / TODO (roadmap step not reached yet). How checked: A
 | C4 | Pause freezes everything | lifts, NPCs, sim stop when paused | N | PASS |
 
 ## 3. Rider and outfit
-| R1 | Realistic rider like the video (long baggy jacket, baggy pants) | front/side/back close-ups | A | PART (baggy outfit with folds; Blender rebuild is roadmap 9) |
+| R1 | Realistic rider like the video (long baggy jacket, baggy pants) | front/side/back close-ups | A | PART (v10 Blender rider with draped long jacket + baggy pants, cloud renders only; needs a look on the Mac) |
 | R2 | Body parts move fluidly | pose sequence through a carve/landing | A | PASS |
-| R3 | Outfit flows with wind and reacts to physics | hem lifts in air, slaps on landing, flutter at speed | N+A | PART (shader cloth; real hem bones later) |
+| R3 | Outfit flows with wind and reacts to physics | hem lifts in air, slaps on landing, flutter at speed | N+A | PART (v10: jacket tail on 24 hem bones swings with inertia, gravity, wind, floats in the air, flares on spins; tests/riderfit.mjs; not checked in a browser) |
 | R4 | Gloves grip the poles (weak list) | close-up of hands | A | PASS (thumbs fixed) |
 | R5 | Snow sticks on rider after powder/crash | visual check | A | TODO |
 
