@@ -56,7 +56,7 @@ function updateSkier(dt){
   if(S.crashed){crashBody(dt); return;
   }
   // visual sink and root orientation blend (no snaps on tiny hops off rollers)
-  S.visSink=(S.visSink||0)+((S.ground?Math.max(S.sink,0.3*Math.min(1,(S.powder||0)/0.35)):0)-(S.visSink||0))*Math.min(1,dt*9); skier.position.y+=fineSnow(S.pos.x,S.pos.z)*0.85-0.025*FEEL.bite-S.visSink*FEEL.powSink; // in powder the skis always ride a little under the surface, cutting through it
+  S.visSink=(S.visSink||0)+((S.ground?Math.max(S.sink,0.3*Math.min(1,(S.powder||0)/0.35)):0)-(S.visSink||0))*Math.min(1,dt*9); skier.position.y+=fineSnow(S.pos.x,S.pos.z)+0.02-0.01*FEEL.bite-S.visSink*FEEL.powSink; // ride ON the drawn snow (it is drawn at H + fine relief + 2 cm; the skis sat ~5 cm under it, only tips and tails showing) // in powder the skis always ride a little under the surface, cutting through it
   if(BOOT.on){qSk.setFromAxisAngle(Y,S.psi); skier.quaternion.slerp(qSk,Math.min(1,dt*10));} // on foot you stand upright to gravity, not square to the slope
   else if(S.ground){
     // the whole body's tilt into the turn rides a damped spring instead of snapping with the edge input: the rider rolls

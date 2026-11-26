@@ -135,6 +135,8 @@ v12: no edge catch, easier flips (flipUp 5.4), cliff zones red fill on maps. M1 
 - Pop consistency: air control can start a spin/flip (airSpinRate/Cap, airFlipRate/Cap): air-started spins 130-160° -> 355-374°, flips 64-78° -> ~300° + landing assist (tests/popspin.js); armed by a pop or a key pressed in the air, so a lean held off a roller does not spin you; holding Space long still pops (popHoldMax 8 s).
 - Fewer crashes: no high-side mid edge change, under-lean tolerance 1.5x (leanOutTol), powder forgives landings (powForgive) and tips dive less (powDive). Random-rider test (tests/powmonkey.js, powder/steep/black): 13/18 crashes -> 4-8/18.
 - Carving look: both skis now sit within 5 mm of the snow (inside ski was 9.5 cm under, outside 10.5 cm above: legs were rigid while the body tipped); the inside leg folds (FEEL.footLevel), the edge rides on the surface (tests/skih.js).
+## v26g (2026-11-26) skis ride on the drawn snow
+- Kyle: "look more connected and realistic". Root cause found: the snow is drawn at H + fine relief + 2 cm, but the rider sat at H + 0.85 x relief - 2.5 cm, so the skis were ~5 cm under the visible snow with only tips and tails showing, everywhere, standing and carving. The rider now rides on the drawn surface (edge bites ~1 cm); with v26f's foot leveling both skis show fully in every pose (tools/mac-test/stand_look.mjs, rider_look.mjs).
 ## v27 (2026-11-26) ONE open world: Baldy + Dollar + Ketchum + Sun Valley Village + Hailey + Bellevue (Kyle 11-25)
 - One seamless map, 19 x 31 km, on real USGS 3DEP elevation (10 m valley grid; Baldy keeps its 15 m + 4 m lidar; Dollar has its own 2 m lidar region); heights and layers blend across region edges. No load screens; ?map=dollar is gone (Dollar is part of the world).
 - Streaming quadtree terrain (19_world_terrain): 64x64-cell nodes from 32 km down to 256 m leaves (4 m cells, lidar relief), split by distance, built in the background, parent drawn until children are ready, skirts, LRU free. ~200 nodes drawn. Near: the 1.5 m patch as before.
@@ -160,7 +162,7 @@ v12: no edge catch, easier flips (flipUp 5.4), cliff zones red fill on maps. M1 
 - (part fixed v27) roads drawn + plowed in towns; car still drives on the terrain surface (no road physics), no traffic
 - (boot prints fixed v24) knees a bit bent walking
 - (fixed 11-25, Mac) Ultra steady 60: carving 60/56.5, helmet cam 60/56.4, park jump 59.9/46 (AO 4x cheaper, teleport shader stall gone); re-verify once the Mac is on power
-- groomer ski sink ~0.15 m; small spine snaps linking turns (Mac test)
+- (fixed v26g) skis sank ~5 cm under the drawn snow; small spine snaps linking turns (Mac test)
 - snow sticking on rider not built
 - open-loop lane test (A/D every 0.6 s even in the air) now spins in long airs on the green/rollers lanes and lands sideways: real input wiggled mid-air spins you now
 - character realism (connected look): next pass
