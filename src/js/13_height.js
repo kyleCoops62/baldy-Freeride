@@ -5,10 +5,11 @@ function H(x,z){
   const cw=ctAt(x,z); if(cw>0)h+=(CT.h-h)*cw; // graded cat tracks (13_cat_tracks)
   h=rvCarve(x,z,h); // river channels (13_rivers)
   {const rw=rdAt(x,z); if(rw>0)h+=(RD.h-h)*rw;} // plowed streets lie flat (25_towns)
+  const pw=padAt(x,z); if(pw>0)h+=(PAD.h-h)*pw; const npw=1-pw, pcap=PAD.cap; if(h>pcap)h=pcap; // graded lift-station pads (below)
   const gr=GROOM(x,z), bumpRun=Math.max(0,1-Math.abs(gr-0.5)/0.22), groomed=Math.max(0,(gr-0.6)/0.4);
-  const m=Math.max(MOG(x,z),bumpRun)*(1-groomed); if(m>0.02)h+=m*0.26*TER.moguls*(vnoise(x/4.2+3.3,z/4.2-8.1)*2-1);
-  const st=stA?STYPE(x,z):0; if(st===2)h+=0.07*TER.sastrugi*Math.sin(x*1.9+z*0.7+vnoise(x/6,z/6)*4); // sastrugi ridges
-  return h+parkH(x,z)+FEAT(x,z)+editH(x,z);
+  const m=Math.max(MOG(x,z),bumpRun)*(1-groomed)*npw; if(m>0.02)h+=m*0.26*TER.moguls*(vnoise(x/4.2+3.3,z/4.2-8.1)*2-1);
+  const st=stA&&npw>0?STYPE(x,z):0; if(st===2)h+=0.07*npw*TER.sastrugi*Math.sin(x*1.9+z*0.7+vnoise(x/6,z/6)*4); // sastrugi ridges
+  return Math.min(pcap,h+parkH(x,z)+FEAT(x,z)*npw)+editH(x,z);
 }
 // fine wind ripples: drawn but too small to steer the skier
 function fineSnow(x,z){const gr=GROOM(x,z), k=gr>0.6?0.15:0.5+1.3*(1-Math.min(1,gr*2));return TER.ripples*k*(0.05*vnoise(x/2.6,z/2.6)+0.025*vnoise(x/1.1+7.1,z/0.8-3.3));}
@@ -35,3 +36,29 @@ function normalAt(x,z,out=_n,e=3){
   return out.set(-hx,1,-hz).normalize();
 }
 function lonlat(lat,lon){return [ (lon-DEM.lon0)/(DEM.lon1-DEM.lon0)*W-W/2, (DEM.lat1-lat)/(DEM.lat1-DEM.lat0)*Hd-Hd/2 ];}
+// ---- lift-station pads (Kyle 11-26, "chairs dip at the stations"): like a real resort, the snow at each chair or gondola
+// terminal is graded flat from behind the bullwheel to just past the loading spot (LIFTF.loadS out), so the haul rope runs level
+// at loading height through the station and the chairs stay on it. Each pad sits at the mean bare height along its centre line
+// (half cut, half fill) and fades into the slope over PAD.fadeF m along the line (the unloading ramp at a top) and PAD.fadeW across.
+const PAD={on:1,back:7,over:4,cap:Infinity,hw:9.5,fadeB:6,fadeF:14,fadeW:7,list:[],grid:new Map(),gs:48,h:0};
+// the lift line used for ropes and pads: towers closer than loadS+6 m to a terminal are dropped, so the loading spot is clear
+function liftKeep(p,LS){ if(p.length<3)return p; const d=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]), A=p[0], B=p[p.length-1], gap=LS+6;
+  const q=p.filter((v,i)=>i===0||i===p.length-1||(d(v,A)>=gap&&d(v,B)>=gap)); return q;}
+function padBuild(){ PAD.list.length=0; PAD.grid.clear(); if(!PAD.on||typeof LIFTS==='undefined')return; const LS=LIFTF.loadS, C=LS+3, front=LS+PAD.over, raw=(x,z)=>Hb(x,z)+RES(x,z);
+  for(const L of LIFTS){ if(L.c==='carpet'||L.p.length<2)continue; const gond=L.c==='gondola', p=liftKeep(L.p.map(([lon,lat])=>lonlat(lat,lon)),LS), two=p.length===2;
+    const hang=gond?4.87:LIFTF.seatH+2.52, cab=gond?16.05:10.55, gap=gond?2.8:2.4, c0=gond?0.15:0.04;
+    for(const [E,N] of [[p[0],p[1]],[p[p.length-1],p[p.length-2]]]){ const dx=N[0]-E[0], dz=N[1]-E[1], l=Math.hypot(dx,dz)||1, fx=dx/l, fz=dz/l;
+      let sh=0,n=0; for(let u=-PAD.back+1;u<=Math.min(front,l/2);u+=2){sh+=raw(E[0]+fx*u,E[1]+fz*u); n++;}
+      const P={x:E[0],z:E[1],fx,fz,h:sh/Math.max(1,n),front:Math.min(front,l/2),gap,c0,LS};
+      P.fadeF=Math.max(3,Math.min(PAD.fadeF,l-P.front-4)); P.capEnd=Math.max(C,l-4); // pad and the trench under the rope stop short of the first tower
+      // the rope leaves the station level at P.h+hang until C, then runs straight to the first tower's sheaves (grade g)
+      P.g=two?0:(raw(N[0],N[1])+cab-(P.h+hang))/Math.max(1,l-C); PAD.list.push(P);
+      const r=Math.max(PAD.back+PAD.fadeB,P.capEnd+8)+PAD.hw+PAD.fadeW;
+      for(let gi=Math.floor((P.x-r)/PAD.gs);gi<=Math.floor((P.x+r)/PAD.gs);gi++)for(let gj=Math.floor((P.z-r)/PAD.gs);gj<=Math.floor((P.z+r)/PAD.gs);gj++){const k=gi*100003+gj;(PAD.grid.get(k)||PAD.grid.set(k,[]).get(k)).push(P);}}}}
+// pad weight at (x,z) (0 = not on a pad); writes the pad's height into PAD.h. Past the loading spot the snow is also kept under
+// the rope (PAD.cap, else Infinity): loaded skis just clear it, and the banks of that cut rise at 45 degrees
+function padAt(x,z){ PAD.cap=Infinity; if(!PAD.list.length)return 0; const l=PAD.grid.get(Math.floor(x/PAD.gs)*100003+Math.floor(z/PAD.gs)); if(!l)return 0; let best=0;
+  for(const P of l){ const rx=x-P.x, rz=z-P.z, u=rx*P.fx+rz*P.fz, v=Math.abs(rz*P.fx-rx*P.fz);
+    if(u>P.LS&&u<P.capEnd+8&&v<P.gap+12){const c=P.h+P.c0+(P.g<0?P.g*(u-P.LS):P.g*Math.max(0,u-P.LS-3))+Math.max(0,v-P.gap-2)+Math.max(0,u-P.capEnd); if(c<PAD.cap)PAD.cap=c;}
+    const fu=u<-PAD.back?1-(-PAD.back-u)/PAD.fadeB:u>P.front?1-(u-P.front)/P.fadeF:1, fv=v>PAD.hw?1-(v-PAD.hw)/PAD.fadeW:1; if(fu<=0||fv<=0)continue;
+    const a=fu*fu*(3-2*fu), b=fv*fv*(3-2*fv), w=a*b; if(w>best){best=w; PAD.h=P.h;}} return best;}

@@ -83,6 +83,9 @@ function seatedGeoLo(part){ // one simple seated rider; part 'top' takes the jac
   return mergeColored(part==='top'?top:low);
 }
 const LIFTR={near:140};
+// bullwheel (rope) height over the terminal origin, which sits 0.3 m under the graded pad: level with the rope at the loading
+// spot (seat LIFTF.seatH over the snow, or the gondola floor 0.3 m), matching models/lift_terminal_*.json
+const TERMH={chair:3.45,gond:5.15};
 function buildLifts(){
   liftW=LIFTS.map(L=>({n:L.n,c:L.c,p:L.p.map(([lon,lat])=>lonlat(lat,lon))}));
   const liftMat=new THREE.MeshStandardMaterial({vertexColors:true,roughness:0.55,metalness:0.35,envMapIntensity:0.7});
@@ -90,16 +93,25 @@ function buildLifts(){
   const tParts=[], cParts=[], termParts=[]; window._chairTw=[]; window._terms=[];
   for(const L of liftW){ if(L.c==='carpet')continue; // carpets/tows get no towers or chairs
     {const a=L.p[0],b=L.p[L.p.length-1]; if(H(a[0],a[1])>H(b[0],b[1]))L.p.reverse();} // bottom terminal first, so the up side climbs (rideable lifts need it)
-    const gond=L.c==='gondola', TH=gond?17:11.5, gap=gond?2.8:2.4, cab=TH-0.95, termH=6.4;
+    L.p=liftKeep(L.p,LIFTF.loadS); // no tower right at a loading spot (13_height)
+    const gond=L.c==='gondola', TH=gond?17:11.5, gap=gond?2.8:2.4, cab=TH-0.95, termH=gond?TERMH.gond:TERMH.chair, LS=LIFTF.loadS;
     const xs=L.p.map(p=>p[0]), zs=L.p.map(p=>p[1]);
     liftBoxes.push([Math.min(...xs)-15,Math.max(...xs)+15,Math.min(...zs)-15,Math.max(...zs)+15]);
-    const tops=L.p.map(([x,z],i)=>{const end=i===0||i===L.p.length-1;return new THREE.Vector3(x,H(x,z)+(end?termH:cab),z);});
+    const tops=L.p.map(([x,z],i)=>{const end=i===0||i===L.p.length-1;return new THREE.Vector3(x,H(x,z)+(end?termH-0.3:cab),z);});
+    // the rope runs level through the station (on its sheaves, no sag) to the loading spot, held at loading height there by the
+    // terminal's line-side sheave train, and only then climbs to the first tower: so a chair is at seat height on its own rope
+    // (the corner sits 3 m past the spot and is rounded off over 6 m, so the chairs swing smoothly onto the climb)
+    const knot=[], hang=(gond?4.55:2.5)+(gond?0.3:LIFTF.seatH)+0.02, KC=LS+3;
+    for(const [i,j] of [[0,1],[tops.length-1,tops.length-2]]){const A=tops[i],B=tops[j], l=Math.hypot(B.x-A.x,B.z-A.z); if(l<KC+3)continue;
+      const x=A.x+(B.x-A.x)*KC/l, z=A.z+(B.z-A.z)*KC/l; knot.push([i===0?1:tops.length-1,new THREE.Vector3(x,H(A.x,A.z)+hang,z)]);}
+    for(const [at,v] of knot.sort((a,b)=>b[0]-a[0])){tops.splice(at,0,v); v.knot=1;}
+    tops[0].term=tops[tops.length-1].term=1;
     const tg=towerGeo(TH,gap), terg=terminalGeo(gap,termH);
     L.p.forEach(([x,z],i)=>{
       const y=H(x,z), end=i===0||i===L.p.length-1;
       const nb=L.p[end?(i===0?1:i-1):i+1], pb=L.p[end?(i===0?1:i-1):i-1];
       const yaw=end?Math.atan2(nb[0]-x,nb[1]-z):Math.atan2(nb[0]-pb[0],nb[1]-pb[1]);
-      const g2=(end?terg:tg).clone(); g2.rotateY(yaw); g2.translate(x,groundY(x,z,1.5)-0.2,z); if(!gond&&!end){cParts.push(g2);_chairTw.push([x,groundY(x,z,1.5)-0.2,z,yaw,cab]);} else if(end){termParts.push(g2); _terms.push([x,groundY(x,z,1.5)-0.2,z,yaw,gond?1:0]);} else tParts.push(g2);
+      const y0=end?H(x,z)-0.3:groundY(x,z,1.5)-0.2, g2=(end?terg:tg).clone(); g2.rotateY(yaw); g2.translate(x,y0,z); if(!gond&&!end){cParts.push(g2);_chairTw.push([x,y0,z,yaw,cab]);} else if(end){termParts.push(g2); _terms.push([x,y0,z,yaw,gond?1:0]);} else tParts.push(g2);
       towers.push([x,y,z,1,end?'station':'tower']);
     });
     const sides=[];
@@ -107,8 +119,12 @@ function buildLifts(){
       const pts=[];
       for(let i=0;i<tops.length-1;i++){const A=tops[i],B=tops[i+1];const d=B.clone().sub(A);const perp=new THREE.Vector3(-d.z,0,d.x).normalize().multiplyScalar(gap*side);
         const len=d.length(), segs=Math.max(2,Math.ceil(len/8));
-        for(let k=0;k<segs;k++){const u=k/segs;pts.push(A.clone().lerp(B,u).add(perp).add(new THREE.Vector3(0,-4*u*(1-u)*Math.min(3.5,len/50),0)));}}
+        const sag=A.knot||B.knot?0:Math.min(3.5,len/50); // spans off the station's sheave train are pulled taut (and kept clear by PAD.cap)
+        for(let k=0;k<segs;k++){const u=k/segs; if(!k&&A.knot)pts.knots=(pts.knots||[]).concat(pts.length); pts.push(A.clone().lerp(B,u).add(perp).add(new THREE.Vector3(0,-4*u*(1-u)*sag,0)));}}
       const last=tops[tops.length-1].clone();const d0=tops[tops.length-1].clone().sub(tops[tops.length-2]);last.add(new THREE.Vector3(-d0.z,0,d0.x).normalize().multiplyScalar(gap*side));pts.push(last);
+      for(const ki of (pts.knots||[]).sort((a,b)=>b-a)){const K=pts[ki], P0=pts[ki-1], P2=pts[ki+1], a=Math.min(3,0.45*K.distanceTo(P0)), b=Math.min(3,0.45*K.distanceTo(P2));
+        const B0=K.clone().addScaledVector(P0.clone().sub(K).normalize(),a), B2=K.clone().addScaledVector(P2.clone().sub(K).normalize(),b), arc=[];
+        for(let t=0;t<=6;t++){const u=t/6; arc.push(B0.clone().multiplyScalar((1-u)*(1-u)).addScaledVector(K,2*u*(1-u)).addScaledVector(B2,u*u));} pts.splice(ki,1,...arc);}
       {const cv=new THREE.CatmullRomCurve3(pts,false,'centripetal');const cm=new THREE.Mesh(new THREE.TubeGeometry(cv,pts.length*3,gond?0.032:0.026,6,false),cableSteel);cm.castShadow=false;scene.add(cm);}
       const cum=[0];for(let i=1;i<pts.length;i++)cum.push(cum[i-1]+pts[i].distanceTo(pts[i-1]));
       sides.push({pts,cum,len:cum[cum.length-1],dirSign:side<0?1:-1,up:side<0,side,L,gap});

@@ -11,7 +11,7 @@ function fn(file,name){const s=src(file), i=s.indexOf('function '+name+'('); if(
   for(;j<s.length;j++){if(s[j]==='{')d++; else if(s[j]==='}'&&--d===0)break;} return s.slice(i,j+1);}
 const helpers=[fn('22_trees.js','rng'),fn('30_rider_model.js','roundBox'),fn('58_npc.js','npcAt'),fn('30_rider_model.js','ik'),'const _ik1=new THREE.Vector3(),_ik2=new THREE.Vector3();',src('31_rider_pose.js')].join('\n');
 const stubs=`globalThis.window=globalThis;
-const H=(x,z)=>2000+0.32*z+3*Math.sin(x/40)*Math.cos(z/55), Hb=H, fineSnow=()=>0, groundY=(x,z)=>H(x,z)-0.1, lonlat=(lat,lon)=>[lon,lat];
+const Hraw=(x,z)=>2000+0.32*z+3*Math.sin(x/40)*Math.cos(z/55), Hb=Hraw, RES=()=>0, H=(x,z)=>{const h=Hraw(x,z), w=padAt(x,z); return Math.min(PAD.cap,w?h+(PAD.h-h)*w:h);}, fineSnow=()=>0, groundY=(x,z)=>H(x,z)-0.1, lonlat=(lat,lon)=>[lon,lat];
 const normalAt=(x,z,o)=>o.set(0,1,0), Y=new THREE.Vector3(0,1,0), scene={add(){}}, camera={position:new THREE.Vector3(0,2000,-60)};
 const LIFTS=[{n:'Test',c:'chair_lift',p:[[0,0],[0,150],[0,300],[0,450],[0,600],[0,750],[0,900]]},
              {n:'Back',c:'chair_lift',p:[[300,700],[300,500],[300,300],[300,100]]}]; // drawn top first
@@ -28,7 +28,7 @@ function placeAt(x,z){placed={x,z}; S.pos.set(x,H(x,z),z);} let camInit=false,ca
 `;
 const driver=`
 const out=[]; let fails=0; const ok=(name,pass,info)=>{out.push((pass?'PASS ':'FAIL ')+name+'  '+info); if(!pass)fails++;};
-buildLifts(); liftInit();
+padBuild(); buildLifts(); liftInit();
 const chairs=riders.filter(r=>!r.gond), pos=chairs.map(()=>new THREE.Vector3()), last=chairs.map(()=>null);
 const m4=new THREE.Matrix4(), q=new THREE.Quaternion(), sc=new THREE.Vector3(), seen=chairs.map(()=>({up:0,down:0,arcs:0}));
 _chairs.setMatrixAt=(i,m)=>{m.decompose(pos[i],q,sc);};
@@ -37,8 +37,13 @@ const back=liftW.find(L=>L.n==='Back'); ok('lift drawn top-first is reversed so 
 for(const L of liftW){ const up=L.sides.find(s=>s.up); ok(L.n+': up side climbs', up.pts[up.pts.length-1].y>up.pts[0].y+50, 'rise '+(up.pts[up.pts.length-1].y-up.pts[0].y).toFixed(0)+' m');
   for(const sd of L.sides)for(const [k,s] of [['bottom',LS],['top',sd.len-LS]]){ liftSideAt(sd,s,_lv); const r={sd,s}; const seat=_lv.y-chairDip(r)-2.5-H(_lv.x,_lv.z)-0.02;
     ok(L.n+' '+(sd.up?'up':'down')+' side '+k+' spot: seat height', Math.abs(seat-LIFTF.seatH)<0.01, seat.toFixed(3)+' m (want '+LIFTF.seatH+')');}}
-for(const L of liftW)for(const sd of L.sides){let lo=99; for(let de=0;de<=12;de+=0.25)for(const s of [de,sd.len-de]){liftSideAt(sd,s,_lv); lo=Math.min(lo,_lv.y-chairDip({sd,s})-2.5-0.6-H(_lv.x,_lv.z));}
-  ok(L.n+' '+(sd.up?'up':'down')+': hanging skis clear the station deck (0.71 m) inside 12 m of the bullwheel', lo>0.76, 'lowest skis '+lo.toFixed(2)+' m');}
+for(const L of liftW)for(const sd of L.sides){let lo=99; for(let s=0;s<=LS+2;s+=0.25)for(const q of [s,sd.len-s]){liftSideAt(sd,q,_lv); lo=Math.min(lo,_lv.y-chairDip({sd,s:q})-2.975-H(_lv.x,_lv.z));}
+  ok(L.n+' '+(sd.up?'up':'down')+': an empty chair clears the snow all through the station', lo>0.12, 'lowest footrest '+lo.toFixed(2)+' m over the snow');
+  ok(L.n+' '+(sd.up?'up':'down')+': chairs hang straight off the rope at both loading spots (no dip)', Math.max(sd.dipA,sd.dipB)<0.05, 'dip '+(Math.max(sd.dipA,sd.dipB)*100).toFixed(1)+' cm');
+  {let a=liftSideAt(sd,0,new THREE.Vector3()).y, b=liftSideAt(sd,LS,new THREE.Vector3()).y, c=liftSideAt(sd,sd.len,new THREE.Vector3()).y, d=liftSideAt(sd,sd.len-LS,new THREE.Vector3()).y;
+   ok(L.n+' '+(sd.up?'up':'down')+': the rope runs level from the bullwheel to the loading spot', Math.abs(a-b)<0.1&&Math.abs(c-d)<0.1, 'drop '+(a-b).toFixed(2)+' / '+(c-d).toFixed(2)+' m');}}
+for(const P of PAD.list){const h0=H(P.x,P.z), h1=H(P.x+P.fx*LS,P.z+P.fz*LS), h2=H(P.x+P.fx*LS-P.fz*6,P.z+P.fz*LS+P.fx*6);
+  ok('station pad is graded flat from the bullwheel to the loading spot', Math.abs(h1-h0)<0.01&&Math.abs(h2-h0)<0.01, 'slope '+(h1-h0).toFixed(3)+' m over '+LS+' m (bare slope '+(Hraw(P.x+P.fx*LS,P.z+P.fz*LS)-Hraw(P.x,P.z)).toFixed(1)+' m)');}
 {let st=0; for(const L of liftW)for(const sd of L.sides)for(let s=0;s<sd.len-0.5;s+=0.5){liftSideAt(sd,s,_lv); st=Math.max(st,Math.abs(chairDip({sd,s:s+0.5})-chairDip({sd,s}))/0.5);}
   ok('the dip to the loading spot is no steeper than 38 degrees off the rope', Math.atan(st)*180/Math.PI<38, (Math.atan(st)*180/Math.PI).toFixed(1)+' deg');}
 const sp=LSPOTS.find(s=>s.L.n==='Test');
@@ -67,7 +72,7 @@ ok('everyone on a chair at the top gets off as a skier (riders shown = skiers of
 // you: line up, board, ride, get off
 S.pos.set(sp.x+12,0,sp.z-8); liftStart(sp); ok('L near the loading spot puts you in line', LR.on&&LR.wait, 'wait '+LR.tg.toFixed(2)+' s skate');
 let t=0, tBoard=null, tOff=null, minSeat=99; const r=LR.r;
-while(t<600&&LR.on){ updateLifts(dt); t+=dt; if(tBoard===null&&r.player)tBoard=t; if(r.player){const sY=LR.cpos.y-2.5-H(LR.cpos.x,LR.cpos.z); minSeat=Math.min(minSeat,sY);} }
+while(t<600&&LR.on){ updateLifts(dt); t+=dt; if(tBoard===null&&r.player)tBoard=t; if(r.player){const sY=LR.cpos.y-2.5-H(LR.cpos.x,LR.cpos.z);  minSeat=Math.min(minSeat,sY);} }
 tOff=t; ok('the chair picked you up after you reached the spot', tBoard!==null&&tBoard>=LR.tg, 'boarded at '+(tBoard||0).toFixed(1)+' s, skate took '+LR.tg.toFixed(1)+' s');
 const upLen=sp.sd.len-2*LS, want=upLen/(4.6*LIFTF.speed); ok('ride takes real time for the rope length', Math.abs((tOff-tBoard)-want)/want<0.12, (tOff-tBoard).toFixed(1)+' s ride, rope '+upLen.toFixed(0)+' m at 4.6 m/s = '+want.toFixed(1)+' s (chairs slow near the terminals)');
 ok('you got off at the top spot', placed&&Math.hypot(placed.x-sp.top.x,placed.z-sp.top.z)<1.5, placed?('off '+Math.hypot(placed.x-sp.top.x,placed.z-sp.top.z).toFixed(2)+' m from the spot'):'never');
@@ -125,7 +130,8 @@ liftUnseat(); ok('getting off puts skis and bindings back', rider.skis[1].positi
   liftClear();}
 console.log(out.join('\\n')); console.log(fails?fails+' FAILED':'all passed'); if(fails)process.exitCode=1;
 `;
+const hSrc=src('13_height.js'), pads=hSrc.slice(hSrc.indexOf('const PAD='));
 const sysSrc=src('50_systems.js'), rpSrc=src('84_replay_photo.js');
 const replay=sysSrc.slice(sysSrc.indexOf('const REPLAY_DEF'),sysSrc.indexOf('\n',sysSrc.indexOf("settings:[{g:'Replay'")))+'\n'+rpSrc.slice(rpSrc.indexOf('const RPF='),rpSrc.indexOf('const _rps='));
-const code=helpers+'\n'+stubs+'\n'+src('24_lifts.js')+'\n'+src('59_lift_ride.js')+'\n'+replay+'\n'+driver;
+const code=helpers+'\n'+stubs+'\n'+src('24_lifts.js')+'\n'+src('59_lift_ride.js')+'\n'+replay+'\n'+pads+'\n'+driver;
 vm.runInNewContext(code,{THREE,console,Math,performance,process},{filename:'lift_ride_sandbox.js'});

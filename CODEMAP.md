@@ -29,9 +29,10 @@ CAT TRACKS (Kyle 11-25: "make them flatter but still let you gain momentum")
 - state/config: CT
 - functions: ctBuild, ctAt
 
-## 13_height.js (37 lines)
+## 13_height.js (64 lines)
 snow height: H() is the surface you ride (terrain + park + features + editor), Hb() the bare DEM, normals, lat/lon
-- functions: groundY, H, fineSnow, Hb, HbB, COV, normalAt, lonlat
+- state/config: PAD
+- functions: groundY, H, fineSnow, Hb, HbB, COV, normalAt, lonlat, liftKeep, padBuild, padAt
 
 ## 13_rivers.js (32 lines)
 RIVERS (Kyle 11-26: "there's no Big Wood River")
@@ -88,9 +89,9 @@ rocks: fractured granite boulders (shared by the mountain scatter and the F4 edi
 - state/config: ROCK_DEF, ROCKGEO
 - functions: weldGeo, rockGeo, rockAssets, rockSnow, rockModels, buildRocks, updateRocks
 
-## 24_lifts.js (192 lines)
+## 24_lifts.js (208 lines)
 lifts (OpenStreetMap aerialway lines via Overture Maps)
-- state/config: STEEL, LIFTR, TERM
+- state/config: STEEL, LIFTR, TERMH, TERM
 - functions: nearLiftBox, mergeColored, towerGeo, terminalGeo, chairGeo, cabinGeo, lowSki, seatedGeo, seatedGeoLo, buildLifts, gltfParts, instParts, termModels, updateTerms, liftModels, liftArcPose, updateLifts
 
 ## 25_towns.js (257 lines)
