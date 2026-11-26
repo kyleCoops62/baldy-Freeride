@@ -38,18 +38,18 @@ RIVERS (Kyle 11-26: "there's no Big Wood River")
 - state/config: RV
 - functions: rvBuild, rvAt, rvNear, rvCarve
 
-## 14_park_kickers.js (66 lines)
+## 14_park_kickers.js (52 lines)
 terrain park: four real tabletop kickers (S, M, L, XL) on an open 18° fall line
 - state/config: PARK, KICK, KICK_DEF
-- functions: kickDims, initPark, parkUV, parkLip, kickerProfile, kickCut, kickWall, kickPack, kickRampAt, rampFoot, parkCheck, parkH
+- functions: kickDims, initPark, parkUV, parkLip, kickerProfile, kickCut, kickWall, kickRampAt, rampFoot, parkCheck, parkH
 
-## 14_superpipe.js (83 lines)
+## 14_superpipe.js (102 lines)
 SUPERPIPE: a 22 ft competition halfpipe (Kyle 11-26 "there's no superpipe"), an editor object (F4) that replaces the snow under it
-- state/config: PIPE, PIPE_DEF, PIPEF
+- state/config: PIPE, PIPE_DEF, PIPEF, PIPE_VPHYS
 - saved settings: baldy.pipe
-- functions: pipeDims, pipeBase, pipeFit, pipeProf, pipeSurf, pipeObj, pipeH, pipeAt, pipeNormal, pipePatch, pipeTerrainSync, pipeMesh
+- functions: pipeDims, pipeBase, pipeFit, pipeProf, pipeDV, pipeSurf, pipeObj, pipeH, pipeAt, pipeNormal, pipePatch, pipeTerrainSync, pipeMesh
 
-## 15_testmap.js (65 lines)
+## 15_testmap.js (63 lines)
 PHYSICS TEST MAP: a compact course built from the game's own pieces, for tuning feel fast (menu: Test map)
 - state/config: TESTMAP, TM
 - functions: tmLane, tmIdx, tmLaneH, tmH, buildTestWorld, tmGo, tmStarts, tmSeed, tmMarkers
@@ -59,7 +59,7 @@ three setup
 - state/config: QUALITY, QK, Q, SKY, SUNDIR, FISH
 - functions: loadEnv, fixDepthNormals, halfDepthAO, setupPost, setQuality, resize
 
-## 17_dollar.js (44 lines)
+## 17_dollar.js (42 lines)
 DOLLAR MOUNTAIN: Sun Valley's park hill, part of the open world (real 1 m lidar, real runs, lifts and lodge from OSM)
 - state/config: DL
 - functions: dollarLifts, dlRun, dlDown, dlPipe, dollarStarts, dollarSeed
@@ -99,10 +99,17 @@ lifts (OpenStreetMap aerialway lines via Overture Maps)
 - state/config: STEEL, LIFTR, TERM
 - functions: nearLiftBox, mergeColored, towerGeo, terminalGeo, chairGeo, cabinGeo, lowSki, seatedGeo, seatedGeoLo, buildLifts, gltfParts, instParts, termModels, updateTerms, liftModels, updateLifts
 
+<<<<<<< HEAD
+## 25_towns.js (257 lines)
+TOWNS: Ketchum, Sun Valley Village, Hailey, Bellevue (OpenStreetMap streets + buildings, streamed with distance LOD)
+- state/config: TOWNS, MAINROADS, TT, RD, LANDMARK, TPAL, BERM
+- functions: roadNear, townStarts, townCar, ttKey, ttDrop, townsInit, rdBuild, rdAt, townMats, ttFlip, rectDecomp, bGround, bOBB, townGeo, ttRoadMask, ttOnRoad, roadGeo, riverGeo, ttBuild, ttFree, updateTowns, roadMask, nearBuilding, worldForce
+=======
 ## 25_towns.js (392 lines)
 TOWNS: Ketchum, Sun Valley Village, Hailey, Bellevue (OpenStreetMap streets + buildings, streamed with distance LOD)
 - state/config: TOWNS, MAINROADS, TT, RD, TOWN_DEF, TOWN, WALLMAT, WL, RES_T, COM_T, TCORE, LANDMARK, BERM
 - functions: roadNear, townStarts, townCar, ttKey, ttDrop, townsInit, rdBuild, rdAt, saveTown, townRebuild, townRebuildNow, townPlanIdle, townLive, townCore, wallLook, wallArray, wallArrayLoad, townMats, ttFlip, bGround, bOBB, roofPlan, ttRun, townGeo, ttRoadMask, ttOnRoad, roadGeo, riverGeo, ttCommit, ttBuild, ttStep, ttFree, updateTowns, roadMask, nearBuilding, worldForce
+>>>>>>> origin/main
 
 ## 26_helicopter.js (13 lines)
 helicopter
@@ -118,7 +125,7 @@ rider model (shared materials, so the menu preview and the game always match)
 - state/config: MAT
 - functions: applyColors, roundBox, capsule, mesh, skiGeometry, skiTopsheet, makeTube, setTube, ik, buildRider, applyStyle
 
-## 31_rider_pose.js (80 lines)
+## 31_rider_pose.js (84 lines)
 rider pose: poseRider (2-bone IK for legs and arms, grabs GRABT, walk cycle from R.walk)
 - state/config: GRABT
 - functions: poseRider
@@ -147,10 +154,10 @@ physics
 air and landing: predictLand, takeoff (spin/flip wind-up), land (judging, squash, powder burst), scoreAir, awardTrick
 - functions: predictLand, airPitchNow, airPitch, airFollowStep, endButter, takeoff, land, scoreAir, awardTrick
 
-## 40_body_pose.js (161 lines)
+## 40_body_pose.js (145 lines)
 visuals per frame
 - state/config: SKID
-- functions: fluidBody, edgeRoll, skiDentMat, skiDent, carveLift, updateSkier, skiContact, crashBody
+- functions: fluidBody, edgeRoll, skiDentMat, skiDent, carveLift, updateSkier, crashBody
 
 ## 42_spray.js (22 lines)
 spray particles (soft round snow puffs)
@@ -206,19 +213,19 @@ NPC SKIERS: people skiing the real runs, linking turns, then "riding up" to star
 - saved settings: baldy.npc
 - functions: npcPaths, npcAt, npcGeo, npcMesh, npcSpawn, npcColor, npcPool, npcNear, npcInit, npcStandY, npcUpdate
 
-## 60_editor_types.js (77 lines)
+## 60_editor_types.js (72 lines)
 EDITOR (F4 or menu): place cliffs, kickers, hills, rocks and trees; click any one to change just that one; sculpt the snow
 - state/config: ED_TYPES, ED, EDK
-- functions: edLocal, kickAutoRun, edDims, edObjH, edRegrid, edSculptAt, editH, edCover, edDisposeMesh, edBuildMesh
+- functions: edLocal, edDims, edObjH, edRegrid, edSculptAt, editH, edCover, edDisposeMesh, edBuildMesh
 
 ## 62_rails.js (76 lines)
 rails and boxes: Blender models + their slide line, ridden by railStep()
 - state/config: RAIL_FILES, RAIL_NAMES, RAILM, RAILF
 - functions: loadRailModels, railWorld, railAt, railTry, railStep, railOff
 
-## 63_superpipe_ride.js (50 lines)
+## 63_superpipe_ride.js (83 lines)
 SUPERPIPE riding: heading on the walls, wall load, pumping, launching off the coping, the air swing, pipe trick names
-- functions: skiFwd, psiFrom, pipeKeep, pipeLoad, pipePump, pipeEdge, pipeAirStep, pipeLine, pipeSnow, pipeScore
+- functions: skiFwd, psiFrom, pipeKeep, pipeLoad, pipePump, pipeEdge, pipeAirStep, pipeLipCatch, pipeLine, pipeScore, pipeBody, pipeDragSlow, pipeTrickName
 
 ## 64_rail_gardens.js (7 lines)
 seeded rail gardens: bottom of Lower College and the top of Upper College (Saddle)
@@ -233,9 +240,9 @@ JUMP CUSTOMIZER: every kicker number grouped, presets, and a live flight preview
 an object's height change reaches its neighbours' meshes too, so rebuild everything it overlaps
 - functions: edRefresh, edRebuildAll, edPatchSoon, edState, edApply, edDefaults, edPush, edUndo, edRedo, edExport, edEnter, edExit, edPick, edPickObj, edSelBox, edBrushRing, edSculpt, edFrame, edPanel, edDelete
 
-## 67_editor_ghost_kick.js (53 lines)
+## 67_editor_ghost_kick.js (49 lines)
 editor placement ghost, edLoad (Baldy or test-map save), kicker speed checks (kickSweet auto sweet spot) and lip dye
-- functions: edGhostUpdate, edLoad, edSpeedCheck, kLandAng, kLandAngAt, kLandAng24, kickSweet, edLip
+- functions: edGhostUpdate, edLoad, edSpeedCheck, kLandAng, kLandAng24, kickSweet, edLip
 
 ## 68_hud_minimap.js (116 lines)
 HUD + minimap
@@ -260,7 +267,7 @@ input
 menu
 - functions: showScreen
 
-## 78_settings.js (112 lines)
+## 78_settings.js (108 lines)
 settings: every tuned number is a player setting (search, per-row + per-group reset, presets)
 - state/config: FEEL_GROUPS, PRESETS
 - functions: settingsList, saveWorld, savePark, buildSettings, flashSet, fillReport, setPaused, lineEntry, startLine, buildLineList, signSpot, buildSigns, start

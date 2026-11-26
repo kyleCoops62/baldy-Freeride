@@ -205,7 +205,8 @@ v12: no edge catch, easier flips (flipUp 5.4), cliff zones red fill on maps. M1 
 - presses are W/S on the rail; no butter-press spins onto/off features yet
 - (fixed v27) Dollar: real runs, names, chairs, lodge, wall-to-wall grooming, big line where the real one is
 - (fixed v27f) superpipe: 22 ft pipe on Dollar where the real one is + test lane 11; rides wall to wall, airs, spins, alley-oops (cloud harness only)
-- v27f superpipe: not yet seen or fps-checked in a browser (Mac: tools/mac-test/pipe_look.mjs); vert capped at 84° (heightfield), no overhanging coping block; pipe speed is held by a soft limit (vmax 14 m/s) rather than real snow drag; trick names are spins + Alley-oop only (no frontside/backside, McTwist, run judging); no hand drag or pipe-specific rider pose
+- (fixed v27g) superpipe weak spots: walls drawn to true 90° vert at the top (physics arc 86°, rows mapped so drawn vs ridden ≤3 cm), overhanging 15 cm coping lip (catch it and you hang up), the speed cap replaced by real snow drag + leg-work pumping (hands-off now fades, pumping holds ~6-7 m), pipe trick names (Left/Right spins, Alley-oop, Flair, Michalchuk, Cork/Double Cork, Rodeo, Misty, grab airs), hand drag on the inside hand + a pipe stance
+- v27g superpipe: still not seen or fps-checked in a browser (Mac: tools/mac-test/pipe_look.mjs); replays do not record hand drag or the pipe stance; no frontside/backside naming or run judging; lip catch is a simple zone test
 - Dollar: lifts can't be ridden yet (all lifts); big tables spaced ~45 m+run-in instead of the real 58 m pile spacing so the game's full landings fit
 - (fixed v25.3) jump customizer preview now within ~0.2 m of the game; too-fast overshoots read as very hard (true, no in-game warning yet)
 - Dollar big 1 spun pop lands at 1.6 m drop (rest <=1.5)
