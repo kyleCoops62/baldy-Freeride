@@ -53,9 +53,7 @@ function fluidBody(dt){
   return B;}
 function updateSkier(dt){
   skier.position.copy(S.pos);
-  if(S.crashed){
-    qa.setFromEuler(new THREE.Euler(S.crashSpin.x*dt,S.crashSpin.y*dt,S.crashSpin.z*dt)); skier.quaternion.multiply(qa);
-    S.crashSpin.multiplyScalar(1-1.2*dt); skier.position.y+=0.3; return;
+  if(S.crashed){crashBody(dt); return;
   }
   // visual sink and root orientation blend (no snaps on tiny hops off rollers)
   S.visSink=(S.visSink||0)+((S.ground?Math.max(S.sink,0.3*Math.min(1,(S.powder||0)/0.35)):0)-(S.visSink||0))*Math.min(1,dt*9); skier.position.y+=fineSnow(S.pos.x,S.pos.z)*0.85-0.025*FEEL.bite-S.visSink*FEEL.powSink; // in powder the skis always ride a little under the surface, cutting through it
@@ -69,11 +67,13 @@ function updateSkier(dt){
     // butter 180: rock up onto the tips (or tails), pivoting on them, so the other end lifts off the snow (part of the target pose, not stacked each frame)
     {const nb=S.revT>0&&S.revDur?Math.sin(Math.PI*Math.min(1,1-S.revT/S.revDur)):0; S.nb=(S.nb||0)+(nb-(S.nb||0))*Math.min(1,dt*18);}
     groundQuat(qSk,S.visLean); const nbA=(S.nb||0)*FEEL.nbTilt*(S.revTail?-1:1); if(Math.abs(nbA)>1e-3){qSk.multiply(qa.setFromAxisAngle(Xv,nbA)); skier.position.y+=0.82*Math.sin(Math.abs(nbA));}
-    skier.quaternion.slerp(qSk,Math.min(1,dt*(S.sinceLand<0.25?22:S.nb>0.01?24:10)));}
+    skier.quaternion.slerp(qSk,Math.min(1,dt*(S.sinceLand<0.25?22:S.nb>0.01?24:10)));
+    // tipped on edge the skis turn about the boot, which sank the inside half of the ski into the snow: lift so the edge rides on the surface and bites in just a little (FEEL.bite)
+    skier.position.y+=0.03*Math.sin(Math.min(1.1,Math.abs(S.visLean||0))*MAXEDGE*0.75);}
   else skier.quaternion.slerp(S.qAir,Math.min(1,dt*(S.airT<0.25?14:30)));
   FLAP.value=Math.min(1,S.vel.length()/22); FLAPT.value=performance.now()/1000;
   const B=fluidBody(dt);
-  poseRider(rider,Math.min(1.15,Math.max(B.c,S.grabAmt)),B.fore,B.lean,performance.now()/1000,S.grabAmt>0.05?{type:S.grab||S.airGrab,amt:S.grabAmt}:null,B); driveMix(rider); clothStep(rider,dt);
+  B.vlean=S.ground&&!S.crashed?(S.visLean||0):0; poseRider(rider,Math.min(1.15,Math.max(B.c,S.grabAmt)),B.fore,B.lean,performance.now()/1000,S.grabAmt>0.05?{type:S.grab||S.airGrab,amt:S.grabAmt}:null,B); driveMix(rider); clothStep(rider,dt);
   // ski flex: load bends the ski into reverse camber, impacts make the tips chatter
   S.flexV+=(-(S.load-1)*0.5-S.flex)*120*dt - S.flexV*9*dt; S.flex+=S.flexV*dt;
   const amp=THREE.MathUtils.clamp(-S.flex,-0.6,1.2)*0.06+(S.ground?Math.abs(S.lean)*0.03:0);
@@ -84,3 +84,24 @@ function updateSkier(dt){
     a.needsUpdate=true;});
 }
 
+
+// ---------- wipeout body (Kyle roadmap: ragdoll + crash slow-mo) ----------
+// A cheap ragdoll: while you are sliding fast the body tumbles end over end along the slide (rate from speed over a body radius),
+// arms and legs flail on loose springs; once slow it settles onto your back on the snow, head uphill, limbs sprawled.
+const _wbcq=new THREE.Quaternion(), _wbcq2=new THREE.Quaternion(), _wbcax=new THREE.Vector3(), _wbcn=new THREE.Vector3(), _wbcm=new THREE.Matrix4(), _wbcx=new THREE.Vector3(), _wbcz=new THREE.Vector3();
+function crashBody(dt){const C=S.crashB||(S.crashB={t:0,seed:Math.random()*10}); if(S.crashed>=2.39){C.t=0; C.seed=Math.random()*10;} C.t+=dt;
+  const sp=Math.hypot(S.vel.x,S.vel.z), h=H(S.pos.x,S.pos.z); normalAt(S.pos.x,S.pos.z,_wbcn,1.2);
+  const tumble=Math.min(1,Math.max(0,(sp-2.5)/5))*Math.max(0,1-C.t/FEEL.tumbleTime);
+  if(tumble>0.02){ // roll along the slide: axis = snow normal x travel direction
+    _wbcax.crossVectors(_wbcn,_wbcx.set(S.vel.x,0,S.vel.z).normalize()).normalize(); const w=Math.min(14,sp/0.55)*tumble;
+    skier.quaternion.premultiply(_wbcq.setFromAxisAngle(_wbcax,w*dt)); skier.quaternion.multiply(_wbcq2.setFromEuler(new THREE.Euler(S.crashSpin.x*dt*0.3,S.crashSpin.y*dt*0.3,S.crashSpin.z*dt*0.3))); S.crashSpin.multiplyScalar(1-1.5*dt);}
+  // settle: lying on your back, head uphill, along the fall line
+  const dx=-_wbcn.x, dz=-_wbcn.z, dl=Math.hypot(dx,dz)||1; _wbcz.copy(_wbcn); _wbcx.set(-dx/dl,0,-dz/dl).addScaledVector(_wbcn,-(-dx/dl*_wbcn.x-dz/dl*_wbcn.z)).normalize(); // head direction: uphill along the snow
+  // lie on your side: head uphill, skis across the slope (on your back the skis stood straight up)
+  _wbcz.crossVectors(_wbcn,_wbcx).normalize(); const right=_wbcax.crossVectors(_wbcx,_wbcz).normalize(); _wbcm.makeBasis(right,_wbcx,_wbcz); _wbcq.setFromRotationMatrix(_wbcm);
+  skier.quaternion.slerp(_wbcq,Math.min(1,dt*(1-tumble)*3.5));
+  // the body turns about its middle, not its feet (tumbling about the feet swung the head through the snow)
+  _wbcax.set(0,0.85,0).applyQuaternion(skier.quaternion); skier.position.set(S.pos.x,h+0.28+0.35*tumble,S.pos.z).sub(_wbcax);
+  // limbs: loose flailing while tumbling, sprawled once still
+  const B=S.fluid||fluidBody(dt), t=performance.now()/1000+C.seed; B.ar=0.6+0.4*tumble; B.wob=tumble>0.05?t:0; B.tw=Math.sin(t*5)*0.4*tumble; B.sw=Math.sin(t*3.3)*0.3*tumble;
+  poseRider(rider,0.55+0.25*Math.sin(t*7)*tumble,-0.2,Math.sin(t*4.1)*0.6*tumble,t,null,B); driveMix(rider); clothStep(rider,dt);}

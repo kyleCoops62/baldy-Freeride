@@ -13,6 +13,7 @@ function airFollowStep(){const vh=Math.hypot(S.vel.x,S.vel.z); if(FEEL.airFollow
 function endButter(){const r=Math.abs(S.butterRot);S.butterRot=0;
   if(r>2.5){const deg=Math.round(r/Math.PI)*180;awardTrick(`${S.butterNose?'Nose':'Tail'} butter ${deg}`,deg*0.8+150,false);}}
 function takeoff(kind){
+  S.toLean=input.lean; S.toFore=input.fore; S.airArm=kind==='pop'; // air control is armed by a pop, or by pressing a key in the air (a lean held off a roller is not a spin)
   const fwd=tmp2.set(Math.sin(S.psi),0,Math.cos(S.psi));
   S.switchTO=S.vel.dot(fwd)<-1;
   S.tLandK=0; const late=!S.ground; S.lipTO=kind==='lip'&&S.crouchHeld; S.ground=false; S.airT=0; if(!late){S.spin=0; S.flip=0;} S.grabT=0; S.airGrab=null; S.grab=null;
@@ -54,7 +55,7 @@ function land(){
   if(lp>0.12&&!hop){S.sink=lp*0.7;S.vel.multiplyScalar(1-0.18*soft);S.puff=Math.max(S.puff||0,Math.min(2.2,(impact0/8+soft*0.9)*FEEL.landBurst));} // powder landings explode: a white cloud that swallows your legs
   S.grab=null; S.grabAmt=0;
   // landings are judged on the angle to the slope: within ~30° rides out clean, 30–60° is sketchy, past that you go down
-  const fA=Math.pow(fg,0.35), clean=FEEL.landClean*fA, bad=FEEL.landCrash*fA;
+  const fA=Math.pow(fg,0.35), pk=1+FEEL.powForgive*soft, clean=FEEL.landClean*fA*(1+0.6*(pk-1)), bad=FEEL.landCrash*fA*pk; // deep snow catches a messy landing: you sink and come back up instead of going down
   if(hop){S.squash=Math.min(S.squash,0.15+impact/30); S.goodPop=false; return;}
   const ang=Math.max(tilt,sideways)+(grabbing?10:0);
   if(tilt>bad) return crash(`Landed ${Math.round(tilt)}° off balance`);

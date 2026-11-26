@@ -107,7 +107,7 @@ rider model (shared materials, so the menu preview and the game always match)
 - state/config: MAT
 - functions: applyColors, roundBox, capsule, mesh, skiGeometry, skiTopsheet, makeTube, setTube, ik, buildRider, applyStyle
 
-## 31_rider_pose.js (65 lines)
+## 31_rider_pose.js (71 lines)
 rider pose: poseRider (2-bone IK for legs and arms, grabs GRABT, walk cycle from R.walk)
 - state/config: GRABT
 - functions: poseRider
@@ -128,17 +128,17 @@ state
 - state/config: MASS, FEEL_DEF, FEEL_UI, FEEL, S, Y
 - functions: dragK, placeAt, respawn, flash, crash, groundQuat
 
-## 38_physics.js (218 lines)
+## 38_physics.js (221 lines)
 physics
 - functions: pickGrab, step, legsReach
 
-## 39_air_landing.js (96 lines)
+## 39_air_landing.js (97 lines)
 air and landing: predictLand, takeoff (spin/flip wind-up), land (judging, squash, powder burst), scoreAir, awardTrick
 - functions: predictLand, airPitchNow, airPitch, airFollowStep, endButter, takeoff, land, scoreAir, awardTrick
 
-## 40_body_pose.js (86 lines)
+## 40_body_pose.js (107 lines)
 visuals per frame
-- functions: fluidBody, updateSkier
+- functions: fluidBody, updateSkier, crashBody
 
 ## 42_spray.js (22 lines)
 spray particles (soft round snow puffs)

@@ -128,6 +128,13 @@ v12: no edge catch, easier flips (flipUp 5.4), cliff zones red fill on maps. M1 
 - Y = replay of the last seconds with your body pose (recorder now keeps lean, fore, crouch, grab): drone, trackside and chase cameras, pause, scrub, 0.1-2x speed; the run carries on where you left it. O = photo mode: frozen world, fly the camera, zoom, hide hints, Enter saves a PNG. Crashes drop the world to 0.3x for 1.2 s (settings). Real GPU: 60 fps in replay and photo mode (tools/mac-test/replay_look.mjs).
 ## v26d (2026-11-26) fewer wipeouts leaning into turns
 - Kyle: "eating it too easily when I lean into my turn". Leaning in too far is now forgiving (FEEL.leanInTol 1.9x, only above 11 m/s) and a fast locked carve no longer adds pivot steering on top of the edge (it out-turned your lean and high-sided you). tests/wipe.js: full-lean hold + linked turns at 6-26 m/s on 6 lanes: 0 crashes except one landing off a mogul at 22 m/s (was crashing on the black at 26 m/s and on steep holds).
+## v26e (2026-11-26) wipeouts tumble
+- Crashes: the body tumbles end over end along the slide about its middle (rate from speed), arms and legs flail, then settles on its side on the snow, head uphill (FEEL.tumbleTime); was a rigid figure spinning 0.3 m above the snow. Plays with crash slow-mo.
+## v26f (2026-11-26) Kyle's rider + physics notes
+- Hips less flexy (hipDrop 0.6, legDrive 0.75), ankles flex: shins press forward as you sink (FEEL.ankleFlex).
+- Pop consistency: air control can start a spin/flip (airSpinRate/Cap, airFlipRate/Cap): air-started spins 130-160° -> 355-374°, flips 64-78° -> ~300° + landing assist (tests/popspin.js); armed by a pop or a key pressed in the air, so a lean held off a roller does not spin you; holding Space long still pops (popHoldMax 8 s).
+- Fewer crashes: no high-side mid edge change, under-lean tolerance 1.5x (leanOutTol), powder forgives landings (powForgive) and tips dive less (powDive). Random-rider test (tests/powmonkey.js, powder/steep/black): 13/18 crashes -> 4-8/18.
+- Carving look: both skis now sit within 5 mm of the snow (inside ski was 9.5 cm under, outside 10.5 cm above: legs were rigid while the body tipped); the inside leg folds (FEEL.footLevel), the edge rides on the surface (tests/skih.js).
 ## v27 (2026-11-26) ONE open world: Baldy + Dollar + Ketchum + Sun Valley Village + Hailey + Bellevue (Kyle 11-25)
 - One seamless map, 19 x 31 km, on real USGS 3DEP elevation (10 m valley grid; Baldy keeps its 15 m + 4 m lidar; Dollar has its own 2 m lidar region); heights and layers blend across region edges. No load screens; ?map=dollar is gone (Dollar is part of the world).
 - Streaming quadtree terrain (19_world_terrain): 64x64-cell nodes from 32 km down to 256 m leaves (4 m cells, lidar relief), split by distance, built in the background, parent drawn until children are ready, skirts, LRU free. ~200 nodes drawn. Near: the 1.5 m patch as before.
@@ -155,7 +162,9 @@ v12: no edge catch, easier flips (flipUp 5.4), cliff zones red fill on maps. M1 
 - (fixed 11-25, Mac) Ultra steady 60: carving 60/56.5, helmet cam 60/56.4, park jump 59.9/46 (AO 4x cheaper, teleport shader stall gone); re-verify once the Mac is on power
 - groomer ski sink ~0.15 m; small spine snaps linking turns (Mac test)
 - snow sticking on rider not built
-- replay: no ragdoll in crashes yet, no clip export from replay (V records live), drone cam does not avoid trees
+- open-loop lane test (A/D every 0.6 s even in the air) now spins in long airs on the green/rollers lanes and lands sideways: real input wiggled mid-air spins you now
+- character realism (connected look): next pass
+- replay: crash body is a procedural tumble, not physics ragdoll (no limb collisions); no clip export from replay (V records live), drone cam does not avoid trees
 - weather: no falling-snow accumulation or wind-blown ground snow; lamp posts are plain poles; flakes nearly invisible against white snow in daylight (true to life, but subtle)
 - headless capture can't measure Ultra fps (Mac run pending)
 - helmet cam: ground view on steeps shows little horizon; skis disappear under deep powder (hands only)
