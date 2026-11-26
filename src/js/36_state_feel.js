@@ -20,7 +20,7 @@ const S={slowE:1,slowLock:0,wind:0,leanV:0,foreV:0,poleT:0,poleOn:false,revT:0,r
 const input={lean:0,fore:0,crouch:false,fp:false};
 let starts={}, running=false, paused=true;
 
-function placeAt(x,z){BUS.emit('drop',{x,z});S.popQ=0;S.rail=null;S.topMph=0;S.camRel=null;S.fluid=null;S.revT=0;S.poleT=0;S.leanV=S.foreV=0;if(typeof trackBreak==='function')trackBreak();
+function placeAt(x,z){BUS.emit('drop',{x,z});S.popQ=0;S.pipeAir=S.pipeAirNext=S.pipeLast=S.pipeZ=null;S.rail=null;S.topMph=0;S.camRel=null;S.fluid=null;S.revT=0;S.poleT=0;S.leanV=S.foreV=0;if(typeof trackBreak==='function')trackBreak();
   // face down the fall line
   const n=normalAt(x,z,new THREE.Vector3());
   S.pos.set(x,H(x,z),z); S.vel.set(0,0,0);

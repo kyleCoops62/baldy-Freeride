@@ -18,7 +18,7 @@ function edGhostUpdate(){const placing=ED.on&&ED_TYPES[ED.tool]&&ED.mouse&&!ED.d
   else{ // sample the object's own shape on top of the snow, so you see the real kicker, cliff or hill before it exists
     const b=o.box||[-o.R,o.R,-o.R,o.R], du=0.6, nu=Math.ceil((b[1]-b[0])/du)+1, nv=Math.ceil((b[3]-b[2])/du)+1, s=Math.sin(o.rot), c=Math.cos(o.rot);
     const pos=new Float32Array(nu*nv*3); for(let j=0;j<nv;j++)for(let i=0;i<nu;i++){const k=j*nu+i,u=b[0]+i*du,v=b[2]+j*du,x=o.x+u*s+v*c,z=o.z+u*c-v*s,oh=edObjH(o,x,z);
-      pos[k*3]=x; pos[k*3+1]=H(x,z)+oh+(Math.abs(oh)>0.04?0.06:-0.3); pos[k*3+2]=z;}
+      pos[k*3]=x; pos[k*3+1]=o.t==='pipe'?pipeSurf(o,u,v,H(x,z))+0.06:H(x,z)+oh+(Math.abs(oh)>0.04?0.06:-0.3); pos[k*3+2]=z;}
     const idx=[]; for(let j=0;j<nv-1;j++)for(let i=0;i<nu-1;i++){const a=j*nu+i; idx.push(a,a+nu,a+1,a+1,a+nu,a+nu+1);}
     geo=new THREE.BufferGeometry(); geo.setAttribute('position',new THREE.BufferAttribute(pos,3)); geo.setIndex(idx);}
   geo.computeVertexNormals(); edGhostM=new THREE.Mesh(geo,edGhostMat); edGhostM.renderOrder=8; edGhostM.castShadow=true; scene.add(edGhostM);}
@@ -29,7 +29,7 @@ function edLoad(){let s=null; try{s=localStorage.getItem((TESTMAP?'baldy.edits.t
     for(const K of KICK){const o={id:ED.nextId++,t:'kicker',x:PARK.a[0]+parkDir[0]*K.u0,z:PARK.a[1]+parkDir[1]*K.u0,rot,name:'Park '+K.n,p:Object.assign(edDefaults('kicker'),{lip:K.lip,ang:K.ang,gap:K.gap,width:+(2*(4+K.lip*0.9)).toFixed(1),landAng:kLandAng(K.lip),vIn:K.vIn})}; ED.objs.push(o);}
     ED.parkSeeded=true; edRebuildAll(); edSave();}
   if(WLD.on&&(ED.dollarSeeded||0)<DL.ver){ // (re)seed Dollar's park when its layout version moves on; your own objects stay
-    for(const o of ED.objs.filter(o=>/^(Dollar big|Prospector)/.test(o.name||''))){edDisposeMesh(o); ED.objs.splice(ED.objs.indexOf(o),1);} dollarSeed(); edRebuildAll(); edSave();}
+    for(const o of ED.objs.filter(o=>/^(Dollar big|Prospector|Dollar superpipe)/.test(o.name||''))){edDisposeMesh(o); ED.objs.splice(ED.objs.indexOf(o),1);} dollarSeed(); edRebuildAll(); edSave();}
   seedRails(); loadRailModels();}
 // run-in speed check and lip dye for every editor kicker that has them
 function edSpeedCheck(x,z){ if(!ED.grid.size)return 0; const l=ED.grid.get(EDK(Math.floor(x/32),Math.floor(z/32))); if(!l)return 0; let vc=0;

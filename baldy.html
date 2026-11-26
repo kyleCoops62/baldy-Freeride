@@ -467,6 +467,7 @@ body.replaying .hud, body.photo .hud, body.replaying #hint, body.photo #hint{dis
       <button class="start k-g" id="go-car"><b>Your car</b><span>River Run lot · G to get in or out</span></button>
       <button class="start k-h" id="go-heli"><b>Helicopter</b><span>Pick any spot on the map</span></button>
       <button class="start k-p" id="go-dollar"><b>Dollar: big jumps</b><span>Three tables beside the Half Dollar chair</span></button>
+      <button class="start k-p" id="go-dollarPipe"><b>Dollar: superpipe</b><span>The 22 ft pipe, 150 m long, drop in from the top</span></button>
       <button class="start k-b" id="go-dollarTop"><b>Dollar summit</b><span>Top of the Dollar chair · Dollar Face, Bowls, Dragon's Back</span></button>
       <button class="start k-g" id="go-town-ketchum"><b>Ketchum</b><span>Main Street · drive the valley</span></button>
       <button class="start k-g" id="go-town-village"><b>Sun Valley Village</b><span>The lodge, the pond, Dollar's base</span></button>
@@ -814,7 +815,7 @@ function H(x,z){
   const gr=GROOM(x,z), bumpRun=Math.max(0,1-Math.abs(gr-0.5)/0.22), groomed=Math.max(0,(gr-0.6)/0.4);
   const m=Math.max(MOG(x,z),bumpRun)*(1-groomed); if(m>0.02)h+=m*0.26*TER.moguls*(vnoise(x/4.2+3.3,z/4.2-8.1)*2-1);
   const st=stA?STYPE(x,z):0; if(st===2)h+=0.07*TER.sastrugi*Math.sin(x*1.9+z*0.7+vnoise(x/6,z/6)*4); // sastrugi ridges
-  return h+parkH(x,z)+FEAT(x,z)+editH(x,z);
+  return pipeH(x,z,h+parkH(x,z)+FEAT(x,z))+editH(x,z); // a superpipe replaces the snow it sits on (14_superpipe)
 }
 // fine wind ripples: drawn but too small to steer the skier
 function fineSnow(x,z){const gr=GROOM(x,z), k=gr>0.6?0.15:0.5+1.3*(1-Math.min(1,gr*2));return TER.ripples*k*(0.05*vnoise(x/2.6,z/2.6)+0.025*vnoise(x/1.1+7.1,z/0.8-3.3));}
@@ -837,6 +838,7 @@ function COV(x,z){
 }
 const _n=new THREE.Vector3();
 function normalAt(x,z,out=_n,e=3){
+  if(PIPE.list.length&&pipeNormal(x,z,out,e))return out;
   const hx=(H(x+e,z)-H(x-e,z))/(2*e), hz=(H(x,z+e)-H(x,z-e))/(2*e);
   return out.set(-hx,1,-hz).normalize();
 }
@@ -925,12 +927,95 @@ function parkH(x,z){
   return h;
 }
 
+// ---------- SUPERPIPE: a 22 ft competition halfpipe (Kyle 11-26 "there's no superpipe"), an editor object (F4) that replaces the snow under it ----------
+// Shape across the pipe (d = distance past the edge of the flat bottom): flat floor, a round transition of radius p.trans that steepens
+// to p.vert° (a heightfield can't hold a true 90° vert, so the last bit is a straight p.vert° face up to the coping), a flat deck,
+// then an outer berm down to the natural snow. Along the pipe the floor is a straight line fitted to the slope (or p.pitch°),
+// dug p.dig m into it; a drop-in ramp at the top, the walls taper away at the bottom. H() asks pipeH() to replace the snow here,
+// so the physics rides exactly the surface the pipe mesh draws. Riding (wall launches, air swing, tricks) is in 63_superpipe_ride.
+const PIPE={list:[],skip:false,info:{o:null,u:0,v:0,d:0,side:1,ang:0,kap:0,fl:0,cop:0,ws:1,inner:false}};
+const PIPE_DEF={drift:0.25,inset:0.3,pump:1,swing:1,line:0.35,lineAng:60,upAng:65,rate:4,vmax:14,soft:0.5,amp:60,grip:1};
+const PIPEF=sysStore('baldy.pipe',PIPE_DEF);
+function pipeDims(o){const p=o.p, P=o.P={}, am=Math.min(89,p.vert)*Math.PI/180, r=p.trans;
+  P.W2=p.flat/2; P.r=r; P.wall=p.wall; P.am=am; P.L=p.len; P.E=p.entry; P.Lo=20; P.deck=p.deck; P.tb=Math.tan(Math.max(15,p.berm)*Math.PI/180);
+  const hArc=r*(1-Math.cos(am));
+  if(p.wall<=hArc){const a=Math.acos(1-p.wall/r); P.dArc=r*Math.sin(a); P.dTop=P.dArc; P.am=a;} else {P.dArc=r*Math.sin(am); P.dTop=P.dArc+(p.wall-hArc)/Math.tan(am);}
+  P.hArc=Math.min(p.wall,hArc); P.dDeck=P.dTop+p.deck; P.dOut=P.dDeck+(p.wall+p.dig+2)/P.tb;
+  P.u0=-P.E-12; P.u1=P.L+P.Lo+25; P.fit=null;
+  o.box=[P.u0,P.u1,-(P.W2+P.dOut+1),P.W2+P.dOut+1]; o.R=Math.hypot(Math.max(-P.u0,P.u1),P.W2+P.dOut)+3;}
+// the natural snow under the pipe (H without any pipe)
+function pipeBase(x,z){PIPE.skip=true; const h=H(x,z); PIPE.skip=false; return h;}
+// fit the floor line to the slope under the pipe's centre line (least squares), or hold p.pitch°
+function pipeFit(o){const P=o.P, p=o.p, s=Math.sin(o.rot), c=Math.cos(o.rot); let n=0,su=0,sy=0,suu=0,suy=0;
+  for(let u=0;u<=P.L;u+=4){const y=pipeBase(o.x+u*s,o.z+u*c); n++; su+=u; sy+=y; suu+=u*u; suy+=u*y;}
+  let b=(n*suy-su*sy)/Math.max(1e-6,n*suu-su*su); if(p.pitch>0)b=-Math.tan(p.pitch*Math.PI/180); const a=(sy-b*su)/n;
+  P.fit={a:a-p.dig,b,dig:p.dig}; P.pitchDeg=Math.atan(-b)*180/Math.PI; return P.fit;}
+// cross-section height above the floor at d past the flat (0 on the floor), its wall angle and curvature
+function pipeProf(P,d,out){
+  if(d<=0){out.h=0;out.ang=0;out.kap=0;return out;}
+  if(d<P.dArc){const sa=d/P.r, ca=Math.sqrt(Math.max(0,1-sa*sa)); out.h=P.r*(1-ca); out.ang=Math.asin(Math.min(1,sa)); out.kap=1/P.r; return out;}
+  if(d<P.dTop){out.h=P.hArc+(d-P.dArc)*Math.tan(P.am); out.ang=P.am; out.kap=0; return out;}
+  out.h=P.wall; out.ang=0; out.kap=0; return out;}
+const _pp={h:0,ang:0,kap:0};
+// full pipe surface at (u,v) over natural snow T; fills PIPE.info for the physics
+function pipeSurf(o,u,v,T){const P=o.P, F=P.fit||pipeFit(o), av=Math.abs(v), d=av-P.W2, I=PIPE.info;
+  const fl=F.a+F.b*u, ws=u<=P.L?1:1-sstep(P.L,P.L+P.Lo,u);
+  // top: a drop-in ramp climbs from the floor to the natural slope while the walls taper down into it, so you ride straight in from above
+  const k=u<0?sstep(0,-P.E,u):0, floorE=fl+F.dig*k, deckY=fl+P.wall*ws+(F.dig-P.wall*ws)*k;
+  pipeProf(P,d,_pp); let s;
+  if(d<P.dDeck){s=d>=P.dTop?Math.max(floorE,deckY):Math.max(floorE,Math.min(fl+_pp.h*ws,deckY));}
+  else {const O=deckY-(d-P.dDeck)*P.tb; s=O+Math.max(0,T-O)*sstep(P.dDeck,P.dDeck+3,d);}
+  const wu=u<0?sstep(P.u0,-P.E,u):1-sstep(P.L+P.Lo,P.u1,u), wv=1-sstep(P.dOut-3,P.dOut,d);
+  I.o=o; I.u=u; I.v=v; I.d=d; I.side=v<0?-1:1; I.fl=fl; I.cop=deckY; I.ws=ws; I.ang=_pp.ang*(ws>0.5?1:ws*2); I.kap=_pp.kap*ws; I.dTop=P.dTop;
+  I.inner=d<P.dDeck&&u>-2&&u<P.L+P.Lo*0.6&&ws>0.25; // the part with real walls: wall launches, air swing, along-the-pipe heading
+  return T+(s-T)*wu*wv;}
+function pipeObj(x,z){ if(!PIPE.list.length||typeof ED==='undefined')return null; const l=ED.grid.get(EDK(Math.floor(x/32),Math.floor(z/32))); if(!l)return null;
+  for(const o of l){if(o.t!=='pipe'||!o.P)continue; const [u,v]=edLocal(o,x,z), b=o.box; if(u>b[0]&&u<b[1]&&v>b[2]&&v<b[3])return o;} return null;}
+// H() hook: the pipe replaces the natural snow inside its footprint
+function pipeH(x,z,h){ if(PIPE.skip||!PIPE.list.length)return h; const o=pipeObj(x,z); if(!o)return h; const [u,v]=edLocal(o,x,z); return pipeSurf(o,u,v,h);}
+// where you are in a pipe (PIPE.info, shared: copy what you keep), or null outside the walled part
+function pipeAt(x,z){const o=pipeObj(x,z); if(!o)return null; const [u,v]=edLocal(o,x,z); pipeSurf(o,u,v,pipeBase(x,z)); return PIPE.info.inner?PIPE.info:null;}
+// normals inside the pipe come from a tight stencil: a 3 m average across a 6 m transition would be meaningless
+function pipeNormal(x,z,out,e){const o=pipeObj(x,z); if(!o)return false; const [u,v]=edLocal(o,x,z), P=o.P; if(Math.abs(v)-P.W2>P.dDeck+1||u<-P.E-2||u>P.L+P.Lo+2)return false;
+  const k=Math.min(e,0.1); const hx=(H(x+k,z)-H(x-k,z))/(2*k), hz=(H(x,z+k)-H(x,z-k))/(2*k); out.set(-hx,1,-hz).normalize(); return true;}
+// patch hook: under the pipe the 1.5 m detail patch drops out of sight below the pipe's own mesh
+function pipePatch(x,z,hb){const o=pipeObj(x,z); if(!o)return null; const [u,v]=edLocal(o,x,z), P=o.P, F=P.fit||pipeFit(o), d=Math.abs(v)-P.W2;
+  if(u<P.u0+1||u>P.u1-1||d>P.dOut-0.5)return null; const fade=Math.min(1,(P.dOut-0.5-d)/3, (u-P.u0-1)/6, (P.u1-1-u)/6);
+  return d<P.dDeck+0.5&&u>-P.E&&u<P.L+P.Lo?Math.min(F.a+F.b*u,hb)-0.8:hb-0.8*fade;}
+// the far terrain (the 15 m Baldy mesh, or the open world's streamed nodes) is the natural slope, which would bury the dug pipe
+// wherever the detail patch doesn't reach: drop it under every pipe, and put it back where a pipe was moved away from
+function pipeTerrainSync(){ const sig=PIPE.list.map(o=>[o.x,o.z,o.rot,JSON.stringify(o.p)].join()).join('|');
+  if(typeof farMesh!=='undefined'&&farMesh&&(farMesh.userData.pipeSig||'')!==sig){farMesh.userData.pipeSig=sig;const a=farMesh.geometry.attributes.position, y0=farMesh.userData.y0||(farMesh.userData.y0=Float32Array.from({length:a.count},(_,k)=>a.getY(k))); let ch=false;
+    for(let k=0;k<a.count;k++){const x=a.getX(k), z=a.getZ(k), pp=PIPE.list.length?pipePatch(x,z,y0[k]+0.45):null, y=pp!=null?Math.min(y0[k],pp-0.45):y0[k]; if(y!==a.getY(k)){a.setY(k,y); ch=true;}}
+    if(ch){a.needsUpdate=true; farMesh.geometry.computeBoundingSphere();}}
+  const old=typeof WT!=='undefined'&&WT.root?WT.pipeSig||'':sig; if(old!==sig){WT.pipeSig=sig;const boxes=[...old.split('|'),...sig.split('|')].filter(Boolean).map(s=>s.split(',').map(Number)).map(([x,z])=>[x,z]), R=420; // rebuild every node near a pipe, old or new
+    const walk=nd=>{ if(!boxes.some(([x,z])=>x>nd.x0-R&&x<nd.x0+nd.size+R&&z>nd.z0-R&&z<nd.z0+nd.size+R))return;
+      if(nd.mesh){const vis=nd.mesh.visible; scene.remove(nd.mesh); nd.mesh.geometry.dispose(); nd.mesh=null; WT.nodes--; wtBuild(nd); nd.mesh.visible=vis;} if(nd.kids)nd.kids.forEach(walk);}; walk(WT.root);}}
+// the pipe's own mesh: rows follow the cross-section by arc length (25-30 cm on the transitions, a few cm up the vert), so the
+// walls are smooth and the coping is a sharp edge; the height at every vertex is H() itself, exactly what you ride
+const _pipeDye=new THREE.Color(0x2f62d0);
+function pipeMesh(o){ if(!o.P)pipeDims(o); const P=o.P; if(!P.fit)pipeFit(o); const ds=[]; // d past the flat, one side
+  for(let d=-P.W2;d<0;d+=0.5)ds.push(d); const da=0.28/P.r; for(let a=0;a<P.am;a+=da)ds.push(P.r*Math.sin(a));
+  for(let i=0;i<=4;i++)ds.push(P.dArc+(P.dTop-P.dArc)*i/4); ds.push(P.dTop+0.04,P.dTop+0.22); for(let d=P.dTop+0.5;d<P.dDeck;d+=0.5)ds.push(d);
+  for(let d=P.dDeck;d<=P.dOut+1;d+=0.6)ds.push(d);
+  const vs=[...ds.slice(1).reverse().map(d=>-(d+P.W2)),...ds.map(d=>d+P.W2)], us=[]; for(let u=P.u0;u<=P.u1;u+=0.6)us.push(u);
+  const nu=us.length, nv=vs.length, n=nu*nv, s=Math.sin(o.rot), c=Math.cos(o.rot);
+  const pos=new Float32Array(n*3),col=new Float32Array(n*3),uv=new Float32Array(n*2),sf=new Float32Array(n*3),cu=new Float32Array(n*2), nv3=new THREE.Vector3(), tc=new THREE.Color();
+  const arc=new Float32Array(nv); for(let j=1;j<nv;j++){const a=pipeProf(P,Math.abs(vs[j-1])-P.W2,{}).h, b=pipeProf(P,Math.abs(vs[j])-P.W2,{}).h; arc[j]=arc[j-1]+Math.hypot(vs[j]-vs[j-1],b-a);}
+  for(let j=0;j<nv;j++)for(let i=0;i<nu;i++){const k=j*nu+i, u=us[i], v=vs[j], x=o.x+u*s+v*c, z=o.z+u*c-v*s, d=Math.abs(v)-P.W2;
+    pos[k*3]=x; pos[k*3+1]=H(x,z)+0.02; pos[k*3+2]=z; uv[k*2]=x/5; uv[k*2+1]=z/5;
+    normalAt(x,z,nv3,0.1); terrainColor(x,z,nv3,tc,0); if(d>P.dTop&&d<P.dTop+0.3&&u>-2&&u<P.L)tc.lerp(_pipeDye,0.65); else if(d>0&&d<P.dTop)tc.multiplyScalar(0.97+0.03*nv3.y); // blue dye along the coping, like a real pipe
+    col[k*3]=tc.r; col[k*3+1]=tc.g; col[k*3+2]=tc.b; sf[k*3]=0.9; sf[k*3+1]=0; sf[k*3+2]=0; cu[k*2]=arc[j]/0.9; cu[k*2+1]=u/6;} // cutter lines run down the pipe
+  const idx=new Uint32Array((nu-1)*(nv-1)*6); let q=0; for(let j=0;j<nv-1;j++)for(let i=0;i<nu-1;i++){const a=j*nu+i,bb=a+1,cc=a+nu,dd=cc+1; idx[q++]=a;idx[q++]=bb;idx[q++]=cc;idx[q++]=bb;idx[q++]=dd;idx[q++]=cc;}
+  const geo=new THREE.BufferGeometry(); geo.setAttribute('position',new THREE.BufferAttribute(pos,3)); geo.setAttribute('color',new THREE.BufferAttribute(col,3)); geo.setAttribute('uv',new THREE.BufferAttribute(uv,2));
+  geo.setAttribute('surf',new THREE.BufferAttribute(sf,3)); geo.setAttribute('cuv',new THREE.BufferAttribute(cu,2)); geo.setIndex(new THREE.BufferAttribute(idx,1)); geo.computeVertexNormals();
+  const m=new THREE.Mesh(geo,snowMat); m.receiveShadow=true; m.castShadow=true; return m;}
 // ---------- PHYSICS TEST MAP: a compact course built from the game's own pieces, for tuning feel fast (menu: Test map) ----------
 // Ten lanes side by side in pitch order (10° to 38°), each one surface or feature, 340 m long, then a gentle shared runout.
 // Same height field, snow, editor objects (kickers, rails, cliffs) and physics as Baldy, so whatever is tuned here carries over.
 const TESTMAP=(()=>{try{return new URLSearchParams(location.search).get('map')==='test'||localStorage.getItem('baldy.map')==='test';}catch(e){return false;}})();
 // Lanes sit in pitch order and every lane is the same length, with heights matched at the lane's middle, so neighbours differ by at most ~18 m and meet in a natural ridge.
-const TM={ver:3, top:-500, len:340, mid:300, w:70, x0:-350, blend:30,
+const TM={ver:4, top:-500, len:340, mid:300, w:70, x0:-350, blend:30,
   lanes:[
     {n:'Green groomer 10°',p:10,groom:1},
     {n:'Park 12°: kickers S to XL, rails',p:12,groom:1,park:1},
@@ -941,7 +1026,8 @@ const TM={ver:3, top:-500, len:340, mid:300, w:70, x0:-350, blend:30,
     {n:'Deep powder 26°',p:26,groom:0,st:3},
     {n:'Black groomer 30°',p:30,groom:1},
     {n:'Cliffs 34°: 3, 6, 10 m',p:34,groom:0,st:3,cliffs:1},
-    {n:'Steep 38°',p:38,groom:0,st:0}]};
+    {n:'Steep 38°',p:38,groom:0,st:0},
+    {n:'Superpipe 18°: 22 ft pipe',p:18,groom:1,pipe:1}]};
 if(TESTMAP)LIFTS.length=0; // no lifts on the test map
 function tmLane(x){return Math.max(0,Math.min(TM.lanes.length-1,Math.floor((x-TM.x0)/TM.w)));}
 function tmIdx(name){return TM.lanes.findIndex(L=>L.n.startsWith(name));}
@@ -966,8 +1052,8 @@ function buildTestWorld(){
   LINES={runs:TM.lanes.map((L,i)=>{const x=TM.x0+(i+0.5)*TM.w, bz=TM.top+TM.len; return {n:L.n,k:'run',top:[x,TM.top+12],bot:[x,bz],drop:Math.round(TM.len*Math.tan(L.p*Math.PI/180)),segs:[[[x,TM.top+12],[x,bz]]]};}),lines:[]};
   LINES.lines=TM.lanes.map((L,i)=>({t:L.n,k:L.trees?'glade':L.p>=30?'chute':'run',drop:LINES.runs[i].drop,runs:[L.n],tm:i,top:LINES.runs[i].top,bot:LINES.runs[i].bot}));
   buildPowder();}
-// drop in at the top of lane i, facing straight down it (menu line list, keys 1-0)
-function tmGo(i){const L=TM.lanes[i]; placeAt(TM.x0+(i+0.5)*TM.w,TM.top+12); S.psi=0; S.safe.psi=0; S.vert=0; camInit=false; running=true; setPaused(false); flash(L.n,'Test lane '+(i+1)+' · keys 1-0 switch lanes',2200);}
+// drop in at the top of lane i, facing straight down it (menu line list, keys 1-0, - for lane 11)
+function tmGo(i){const L=TM.lanes[i]; placeAt(TM.x0+(i+0.5)*TM.w,TM.top+12); S.psi=0; S.safe.psi=0; S.vert=0; camInit=false; running=true; setPaused(false); flash(L.n,'Test lane '+(i+1)+' · keys 1-0 and - switch lanes',2200);}
 function tmStarts(){const s=i=>[TM.x0+(i+0.5)*TM.w,TM.top+12]; starts.summit=s(tmIdx('Black')); starts.round=s(tmIdx('Blue')); starts.powder=s(tmIdx('Deep')); starts.park=s(tmIdx('Park'));}
 // the test lanes' features are ordinary editor objects (F4 to move or tweak any of them)
 function tmSeed(){ED.objs.length=0; const add=(t,x,z,p,name)=>{const o={id:ED.nextId++,t,x,z,rot:0,name,p:Object.assign(edDefaults(t),p)}; ED.objs.push(o); return o;};
@@ -975,12 +1061,13 @@ function tmSeed(){ED.objs.length=0; const add=(t,x,z,p,name)=>{const o={id:ED.ne
   [[1.6,24,5,10.5,'S'],[2.6,27,9,12,'M'],[3.6,30,13,14,'L'],[4.6,32,17,16,'XL']].forEach(([lip,ang,gap,vIn,n],k)=>add('kicker',lx(pk),pz(60+k*68),{lip,ang,gap,width:+(2*(4+lip*0.9)).toFixed(1),landAng:kLandAng(lip),vIn},'Test '+n));
   [0,1,2,3,4,5,6].forEach((kind,k)=>add('rail',lx(pk)+(k%2?7:-7),pz(TM.len+30+k*22),{kind,follow:1},'Test rail '+kind));
   [[3,70],[6,170],[10,270]].forEach(([h,d])=>add('cliff',lx(cl),pz(d),{h,w:30,face:80,top:20},'Test cliff '+h+' m'));
+  {const i=tmIdx('Superpipe'); add('pipe',lx(i),pz(12+edDefaults('pipe').entry+16),{len:150},'Test superpipe');}
   ED.parkSeeded=true; ED.railSeeded=true;}
 // lane cues: coloured trail poles on each lane's edges (green/blue/black by pitch, orange for park/features) and a numbered sign at each lane top
 function tmMarkers(){const col=L=>L.park||L.cliffs||L.roll?0xff7a1a:L.p<=14?0x2fae4a:L.p<=24?0x2b6fd6:0x111111;
   const geo=new THREE.CylinderGeometry(0.05,0.05,1.8,6); geo.translate(0,0.85,0); const per=Math.ceil(TM.len/18)+1, g=new THREE.Group();
   TM.lanes.forEach((L,i)=>{const m=new THREE.InstancedMesh(geo,new THREE.MeshStandardMaterial({color:col(L),roughness:0.6}),per*2), M=new THREE.Matrix4(); let c=0;
-    for(const side of [0.12,0.88])for(let d=0;d<=TM.len;d+=18){const x=TM.x0+(i+side)*TM.w, z=TM.top+d; M.makeTranslation(x,H(x,z),z); m.setMatrixAt(c++,M);}
+    for(const side of L.pipe?[0.02,0.98]:[0.12,0.88])for(let d=0;d<=TM.len;d+=18){const x=TM.x0+(i+side)*TM.w, z=TM.top+d; M.makeTranslation(x,H(x,z),z); m.setMatrixAt(c++,M);}
     m.count=c; g.add(m);
     const cv=document.createElement('canvas'); cv.width=256; cv.height=128; const x2=cv.getContext('2d'); x2.fillStyle='#'+col(L).toString(16).padStart(6,'0'); x2.fillRect(0,0,256,128);
     x2.fillStyle='#fff'; x2.font='bold 64px sans-serif'; x2.textAlign='center'; x2.fillText(String((i+1)%10),56,88); x2.font='bold 26px sans-serif'; x2.fillText(L.n.split(/[:°]/)[0].slice(0,12),168,60); x2.fillText(L.p+'°',168,98);
@@ -1121,10 +1208,10 @@ addEventListener('resize',resize); resize(); setupPost();
 // Lifts: OSM aerialways (Dollar, Half Dollar, Quarter Dollar, Elkhorn, the carpets) joined to LIFTS here. Lodge + base village: world/osm.json buildings (25_towns).
 // The big-jump line sits where the real one is: the three big tables just skier's left of the Half Dollar chair, located from
 // the snow piles that outlast summer in the aerial photo. Small line + rails go in Prospector Park. All are editor objects (F4 / J).
-const DL={ver:4,
+const DL={ver:5,
   big:{pts:[[-114.34847,43.68824],[-114.34812,43.68870],[-114.34776,43.68915]], size:[[3.4,30,14],[3.8,31,16],[3.2,29,11]]}, // top to bottom: [lon,lat] pile centres, [lip m, lip deg, gap m]
   small:{run:'Prospector Park', size:[[1.4,24,4],[2.0,26,6],[2.6,27,9]]},
-  pipe:[-114.34805,43.68492], runIn:26};
+  pipe:[-114.34805,43.68492], pipeLen:150, runIn:26}; // pipe: centre of the real 22 ft superpipe, laid down the fall line
 // Dollar's chairs + carpets from OSM (Baldy's chairs already came from Overture in LIFTS)
 function dollarLifts(){ if(!WLD.osm)return; for(const L of WLD.osm.lifts){ if(!['chair_lift','magic_carpet','platter','rope_tow','gondola'].includes(L.c))continue;
   if(LIFTS.some(q=>q.n===L.n))continue; const a=L.p[0], b=L.p[L.p.length-1]; const [ax,az]=lonlat(a[1],a[0]), [bx,bz]=lonlat(b[1],b[0]);
@@ -1132,12 +1219,16 @@ function dollarLifts(){ if(!WLD.osm)return; for(const L of WLD.osm.lifts){ if(![
 function dlRun(n){return LINES.runs.find(r=>r.n===n&&r.area==='dollar');}
 // fall-line direction (unit, downhill) at a point, from the bare ground
 function dlDown(x,z,e=6){const gx=Hb(x+e,z)-Hb(x-e,z), gz=Hb(x,z+e)-Hb(x,z-e), l=Math.hypot(gx,gz)||1; return [-gx/l,-gz/l];}
+// the superpipe's top (its drop-in sits above it) and heading, down the fall line through the real pipe's centre
+function dlPipe(){ if(DL.pipeO)return DL.pipeO; const [cx,cz]=lonlat(DL.pipe[1],DL.pipe[0]), [dx,dz]=dlDown(cx,cz,30), h=DL.pipeLen/2;
+  return DL.pipeO={x:cx-dx*h,z:cz-dz*h,rot:Math.atan2(dx,dz),dx,dz};}
 function dollarStarts(){ if(!WLD.on)return; const top=LIFTS.find(l=>l.n==='Dollar'), hd=LIFTS.find(l=>l.n==='Half Dollar');
   if(top){const q=top.p[top.p.length-1], [x,z]=lonlat(q[1],q[0]), [dx,dz]=dlDown(x,z,10); starts.dollar=[x+dx*28,z+dz*28];}
   // big line: start 80 m above the top table, on the line itself (it runs NE down to the lodge), facing down it
   const [jx,jz]=lonlat(DL.big.pts[0][1],DL.big.pts[0][0]), [kx,kz]=lonlat(DL.big.pts[2][1],DL.big.pts[2][0]), l=Math.hypot(kx-jx,kz-jz), ux=(kx-jx)/l, uz=(kz-jz)/l;
   starts.dollarPark=[jx-ux*80,jz-uz*80]; DL.lineDir=[ux,uz];
-  if(hd){const q=hd.p[hd.p.length-1]; const [x,z]=lonlat(q[1],q[0]); starts.halfDollar=[x+4,z+4];}}
+  if(hd){const q=hd.p[hd.p.length-1]; const [x,z]=lonlat(q[1],q[0]); starts.halfDollar=[x+4,z+4];}
+  {const p=dlPipe(), b=edDefaults('pipe').entry+14; starts.dollarPipe=[p.x-p.dx*b,p.z-p.dz*b];}}
 function dollarSeed(){ if(!WLD.on)return; const add=(t,x,z,rot,p,name)=>{const o={id:ED.nextId++,t,x,z,rot,name,p:Object.assign(edDefaults(t),p)}; ED.objs.push(o); return o;};
   // big line: each pile is the whole table; the object starts at the foot of the take-off, a ramp + half a gap above the pile centre
   const P=DL.big.pts.map(([lon,lat])=>lonlat(lat,lon));
@@ -1152,6 +1243,7 @@ function dollarSeed(){ if(!WLD.on)return; const add=(t,x,z,rot,p,name)=>{const o
     let d=Math.min(60,pts.length*4*0.15);
     DL.small.size.forEach(([lip,ang,gap],k)=>{const [x,z,rot]=at(d); add('kicker',x,z,rot,{lip,ang,gap,width:+(2*(3.5+lip*0.9)).toFixed(1),landAng:kLandAng(lip),vIn:11},'Prospector '+(k+1)); d+=55+gap;});
     for(let q=0;q<4;q++){const [x,z,rot]=at(d+15+Math.floor(q/2)*26), s=q%2?1:-1; add('rail',x+Math.cos(rot)*6*s,z-Math.sin(rot)*6*s,rot,{kind:q,follow:1},'Prospector rail '+(q+1));}}
+  {const p=dlPipe(), o=add('pipe',p.x,p.z,p.rot,{len:DL.pipeLen},'Dollar superpipe'); edDims(o);}
   ED.dollarSeeded=DL.ver;}
 // snow surface textures, generated once: a tileable crust/ripple normal map and a sparse glitter map
 function periodicNoiseTex(size,cells,oct){
@@ -1258,7 +1350,7 @@ function buildTerrain(){
   farMat.customProgramCacheKey=()=>'farSnow';
   if(WLD.on){g.dispose(); wtInit();} else {const m=new THREE.Mesh(g,farMat); m.receiveShadow=true; scene.add(m); farMesh=m;} // open world: streamed quadtree (19_world_terrain)
   buildPatch();
-  buildKickers();
+  buildKickers(); pipeTerrainSync();
 }
 // crisp kicker meshes: the terrain grids are too coarse for a sharp lip, so each kicker gets its own 20 cm mesh, exactly the physics height
 function buildKickers(){ if(PARK.off)return;
@@ -1306,7 +1398,7 @@ function patchRows(g,cx,cz,ca,sa,j0,j1){
   for(let j=j0;j<j1;j++)for(let i=0;i<n;i++){const k=j*n+i, px=x0+i*PSTEP, pz=z0+j*PSTEP;
     // fade the detail out toward the edge so the patch blends into the far terrain
     const e=Math.min(i,j,PS-i,PS-j)/14, f=Math.min(1,e);
-    P[k*3]=px; let hb=Hb(px,pz)+(WLD.on?RES(px,pz):0); if(WLD.on){const cw=ctAt(px,pz); if(cw>0)hb+=(CT.h-hb)*cw; hb=rvCarve(px,pz,hb); const rw=rdAt(px,pz); if(rw>0)hb+=(RD.h-hb)*rw;} const rwq=WLD.on?rdAt(px,pz):0; P[k*3+1]=hb+(H(px,pz)-hb-parkH(px,pz)-edCover(px,pz)+fineSnow(px,pz)*(1-rwq)+0.02-0.12*rwq)*f-0.45*(1-f); P[k*3+2]=pz; U[k*2]=px/5; U[k*2+1]=pz/5; // kickers have their own crisp mesh; the edge fades onto the world nodes (bare + lidar relief, 0.45 under)
+    P[k*3]=px; let hb=Hb(px,pz)+(WLD.on?RES(px,pz):0); if(WLD.on){const cw=ctAt(px,pz); if(cw>0)hb+=(CT.h-hb)*cw; hb=rvCarve(px,pz,hb); const rw=rdAt(px,pz); if(rw>0)hb+=(RD.h-hb)*rw;} const rwq=WLD.on?rdAt(px,pz):0; P[k*3+1]=hb+(H(px,pz)-hb-parkH(px,pz)-edCover(px,pz)+fineSnow(px,pz)*(1-rwq)+0.02-0.12*rwq)*f-0.45*(1-f); if(PIPE.list.length){const pp=pipePatch(px,pz,hb); if(pp!=null)P[k*3+1]=Math.min(P[k*3+1],pp);} P[k*3+2]=pz; U[k*2]=px/5; U[k*2+1]=pz/5; // kickers have their own crisp mesh; the edge fades onto the world nodes (bare + lidar relief, 0.45 under)
     normalAt(px,pz,nv); NN[k*3]=nv.x; NN[k*3+1]=nv.y; NN[k*3+2]=nv.z; terrainColor(px,pz,nv,tmp,TER.satBlend*(1-f)); C[k*3]=tmp.r; C[k*3+1]=tmp.g; C[k*3+2]=tmp.b;
     const gr=GROOM(px,pz), rx=px-cx, rz=pz-cz; SF[k*3]=Math.max(0,(gr-0.6)/0.4); SF[k*3+1]=Math.max(ROCKM(px,pz),Math.min(1,Math.max(0,(1-nv.y-0.32)*6))); SF[k*3+2]=(1-Math.min(1,gr*1.6))*(1-0.75*Math.min(1,POW(px,pz)/0.45));
     CU[k*2]=(rx*ca-rz*sa)/0.9; CU[k*2+1]=(rx*sa+rz*ca)/6;}
@@ -1377,7 +1469,7 @@ function wtInit(){ system('worldTerrain',{step:6,name:'Open-world terrain stream
   const cx=(WLD.x0+WLD.x1)/2, cz=(WLD.z0+WLD.z1)/2, S0=WT.leaf*128; WT.root=wtNode(0,cx-S0/2,cz-S0/2,S0,null); wtBuild(WT.root);}
 // height of a world node's snow at (x,z): bare DEM (+ lidar relief, cat tracks, streets on fine nodes), rivers carved, 0.45 m under (the detail
 // patch fades onto this at its edge). Shared with snowSurfY (18_terrain_mesh), which puts far NPC skiers on it.
-function wtY(x,z,fine){let y=Hb(x,z)+(fine?RES(x,z):0); if(fine){const cw=ctAt(x,z); if(cw>0)y+=(CT.h-y)*cw;} y=rvCarve(x,z,y); if(fine){const rw=rdAt(x,z); if(rw>0)y+=(RD.h-y)*rw;} return y-0.45;}
+function wtY(x,z,fine){let y=Hb(x,z)+(fine?RES(x,z):0); if(fine){const cw=ctAt(x,z); if(cw>0)y+=(CT.h-y)*cw;} y=rvCarve(x,z,y); if(fine){const rw=rdAt(x,z); if(rw>0)y+=(RD.h-y)*rw;} if(PIPE.list.length){const pp=pipePatch(x,z,y); if(pp!=null)y=Math.min(y,pp);} return y-0.45;} // a superpipe is dug into the slope: the far snow drops under it too
 // build one node's mesh: heights (+lidar relief on fine nodes), normals from the node's own grid, colour from the snow model
 function wtBuild(nd){ const t0=performance.now(), n=WT.cells, v=n+1, st=nd.size/n, fine=st<=8.01, G=v+2;
   const h=new Float32Array(G*G);
@@ -2855,7 +2947,7 @@ const S={slowE:1,slowLock:0,wind:0,leanV:0,foreV:0,poleT:0,poleOn:false,revT:0,r
 const input={lean:0,fore:0,crouch:false,fp:false};
 let starts={}, running=false, paused=true;
 
-function placeAt(x,z){BUS.emit('drop',{x,z});S.popQ=0;S.rail=null;S.topMph=0;S.camRel=null;S.fluid=null;S.revT=0;S.poleT=0;S.leanV=S.foreV=0;if(typeof trackBreak==='function')trackBreak();
+function placeAt(x,z){BUS.emit('drop',{x,z});S.popQ=0;S.pipeAir=S.pipeAirNext=S.pipeLast=S.pipeZ=null;S.rail=null;S.topMph=0;S.camRel=null;S.fluid=null;S.revT=0;S.poleT=0;S.leanV=S.foreV=0;if(typeof trackBreak==='function')trackBreak();
   // face down the fall line
   const n=normalAt(x,z,new THREE.Vector3());
   S.pos.set(x,H(x,z),z); S.vel.set(0,0,0);
@@ -2898,7 +2990,7 @@ function step(dt){
   // lean eases in and out (exponential approach) so linked turns flow instead of snapping edge to edge
   // lean follows a critically damped spring: no snap at the start of an edge change, no lag at the end
   // riding switch: A/D steer where you are GOING (screen left/right behind you), so on the snow the lean flips into the rider's own frame
-  if(S.ground){const vfw=S.vel.x*Math.sin(S.psi)+S.vel.z*Math.cos(S.psi); if(vfw<-1.5)S.swRide=true; else if(vfw>1.5)S.swRide=false;} else if(!S.ground&&S.airT>0.05)S.swRide=false;
+  if(S.ground){const vfw=S.pipeZ?S.vel.dot(skiFwd(tmp2,normalAt(S.pos.x,S.pos.z,n,0.1))):S.vel.x*Math.sin(S.psi)+S.vel.z*Math.cos(S.psi); if(vfw<-1.5)S.swRide=true; else if(vfw>1.5)S.swRide=false;} else if(!S.ground&&S.airT>0.05)S.swRide=false;
   const inLean=input.lean*(S.swRide&&S.ground&&FEEL.switchSteer?-1:1);
   {const rel=Math.abs(inLean)<Math.abs(S.lean)-0.05&&Math.sign(inLean||S.lean)===Math.sign(S.lean); const w=FEEL.leanEase*(input.analog?1.8:1)*1.55/Math.max(0.35,FEEL.inSmooth)*(rel?0.62:1)*(Math.abs(inLean)>0.3&&Math.sign(inLean)!==Math.sign(S.lean)&&Math.abs(S.lean)>0.05?FEEL.edgeSnap:1); // edge-to-edge crossovers are quicker than small corrections
    if(FEEL.inSmooth<0.05){const ek=1-Math.exp(-dt*FEEL.leanEase*(input.analog?1.8:1));S.lean+=(inLean-S.lean)*ek;S.fore+=(input.fore-S.fore)*ek;S.leanV=S.foreV=0;}
@@ -2915,12 +3007,13 @@ function step(dt){
   {const press=input.crouch&&!S.spacePrev; S.spacePrev=input.crouch; if(press&&!S.ground)S.airTuck=true; if(!input.crouch||S.ground)S.airTuck=false;}
   if(input.crouch){S.crouch=Math.min(1,S.crouch+dt*(S.airTuck?6:2.2));S.crouchHeld=true;S.holdT=(S.holdT||0)+dt;}
   else {
-    if(S.crouchHeld&&(S.ground||(S.lipTO&&S.airT<0.1))&&!S.crashed&&(S.holdT||0)<FEEL.popHoldMax){ // a pop just after the lip still counts (late pop); on a lip, leaning into a spin no longer adds height (spun airs overshot the landing by ~1 m)
+    const pipeWall=S.ground&&S.pipeZ&&S.pipeZ.ang>0.12; // on a pipe transition letting go of Space is a pump (63_superpipe_ride), not an ollie into the wall
+    if(S.crouchHeld&&!pipeWall&&(S.ground||(S.lipTO&&S.airT<0.1))&&!S.crashed&&(S.holdT||0)<FEEL.popHoldMax){ // a pop just after the lip still counts (late pop); on a lip, leaning into a spin no longer adds height (spun airs overshot the landing by ~1 m)
       S.lipTO=false; // pop: timing it while the skis are loaded (in a transition or ramp) adds spring
       const spring=1+Math.min(0.6,Math.max(0,S.load-1)*0.8), kr=S.ground&&kickRampAt(S.pos.x,S.pos.z), onLip=kr||!S.ground;
       const mag=(1.4+2.8*S.crouch)*SK.pop*FEEL.pop*spring*(onLip?1:1+0.3*Math.abs(S.lean))*(1-0.8*Math.min(0.5,S.sink))*(onLip?FEEL.lipPop:1);
       if(kr&&kr.u<kr.K.Lt){S.popQ=mag; S.popQW=S.wind;} // popping on a kicker ramp: the pop fires at the lip itself, so early or late it is the same jump
-      else {if(S.ground)normalAt(S.pos.x,S.pos.z,n); else {const v=S.vel.length()||1; n.set(0,1,0).addScaledVector(S.vel,-S.vel.y/(v*v)).normalize();} // a late pop in the air pushes square to your flight, not to the snow behind the lip
+      else {if(S.ground)normalAt(S.pos.x,S.pos.z,n); else if(S.pipeAir)n.set(0,1,0); /* off the vert a late pop pushes you higher */ else {const v=S.vel.length()||1; n.set(0,1,0).addScaledVector(S.vel,-S.vel.y/(v*v)).normalize();} // a late pop in the air pushes square to your flight, not to the snow behind the lip
         S.popImp=1; S.vel.addScaledVector(n,mag); takeoff('pop');} // crouch time and edge angle both load the ski
       if(spring>1.25)S.goodPop=true;
     }
@@ -2943,10 +3036,11 @@ function step(dt){
   if(railTry()){railStep(dt);return;}
 
   if(S.ground){
+    const PZ=S.pipeZ=pipeKeep(pipeAt(S.pos.x,S.pos.z)); // inside a superpipe's walls (63_superpipe_ride)
     normalAt(S.pos.x,S.pos.z,n,rampFoot(S.pos.x,S.pos.z,FEEL.foot)); // the snow under the skis, not a 6 m average: kickers launch at their real lip angle
-    f.set(Math.sin(S.psi),0,Math.cos(S.psi)); f.addScaledVector(n,-f.dot(n)).normalize();
+    if(PZ)skiFwd(f,n); else {f.set(Math.sin(S.psi),0,Math.cos(S.psi)); f.addScaledVector(n,-f.dot(n)).normalize();} // on a pipe wall the heading lives in the wall's own plane
     s.crossVectors(f,n).normalize();
-    const speed=S.vel.length(), N0=g*n.y;
+    const speed=S.vel.length(), N0=g*n.y+pipeLoad(PZ,S.vel); // the transition presses you into the wall: v²/r on top of gravity
     // snow surface: groomed corduroy, marked bump runs, or ungroomed off-piste
     const gr=GROOM(S.pos.x,S.pos.z), groomed=Math.max(0,(gr-0.6)/0.4), deep=(1-Math.min(1,gr*1.6))*(1-ROCKM(S.pos.x,S.pos.z));
     // powder: skis sink until speed and ski width make them plane up, like a water ski
@@ -2986,6 +3080,7 @@ function step(dt){
     if(S.revT>0){const r=Math.min(S.revT,dt); S.revT-=dt; const ph=1-S.revT/S.revDur, w=Math.PI/S.revDur*(Math.PI/2)*Math.sin(Math.PI*Math.min(1,ph)); S.yawRate=S.revDir*w; S.psi+=S.revDir*w*r; // slow onto the tips, quick through the middle, settle at the end
       if(S.revT<=0){S.yawRate=0;const fw=Math.cos(S.psi)*S.vel.z+Math.sin(S.psi)*S.vel.x<0; awardTrick((S.revTail?'Tail':'Nose')+' butter 180'+(fw?' to switch':''),S.revAward?220:120,false);}}
     else S.psi+=S.yawRate*dt;
+    if(PZ)pipeLine(PZ,dt,f,n);
     if(butter){S.butterRot+=steer*dt;S.butterNose=S.fore>0;} else if(Math.abs(S.butterRot)>0.01){endButter();}
     // edge grip resists sideways sliding; it needs edge angle and some speed to bite
     let vs=S.vel.dot(s);
@@ -2997,7 +3092,7 @@ function step(dt){
     const holdEdge=intoHill?Math.min(1.1,cross*1.15+0.18):0;
     const gripEdge=Math.max(ae*(0.55+0.45*Math.min(1,speed/8)),holdEdge);
     const releasing=S.lean*S.leanV<0?Math.min(1,Math.abs(S.leanV)/4):0;
-    const muLat=(0.12+1.55*Math.sin(gripEdge)+0.12*S.fore)*SK.grip*surfGrip*(butter?0.25:1)*(S.revT>0?0.12:1)*(1-0.22*FEEL.drift*releasing*Math.min(1,speed/10));
+    const muLat=(0.12+1.55*Math.sin(gripEdge)+0.12*S.fore)*SK.grip*surfGrip*(butter?0.25:1)*(S.revT>0?0.12:1)*(1-0.22*FEEL.drift*releasing*Math.min(1,speed/10))*(PZ&&PZ.ang>0.3?PIPEF.grip:1);
     const sp0=S.vel.length(); const cLoad=1+kc*FEEL.carveLoad*(1/Math.cos(Math.min(ea,1.15))-1); // a carving skier's weight presses the edge harder as they lean (g/cos edge): the grip that holds a laid-over carve without the tails washing
     const dvs=THREE.MathUtils.clamp(-vs,-muLat*N0*cLoad*dt,muLat*N0*cLoad*dt); S.vel.addScaledVector(s,dvs);
     // a carved edge redirects your momentum along the new arc instead of scrubbing it off
@@ -3011,6 +3106,7 @@ function step(dt){
     if(S.sink>0.01){const pr=S.sink*(1.3+0.2*speed)/Math.pow(floatK,1.5)*(1+0.5*Math.max(0,S.fore));S.vel.addScaledVector(S.vel,-Math.min(1,pr*dt/Math.max(speed,0.5)));}
     if(Math.abs(vf)>0.05) S.vel.addScaledVector(f,-Math.sign(vf)*Math.min(Math.abs(vf),muLong*N0*dt));
     S.vel.addScaledVector(S.vel,-(dragK()*speed+deep*0.05*floaty)*dt);
+    if(PZ){pipePump(PZ,f,dt,!input.crouch&&S.crouch>0.05); pipeSnow(PZ,dt);}
     {const vc=parkCheck(S.pos.x,S.pos.z); if(vc>0&&speed>vc){const sp=S.vel.length(); if(sp>0.1)S.vel.multiplyScalar(Math.max(vc,sp-Math.min(sp-vc,12*dt))/sp);}} // brushed speed-check run-in before each kicker
     const vn=S.vel.dot(n); S.vel.addScaledVector(n,-vn);
     // off-piste chop knocks you around a little
@@ -3035,6 +3131,7 @@ function step(dt){
     const kr0=kickRampAt(S.pos.x,S.pos.z), u0=kr0&&kr0.u, K0=kr0&&kr0.K;
     if(S.popQ&&!kr0)S.popQ=0;
     S.pos.addScaledVector(S.vel,dt);
+    if(PZ&&pipeEdge(PZ))return; // over the coping: air up the vert, or dropping in off the deck
     const sp=S.vel.length();
     // kicker lip: ride the transition to the very end, then leave along the lip's own angle (the snow under your skis there, not an average across the knuckle)
     if(K0&&u0<K0.Lt){const kr=kickRampAt(S.pos.x,S.pos.z);
@@ -3045,7 +3142,7 @@ function step(dt){
         S.pos.y=Math.max(S.pos.y,H(S.pos.x,S.pos.z))+0.02; S.toPitch=Math.atan(m); // skis leave pointing along the lip
         if(S.popQ){const v=S.vel.length()||1; n.set(0,1,0).addScaledVector(S.vel,-S.vel.y/(v*v)).normalize(); S.vel.addScaledVector(n,S.popQ); S.popImp=1; S.popQ=0; S.wind=S.popQW||S.wind; S.crouchHeld=false; takeoff('pop');}
         else takeoff('lip'); return;}}
-    if(sp>6&&!(kr0&&u0<K0.Lt)){
+    if(sp>6&&!(kr0&&u0<K0.Lt)&&!PZ){
       tmp.set(S.vel.x,0,S.vel.z).normalize(); const st=3.5;
       const h0=H(S.pos.x,S.pos.z), h1=H(S.pos.x+tmp.x*st,S.pos.z+tmp.z*st), hm=H(S.pos.x-tmp.x*st,S.pos.z-tmp.z*st);
       const d2=(h1-2*h0+hm)/(st*st), d1=(h1-hm)/(2*st); S.curvG=THREE.MathUtils.clamp(d2*sp*sp/g,-1.5,1.5);
@@ -3120,16 +3217,16 @@ function airPitchNow(){const vh=Math.hypot(S.vel.x,S.vel.z)||1, fw=tmp3.copy(Zv)
   return Math.asin(THREE.MathUtils.clamp(fw.y*sg,-1,1));}
 function airPitch(d,dx,dz){_qf.setFromAxisAngle(tmp3.set(dz,0,-dx),-d); S.qAir.premultiply(_qf);}
 // natural air pitch: from the angle you left the snow at to the slope you will land on, spread over the flight (like a real skier's tips dropping to match the landing)
-function airFollowStep(){const vh=Math.hypot(S.vel.x,S.vel.z); if(FEEL.airFollow<=0||vh<1||S.ap0==null)return; const dx=S.vel.x/vh,dz=S.vel.z/vh, tl=Math.max(0.02,Math.min(S.tLand||9,9));
+function airFollowStep(){if(S.pipeAir){pipeAirStep();return;} const vh=Math.hypot(S.vel.x,S.vel.z); if(FEEL.airFollow<=0||vh<1||S.ap0==null)return; const dx=S.vel.x/vh,dz=S.vel.z/vh, tl=Math.max(0.02,Math.min(S.tLand||9,9));
   const e=1.2, lp=Math.atan((H(S.landX+dx*e,S.landZ+dz*e)-H(S.landX-dx*e,S.landZ-dz*e))/(2*e)), fr=Math.min(1,S.airT/(S.airT+tl)), s=fr*fr*(3-2*fr);
   const tgt=S.ap0+(lp-S.ap0)*s, d=(tgt-S.apC)*Math.min(1.5,FEEL.airFollow); S.apC=tgt; airPitch(d,dx,dz);}
 function endButter(){const r=Math.abs(S.butterRot);S.butterRot=0;
   if(r>2.5){const deg=Math.round(r/Math.PI)*180;awardTrick(`${S.butterNose?'Nose':'Tail'} butter ${deg}`,deg*0.8+150,false);}}
 function takeoff(kind){
   S.toLean=input.lean; S.toFore=input.fore; S.airArm=kind==='pop'; // air control is armed by a pop, or by pressing a key in the air (a lean held off a roller is not a spin)
-  const fwd=tmp2.set(Math.sin(S.psi),0,Math.cos(S.psi));
+  const fwd=S.pipeZ&&S.ground?skiFwd(tmp2,normalAt(S.pos.x,S.pos.z,tmp3,0.1)):tmp2.set(Math.sin(S.psi),0,Math.cos(S.psi));
   S.switchTO=S.vel.dot(fwd)<-1;
-  S.tLandK=0; const late=!S.ground; S.lipTO=kind==='lip'&&S.crouchHeld; S.ground=false; S.airT=0; if(!late){S.spin=0; S.flip=0;} S.grabT=0; S.airGrab=null; S.grab=null;
+  S.tLandK=0; const late=!S.ground; if(!late)S.pipeAir=S.pipeAirNext||null; S.pipeAirNext=null; S.lipTO=(kind==='lip'||kind==='pipe')&&S.crouchHeld; S.ground=false; S.airT=0; if(!late){S.spin=0; S.flip=0;} S.grabT=0; S.airGrab=null; S.grab=null;
   if(!late){groundQuat(S.qAir); S.qAir.multiply(qb.setFromAxisAngle(Zv,-S.lean*MAXEDGE*0.75));
     const vh=Math.hypot(S.vel.x,S.vel.z); if(S.toPitch!=null&&vh>1){airPitch(S.toPitch-airPitchNow(),S.vel.x/vh,S.vel.z/vh);} // off a kicker: skis leave at the lip angle
     S.ap0=S.apC=airPitchNow();}
@@ -3140,6 +3237,7 @@ function takeoff(kind){
   const windUp=-S.wind*FEEL.spinBase*FEEL.spin*SK.spin-S.lean*1.3*FEEL.spin*SK.spin, flipUp=S.fore*6.6*FEEL.flip*(0.6+0.4*SK.spin);
   if(late){S.spinV+=windUp; S.flipV=flipUp+S.flipV*0.3;}             // popped just after the lip: the coil releases now
   else if(S.lipTO){S.spinV=(S.yawRate||0)*0.4; S.flipV=S.fore*1.6*FEEL.flip*(0.5+0.5*SK.spin); S.airAdd=0; S.airAddF=0; return;} // still holding: keep the coil for the late pop
+  else if(kind==='pipe'){S.spinV=0; S.flipV=0;} // off the vert your carve doesn't spin you: wind up + pop at the coping (or air control) does
   else if(isPop){S.spinV=(S.yawRate||0)*0.7+windUp; S.flipV=flipUp;}
   else {S.spinV=(S.yawRate||0)*0.4-S.lean*0.7*FEEL.spin*SK.spin; S.flipV=S.fore*2.4*FEEL.flip*(0.5+0.5*SK.spin);}
   // big airs: a full backseat/frontseat lean gives one flip spread over the whole flight (like the videos); tuck in the air to pull it round faster into a double
@@ -3152,6 +3250,7 @@ function takeoff(kind){
   if(Math.abs(S.butterRot)>0.01)endButter();
 }
 function land(){
+  S.pipeLast=S.pipeAir; S.pipeAir=null; S.pipeZ=pipeKeep(pipeAt(S.pos.x,S.pos.z));
   normalAt(S.pos.x,S.pos.z,n,Math.max(FEEL.foot,1.2));
   const vn=S.vel.dot(n); let impact=-vn; S.vel.addScaledVector(n,-vn);
   // a hop off a crest or roller just rides out: the body follows the snow, no landing judgement or powder stop
@@ -3164,7 +3263,7 @@ function land(){
   const fw=tmp2.copy(Zv).applyQuaternion(S.qAir); fw.addScaledVector(n,-fw.dot(n)).normalize();
   const vt=S.vel.length();
   const sideways=vt>4?THREE.MathUtils.radToDeg(Math.acos(Math.min(1,Math.abs(fw.dot(S.vel)/vt)))):0;
-  S.psi=Math.atan2(fw.x,fw.z);
+  S.psi=psiFrom(fw,n); // in a pipe: back through the wall's own plane
   const lp=POW(S.pos.x,S.pos.z), soft=Math.min(1,lp/0.5);
   const fg=SK.forgive*(1+0.35*soft), absorb=Math.min(1,S.crouch+0.6*soft), grabbing=S.grabAmt>0.5;
   const impact0=impact; impact*=1-0.55*soft; // a deep landing spreads the stop over half a metre of snow
@@ -3197,13 +3296,14 @@ function scoreAir(sketchy,grabbing){
   else if(flips>=1){rot=`${['','','Double ','Triple '][Math.min(3,flips)]}${S.flip>0?'Front flip':'Backflip'}`;pts+=flips*700;}
   else if(deg>=360&&fl>Math.PI*0.35){rot=`Cork ${deg}`;pts+=deg*1.3+300;}
   else if(deg>=180){rot=`${deg}`;pts+=deg*1.1;}
+  const ps=pipeScore(); if(ps){pts+=ps.pts; if(ps.oop&&rot)rot='Alley-oop '+rot;} // superpipe: height above the coping scores, spins against the swing are alley-oops
   const g=S.airGrab; const tweak=S.grabT>0.6;
   if(g)pts+=200+Math.min(1,S.grabT)*400;
   let name=(S.switchTO&&rot?'Switch ':'')+rot+(g?(rot?' ':'')+(tweak?'Tweaked ':'')+g+(rot?'':' grab'):'');
-  if(!name&&air>0.9)name='Straight air';
+  if(!name&&air>(ps?0.6:0.9))name='Straight air';
   if(!name){if(sketchy&&air>0.3)flash('Sketchy landing','Rode it out',1100,'var(--accent)');return;}
   if(S.switchTO&&rot)pts*=1.3; if(S.goodPop)pts*=1.15;
-  awardTrick(name,pts,sketchy,`${air.toFixed(1)}s air${S.goodPop?' · perfect pop':''}`);
+  awardTrick(name,pts,sketchy,`${air.toFixed(1)}s air${ps&&ps.amp>0.3?' · '+ps.amp.toFixed(1)+' m out':''}${S.goodPop?' · perfect pop':''}`);
 }
 function awardTrick(name,pts,sketchy,sub=''){
   if(S.comboT<3)S.combo++; else S.combo=0; S.comboT=0;
@@ -3947,6 +4047,7 @@ const ED_TYPES={
   hill:{n:'Hill / pillow',p:{h:[3,-12,25,0.1,'Height (m, below 0 = hole)'],r:[10,2,90,0.5,'Radius (m)'],sharp:[1,0.3,3,0.05,'Shape (round to pointy)'],stretch:[1,0.3,4,0.05,'Stretch']}},
   rock:{n:'Rock',p:{size:[2,0.4,12,0.1,'Size (m)'],tall:[0.8,0.3,2.5,0.05,'Height ratio'],seed:[1,1,99,1,'Shape']}},
   tree:{n:'Tree',p:{size:[1,0.4,2.6,0.05,'Size'],kind:[0,0,2,1,'Kind (fir, pine, snowy)']}},
+  pipe:{n:'Superpipe',p:{len:[150,40,240,1,'Length (m)'],wall:[6.7,2,8,0.1,'Wall height (m, 6.7 = 22 ft)'],trans:[6.2,2,9,0.1,'Transition radius (m)'],vert:[84,60,88,1,'Vert at the top of the wall (°)'],flat:[8,3,20,0.5,'Flat bottom width (m)'],deck:[4,1.5,10,0.5,'Deck width (m)'],pitch:[0,0,24,0.5,'Pitch (°, 0 = follow the slope)'],dig:[3,0,6,0.1,'Floor dug into the slope (m)'],entry:[22,10,40,1,'Drop-in ramp length (m)'],berm:[34,20,60,1,'Outer berm steepness (°)']}},
   rail:{n:'Rail / box',p:{kind:[0,0,6,1,'Model: 0 flat rail · 1 down rail · 2 kink · 3 rainbow · 4 flat box · 5 rainbow box · 6 wide down box'],lift:[0,-0.6,1.5,0.05,'Raise (m)'],follow:[1,0,1,1,'Follow the slope (1 on, 0 level)']}}
 };
 const ED={on:false,objs:[],nextId:1,sel:null,tool:'select',mode:'raise',brushR:12,brushS:0.6,sculpt:new Map(),grid:new Map(),meshes:new Map(),undo:[],redo:[],
@@ -3960,6 +4061,7 @@ function edDims(o){const p=o.p;
   else if(o.t==='hill'){o.R=p.r*Math.max(1,p.stretch)+2;}
   else if(o.t==='rock'){o.R=p.size*1.6+1;}
   else if(o.t==='rail'){o.R=14; railWorld(o);}
+  else if(o.t==='pipe')pipeDims(o);
   else o.R=3;}
 function edObjH(o,x,z){const p=o.p; const [u,v]=edLocal(o,x,z);
   if(o.t==='kicker'){const K=o.K; const av=Math.abs(v); if(u<0||u>K.end||av>K.hw+K.ww)return 0; let h=kickerProfile(K,u); if(av>K.hw)h*=kickWall(K,av-K.hw); return h;}
@@ -3970,8 +4072,8 @@ function edObjH(o,x,z){const p=o.p; const [u,v]=edLocal(o,x,z);
   if(o.t==='hill'){const d=Math.hypot(u/p.stretch,v)/p.r; if(d>=1)return 0; return p.h*Math.pow(1-d*d,1+p.sharp);}
   if(o.t==='rock'){const d=Math.hypot(u,v)/(p.size*1.05); if(d>=1)return 0; return p.size*p.tall*0.55*Math.pow(1-d*d,1.5);}
   return 0;}
-function edRegrid(){ED.grid.clear(); for(const o of ED.objs){edDims(o); const r=o.R, i0=Math.floor((o.x-r)/32), i1=Math.floor((o.x+r)/32), j0=Math.floor((o.z-r)/32), j1=Math.floor((o.z+r)/32);
-  for(let i=i0;i<=i1;i++)for(let j=j0;j<=j1;j++){const k=EDK(i,j);(ED.grid.get(k)||ED.grid.set(k,[]).get(k)).push(o);}}}
+function edRegrid(){ED.grid.clear(); PIPE.list=ED.objs.filter(o=>o.t==='pipe'); for(const o of ED.objs){edDims(o); const r=o.R, i0=Math.floor((o.x-r)/32), i1=Math.floor((o.x+r)/32), j0=Math.floor((o.z-r)/32), j1=Math.floor((o.z+r)/32);
+  for(let i=i0;i<=i1;i++)for(let j=j0;j<=j1;j++){const k=EDK(i,j);(ED.grid.get(k)||ED.grid.set(k,[]).get(k)).push(o);}} pipeTerrainSync();}
 function edSculptAt(x,z){ if(!ED.sculpt.size)return 0; const gx=x/2, gz=z/2, i=Math.floor(gx), j=Math.floor(gz), fx=gx-i, fz=gz-j, S2=ED.sculpt;
   const a=S2.get(EDK(i,j))||0,b=S2.get(EDK(i+1,j))||0,c=S2.get(EDK(i,j+1))||0,d=S2.get(EDK(i+1,j+1))||0; return (a*(1-fx)+b*fx)*(1-fz)+(c*(1-fx)+d*fx)*fz;}
 function editH(x,z){ let h=edSculptAt(x,z); if(!ED.grid.size)return h; const l=ED.grid.get(EDK(Math.floor(x/32),Math.floor(z/32))); if(l)for(const o of l)h+=edObjH(o,x,z); return h;}
@@ -4004,6 +4106,7 @@ function edBuildMesh(o){edDisposeMesh(o); const g=new THREE.Group(); g.userData.
     if(!o.tree){o.tree=[o.x,y0,o.z,0.75*s,null,0,0]; trees.push(o.tree); const key=Math.floor(o.x/TG)+','+Math.floor(o.z/TG);(treeGrid.get(key)||treeGrid.set(key,[]).get(key)).push(trees.length-1);}
     else{ // moved or resized: retire the old collision entry and add a fresh one where it stands now
       o.tree[0]=1e9;o.tree[2]=1e9; o.tree=[o.x,y0,o.z,0.75*s,null,0,0]; trees.push(o.tree); const key=Math.floor(o.x/TG)+','+Math.floor(o.z/TG);(treeGrid.get(key)||treeGrid.set(key,[]).get(key)).push(trees.length-1);}}
+  else if(o.t==='pipe'){const m=pipeMesh(o); m.userData.edId=o.id; g.add(m);}
   else if(o.t==='rail'){railWorld(o); const M=RAILM[p.kind|0];
     if(M&&M.parts)for(const pt of M.parts){const m=new THREE.Mesh(pt.geo,pt.mat); m.matrixAutoUpdate=false; m.matrix.copy(o.rail.M); m.castShadow=m.receiveShadow=true; m.userData.edId=o.id; g.add(m);}
     else{const P=o.rail.pts; for(let i=1;i<P.length;i++){const a=P[i-1],b=P[i],L=a.distanceTo(b); const c=new THREE.Mesh(new THREE.CylinderGeometry(0.05,0.05,L,8),edRailMat); c.position.addVectors(a,b).multiplyScalar(0.5); c.quaternion.setFromUnitVectors(Y,_rv.subVectors(b,a).normalize()); c.userData.edId=o.id; g.add(c);}}}
@@ -4084,6 +4187,56 @@ function railOff(why,fall,pop){const R=S.rail; if(!R)return; const r=R.o.rail; S
   if(len>0.25)awardTrick(name+(r.kink?' through the kink':''),150+len*380+(deg===90?150:0)+(r.kink?200:0)+(pressed?FEEL.pressPts:0),false,`${len.toFixed(1)}s slide`);}
 // press tuning: input needed, body tip (rad), extra slide friction (×g), bonus points
 const RAILF={press:0.5,pressFric:0.02,half:0.85,downLean:2.5}; // press body tip and bonus are settings (FEEL.pressTilt, FEEL.pressPts)
+// ---------- SUPERPIPE riding: heading on the walls, wall load, pumping, launching off the coping, the air swing, pipe trick names ----------
+// On a wall the skis keep their heading in the snow's own plane (the minimal tilt from level onto the wall, the same map the body
+// is drawn with), so a line held straight across the pipe climbs straight up the wall instead of folding along it.
+// Leaving the coping you go straight up (the vert), then your body swings round its own up axis from the climb to the drop
+// back in, the way a real straight air does, so a no-spin air lands forward; spins and flips add on top of that swing.
+const _pq=new THREE.Quaternion(), _pv=new THREE.Vector3(), _pw=new THREE.Vector3(), _pn=new THREE.Vector3();
+// ski forward on the snow from S.psi: in a pipe the snow-plane map, elsewhere the old level heading
+function skiFwd(out,nrm){ if(S.pipeZ&&nrm){_pq.setFromUnitVectors(Y,nrm); return out.set(Math.sin(S.psi),0,Math.cos(S.psi)).applyQuaternion(_pq);} return out.set(Math.sin(S.psi),0,Math.cos(S.psi));}
+// heading back from a forward vector on snow with normal nrm (inverse of skiFwd)
+function psiFrom(fw,nrm){ if(S.pipeZ){_pq.setFromUnitVectors(nrm,Y); _pv.copy(fw).applyQuaternion(_pq); return Math.atan2(_pv.x,_pv.z);} return Math.atan2(fw.x,fw.z);}
+// copy what the ride needs from PIPE.info
+function pipeKeep(I){if(!I)return null; const o=I.o; return {o,u:I.u,d:I.d,side:I.side,ang:I.ang,kap:I.kap,cop:I.cop,dTop:I.dTop,ax:Math.cos(o.rot)*I.side,az:-Math.sin(o.rot)*I.side,lx:Math.sin(o.rot),lz:Math.cos(o.rot)};}
+// extra normal load from riding round the transition: v²·κ for the part of your speed going across the curve
+function pipeLoad(Z,vel){ if(!Z||Z.kap<=0)return 0; const ca=Math.cos(Z.ang), sa=Math.sin(Z.ang); // across-the-curve tangent: out along the wall and up
+  const t=vel.x*Z.ax*ca+vel.z*Z.az*ca+vel.y*sa; return t*t*Z.kap;}
+// pumping the transition: extend as the curve loads you and you gain speed (real riders keep their height this way)
+function pipePump(Z,f,dt,extending){ if(!Z||Z.kap<=0||!extending||PIPEF.pump<=0)return; const L=Math.min(30,pipeLoad(Z,S.vel)); S.vel.addScaledVector(f,L*0.06*PIPEF.pump*dt);}
+// after the ground move: crossing the coping outward = air straight up the vert; crossing it inward from the deck = drop in
+function pipeEdge(Z){ const Z2=pipeKeep(pipeAt(S.pos.x,S.pos.z));
+  const out=Z.d<Z.dTop&&(!Z2||Z2.o!==Z.o||Z2.d>=Z.dTop-0.01)&&S.vel.y>0, dropIn=Z.d>=Z.dTop&&Z2&&Z2.o===Z.o&&Z2.d<Z.dTop;
+  if(!out&&!dropIn)return false;
+  if(out){const al=S.vel.x*Z.lx+S.vel.z*Z.lz, sp=S.vel.length(), vin=-PIPEF.drift, vy=Math.sqrt(Math.max(0.25,sp*sp-al*al-vin*vin));
+    // the vert sends you straight up; the little bit of outward speed a heightfield wall leaves is turned up too, and you drift back in
+    S.vel.set(Z.lx*al+Z.ax*vin, vy, Z.lz*al+Z.az*vin); const dd=Z.dTop-PIPEF.inset-Math.max(Z.d,Z2?Z2.d:Z.dTop); S.pos.x+=Z.ax*dd; S.pos.z+=Z.az*dd; S.pos.y=Math.max(S.pos.y,Z.cop)+0.02;}
+  normalAt(S.pos.x-Z.ax*0.3,S.pos.z-Z.az*0.3,_pn,0.1);
+  S.pipeAirNext={o:Z.o,n:_pn.clone(),cop:Z.cop,top:S.pos.y,h0:S.vel.clone().addScaledVector(_pn,-S.vel.dot(_pn)).normalize(),th:0,ap:0,drop:dropIn,out};
+  const A=S.pipeAirNext; takeoff(out?'pipe':'lip'); S.ap0=null; A.h0.copy(S.vel).addScaledVector(S.pipeAir.n,-S.vel.dot(S.pipeAir.n)); if(A.h0.lengthSq()<1e-4)A.h0.set(Z.lx,0,Z.lz); A.h0.normalize(); return true;}
+// in the air: swing about the wall normal from the climb heading to the predicted landing heading, spread over the flight
+function pipeAirStep(){const A=S.pipeAir; if(!A||PIPEF.swing<=0)return; A.top=Math.max(A.top,S.pos.y); const tl=Math.max(0.02,Math.min(S.tLand||9,4));
+  const nl=normalAt(S.landX,S.landZ,_pn,0.1); _pv.set(S.vel.x,S.vel.y-g*tl,S.vel.z); _pv.addScaledVector(nl,-_pv.dot(nl)); if(_pv.lengthSq()<0.25)return; _pv.normalize();
+  _pw.copy(_pv).addScaledVector(A.n,-_pv.dot(A.n)); if(_pw.lengthSq()<1e-4)return; _pw.normalize(); const h0=A.h0;
+  const th=Math.atan2(A.n.dot(_pv.crossVectors(h0,_pw)),h0.dot(_pw)); A.th=th; const fr=Math.min(1,S.airT/(S.airT+tl)), sm=fr*fr*(3-2*fr);
+  const tgt=th*sm*Math.min(1.5,PIPEF.swing), d=tgt-A.ap; A.ap=tgt; _pq.setFromAxisAngle(A.n,d); S.qAir.premultiply(_pq);}
+// line help in the pipe: a gentle pull of your heading so a steady rider keeps crossing (0 = off). On the floor and on the way down
+// toward lineAng across the pipe; on the way up a wall toward straight up it, the way riders turn up the transition to go vertical
+function pipeLine(Z,dt,f,n){ Z.n=n; if(!Z||PIPEF.line<=0||S.vel.length()<4||Math.abs(input.lean)>0.2||S.revT>0)return; // only when you aren't steering
+  const r=Z.o.rot, ac=f.x*Math.cos(r)-f.z*Math.sin(r), al=f.x*Math.sin(r)+f.z*Math.cos(r); if(al<-0.3)return; // not while riding back up the pipe
+  const up=Z.ang>0.15&&(S.vel.x*Z.ax+S.vel.z*Z.az)>0.5, now=Math.atan2(ac,al), want=Math.sign(ac||1)*(up?PIPEF.upAng:PIPEF.lineAng)*Math.PI/180;
+  if(!up&&Z.d>0.5&&Math.sign(ac)===Z.side)return; // coming down a wall: let the swing's heading carry you to the floor
+  let e=want-now; e=Math.atan2(Math.sin(e),Math.cos(e)); const sp=S.vel.length(), da=THREE.MathUtils.clamp(e*PIPEF.line*PIPEF.rate, -g*1.1/sp, g*1.1/sp)*dt; // no harder than a real carve could turn you
+  S.psi+=da; _pq.setFromAxisAngle(_pn.copy(Z.n),da); S.vel.applyQuaternion(_pq);} // the help carves: your speed turns with the skis instead of skidding off
+// the pipe's snow won't let you build speed without end: above vmax it slows you, so 18° of pitch doesn't turn every hit into a bigger one
+function pipeSnow(Z,dt){ if(!Z||PIPEF.vmax<=0)return; const sp=S.vel.length(), over=sp-PIPEF.vmax; if(over>0)S.vel.multiplyScalar(1-Math.min(0.5,PIPEF.soft*over/sp*dt));}
+// trick name prefix + points for pipe airs
+function pipeScore(){const A=S.pipeLast; if(!A||!A.out)return null; const amp=Math.max(0,A.top-A.cop), deg=Math.round(Math.abs(S.spin)/Math.PI)*180;
+  const oop=deg>=180&&Math.abs(A.th)>0.4&&Math.sign(S.spin)===-Math.sign(A.th); return {amp,oop,pts:amp*PIPEF.amp};}
+system('pipe',{step:12,name:'Superpipe',status:'live: Dollar superpipe + test map lane 11',live:true,
+  settings:[['drift','Superpipe: drift back into the pipe off the vert (m/s)',0,1.5,0.05],['inset','Superpipe: how far inside the coping you fly (m)',0.1,0.8,0.05],['pump','Superpipe: speed from pumping the transitions (extend as it loads you)',0,3,0.05],
+    ['swing','Superpipe: body swings from the climb to the drop in the air (0 = off, you land backwards)',0,1.5,0.05],['line','Superpipe: floor line help toward the next wall (0 = off)',0,1,0.05],['lineAng','Superpipe: line help heading across the floor (° off straight down)',30,85,1],['upAng','Superpipe: line help heading up the walls (°)',30,89,1],['vmax','Superpipe: speed the pipe snow lets you hold (m/s, 0 = no limit)',0,30,0.5],['soft','Superpipe: how hard the snow slows you above that (m/s² per m/s over)',0,3,0.05],['grip','Superpipe: edge grip on the walls',0.3,2,0.05],['amp','Superpipe: points per metre above the coping',0,200,5]]
+    .map(([k,lab,mn,mx,st])=>({g:'Superpipe',lab,mn,mx,st,get:()=>PIPEF[k],set:v=>{PIPEF[k]=v;PIPEF.save();},def:PIPE_DEF[k]}))});
 // ---------- seeded rail gardens: bottom of Lower College and the top of Upper College (Saddle) ----------
 function seedRails(){if(ED.railSeeded||!LINES||!LINES.runs)return; const add=(run,atTop,label)=>{const r=LINES.runs.find(q=>q.n===run); if(!r)return;
     const sg=r.segs.reduce((a,b)=>b.length>a.length?b:a,r.segs[0]); if(!sg||sg.length<4)return; const n=sg.length;
@@ -4277,7 +4430,7 @@ function edGhostUpdate(){const placing=ED.on&&ED_TYPES[ED.tool]&&ED.mouse&&!ED.d
   else{ // sample the object's own shape on top of the snow, so you see the real kicker, cliff or hill before it exists
     const b=o.box||[-o.R,o.R,-o.R,o.R], du=0.6, nu=Math.ceil((b[1]-b[0])/du)+1, nv=Math.ceil((b[3]-b[2])/du)+1, s=Math.sin(o.rot), c=Math.cos(o.rot);
     const pos=new Float32Array(nu*nv*3); for(let j=0;j<nv;j++)for(let i=0;i<nu;i++){const k=j*nu+i,u=b[0]+i*du,v=b[2]+j*du,x=o.x+u*s+v*c,z=o.z+u*c-v*s,oh=edObjH(o,x,z);
-      pos[k*3]=x; pos[k*3+1]=H(x,z)+oh+(Math.abs(oh)>0.04?0.06:-0.3); pos[k*3+2]=z;}
+      pos[k*3]=x; pos[k*3+1]=o.t==='pipe'?pipeSurf(o,u,v,H(x,z))+0.06:H(x,z)+oh+(Math.abs(oh)>0.04?0.06:-0.3); pos[k*3+2]=z;}
     const idx=[]; for(let j=0;j<nv-1;j++)for(let i=0;i<nu-1;i++){const a=j*nu+i; idx.push(a,a+nu,a+1,a+1,a+nu,a+nu+1);}
     geo=new THREE.BufferGeometry(); geo.setAttribute('position',new THREE.BufferAttribute(pos,3)); geo.setIndex(idx);}
   geo.computeVertexNormals(); edGhostM=new THREE.Mesh(geo,edGhostMat); edGhostM.renderOrder=8; edGhostM.castShadow=true; scene.add(edGhostM);}
@@ -4288,7 +4441,7 @@ function edLoad(){let s=null; try{s=localStorage.getItem((TESTMAP?'baldy.edits.t
     for(const K of KICK){const o={id:ED.nextId++,t:'kicker',x:PARK.a[0]+parkDir[0]*K.u0,z:PARK.a[1]+parkDir[1]*K.u0,rot,name:'Park '+K.n,p:Object.assign(edDefaults('kicker'),{lip:K.lip,ang:K.ang,gap:K.gap,width:+(2*(4+K.lip*0.9)).toFixed(1),landAng:kLandAng(K.lip),vIn:K.vIn})}; ED.objs.push(o);}
     ED.parkSeeded=true; edRebuildAll(); edSave();}
   if(WLD.on&&(ED.dollarSeeded||0)<DL.ver){ // (re)seed Dollar's park when its layout version moves on; your own objects stay
-    for(const o of ED.objs.filter(o=>/^(Dollar big|Prospector)/.test(o.name||''))){edDisposeMesh(o); ED.objs.splice(ED.objs.indexOf(o),1);} dollarSeed(); edRebuildAll(); edSave();}
+    for(const o of ED.objs.filter(o=>/^(Dollar big|Prospector|Dollar superpipe)/.test(o.name||''))){edDisposeMesh(o); ED.objs.splice(ED.objs.indexOf(o),1);} dollarSeed(); edRebuildAll(); edSave();}
   seedRails(); loadRailModels();}
 // run-in speed check and lip dye for every editor kicker that has them
 function edSpeedCheck(x,z){ if(!ED.grid.size)return 0; const l=ED.grid.get(EDK(Math.floor(x/32),Math.floor(z/32))); if(!l)return 0; let vc=0;
@@ -4556,6 +4709,7 @@ function buildHeli3D(){
   if(WLD.on){for(const T of Object.values(TOWNS)){const [x,z]=lonlat(T.ll[0],T.ll[1]); add(T.n,x,z,'lb-peak',6000,60000,60);}
     const D=LIFTS.find(l=>l.n==='Dollar'); if(D){const q=D.p[D.p.length-1],[x,z]=lonlat(q[1],q[0]); add('Dollar Mountain',x,z,'lb-peak',4500,40000,40);}
     if(starts.dollarPark)add('Dollar big jumps',starts.dollarPark[0],starts.dollarPark[1],'lb-line',1300,9000);
+    if(starts.dollarPipe)add('Dollar superpipe',starts.dollarPipe[0],starts.dollarPipe[1],'lb-line',1300,9000);
     const bw=RV.pieces.filter(p=>p.name==='Big Wood River').sort((a,b)=>b.P.length-a.P.length).slice(0,4); for(const p of bw){const q=p.P[p.P.length>>1]; add('Big Wood River',q[0],q[1],'lb-glade',1100,16000,10);}}
   if(CAR.obj)add('Your car',CAR.x,CAR.z,'lb-lift',1800,12000,20);
   for(const o of ED.objs)add((ED_TYPES[o.t]||{n:o.t}).n+' (yours)',o.x,o.z,'lb-line',900,6000,24);
@@ -4641,6 +4795,7 @@ addEventListener('keydown',e=>{
   if(e.code==='KeyH'&&running)openHeli();
   if(e.code==='KeyR'&&running&&!paused)respawn();
   if(TESTMAP&&running&&/^Digit\d$/.test(e.code))tmGo((+e.code[5]+9)%10); // test map: 1-0 jump to the top of lane 1-10
+  if(TESTMAP&&running&&e.code==='Minus'&&TM.lanes.length>10)tmGo(10); // lane 11 (superpipe) on the - key
   if(e.code==='Escape'||e.code==='KeyP'){if(running)setPaused(!paused);}
 });
 addEventListener('keyup',e=>keys.delete(e.code));
@@ -4779,8 +4934,8 @@ function buildSigns(){
 function start(where){
   const p=starts[where]; placeAt(p[0],p[1]); worldForce(p[0],p[1]); S.vert=0; camInit=false; running=true; setPaused(false);
   if(where==='park'&&!TESTMAP){S.psi=Math.atan2(parkDir[0],parkDir[1]);}
-  if(where==='dollarPark'&&DL.lineDir)S.psi=Math.atan2(DL.lineDir[0],DL.lineDir[1]); else if(where==='dollar'){const [dx,dz]=dlDown(p[0],p[1],10); S.psi=Math.atan2(dx,dz);}
-  flash({summit:'Summit',round:'Roundhouse',park:'Terrain park',powder:'Powder stash',car:'River Run lot',dollar:'Dollar Mountain',dollarPark:'Dollar big jump line',halfDollar:'Half Dollar'}[where]||'',where==='park'||where==='dollarPark'?'Tuck to the first jump, pop at the lip':where==='powder'?'Keep your speed up and sit back a touch to float':'Lean to start moving',1800);
+  if(where==='dollarPipe'&&DL.pipeO)S.psi=DL.pipeO.rot; else if(where==='dollarPark'&&DL.lineDir)S.psi=Math.atan2(DL.lineDir[0],DL.lineDir[1]); else if(where==='dollar'){const [dx,dz]=dlDown(p[0],p[1],10); S.psi=Math.atan2(dx,dz);}
+  flash({summit:'Summit',round:'Roundhouse',park:'Terrain park',powder:'Powder stash',car:'River Run lot',dollar:'Dollar Mountain',dollarPark:'Dollar big jump line',dollarPipe:'Dollar superpipe',halfDollar:'Half Dollar'}[where]||'',where==='dollarPipe'?'Cut across into a wall and let the line carry you · let go of Space up the transition to pump':where==='park'||where==='dollarPark'?'Tuck to the first jump, pop at the lip':where==='powder'?'Keep your speed up and sit back a touch to float':'Lean to start moving',1800);
 }
 document.getElementById('go-summit').onclick=()=>start('summit');
 // physics test map: a separate small world (reloads the page); the same button takes you back to Baldy
@@ -4788,7 +4943,7 @@ document.getElementById('go-summit').onclick=()=>start('summit');
    for(const [id,t] of [['go-summit','Black groomer 30°'],['go-round','Blue groomer 20°'],['go-powder','Deep powder 26°'],['go-park','Park lane: kickers S to XL, rails']]){const e=document.getElementById(id); if(e)e.querySelector('span').textContent=t;}}
  b.onclick=()=>{try{localStorage.setItem('baldy.map',TESTMAP?'baldy':'test');}catch(e){} const u=new URL(location.href); u.searchParams.delete('map'); location.href=u.toString();};}
 // open world: Dollar + towns are places in the same map (no reload). Towns put you in your car on the main street.
-for(const [id,w] of [['go-dollar','dollarPark'],['go-dollarTop','dollar']]){const b=document.getElementById(id); if(b){b.hidden=!!TESTMAP; b.onclick=()=>{if(starts[w])start(w);};}}
+for(const [id,w] of [['go-dollar','dollarPark'],['go-dollarPipe','dollarPipe'],['go-dollarTop','dollar']]){const b=document.getElementById(id); if(b){b.hidden=!!TESTMAP; b.onclick=()=>{if(starts[w])start(w);};}}
 for(const t of ['ketchum','village','hailey','bellevue']){const b=document.getElementById('go-town-'+t); if(b){b.hidden=!!TESTMAP; b.onclick=()=>{if(starts['town_'+t]){townCar(t);}};}}
 document.getElementById('go-car').onclick=()=>{start('car'); carEnter();};
 document.getElementById('go-round').onclick=()=>start('round');

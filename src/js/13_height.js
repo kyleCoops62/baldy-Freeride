@@ -8,7 +8,7 @@ function H(x,z){
   const gr=GROOM(x,z), bumpRun=Math.max(0,1-Math.abs(gr-0.5)/0.22), groomed=Math.max(0,(gr-0.6)/0.4);
   const m=Math.max(MOG(x,z),bumpRun)*(1-groomed); if(m>0.02)h+=m*0.26*TER.moguls*(vnoise(x/4.2+3.3,z/4.2-8.1)*2-1);
   const st=stA?STYPE(x,z):0; if(st===2)h+=0.07*TER.sastrugi*Math.sin(x*1.9+z*0.7+vnoise(x/6,z/6)*4); // sastrugi ridges
-  return h+parkH(x,z)+FEAT(x,z)+editH(x,z);
+  return pipeH(x,z,h+parkH(x,z)+FEAT(x,z))+editH(x,z); // a superpipe replaces the snow it sits on (14_superpipe)
 }
 // fine wind ripples: drawn but too small to steer the skier
 function fineSnow(x,z){const gr=GROOM(x,z), k=gr>0.6?0.15:0.5+1.3*(1-Math.min(1,gr*2));return TER.ripples*k*(0.05*vnoise(x/2.6,z/2.6)+0.025*vnoise(x/1.1+7.1,z/0.8-3.3));}
@@ -31,6 +31,7 @@ function COV(x,z){
 }
 const _n=new THREE.Vector3();
 function normalAt(x,z,out=_n,e=3){
+  if(PIPE.list.length&&pipeNormal(x,z,out,e))return out;
   const hx=(H(x+e,z)-H(x-e,z))/(2*e), hz=(H(x,z+e)-H(x,z-e))/(2*e);
   return out.set(-hx,1,-hz).normalize();
 }

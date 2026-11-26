@@ -45,6 +45,9 @@ Status: PASS / FAIL / PART / TODO (roadmap step not reached yet). How checked: A
 | P4 | Rails/boxes at bottom of College and top at Saddle + editor rails | rails present, ride each one, trick name awarded | A+N | PASS |
 | P5 | Editor: place/edit cliffs, kickers, hills, rocks, trees, sculpt, undo, export | place each type, undo, export | A+N | PASS |
 
+| P6 | Superpipe (Kyle 11-26): 22 ft walls, ride wall to wall, airs off both walls, tricks, settings | tests/pipe.mjs: 0 off-surface frames; hands-off line help >=8 hits 0 crashes; pumping holds >=4.5 m; straight airs land forward, spins + alley-oops land | N | PASS (10 hits 4.6->3 m; pumping 4.7 m steady; 540-1440, alley-oops, grabs, 0 crashes) |
+| P7 | Superpipe looks right and runs at 60 fps; far snow never buries the floor | tools/mac-test/pipe_look.mjs frames + fps on Dollar and test lane 11 | M | PENDING Mac run |
+
 ## 5. World
 | W1 | Nothing floats (trees, rocks, towers, objects, car) | base ≤5 cm above snow for every object type | N | PASS |
 | W2 | Skiers on the runs, not only lifts | NPCs on runs count ≥40, visible near player | N+A | PASS (near skiers are full riders) |
