@@ -117,6 +117,8 @@ S.crouch=0;
 ok(cv.tips.B[1]<-0.12,'carve: back of the jacket hangs below the hips ('+cv.tips.B[1]+')');
 for(const [n,p] of [['stand',st],['carve',cv],['tuck',cr]])console.log('     ',n,'pants outside the jacket tail',(p.out*100).toFixed(1)+'%',p.oh?JSON.stringify(p.oh):'');
 ok(st.out<0.08,'stand: the pants seat stays under the jacket tail (pants outside it '+(st.out*100).toFixed(1)+'%, was 14% before the back of the pants followed the jacket)');
+{const w=n=>M.b[n].getWorldPosition(new THREE.Vector3()); const g=['Left','Right'].map(S=>M.b[S+'HandThumb4']&&M.b[S+'HandIndex3']?w(S+'HandThumb4').distanceTo(w(S+'HandIndex3')):1);
+ ok(g.every(d=>d<0.045),'the thumbs close round the pole grip, tips by the index fingers ('+g.map(d=>(d*100).toFixed(1)).join(' / ')+' cm)');}
 ok(cv.thigh<0.03,'carve: pants show through the jacket tail under 3% ('+(cv.thigh*100).toFixed(1)+'%)');
 ok(cr.thigh<0.05,'tuck: pants show through the jacket tail under 5% ('+(cr.thigh*100).toFixed(1)+'%)');
 ok(cr.tips.L[1]<-0.12&&cr.tips.R[1]<-0.12&&cr.tips.B[1]<-0.12&&cr.tips.B[2]>-0.27,'tuck: the tail drapes over the seat and the sides hang, nothing bunched up at the hips (L '+cr.tips.L[1]+', R '+cr.tips.R[1]+', back '+cr.tips.B+')');

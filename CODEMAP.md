@@ -136,7 +136,7 @@ rider pose: poseRider (2-bone IK for legs and arms, grabs GRABT, walk cycle from
 - state/config: POSE_FREEARM, GRABT
 - functions: poseRider
 
-## 32_rider_mixamo.js (201 lines)
+## 32_rider_mixamo.js (204 lines)
 your character: a rigged glTF dressed in ski gear and driven by the physics body
 - state/config: MIX
 - functions: loadMixamo, srcData, analyzeMix, buildShell, mixOutfit, attachMix, dressMix
