@@ -16,7 +16,7 @@ function townCar(k){const T=TOWNS[k]; if(!T||T.x==null)return; if(CAR.in)carLeav
 // ----- streamed town tiles: every 512 m tile holds its buildings + road pieces, built on demand, two levels of detail -----
 // near (< TT.near): walls with windows (shader, from a per-vertex wall coordinate), pitched snow roofs with eaves, plowed roads
 //   with snowbanks; far (< TT.far): plain boxes + roof caps and flat road ribbons; past TT.far nothing. Tiles not seen for a while are freed.
-const TT={flow:{value:0}, tile:512, near:1100, far:7500, budget:3, tiles:new Map(), grid:new Map(), gs:24, bld:null, ready:false, built:0, ms:0, mats:null};
+const TT={flow:{value:0}, tile:512, near:1100, far:7500, budget:3, job:null, tiles:new Map(), grid:new Map(), gs:24, bld:null, ready:false, built:0, ms:0, mats:null};
 function ttKey(i,j){return i+','+j;}
 function ttDrop(){this.array=null;} // BufferAttribute.onUpload callback
 function townsInit(){ if(!WLD.osm)return; const O=WLD.osm, T=TT.tile;
@@ -62,14 +62,13 @@ function rdAt(x,z){ if(!RD.segs.length)return 0; const l=RD.grid.get(Math.floor(
   let best=1e9, bh=0; for(const S of l){const dx=S.bx-S.ax,dz=S.bz-S.az,L=dx*dx+dz*dz||1,t=Math.max(0,Math.min(1,((x-S.ax)*dx+(z-S.az)*dz)/L)),e=Math.hypot(S.ax+dx*t-x,S.az+dz*t-z)-S.hw; if(e<best){best=e; bh=S.ha+(S.hb-S.ha)*t;}}
   if(best>=RD.edge)return 0; RD.h=bh; if(best<=0)return 1; const u=1-best/RD.edge; return u*u*(3-2*u);}
 // ----- town look: every number is a setting (Settings > Towns); roof changes rebuild the town tiles, wall look changes are live -----
-const TOWN_DEF={pitchMin:27,pitchMax:38,maxRise:5.5,eave:0.6,housePitched:1,wallTex:1,wallBump:1,texScale:1,stoneBase:0.45};
+const TOWN_DEF={pitchMin:27,pitchMax:38,maxRise:5.5,eave:0.6,housePitched:1,wallTex:1,wallBump:1,texScale:1,stoneBase:0.45,buildMs:0.75}; // buildMs: least time a tile build gets each frame
 const TOWN=Object.assign({},TOWN_DEF); try{Object.assign(TOWN,JSON.parse(localStorage.getItem('baldy.town')||'{}'));}catch(e){}
 function saveTown(){try{localStorage.setItem('baldy.town',JSON.stringify(TOWN));}catch(e){}}
 function townRebuild(){ TT.rbT=performance.now()+400;} // settings slider: rebuild once it stops moving
-function townRebuildNow(){ if(!TT.ready)return; for(const B of TT.bld)B.rp=B.wl=null; TT.rpo=null; for(const t of TT.tiles.values())t.stale=1;} // old meshes stay up until each tile's new one streams in, nearest first
-function ttPlan(t){ for(const B of t.bld)if(!B.rp){ if(streamLeft()<=0)return false; roofPlan(B);} return true;} // plan a tile's roofs across frames before building it
+function townRebuildNow(){ if(!TT.ready)return; for(const B of TT.bld)B.rp=B.wl=null; TT.rpo=null; for(const t of TT.tiles.values())t.stale=1; TT.job=null;} // old meshes stay up until each tile's new one streams in, nearest first
 // roof plans cost ~0.15 ms a building, so spare frame time works through them nearest first; a tile only plans what's still missing
-function townPlanIdle(cx,cz){ if(!TT.rpo){TT.rpo=TT.bld.slice().sort((a,b)=>Math.hypot(a.cx-cx,a.cz-cz)-Math.hypot(b.cx-cx,b.cz-cz)); TT.rpi=0;}
+function townPlanIdle(cx,cz){ if(!TT.rpo){const d=new Float64Array(TT.bld.length), ix=new Uint32Array(TT.bld.length); TT.bld.forEach((B,i)=>{d[i]=(B.cx-cx)**2+(B.cz-cz)**2; ix[i]=i;}); ix.sort((a,b)=>d[a]-d[b]); TT.rpo=Array.from(ix,i=>TT.bld[i]); TT.rpi=0;}
   while(TT.rpi<TT.rpo.length&&streamLeft()>0)roofPlan(TT.rpo[TT.rpi++]);}
 function townLive(){ const U=TT.wallU; if(!U)return; U.wTex.value=TOWN.wallTex; U.wBump.value=TOWN.wallBump; U.wScl.value=TOWN.texScale;}
 // wall materials: CC0 photo scans from ambientCG (tools/world/make_walltex.py packs them into tex/town_wall_*.webp, one layer each).
@@ -232,7 +231,11 @@ function roofPlan(B){ if(B.rp)return B.rp; const rp=B.rp={flat:true}, O=bOBB(B.p
   function insideW(x,z){return inside((x-O.cx)*ux+(z-O.cz)*uz,-(x-O.cx)*uz+(z-O.cz)*ux);}
   rp.flat=false; rp.rects=pieces; rp.cap=!(pieces.length===1&&left<0.02*tot); return rp;}
 // geometry builder: walls (+windows), roof; lod 0 = near, 1 = far
-function townGeo(list,lod){ const P=[],N=[],C=[],Wv=[],Wm=[],RP=[],RN=[],RC=[], col=new THREE.Color(), snowC=new THREE.Color(0xf4f7fb), eaveC=new THREE.Color(0x2e241d), soffC=new THREE.Color(0x4a3b2f);
+// run a builder generator to the end (sync builds: teleports, tools)
+function ttRun(g){ let r; while(!(r=g.next()).done); return r.value;}
+function townGeo(list,lod){return ttRun(townGeoG(list,lod));}
+// yields after each building, so a tile's build can spread over frames
+function* townGeoG(list,lod){ const P=[],N=[],C=[],Wv=[],Wm=[],RP=[],RN=[],RC=[], col=new THREE.Color(), snowC=new THREE.Color(0xf4f7fb), eaveC=new THREE.Color(0x2e241d), soffC=new THREE.Color(0x4a3b2f);
   let wm=[0,0];
   // every triangle is wound to face its given normal (front faces only), whatever order the corners come in
   const tri=(A,a,b,c,n,cl,wa,wb,wc,wz)=>{ if(ttFlip(a,b,c,n)){[b,c]=[c,b];[wb,wc]=[wc,wb];}
@@ -279,6 +282,7 @@ function townGeo(list,lod){ const P=[],N=[],C=[],Wv=[],Wm=[],RP=[],RN=[],RC=[], 
       for(const [a,b,c] of tris){const A=B.p[a],Bq=B.p[b],Cq=B.p[c]; tri(Ra,[A[0],top+0.35,A[1]],[Cq[0],top+0.35,Cq[1]],[Bq[0],top+0.35,Bq[1]],[0,1,0],rc?snowC.clone().lerp(rc,0.22):snowC);}
       for(let i=0;i<B.p.length;i++){const a=B.p[i], b=B.p[(i+1)%B.p.length], l=Math.hypot(b[0]-a[0],b[1]-a[1]); if(l<0.05)continue; const n=[(b[1]-a[1])/l,0,-(b[0]-a[0])/l];
         quad(Ra,[a[0],top,a[1]],[b[0],top,b[1]],[b[0],top+0.35,b[1]],[a[0],top+0.35,a[1]],n,eaveC);}}
+    yield;
   }
   const mk=(A,mat,w)=>{ if(!A[0].length)return null; const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(A[0],3)); g.setAttribute('normal',new THREE.Float32BufferAttribute(A[1],3));
     g.setAttribute('color',new THREE.Float32BufferAttribute(A[2],3)); if(w){g.setAttribute('wuv',new THREE.Float32BufferAttribute(A[3],3)); g.setAttribute('wmt',new THREE.Float32BufferAttribute(A[4],2));}
@@ -287,28 +291,44 @@ function townGeo(list,lod){ const P=[],N=[],C=[],Wv=[],Wm=[],RP=[],RN=[],RC=[], 
 // plowed road ribbons draped on the ground (every ≤5 m), snowbanks on both shoulders when near
 const BERM=[[0,-0.06],[0.25,0.3],[0.6,0.46],[1.05,0.33],[1.6,-0.3]]; // snowbank cross-section: metres out from the road edge, metres up
 // 1 m mask of every road surface around a tile (its roads + the neighbours'), so berms stop at intersections
-function ttRoadMask(t){ const T=TT.tile, x0=t.x-T/2-8, z0=t.z-T/2-8, n=T+16, M=new Uint8Array(n*n);
+function ttRoadMask(t){return ttRun(ttRoadMaskG(t));}
+// each road segment is a capsule (half width + 0.2 m): fill its cells row by row, clipped to the mask; yields after each road
+function* ttRoadMaskG(t){ const T=TT.tile, x0=t.x-T/2-8, z0=t.z-T/2-8, n=T+16, M=new Uint8Array(n*n);
   for(let b=-1;b<=1;b++)for(let a=-1;a<=1;a++){const nt=TT.tiles.get(ttKey(t.i+a,t.j+b)); if(!nt)continue;
-    for(const r of nt.roads){const hw=r.w/2+0.2; for(let i=1;i<r.pts.length;i++){const A=r.pts[i-1],B=r.pts[i],len=Math.hypot(B[0]-A[0],B[1]-A[1]),k=Math.ceil(len/0.7);
-      for(let q=0;q<=k;q++){const x=A[0]+(B[0]-A[0])*q/k-x0, z=A[1]+(B[1]-A[1])*q/k-z0, m=Math.ceil(hw); if(x<-m||z<-m||x>n+m||z>n+m)continue;
-        for(let dz=-m;dz<=m;dz++)for(let dx=-m;dx<=m;dx++){if(dx*dx+dz*dz>hw*hw)continue; const I=Math.floor(x+dx),J=Math.floor(z+dz); if(I>=0&&J>=0&&I<n&&J<n)M[J*n+I]=1;}}}}}
+    for(const r of nt.roads){const hw=r.w/2+0.2, h2=hw*hw;
+      for(let i=1;i<r.pts.length;i++){const ax=r.pts[i-1][0]-x0, az=r.pts[i-1][1]-z0, bx=r.pts[i][0]-x0, bz=r.pts[i][1]-z0;
+        if(Math.max(ax,bx)<-hw||Math.min(ax,bx)>n+hw||Math.max(az,bz)<-hw||Math.min(az,bz)>n+hw)continue;
+        const dx=bx-ax, dz=bz-az, L=Math.hypot(dx,dz), nx=L>1e-6?-dz/L*hw:0, nz=L>1e-6?dx/L*hw:0, cx=[ax+nx,bx+nx,bx-nx,ax-nx], cz=[az+nz,bz+nz,bz-nz,az-nz];
+        const J0=Math.max(0,Math.floor(Math.min(az,bz)-hw)), J1=Math.min(n-1,Math.ceil(Math.max(az,bz)+hw));
+        for(let J=J0;J<=J1;J++){ const z=J+0.5; let lo=1e9, hi=-1e9;
+          for(const [px,pz] of [[ax,az],[bx,bz]]){const e=z-pz; if(e*e<=h2){const w=Math.sqrt(h2-e*e); lo=Math.min(lo,px-w); hi=Math.max(hi,px+w);}} // end caps
+          for(let k=0;k<4;k++){const k2=(k+1)&3, z1=cz[k], z2=cz[k2]; if((z1<=z)!==(z2<=z)){const x=cx[k]+(cx[k2]-cx[k])*(z-z1)/(z2-z1); lo=Math.min(lo,x); hi=Math.max(hi,x);}} // body
+          if(hi<lo)continue; const I0=Math.max(0,Math.floor(lo)), I1=Math.min(n-1,Math.floor(hi)); if(I1>=I0)M.fill(1,J*n+I0,J*n+I1+1);}}
+      yield;}}
   return {x0,z0,n,M};}
 function ttOnRoad(m,x,z){const I=Math.floor(x-m.x0),J=Math.floor(z-m.z0); return I>=0&&J>=0&&I<m.n&&J<m.n&&m.M[J*m.n+I]===1;}
-function roadGeo(list,lod,mask){ const P=[],N=[],C=[],U=[], BP=[],BN=[],BC=[], white=new THREE.Color(0xeef2f7), dirty=new THREE.Color(0xb9bcbf), one=new THREE.Color(1,1,1);
+function roadGeo(list,lod,mask){return ttRun(roadGeoG(list,lod,mask));}
+// yields after each road; vertices go straight into flat arrays (no per-vertex arrays)
+function* roadGeoG(list,lod,mask){ const P=[],N=[],C=[],U=[], BP=[],BN=[],BC=[], white=new THREE.Color(0xeef2f7), dirty=new THREE.Color(0xb9bcbf);
+  // triangle (a,b,c) facing up (+y) or along n: swap b,c when it winds the wrong way
+  const up=(ax,ay,az,bx,by,bz,cx,cy,cz,ua,ub,uc,w)=>{ if((bz-az)*(cx-ax)-(bx-ax)*(cz-az)<0){P.push(ax,ay,az,cx,cy,cz,bx,by,bz); U.push(ua,w,uc,w,ub,w);} else {P.push(ax,ay,az,bx,by,bz,cx,cy,cz); U.push(ua,w,ub,w,uc,w);}
+    N.push(0,1,0,0,1,0,0,1,0); C.push(1,1,1,1,1,1,1,1,1);};
+  const bt=(A,B,Cc,n,c0,c1,c2)=>{ const ux=B[0]-A[0],uy=B[1]-A[1],uz=B[2]-A[2],vx=Cc[0]-A[0],vy=Cc[1]-A[1],vz=Cc[2]-A[2], f=(uy*vz-uz*vy)*n[0]+(uz*vx-ux*vz)*n[1]+(ux*vy-uy*vx)*n[2]<0;
+    const Q=f?[A,Cc,B]:[A,B,Cc], K=f?[c0,c2,c1]:[c0,c1,c2]; for(let q=0;q<3;q++){BP.push(Q[q][0],Q[q][1],Q[q][2]); BN.push(n[0],n[1],n[2]); BC.push(K[q].r,K[q].g,K[q].b);}};
   for(const r of list){ const pts=[]; for(let i=1;i<r.pts.length;i++){const a=r.pts[i-1],b=r.pts[i],n=Math.max(1,Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1])/(lod?12:5))); for(let k=0;k<n;k++)pts.push([a[0]+(b[0]-a[0])*k/n,a[1]+(b[1]-a[1])*k/n]);} pts.push(r.pts[r.pts.length-1]);
     const hw=r.w/2, side=[];
     for(let i=0;i<pts.length;i++){const a=pts[Math.max(0,i-1)], b=pts[Math.min(pts.length-1,i+1)], l=Math.hypot(b[0]-a[0],b[1]-a[1])||1, nx=-(b[1]-a[1])/l, nz=(b[0]-a[0])/l, [x,z]=pts[i];
-      const yc=(rdAt(x,z)>=1?RD.h:Hb(x,z)+RES(x,z))+0.06; side.push([x,z,nx,nz,yc,rvAt(x,z)>0]);}
+      const yc=(rdAt(x,z)>=1?RD.h:Hb(x,z)+RES(x,z))+0.06; side.push([x,z,nx,nz,yc,rvAt(x,z)>0]); if((i&63)===63)yield;}
     for(const q of side)if(q[5])q[6]=1; // on a bridge: no snowbanks
-    for(let i=0;i<side.length-1;i++){const s0=side[i], s1=side[i+1];
-      const L0=[s0[0]+s0[2]*hw,s0[4],s0[1]+s0[3]*hw], R0=[s0[0]-s0[2]*hw,s0[4],s0[1]-s0[3]*hw], L1=[s1[0]+s1[2]*hw,s1[4],s1[1]+s1[3]*hw], R1=[s1[0]-s1[2]*hw,s1[4],s1[1]-s1[3]*hw];
-      for(const T of [[[R0,-1],[L0,1],[L1,1]],[[R0,-1],[L1,1],[R1,-1]]]){ if(ttFlip(T[0][0],T[1][0],T[2][0],[0,1,0]))T.reverse(); for(const [v,u] of T){P.push(...v); N.push(0,1,0); C.push(1,1,1); U.push(u,r.w);}}
+    for(let i=0;i<side.length-1;i++){const s0=side[i], s1=side[i+1]; if((i&63)===63)yield;
+      const L0x=s0[0]+s0[2]*hw, L0z=s0[1]+s0[3]*hw, R0x=s0[0]-s0[2]*hw, R0z=s0[1]-s0[3]*hw, L1x=s1[0]+s1[2]*hw, L1z=s1[1]+s1[3]*hw, R1x=s1[0]-s1[2]*hw, R1z=s1[1]-s1[3]*hw;
+      up(R0x,s0[4],R0z,L0x,s0[4],L0z,L1x,s1[4],L1z,-1,1,1,r.w); up(R0x,s0[4],R0z,L1x,s1[4],L1z,R1x,s1[4],R1z,-1,1,-1,r.w);
       if(lod===0&&r.k!=='cycleway'&&mask&&!s0[6]){ // plowed snowbank on both shoulders: a rounded berm profile (offset out, height), skipped where it would cross another street
         for(const sg of [1,-1]){ const cx=(s0[0]+s1[0])/2+s0[2]*sg*(hw+0.7), cz=(s0[1]+s1[1])/2+s0[3]*sg*(hw+0.7); if(ttOnRoad(mask,cx,cz)||ttOnRoad(mask,cx+s0[2]*sg*0.9,cz+s0[3]*sg*0.9))continue;
           const e=(s,o,y)=>[s[0]+s[2]*sg*(hw+o),s[4]+y,s[1]+s[3]*sg*(hw+o)];
-          for(let q=0;q<BERM.length-1;q++){const [o0,y0]=BERM[q],[o1,y1]=BERM[q+1], sl=Math.atan2(y1-y0,o1-o0), n=[-s0[2]*sg*Math.sin(sl),Math.cos(sl),-s0[3]*sg*Math.sin(sl)], c0=q===0?dirty:white, c1=white;
-            const A=e(s0,o0,y0),B=e(s1,o0,y0),C=e(s1,o1,y1),D=e(s0,o1,y1), put3=(T)=>{if(ttFlip(T[0][0],T[1][0],T[2][0],n))T.reverse(); for(const [v,c] of T){BP.push(...v); BN.push(...n); BC.push(c.r,c.g,c.b);}};
-            put3([[A,c0],[B,c0],[C,c1]]); put3([[A,c0],[C,c1],[D,c1]]);}}}}}
+          for(let q=0;q<BERM.length-1;q++){const [o0,y0]=BERM[q],[o1,y1]=BERM[q+1], sl=Math.atan2(y1-y0,o1-o0), n=[-s0[2]*sg*Math.sin(sl),Math.cos(sl),-s0[3]*sg*Math.sin(sl)], c0=q===0?dirty:white;
+            const A=e(s0,o0,y0),B=e(s1,o0,y0),Cc=e(s1,o1,y1),D=e(s0,o1,y1); bt(A,B,Cc,n,c0,c0,white); bt(A,Cc,D,n,c0,white,white);}}}}
+    yield;}
   const out=[]; if(P.length){const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(P,3)); g.setAttribute('normal',new THREE.Float32BufferAttribute(N,3)); g.setAttribute('color',new THREE.Float32BufferAttribute(C,3)); g.setAttribute('ruv',new THREE.Float32BufferAttribute(U,2)); g.computeBoundingSphere(); for(const k in g.attributes)g.attributes[k].onUpload(ttDrop);
     const m=new THREE.Mesh(g,TT.mats.road); m.receiveShadow=true; m.matrixAutoUpdate=false; out.push(m);}
   if(BP.length){const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(BP,3)); g.setAttribute('normal',new THREE.Float32BufferAttribute(BN,3)); g.setAttribute('color',new THREE.Float32BufferAttribute(BC,3)); g.computeBoundingSphere(); for(const k in g.attributes)g.attributes[k].onUpload(ttDrop);
@@ -331,7 +351,16 @@ function riverGeo(list,lod){ const P=[],N=[],U=[],C=[], IP=[],IN=[],IC=[], ice=n
   if(IP.length){const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(IP,3)); g.setAttribute('normal',new THREE.Float32BufferAttribute(IN,3)); g.setAttribute('color',new THREE.Float32BufferAttribute(IC,3)); g.computeBoundingSphere(); for(const k in g.attributes)g.attributes[k].onUpload(ttDrop);
     const m=new THREE.Mesh(g,TT.mats.bank); m.receiveShadow=true; m.matrixAutoUpdate=false; out.push(m);}
   return out;}
-function ttBuild(t,lod){ const t0=performance.now(); const ms=[...townGeo(t.bld,lod),...roadGeo(t.roads,lod,lod===0&&t.roads.length?ttRoadMask(t):null),...riverGeo(t.rivers,lod)]; for(const m of ms){m.visible=false; scene.add(m);} if(lod===0)t.near=ms; else t.far=ms; TT.built++; TT.ms+=performance.now()-t0;}
+// a tile build is a generator: buildings, road mask, roads, rivers, one small step at a time, so it spreads over frames
+function* ttJob(t,lod){ const ms=[...(yield* townGeoG(t.bld,lod))]; const mask=lod===0&&t.roads.length?(yield* ttRoadMaskG(t)):null;
+  ms.push(...(yield* roadGeoG(t.roads,lod,mask)), ...riverGeo(t.rivers,lod)); return ms;}
+function ttCommit(t,lod,ms){ if(t.stale){ttFree(t,0); ttFree(t,1); t.stale=0;} for(const m of ms){m.visible=false; scene.add(m);} if(lod===0)t.near=ms; else t.far=ms; TT.built++;}
+function ttBuild(t,lod){ const t0=performance.now(); ttCommit(t,lod,ttRun(ttJob(t,lod))); TT.ms+=performance.now()-t0;}
+// step the tile job for this frame's share of the stream budget (at least TOWN.buildMs so it always moves); true when it finished
+function ttStep(J,force){ const t0=performance.now(), end=force?1e18:t0+Math.max(streamLeft(),TOWN.buildMs); let r;
+  do{ r=J.g.next(); }while(!r.done&&performance.now()<end);
+  J.ms+=performance.now()-t0; if(!r.done)return false; ttCommit(J.t,J.lod,r.value); TT.ms+=J.ms; TT.jobMax=Math.max(TT.jobMax||0,J.ms); return true;}
+
 function ttFree(t,lod){const a=lod===0?t.near:t.far; if(!a)return; for(const m of a){scene.remove(m); m.geometry.dispose();} if(lod===0)t.near=null; else t.far=null;}
 let ttT=0;
 function updateTowns(dt,cx,cz,force){ if(!TT.ready)return; TT.flow.value+=dt*0.12; ttT+=dt; const now=performance.now(), t0=now; const want=[];
@@ -343,8 +372,13 @@ function updateTowns(dt,cx,cz,force){ if(!TT.ready)return; TT.flow.value+=dt*0.1
     const nearOn=lod===0&&!!t.near, farOn=lod===1&&!!t.far || (lod===0&&!t.near&&!!t.far);
     const X=window.__townHide; if(t.near)for(const m of t.near)m.visible=nearOn&&!X; if(t.far)for(const m of t.far)m.visible=farOn&&!X;
     if(lod!==0&&t.near&&d>TT.near+600)ttFree(t,0); if(lod===2&&t.far&&d>TT.far+1500)ttFree(t,1);}
-  want.sort((a,b)=>a[0]-b[0]); for(const [d,t,lod] of want){ if(!force&&(streamLeft()<=0||!ttPlan(t)))break; if(t.stale){ttFree(t,0); ttFree(t,1); t.stale=0;} ttBuild(t,lod);
-    const ms=lod===0?t.near:t.far; for(const m of ms)m.visible=true; if(lod===0&&t.far)for(const m of t.far)m.visible=false;}
+  want.sort((a,b)=>a[0]-b[0]);
+  const show=(t,lod)=>{const ms=lod===0?t.near:t.far; for(const m of ms)m.visible=!window.__townHide; if(lod===0&&t.far)for(const m of t.far)m.visible=false;};
+  // the job in flight: drop it if its tile no longer wants that level, else carry on (all at once when forced)
+  let J=TT.job; if(J&&!want.some(w=>w[1]===J.t&&w[2]===J.lod)){TT.job=J=null;}
+  if(J&&(ttStep(J,force))){show(J.t,J.lod); TT.job=J=null;}
+  for(const [d,t,lod] of want){ if(TT.job||(!force&&streamLeft()<=0))break; // roofs are planned inside the job, one building per step
+    const N={t,lod,g:ttJob(t,lod),ms:0}; if(ttStep(N,force))show(t,lod); else TT.job=N;}
   if(TT.rbT&&now>TT.rbT){TT.rbT=0; townRebuildNow();} townPlanIdle(cx,cz);}
 function roadMask(x,z){ if(!TT.rmask)return 0; const i=Math.floor((x-WLD.x0)/TT.rs), j=Math.floor((z-WLD.z0)/TT.rs); return i>=0&&j>=0&&i<TT.rw&&j<TT.rh?TT.rmask[j*TT.rw+i]:0;}
 // is (x,z) inside a building? returns a tree-like record [cx, y, cz, 1, 'building'] for crash/collision code
