@@ -13,9 +13,9 @@ function rpHud(txt){if(!rpEl){rpEl=document.createElement('div'); rpEl.id='rphud
 const _rpq=new THREE.Quaternion(), _rpq1=new THREE.Quaternion(), _rpv=new THREE.Vector3(), _rpv1=new THREE.Vector3();
 function rpSample(back,out){const n=REPLAY.count||0; const f=Math.min(n-1.001,Math.max(0,back*REPLAY.hz)), i=Math.floor(f), a=f-i, A=REPLAY.frame(i), Bf=REPLAY.frame(Math.min(n-1,i+1));
   out.pos.set(A[0]+(Bf[0]-A[0])*a,A[1]+(Bf[1]-A[1])*a,A[2]+(Bf[2]-A[2])*a); _rpq.set(A[3],A[4],A[5],A[6]); _rpq1.set(Bf[3],Bf[4],Bf[5],Bf[6]); out.q.copy(_rpq).slerp(_rpq1,a);
-  const L=(k)=>RPF>k?A[k]+(Bf[k]-A[k])*a:0; out.speed=L(7); out.air=L(9)>0.5; out.lean=L(10); out.fore=L(11); out.c=RPF>12?L(12):(A[8]?0.8:0.3); out.grab=L(13); out.grabT=RPF>14?Math.round(A[14]):0;
-  out.seat=RPF>15?A[15]:0; if(out.seat){const C=Bf[15]===A[15]||(A[15]>0&&Bf[15]>0)?a:0; out.seatX=A[23]; (out.cpos||(out.cpos=new THREE.Vector3())).set(A[16]+(Bf[16]-A[16])*C,A[17]+(Bf[17]-A[17])*C,A[18]+(Bf[18]-A[18])*C);
-    _rpq.set(A[19],A[20],A[21],A[22]); _rpq1.set(Bf[19],Bf[20],Bf[21],Bf[22]); (out.cq||(out.cq=new THREE.Quaternion())).copy(_rpq).slerp(_rpq1,C);} return out;}
+  const L=(k)=>RPF>k?A[k]+(Bf[k]-A[k])*a:0; out.speed=L(7); out.air=L(9)>0.5; out.lean=L(10); out.fore=L(11); out.c=RPF>12?L(12):(A[8]?0.8:0.3); out.grab=L(13); out.grabT=RPF>14?Math.round(A[14]):0; out.skiRoll=L(15); out.vlean=L(16); out.dy=RPF>17?L(17):0;
+  out.seat=RPF>18?A[18]:0; if(out.seat){const C=Bf[18]===A[18]||(A[18]>0&&Bf[18]>0)?a:0; out.seatX=A[26]; (out.cpos||(out.cpos=new THREE.Vector3())).set(A[19]+(Bf[19]-A[19])*C,A[20]+(Bf[20]-A[20])*C,A[21]+(Bf[21]-A[21])*C);
+    _rpq.set(A[22],A[23],A[24],A[25]); _rpq1.set(Bf[22],Bf[23],Bf[24],Bf[25]); (out.cq||(out.cq=new THREE.Quaternion())).copy(_rpq).slerp(_rpq1,C);} return out;}
 // the chair or gondola cabin you rode, drawn at its recorded place (the live one has moved on since)
 const RPG={chair:null,cab:null};
 function rpGhost(s){ const want=s&&s.seat?(s.seat<0?'cab':'chair'):null;
@@ -30,11 +30,12 @@ const GRABN=Object.keys(GRABT);
 function rpFrame(dt){
   if(!RP.paused){RP.t-=dt*RP.speed; if(RP.t<0){RP.t=0; RP.paused=true; if(RP.rec&&recM){RP.rec=false; toggleRec();}}}
   if(PH.keys.has('ArrowLeft'))RP.t=Math.min(RP.len,RP.t+dt*1.5); if(PH.keys.has('ArrowRight'))RP.t=Math.max(0,RP.t-dt*1.5);
-  const s=rpSample(RP.t,_rps); skier.position.copy(s.pos); skier.quaternion.copy(s.q); rpGhost(s); skier.visible=s.seat>=0;
+  const s=rpSample(RP.t,_rps); skier.position.copy(s.pos); skier.position.y+=s.dy; skier.quaternion.copy(s.q); rpGhost(s); skier.visible=s.seat>=0; // dy: the snow offset + edge lift the live frame added (was riding 2+ cm into the snow)
   if(s.seat>0)liftSeatPose(rider,s.seat,performance.now()/1000,dt,s.seatX); // on a chair: the seated ride, as you sat it
   else if(!s.seat){ liftUnseat();
-  const B={c:s.c,fore:s.fore,lean:s.lean,ang:FEEL.angul,tw:-s.lean*0.25,sw:0,ar:s.air?0.6:0,pole:-1,wob:0,Lz:0,hx:s.lean,ch:s.lean,hd:0};
-  poseRider(rider,Math.min(1.15,Math.max(s.c,s.grab)),s.fore,s.lean,performance.now()/1000,s.grab>0.05?{type:GRABN[s.grabT]||'Mute',amt:s.grab}:null,B); driveMix(rider); clothStep(rider,dt);}
+  const B={c:s.c,fore:s.fore,lean:s.lean,ang:FEEL.angul,tw:-s.lean*0.25,sw:0,ar:s.air?0.6:0,pole:-1,wob:0,Lz:0,hx:s.lean,ch:s.lean,hd:0,skiRoll:s.skiRoll,vlean:s.vlean}; // skiRoll: the extra ski roll you had (knees and ankles), vlean: foot leveling
+  poseRider(rider,Math.min(1.15,Math.max(s.c,s.grab)),s.fore,s.lean,performance.now()/1000,s.grab>0.05?{type:GRABN[s.grabT]||'Mute',amt:s.grab}:null,B); driveMix(rider); clothStep(rider,dt);
+  {const e=Math.min(1,Math.max(0,(Math.abs(s.vlean)-0.25)/0.4))*Math.min(1,Math.max(0,(s.speed-3)/6)); skiDent(s.pos.x,s.pos.z,s.air?0:0.01*(FEEL.carveDepth+Math.max(0,FEEL.bite||0))*Math.min(2,FEEL.carveGroove)*e);} } // skis ride in the trench they cut
   // travel direction from the path a little later
   const s2=rpSample(Math.max(0,RP.t-0.25),_rps2); _rpv.subVectors(s2.pos,s.pos); _rpv.y=0; if(_rpv.lengthSq()<1e-4)_rpv.set(Math.sin(S.psi),0,Math.cos(S.psi)); _rpv.normalize();
   const tgt=_rpv1.copy(s.pos).add(new THREE.Vector3(0,0.9,0)); let want=null, k=Math.min(1,dt*3.5);

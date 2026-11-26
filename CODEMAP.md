@@ -69,10 +69,10 @@ WORLD TERRAIN: streamed quadtree over the whole valley (replaces the single 15 m
 - state/config: WT
 - functions: wtMat, wtIndex, wtNode, wtInit, wtBuild, wtFree, wtWant, wtSelect, updateWorldTerrain
 
-## 20_tracks.js (39 lines)
+## 20_tracks.js (80 lines)
 ski tracks: two thin grooves laid behind the skis
-- state/config: TN, TCOL
-- functions: trackBreak, trackPoint, trackSeg, trackClear, updateTracks
+- state/config: TN, TRK_LIFT, TCOL, TSHADE
+- functions: trkShift, trackBreak, trackPoint, trackShade, trackProfile, trackSeg, trackClear, updateTracks
 
 ## 21_bootprints.js (17 lines)
 boot prints: alternating left/right prints pressed into the snow while you walk with skis off (deeper and darker in powder)
@@ -142,9 +142,10 @@ physics
 air and landing: predictLand, takeoff (spin/flip wind-up), land (judging, squash, powder burst), scoreAir, awardTrick
 - functions: predictLand, airPitchNow, airPitch, airFollowStep, endButter, takeoff, land, scoreAir, awardTrick
 
-## 40_body_pose.js (123 lines)
+## 40_body_pose.js (144 lines)
 visuals per frame
-- functions: fluidBody, carveLift, updateSkier, crashBody
+- state/config: SKID
+- functions: fluidBody, edgeRoll, skiDentMat, skiDent, carveLift, updateSkier, crashBody
 
 ## 42_spray.js (22 lines)
 spray particles (soft round snow puffs)
@@ -194,7 +195,7 @@ BOOTPACK: B takes your skis off (they go on your back), walk or hike anywhere, B
 - saved settings: baldy.boot
 - functions: bootBackSkis, bootGear, bootWalkPose, bootToggle, bootStep
 
-## 58_npc.js (67 lines)
+## 58_npc.js (72 lines)
 NPC SKIERS: people skiing the real runs, linking turns, then "riding up" to start another run
 - state/config: NPC_DEF, NPCF, NPC
 - saved settings: baldy.npc
@@ -272,7 +273,7 @@ loop
 - saved settings: baldy.dynres2
 - functions: dynRes, frame
 
-## 84_replay_photo.js (79 lines)
+## 84_replay_photo.js (80 lines)
 REPLAY (Y) + PHOTO MODE (O) + crash slow-mo
 - state/config: RP, PH, RPF, RPG, GRABN
 - functions: rpHud, rpSample, rpGhost, rpOpen, rpClose, rpFrame, phOpen, phClose, phFrame, phSave

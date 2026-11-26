@@ -27,14 +27,14 @@ system('clock',{step:6,name:'Game clock',status:'live (sun hookup in step 6)',li
 // ---- replay buffer (step 7: crash slow-mo, drone/replay cam, photo mode, clips all read this) ----
 const REPLAY_DEF={seconds:30,hz:30};
 const REPLAY=Object.assign(sysStore('baldy.replay',REPLAY_DEF),{buf:null,n:0,head:0,acc:0});
-// one frame = pos xyz, quat xyzw, speed, crouch, air flag, lean, fore, body crouch, grab amount, grab type (0-14),
-REPLAY.stride=24; // then 15 seat (0 skiing, 0-1 sitting into a chair, -1 inside a gondola), 16-22 chair pos+quat, 23 seat index
-REPLAY.alloc=()=>{REPLAY.n=Math.ceil(REPLAY.seconds*REPLAY.hz); REPLAY.buf=new Float32Array(REPLAY.n*REPLAY.stride); REPLAY.head=0; REPLAY.count=0;};
+// one frame = pos xyz, quat xyzw, speed, crouch, air flag, lean, fore, body crouch, grab amount, grab type, ski roll, visual lean, visual height
+// offset (0-17), then 18 seat (0 skiing, 0-1 sitting into a chair, -1 inside a gondola), 19-25 chair pos+quat, 26 seat index = 27 floats (Kyle 11-26: replays show the extra ski roll; the last two keep the skis on the snow and the feet levelled as you rode)
+REPLAY.stride=27; REPLAY.alloc=()=>{REPLAY.n=Math.ceil(REPLAY.seconds*REPLAY.hz); REPLAY.buf=new Float32Array(REPLAY.n*REPLAY.stride); REPLAY.head=0; REPLAY.count=0;};
 REPLAY.frame=(i)=>{const k=((REPLAY.head-1-i)%REPLAY.n+REPLAY.n)%REPLAY.n; return REPLAY.buf.subarray(k*REPLAY.stride,k*REPLAY.stride+REPLAY.stride);}; // i=0 newest
 system('replay',{step:7,name:'Replay buffer',status:'recording (viewer in step 7)',live:true,init(){REPLAY.alloc();},
   update(dt,playing){if(!playing||!REPLAY.buf)return; REPLAY.acc+=dt; const step=1/REPLAY.hz; if(REPLAY.acc<step)return; REPLAY.acc%=step;
-    const b=REPLAY.buf, o=REPLAY.head*REPLAY.stride, q=skier.quaternion, F=S.fluid||{}; b[o]=S.pos.x;b[o+1]=S.pos.y;b[o+2]=S.pos.z;b[o+3]=q.x;b[o+4]=q.y;b[o+5]=q.z;b[o+6]=q.w;b[o+7]=S.vel.length();b[o+8]=input.crouch?1:0;b[o+9]=S.ground?0:1; b[o+10]=F.lean??S.lean; b[o+11]=F.fore??S.fore; b[o+12]=F.c??0.3; b[o+13]=S.grabAmt||0; b[o+14]=Math.max(0,Object.keys(GRABT).indexOf(S.grab||S.airGrab||''));
-    {const on=LR.on&&!LR.wait&&LR.r; b[o+15]=on?(LR.r.gond?-1:Math.max(0.001,LR.k||0)):0; if(on){const c=LR.cpos,cq=LR.cq; b[o+16]=c.x;b[o+17]=c.y;b[o+18]=c.z;b[o+19]=cq.x;b[o+20]=cq.y;b[o+21]=cq.z;b[o+22]=cq.w;b[o+23]=LIFTF.seat;}}
+    const b=REPLAY.buf, o=REPLAY.head*REPLAY.stride, q=skier.quaternion, F=S.fluid||{}; b[o]=S.pos.x;b[o+1]=S.pos.y;b[o+2]=S.pos.z;b[o+3]=q.x;b[o+4]=q.y;b[o+5]=q.z;b[o+6]=q.w;b[o+7]=S.vel.length();b[o+8]=input.crouch?1:0;b[o+9]=S.ground?0:1; b[o+10]=F.lean??S.lean; b[o+11]=F.fore??S.fore; b[o+12]=F.c??0.3; b[o+13]=S.grabAmt||0; b[o+14]=Math.max(0,Object.keys(GRABT).indexOf(S.grab||S.airGrab||'')); b[o+15]=F.skiRoll||0; b[o+16]=S.ground&&!S.crashed?(S.visLean||0):0; b[o+17]=skier.position.y-S.pos.y;
+    {const on=typeof LR!=='undefined'&&LR.on&&!LR.wait&&LR.r; b[o+18]=on?(LR.r.gond?-1:Math.max(0.001,LR.k||0)):0; if(on){const c=LR.cpos,cq=LR.cq; b[o+19]=c.x;b[o+20]=c.y;b[o+21]=c.z;b[o+22]=cq.x;b[o+23]=cq.y;b[o+24]=cq.z;b[o+25]=cq.w;b[o+26]=LIFTF.seat;}}
     REPLAY.head=(REPLAY.head+1)%REPLAY.n; REPLAY.count=Math.min(REPLAY.n,(REPLAY.count||0)+1);},
   settings:[{g:'Replay',lab:'Seconds kept for replays',mn:5,mx:120,st:1,get:()=>REPLAY.seconds,set:v=>{REPLAY.seconds=v;REPLAY.save();REPLAY.alloc();},def:REPLAY_DEF.seconds}]});
 
