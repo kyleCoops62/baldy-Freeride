@@ -43,7 +43,7 @@ terrain park: four real tabletop kickers (S, M, L, XL) on an open 18° fall line
 - state/config: PARK, KICK, KICK_DEF
 - functions: kickDims, initPark, parkUV, parkLip, kickerProfile, kickCut, kickWall, kickPack, kickRampAt, rampFoot, parkCheck, parkH
 
-## 14_superpipe.js (102 lines)
+## 14_superpipe.js (103 lines)
 SUPERPIPE: a 22 ft competition halfpipe (Kyle 11-26 "there's no superpipe"), an editor object (F4) that replaces the snow under it
 - state/config: PIPE, PIPE_DEF, PIPEF, PIPE_VPHYS
 - saved settings: baldy.pipe
