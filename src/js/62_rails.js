@@ -33,9 +33,10 @@ function railTry(){ if(!ED.grid.size||S.crashed)return false; const l=ED.grid.ge
       if(lat>r.hw+0.28*FEEL.railCatch)continue; const dy=S.pos.y-py; if(dy<-0.22||dy>0.3)continue; if(!S.ground&&S.vel.y>1.5)continue;
       _rt.normalize(); const va=S.vel.dot(_rt); if(Math.abs(va)<1.2)continue;
       const dir=Math.sign(va), yaw=Math.atan2(_rt.x*dir,_rt.z*dir); let rel=S.psi-yaw; rel=Math.atan2(Math.sin(rel),Math.cos(rel)); rel=Math.round(rel/(Math.PI/2))*(Math.PI/2);
-      S.rail={o,u:r.cum[i-1]+f*a.distanceTo(b),v:va,dir,rel,t:0,fromAir:!S.ground}; S.railBal=(Math.random()-0.5)*0.3; S.railDrift=(Math.random()-0.5)*1.5;
+      const onDeg=!S.ground?Math.round(Math.abs(S.spin||0)/(Math.PI/2))*90:0; /* spun onto it: a 270 on (39b) */
+      S.rail={o,u:r.cum[i-1]+f*a.distanceTo(b),v:va,dir,rel,relS:rel,t:0,fromAir:!S.ground,onDeg:onDeg>=180?onDeg:0,ups:[],balSum:0,gPrev:!!input.grab}; S.railBal=(Math.random()-0.5)*0.3; S.railDrift=(Math.random()-0.5)*1.5;
       S.ground=false; S.airT=0; S.yawRate=0; S.spin=0; S.flip=0; S.spinV=0; S.flipV=0; S.grab=null; S.grabAmt=0; S.crouchHeld=false; S.crouch=Math.min(S.crouch,0.3); S.landImp=(S.landImp||0)+Math.max(0,-S.vel.y)*0.6;
-      flash(RAIL_NAMES[o.p.kind|0],'Lean A/D to balance · Space to pop off',900,'var(--accent)'); return true;}}
+      flash(RAIL_NAMES[o.p.kind|0],'Lean A/D to balance · Grab to switch up · Space to pop off',900,'var(--accent)'); return true;}}
   return false;}
 function railStep(dt){const R=S.rail, r=R.o.rail; R.t+=dt; const P=_rq2; const segI=railAt(r,R.u,P,_rt);
   // gravity along the rail, slide friction (boxes are grippier than steel), a bit of air drag
@@ -49,8 +50,13 @@ function railStep(dt){const R=S.rail, r=R.o.rail; R.t+=dt; const P=_rq2; const s
   if(Math.abs(S.railBal)>FEEL.railBal){railOff('Lost your balance on the '+(r.box?'box':'rail'),true);return;}
   S.wobT=Math.max(S.wobT,0.15+Math.abs(S.railBal)*0.4);
   if(R.u<0||R.u>r.len){railOff();return;}
+  // switch-up: tap Grab on the rail to hop the skis a quarter turn (50-50 to boardslide and back), toward the way you lean (39b)
+  R.balSum+=Math.abs(S.railBal)/FEEL.railBal*dt; {const gp=input.grab&&!R.gPrev; R.gPrev=input.grab;
+   if(gp&&R.t>0.15&&R.t-(R.upT||-9)>0.3){const st=railStance(Math.round(Math.abs(R.rel)*180/Math.PI),r.box,''); let nr=R.rel+(input.lean<0?-1:1)*Math.PI/2; nr=Math.atan2(Math.sin(nr),Math.cos(nr)); if(Math.abs(Math.abs(nr)-Math.PI)<0.01)nr=Math.PI;
+     R.ups.push(st); R.rel=nr; R.upT=R.t; S.railBal+=(Math.random()-0.5)*0.3; S.wobT=Math.max(S.wobT,0.35);}}
+  {let d=R.rel-R.relS; d=Math.atan2(Math.sin(d),Math.cos(d)); R.relS+=d*Math.min(1,dt*14);} // the hop turns the skis in about a tenth of a second
   railAt(r,R.u,P,_rt); S.pos.copy(P); S.vel.copy(_rt).multiplyScalar(R.v);
-  const yaw=Math.atan2(_rt.x*R.dir,_rt.z*R.dir); S.psi=yaw+R.rel;
+  const yaw=Math.atan2(_rt.x*R.dir,_rt.z*R.dir); S.psi=yaw+(R.relS??R.rel);
   // body frame: up is square to the rail, skis turned by the slide angle, rolled by your balance
   _rn.set(0,1,0).addScaledVector(_rt,-_rt.y).normalize(); const fw=_rx.set(Math.sin(S.psi),0,Math.cos(S.psi)); fw.addScaledVector(_rn,-fw.dot(_rn)).normalize();
   const xx=tmp.crossVectors(_rn,fw); _rb.makeBasis(xx,_rn,fw); S.qAir.setFromRotationMatrix(_rb); S.qAir.multiply(qa.setFromAxisAngle(Zv,S.railBal*0.35));
@@ -60,17 +66,21 @@ function railStep(dt){const R=S.rail, r=R.o.rail; R.t+=dt; const P=_rq2; const s
   // on a down rail or box you stay over your feet (upright to gravity), not square to the steel: the body leans forward down the slope
   S.railLean=THREE.MathUtils.clamp(-_rt.y*Math.sign(R.v)*RAILF.downLean,0,0.8);
   // pop off the end or mid-rail: lean while popping to spin out
-  if(input.crouch){S.crouch=Math.min(1,S.crouch+dt*3);S.crouchHeld=true;} else if(S.crouchHeld){S.crouchHeld=false; railOff(null,false,true);}
+  // the rail keeps its own crouch flag: step() clears S.crouchHeld on release before railStep runs (off the snow that release is no pop), so
+  // with S.crouchHeld letting go of Space never popped you off a rail (v37 fix)
+  if(input.crouch){S.crouch=Math.min(1,S.crouch+dt*3);R.cr=true;} else if(R.cr){R.cr=false; railOff(null,false,true);}
 }
 function railOff(why,fall,pop){const R=S.rail; if(!R)return; const r=R.o.rail; S.rail=null; S.railLean=0;
   const yaw=Math.atan2(_rt.x*R.dir,_rt.z*R.dir); S.psi=yaw; // slide out: skis swing back in line with your travel
   S.pos.y+=0.03; S.ground=true; S.wind=pop?S.lean*0.6:0;
   if(pop)S.vel.y+=3.2*FEEL.pop*(0.5+0.5*S.crouch);
   if(!pop){S.fore*=0.15; S.foreV=0;} // sliding off the end of a press is not a flip: only a pop off the rail takes your fore/aft into a rotation
-  S.crouch=0; takeoff(pop?'pop':'lip'); S.ground=false;
+  S.crouch=0; takeoff(pop?'pop':'lip'); S.ground=false; S.railOut=!!pop; // a spin off the rail is named "... out" when it lands (39b)
   if(fall){S.vel.addScaledVector(tmp.set(Math.cos(yaw),0,-Math.sin(yaw)),Math.sign(S.railBal||1)*1.5); if(why)crash(why); return;}
   const deg=Math.round(Math.abs(R.rel)*180/Math.PI), kind=r.box?'Box ':'', len=Math.abs(R.t), pressed=(R.pressT||0)>Math.max(0.25,0.5*len)?((R.pressSide>0)===(deg!==180)?'Nose press':'Tail press'):'';
-  const name=pressed?`${kind}${deg===180?'Switch ':''}${deg===90?'Boardslide ':''}${pressed}`.replace('Boardslide Nose press','Nose press boardslide').replace('Boardslide Tail press','Tail press boardslide'):deg===90?`${kind}Boardslide`:deg===180?`Switch ${kind}50-50`:`${kind}50-50`;
-  if(len>0.25)awardTrick(name+(r.kink?' through the kink':''),150+len*380+(deg===90?150:0)+(r.kink?200:0)+(pressed?FEEL.pressPts:0),false,`${len.toFixed(1)}s slide`,{kind:'rail',len,deg,box:!!r.box,press:!!pressed});}
+  const name=(R.onDeg?R.onDeg+' on ':'')+(R.ups.length?R.ups[0]+' to ':'')+railStance(deg,r.box,pressed);
+  if(len>0.25){const nm=name+(r.kink?' through the kink':''), st=trickStyle({kind:'rail',name:nm,len,bal:R.balSum/Math.max(0.1,len),press:!!pressed});
+    awardTrick(nm,(150+len*380+(deg===90?150:0)+(r.kink?200:0)+(pressed?FEEL.pressPts:0)+R.ups.length*180+R.onDeg*0.9)*st.mult,false,`${len.toFixed(1)}s slide${FEEL.styleK>0?' · style '+st.s.toFixed(1):''}`,
+      {kind:'rail',len,deg,box:!!r.box,press:!!pressed,ups:R.ups.length,on:R.onDeg,style:st.s});}}
 // press tuning: input needed, body tip (rad), extra slide friction (×g), bonus points
 const RAILF={press:0.5,pressFric:0.02,half:0.85,downLean:2.5}; // press body tip and bonus are settings (FEEL.pressTilt, FEEL.pressPts)

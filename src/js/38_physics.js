@@ -36,7 +36,7 @@ function step(dt){
       S.lipTO=false; // pop: timing it while the skis are loaded (in a transition or ramp) adds spring
       const spring=1+Math.min(0.6,Math.max(0,S.load-1)*0.8), kr=S.ground&&kickRampAt(S.pos.x,S.pos.z), onLip=kr||!S.ground;
       const mag=(1.4+2.8*S.crouch)*SK.pop*FEEL.pop*spring*(onLip?1:1+0.3*Math.abs(S.lean))*(1-0.8*Math.min(0.5,S.sink))*(onLip?FEEL.lipPop:1);
-      if(kr&&kr.u<kr.K.Lt){S.popQ=mag; S.popQW=S.wind;} // popping on a kicker ramp: the pop fires at the lip itself, so early or late it is the same jump
+      if(kr&&kr.u<kr.K.Lt||!kr&&popBuffered()){S.popQ=mag; S.popQW=S.wind; S.popBufT=kr?0:FEEL.popBuf;} // popping on a kicker ramp (or just before it, 39b popBuffered): the pop fires at the lip itself, so early or late it is the same jump
       else {if(S.ground)normalAt(S.pos.x,S.pos.z,n); else if(S.pipeAir)n.set(0,1,0); /* off the vert a late pop pushes you higher */ else {const v=S.vel.length()||1; n.set(0,1,0).addScaledVector(S.vel,-S.vel.y/(v*v)).normalize();} // a late pop in the air pushes square to your flight, not to the snow behind the lip
         S.popImp=1; S.vel.addScaledVector(n,mag); takeoff('pop');} // crouch time and edge angle both load the ski
       if(spring>1.25)S.goodPop=true;
@@ -148,7 +148,7 @@ function step(dt){
     if(S.overT>FEEL.wipeTime){crash(mis>0?'Leaned too far into the turn for your speed':'Not leaning enough for that speed');return;}
     S.load=Math.sqrt(N0*N0+latAcc*latAcc)/g;
     const kr0=kickRampAt(S.pos.x,S.pos.z), u0=kr0&&kr0.u, K0=kr0&&kr0.K;
-    if(S.popQ&&!kr0)S.popQ=0;
+    if(S.popBufT>0)S.popBufT-=dt; if(S.popQ&&!kr0&&!(S.popBufT>0))S.popQ=0;
     S.pos.addScaledVector(S.vel,dt);
     if(PZ&&pipeEdge(PZ))return; // over the coping: air up the vert, or dropping in off the deck
     const sp=S.vel.length();

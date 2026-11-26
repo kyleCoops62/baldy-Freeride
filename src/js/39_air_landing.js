@@ -35,7 +35,7 @@ function takeoff(kind){ BUS.emit('takeoff',{kind,late:!S.ground}); // 55_sound_f
     S.flipV=Math.sign(S.flipV)*(Math.abs(S.flipV)+(want-Math.abs(S.flipV))*Math.min(1,FEEL.flipSpread));}}
   // true corks (cork7-style input, own feel): spin + S at the lip = cork (axis tips back), spin + W = bio (axis tips forward);
   // the spin axis leans over mid-air and stands back up for the landing, so every 180 lands on your feet
-  S.cork=0; if(FEEL.corkTilt>0&&Math.abs(input.lean)>0.35&&Math.abs(input.fore)>0.35&&(isPop||S.lipTO||kind==='lip')){S.cork=input.fore<0?1:-1; S.flipV=0;}
+  S.cork=0; S.dcW=0; if(FEEL.corkTilt>0&&Math.abs(input.lean)>0.35&&Math.abs(input.fore)>0.35&&(isPop||S.lipTO||kind==='lip')){S.cork=input.fore<0?1:-1; S.flipV=0;}
   rotCapTO();
   S.wind=0; S.airAdd=0; S.airAddF=0;
   if(Math.abs(S.butterRot)>0.01)endButter();
@@ -92,7 +92,7 @@ function land(){ S.shS=1; S.shF=1;
   // landings are judged on the angle to the slope: within ~30° rides out clean, 30–60° is sketchy, past that you go down
   const fA=Math.pow(fg,0.35), pk=1+FEEL.powForgive*soft, clean=FEEL.landClean*fA*(1+0.6*(pk-1)), bad=FEEL.landCrash*fA*pk; // deep snow catches a messy landing: you sink and come back up instead of going down
   if(hop){S.squash=Math.min(S.squash,0.15+impact/30); S.goodPop=false; return;}
-  const ang=Math.max(tilt,sideways)+(grabbing?10:0);
+  const ang=Math.max(tilt,sideways)+(grabbing?10:0); S.landK=Math.min(1,Math.max(0,ang/bad)); // how near the crash limit you landed, for style (39b)
   if(tilt>bad) return crash(`Landed ${Math.round(tilt)}° off balance`);
   if(sideways>bad) return crash(`Landed ${Math.round(sideways)}° sideways`);
   if(impact>26*Math.sqrt(fg)*(1+0.5*absorb)) return crash('Landed too hard');
@@ -106,16 +106,11 @@ function land(){ S.shS=1; S.shF=1;
     S.lean*=0.3;
   }
   scoreAir(sketchy,grabbing);
-  S.goodPop=false;
+  S.goodPop=false; S.railOut=false;
 }
 function scoreAir(sketchy,grabbing){
   const air=S.airT, sp=Math.abs(S.spin), fl=Math.abs(S.flip), deg=Math.round(sp/Math.PI)*180, flips=Math.round(fl/(2*Math.PI)), part=fl/(2*Math.PI)-Math.floor(fl/(2*Math.PI));
-  let rot='', pts=air*120;
-  if(S.cork&&deg>=180){rot=`${S.cork>0?'Cork':'Bio'} ${deg}`;pts+=deg*1.4+400;}
-  else if(flips>=1&&deg>=360){rot=`${S.flip<0?'Rodeo':'Misty'} ${deg}`;pts+=deg*1.3+flips*700;}
-  else if(flips>=1){rot=`${['','','Double ','Triple '][Math.min(3,flips)]}${S.flip>0?'Front flip':'Backflip'}`;pts+=flips*700;}
-  else if(deg>=360&&fl>Math.PI*0.35){rot=`Cork ${deg}`;pts+=deg*1.3+300;}
-  else if(deg>=180){rot=`${deg}`;pts+=deg*1.1;}
+  const at=airTrick(deg,flips,fl); let rot=at.rot, pts=air*120+at.pts; // names with the way it went, double corks (39b_trick_style)
   const ps=pipeScore(); if(ps){pts+=ps.pts; rot=pipeTrickName(rot,deg,flips,fl,ps);} // superpipe: height above the coping scores, pipe names (63_superpipe_ride)
   const g=S.airGrab; const tweak=S.grabT>0.6;
   if(g)pts+=200+Math.min(1,S.grabT)*400;
@@ -123,8 +118,9 @@ function scoreAir(sketchy,grabbing){
   if(!name&&air>(ps?0.6:0.9))name='Straight air';
   if(!name){if(sketchy&&air>0.3)flash('Sketchy landing','Rode it out',1100,'var(--accent)');return;}
   if(S.switchTO&&rot)pts*=1.3; if(S.goodPop)pts*=1.15;
-  awardTrick(name,pts,sketchy,`${air.toFixed(1)}s air${ps&&ps.amp>0.3?' · '+ps.amp.toFixed(1)+' m out':''}${S.goodPop?' · perfect pop':''}`,
-    {kind:'air',deg,flips,cork:/^(Cork|Bio) /.test(rot),grab:g||'',grabT:g?S.grabT:0,air,sw:!!(S.switchTO&&rot),pipe:!!ps});
+  const st=trickStyle({kind:'air',name,air,spinErr:sp-deg*Math.PI/180,grab:!!g,grabT:S.grabT,sketchy,land:S.landK||0}); pts*=st.mult;
+  awardTrick(name,pts,sketchy,`${air.toFixed(1)}s air${ps&&ps.amp>0.3?' · '+ps.amp.toFixed(1)+' m out':''}${S.goodPop?' · perfect pop':''}${FEEL.styleK>0?' · style '+st.s.toFixed(1):''}`,
+    {kind:'air',deg,flips,cork:!!at.cork,dbl:!!at.dbl,grab:g||'',grabT:g?S.grabT:0,air,sw:!!(S.switchTO&&rot),pipe:!!ps,style:st.s});
 }
 function awardTrick(name,pts,sketchy,sub='',info=null){ // info: what the trick was made of, for challenges and judges (69_challenges)
   if(S.comboT<3)S.combo++; else S.combo=0; S.comboT=0;

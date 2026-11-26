@@ -3755,7 +3755,7 @@ function step(dt){
       S.lipTO=false; // pop: timing it while the skis are loaded (in a transition or ramp) adds spring
       const spring=1+Math.min(0.6,Math.max(0,S.load-1)*0.8), kr=S.ground&&kickRampAt(S.pos.x,S.pos.z), onLip=kr||!S.ground;
       const mag=(1.4+2.8*S.crouch)*SK.pop*FEEL.pop*spring*(onLip?1:1+0.3*Math.abs(S.lean))*(1-0.8*Math.min(0.5,S.sink))*(onLip?FEEL.lipPop:1);
-      if(kr&&kr.u<kr.K.Lt){S.popQ=mag; S.popQW=S.wind;} // popping on a kicker ramp: the pop fires at the lip itself, so early or late it is the same jump
+      if(kr&&kr.u<kr.K.Lt||!kr&&popBuffered()){S.popQ=mag; S.popQW=S.wind; S.popBufT=kr?0:FEEL.popBuf;} // popping on a kicker ramp (or just before it, 39b popBuffered): the pop fires at the lip itself, so early or late it is the same jump
       else {if(S.ground)normalAt(S.pos.x,S.pos.z,n); else if(S.pipeAir)n.set(0,1,0); /* off the vert a late pop pushes you higher */ else {const v=S.vel.length()||1; n.set(0,1,0).addScaledVector(S.vel,-S.vel.y/(v*v)).normalize();} // a late pop in the air pushes square to your flight, not to the snow behind the lip
         S.popImp=1; S.vel.addScaledVector(n,mag); takeoff('pop');} // crouch time and edge angle both load the ski
       if(spring>1.25)S.goodPop=true;
@@ -3867,7 +3867,7 @@ function step(dt){
     if(S.overT>FEEL.wipeTime){crash(mis>0?'Leaned too far into the turn for your speed':'Not leaning enough for that speed');return;}
     S.load=Math.sqrt(N0*N0+latAcc*latAcc)/g;
     const kr0=kickRampAt(S.pos.x,S.pos.z), u0=kr0&&kr0.u, K0=kr0&&kr0.K;
-    if(S.popQ&&!kr0)S.popQ=0;
+    if(S.popBufT>0)S.popBufT-=dt; if(S.popQ&&!kr0&&!(S.popBufT>0))S.popQ=0;
     S.pos.addScaledVector(S.vel,dt);
     if(PZ&&pipeEdge(PZ))return; // over the coping: air up the vert, or dropping in off the deck
     const sp=S.vel.length();
@@ -4010,7 +4010,7 @@ function takeoff(kind){ BUS.emit('takeoff',{kind,late:!S.ground}); // 55_sound_f
     S.flipV=Math.sign(S.flipV)*(Math.abs(S.flipV)+(want-Math.abs(S.flipV))*Math.min(1,FEEL.flipSpread));}}
   // true corks (cork7-style input, own feel): spin + S at the lip = cork (axis tips back), spin + W = bio (axis tips forward);
   // the spin axis leans over mid-air and stands back up for the landing, so every 180 lands on your feet
-  S.cork=0; if(FEEL.corkTilt>0&&Math.abs(input.lean)>0.35&&Math.abs(input.fore)>0.35&&(isPop||S.lipTO||kind==='lip')){S.cork=input.fore<0?1:-1; S.flipV=0;}
+  S.cork=0; S.dcW=0; if(FEEL.corkTilt>0&&Math.abs(input.lean)>0.35&&Math.abs(input.fore)>0.35&&(isPop||S.lipTO||kind==='lip')){S.cork=input.fore<0?1:-1; S.flipV=0;}
   rotCapTO();
   S.wind=0; S.airAdd=0; S.airAddF=0;
   if(Math.abs(S.butterRot)>0.01)endButter();
@@ -4067,7 +4067,7 @@ function land(){ S.shS=1; S.shF=1;
   // landings are judged on the angle to the slope: within ~30° rides out clean, 30–60° is sketchy, past that you go down
   const fA=Math.pow(fg,0.35), pk=1+FEEL.powForgive*soft, clean=FEEL.landClean*fA*(1+0.6*(pk-1)), bad=FEEL.landCrash*fA*pk; // deep snow catches a messy landing: you sink and come back up instead of going down
   if(hop){S.squash=Math.min(S.squash,0.15+impact/30); S.goodPop=false; return;}
-  const ang=Math.max(tilt,sideways)+(grabbing?10:0);
+  const ang=Math.max(tilt,sideways)+(grabbing?10:0); S.landK=Math.min(1,Math.max(0,ang/bad)); // how near the crash limit you landed, for style (39b)
   if(tilt>bad) return crash(`Landed ${Math.round(tilt)}° off balance`);
   if(sideways>bad) return crash(`Landed ${Math.round(sideways)}° sideways`);
   if(impact>26*Math.sqrt(fg)*(1+0.5*absorb)) return crash('Landed too hard');
@@ -4081,16 +4081,11 @@ function land(){ S.shS=1; S.shF=1;
     S.lean*=0.3;
   }
   scoreAir(sketchy,grabbing);
-  S.goodPop=false;
+  S.goodPop=false; S.railOut=false;
 }
 function scoreAir(sketchy,grabbing){
   const air=S.airT, sp=Math.abs(S.spin), fl=Math.abs(S.flip), deg=Math.round(sp/Math.PI)*180, flips=Math.round(fl/(2*Math.PI)), part=fl/(2*Math.PI)-Math.floor(fl/(2*Math.PI));
-  let rot='', pts=air*120;
-  if(S.cork&&deg>=180){rot=`${S.cork>0?'Cork':'Bio'} ${deg}`;pts+=deg*1.4+400;}
-  else if(flips>=1&&deg>=360){rot=`${S.flip<0?'Rodeo':'Misty'} ${deg}`;pts+=deg*1.3+flips*700;}
-  else if(flips>=1){rot=`${['','','Double ','Triple '][Math.min(3,flips)]}${S.flip>0?'Front flip':'Backflip'}`;pts+=flips*700;}
-  else if(deg>=360&&fl>Math.PI*0.35){rot=`Cork ${deg}`;pts+=deg*1.3+300;}
-  else if(deg>=180){rot=`${deg}`;pts+=deg*1.1;}
+  const at=airTrick(deg,flips,fl); let rot=at.rot, pts=air*120+at.pts; // names with the way it went, double corks (39b_trick_style)
   const ps=pipeScore(); if(ps){pts+=ps.pts; rot=pipeTrickName(rot,deg,flips,fl,ps);} // superpipe: height above the coping scores, pipe names (63_superpipe_ride)
   const g=S.airGrab; const tweak=S.grabT>0.6;
   if(g)pts+=200+Math.min(1,S.grabT)*400;
@@ -4098,8 +4093,9 @@ function scoreAir(sketchy,grabbing){
   if(!name&&air>(ps?0.6:0.9))name='Straight air';
   if(!name){if(sketchy&&air>0.3)flash('Sketchy landing','Rode it out',1100,'var(--accent)');return;}
   if(S.switchTO&&rot)pts*=1.3; if(S.goodPop)pts*=1.15;
-  awardTrick(name,pts,sketchy,`${air.toFixed(1)}s air${ps&&ps.amp>0.3?' · '+ps.amp.toFixed(1)+' m out':''}${S.goodPop?' · perfect pop':''}`,
-    {kind:'air',deg,flips,cork:/^(Cork|Bio) /.test(rot),grab:g||'',grabT:g?S.grabT:0,air,sw:!!(S.switchTO&&rot),pipe:!!ps});
+  const st=trickStyle({kind:'air',name,air,spinErr:sp-deg*Math.PI/180,grab:!!g,grabT:S.grabT,sketchy,land:S.landK||0}); pts*=st.mult;
+  awardTrick(name,pts,sketchy,`${air.toFixed(1)}s air${ps&&ps.amp>0.3?' · '+ps.amp.toFixed(1)+' m out':''}${S.goodPop?' · perfect pop':''}${FEEL.styleK>0?' · style '+st.s.toFixed(1):''}`,
+    {kind:'air',deg,flips,cork:!!at.cork,dbl:!!at.dbl,grab:g||'',grabT:g?S.grabT:0,air,sw:!!(S.switchTO&&rot),pipe:!!ps,style:st.s});
 }
 function awardTrick(name,pts,sketchy,sub='',info=null){ // info: what the trick was made of, for challenges and judges (69_challenges)
   if(S.comboT<3)S.combo++; else S.combo=0; S.comboT=0;
@@ -4108,6 +4104,51 @@ function awardTrick(name,pts,sketchy,sub='',info=null){ // info: what the trick 
   flash(name,`+${total.toLocaleString()}${S.combo?` · combo x${mult}`:''}${sketchy?' · sketchy':''}${sub?' · '+sub:''}`,1700,'var(--accent)');
 }
 
+// ---------- trick depth: names, double corks, style judging, a pop that waits for the kicker (v37, audit item 9) ----------
+// Kyle: "make the game look crisp and fun to play with the tricks being fun to do not irritating". Every trick now says which way it went
+// (Left 720, Right Double Cork 1080), a big cork can be a double, and each trick gets a style score out of 10 from five things a judge
+// looks at: how clean you landed, how square you spotted the finish, how big it was, how long you held a grab, and whether it is new this
+// run (the third same trick in a row is worth less than something new). Style scales the points from x0.7 (style 0) to x1.3 (style 10).
+// Rails get switch-ups (tap Grab on the rail), "270 on" when you spin onto one, and "out" when you spin off it.
+FEEL_DEF.styleK=1; if(FEEL.styleK==null)FEEL.styleK=1;
+FEEL_DEF.dblCork=1; if(FEEL.dblCork==null)FEEL.dblCork=1;
+FEEL_DEF.popBuf=0.15; if(FEEL.popBuf==null)FEEL.popBuf=0.15;
+FEEL_UI.push(['styleK','Style judging: how much style changes your points (0 off, 1 = x0.7 to x1.3)',0,2,0.05],
+  ['dblCork','Double corks: hold the cork keys just after the lip on a big spin to go double (0 off)',0,1,1],
+  ['popBuf','Pop forgiveness: let go of Space this early before a kicker and the pop still fires at the lip (s)',0,0.4,0.01]);
+// spin direction the way riders say it: S.spin > 0 turns to your left (as the superpipe names, 63_superpipe_ride)
+const trickDir=()=>S.spin>0?'Left':'Right';
+// a cork goes double when you keep holding the cork keys (spin + S or W) for the first 0.15 s of the air on a spin heading for 900 or more.
+// S.dcW ramps 0..1 while you hold, then stays: the cork's lean-over (53_air_tricks corkAngle) blends from one hump to two, so nothing jumps
+function corkDouble(){if(!S.cork||!(FEEL.dblCork>0)||S.airT>0.15)return; const tl=Math.max(0,Math.min(4,S.tLand||0.5)), proj=Math.abs(S.spin+(S.spinR||0)*tl);
+  const hold=Math.abs(input.lean)>0.3&&Math.abs(input.fore)>0.35&&Math.sign(input.fore)===-S.cork;
+  if(hold&&proj>=2.4*Math.PI&&S.airT+tl>1.3)S.dcW=Math.max(S.dcW||0,Math.min(1,S.airT/0.15));}
+const corkN=()=>S.cork&&(S.dcW||0)>=0.6?2:1;
+// the air trick's name and base points from what you rotated (deg = spin in 180s, flips = whole flips, fl = flip angle in rad)
+function airTrick(deg,flips,fl){const dir=trickDir(), nf=['','','Double ','Triple '][Math.min(3,flips)], out=S.railOut&&deg>=180?' out':'', D=deg>=180?dir+' ':'';
+  if(S.cork&&deg>=180){const k=corkN(); return {rot:`${D}${k>1?'Double ':''}${S.cork>0?'Cork':'Bio'} ${deg}${out}`,pts:deg*1.4+400+(k>1?700:0),cork:true,dbl:k>1};}
+  if(flips>=1&&deg>=360)return {rot:`${D}${nf}${S.flip<0?'Rodeo':'Misty'} ${deg}${out}`,pts:deg*1.3+flips*700};
+  if(flips>=1)return {rot:`${nf}${S.flip>0?'Front flip':'Backflip'}`,pts:flips*700};
+  if(deg>=360&&fl>Math.PI*0.35)return {rot:`${D}Cork ${deg}${out}`,pts:deg*1.3+300,cork:true};
+  if(deg>=180)return {rot:`${D}${deg}${out}`,pts:deg*1.1};
+  return {rot:'',pts:0};}
+// style out of 10. d: {kind:'air'|'rail', name, air, spinErr (rad left over from a clean finish), grab, grabT, sketchy, land (0 clean .. 1 at the
+// crash limit), bal (rails: 0 centred .. 1 falling), press}. Parts are 0..1, weighted, and kept on the result so the HUD can say why
+const TS={seen:new Map(),last:null};
+function trickStyle(d){const P={};
+  if(d.kind==='rail'){P.land=1-Math.min(1,Math.max(0,d.bal||0)); P.spot=1; P.amp=Math.min(1,(d.len||0)/3); P.grab=d.press?1:0.4;}
+  else {P.land=d.sketchy?0.25*(1-Math.min(1,d.land||0)):1-0.6*Math.min(1,d.land||0); P.spot=1-Math.min(1,Math.abs(d.spinErr||0)/(Math.PI/4));
+    P.amp=Math.min(1,(d.air||0)/2.5); P.grab=d.grab?0.5+0.5*Math.min(1,(d.grabT||0)/Math.max(0.4,0.6*(d.air||1))):0.3;}
+  const base=String(d.name||'').replace(/ through the kink$/,''), seen=TS.seen.get(base)||0; P.fresh=1/(1+seen); TS.seen.set(base,seen+1);
+  const s=10*(0.3*P.land+0.15*P.spot+0.2*P.amp+0.2*P.grab+0.15*P.fresh), k=Math.max(0,FEEL.styleK);
+  return TS.last={s,parts:P,mult:1+(0.06*s-0.3)*k};}
+function trickStyleReset(){TS.seen.clear();}
+// pop forgiveness: Space let go just before a kicker's ramp counts as a pop at its lip (38_physics pops into S.popQ for kicker ramps already)
+function popBuffered(){if(!(FEEL.popBuf>0)||!S.ground)return false; const v=S.vel, t=FEEL.popBuf; const kr=kickRampAt(S.pos.x+v.x*t,S.pos.z+v.z*t); return !!(kr&&kr.u<kr.K.Lt);}
+// rail stance names: rel 0 = 50-50, 90 = boardslide, 180 = switch 50-50 (box prefix, presses as 62_rails names them)
+function railStance(deg,box,pressed){const kind=box?'Box ':'';
+  if(pressed)return `${kind}${deg===180?'Switch ':''}${deg===90?'Boardslide ':''}${pressed}`.replace('Boardslide Nose press','Nose press boardslide').replace('Boardslide Tail press','Tail press boardslide');
+  return deg===90?`${kind}Boardslide`:deg===180?`Switch ${kind}50-50`:`${kind}50-50`;}
 // ---------- visuals per frame ----------
 const qSk=new THREE.Quaternion();
 // the body is a set of spring-dampers chasing what the physics wants: knees and hips lag, absorb and overshoot a touch
@@ -4636,6 +4677,9 @@ system('powtracks',{step:8,name:'Lasting tracks in powder',status:'live',live:tr
     {g:'Powder tracks',lab:'Snowfall fills the tracks back in (0 never)',mn:0,mx:3,st:0.05,get:()=>PTR.fill,set:v=>{PTR.fill=v;PTR.save();},def:PTR_DEF.fill},
     {g:'Powder tracks',lab:'Keep your tracks for next time (0 no · 1 yes)',mn:0,mx:1,st:1,get:()=>PTR.keep,set:v=>{PTR.keep=v;PTR.save(); if(v>0)ptSave(); else try{localStorage.removeItem(PT_KEY);}catch(e){}},def:PTR_DEF.keep},
     {g:'Powder tracks',lab:'Erase every track on this map (set to 1)',mn:0,mx:1,st:1,get:()=>0,set:v=>{if(v>0)ptClear(false);},def:0}]});
+// ---------- trick depth: settings and the run's memory of tricks (39b_trick_style) ----------
+system('trickstyle',{step:9,name:'Trick depth: names, double corks, style, switch-ups',status:'live',live:true,
+  init(){BUS.on('crash',trickStyleReset); BUS.on('drop',trickStyleReset);}});
 // ---------- SKY + WEATHER: the real sun path over Sun Valley from the game clock, sky/fog/light colours, weather, snowfall, night ----------
 // Sun: NOAA-style solar position for 43.7°N 114.35°W on WX.doy (day of year), clock hours in local standard time.
 // Weather presets set how much direct sun gets through, flat light, visibility and snowfall; every number is a setting.
@@ -4854,7 +4898,7 @@ function trickT(out,spin,a,cork,sg,off){const gam=(cork?TRK.corkSide:TRK.offAxis
   _tkK.set(Math.cos(gam),0,-sg*sf*Math.sin(gam)); /* k x up = the way the head goes: back or forward, and toward the lead side */
   out.setFromAxisAngle(_tkK,a); return out.multiply(_tkQ2.setFromAxisAngle(Y,spin));}
 function trickPr(){const tl=Math.max(0.05,S.tLand||0.5); return Math.max(0,Math.min(1,S.airT/Math.max(0.2,S.airT+tl)));}
-function corkAngle(){if(!S.cork)return 0; const e=Math.sin(Math.PI*Math.min(1,trickPr()/TRK.corkOpen)), tl=Math.max(0,Math.min(4,S.tLand||0.5)), big=Math.min(1,Math.max(0,(Math.abs(S.spin+(S.spinR||0)*tl)-2*Math.PI)/Math.PI));
+function corkAngle(){if(!S.cork)return 0; if(typeof corkDouble==='function')corkDouble(); const u=Math.min(1,trickPr()/TRK.corkOpen), w=S.dcW||0, e=(1-w)*Math.sin(Math.PI*u)+w*Math.abs(Math.sin(2*Math.PI*u)), /* a double cork (39b): two lean-overs */ tl=Math.max(0,Math.min(4,S.tLand||0.5)), big=Math.min(1,Math.max(0,(Math.abs(S.spin+(S.spinR||0)*tl)-2*Math.PI)/Math.PI));
   return -S.cork*2*FEEL.corkTilt*Math.PI/180*(1+0.3*big)*Math.max(0,e);} // a cork 1080+ lies a little further over
 function trickReset(){if(!S.trkQ)S.trkQ=new THREE.Quaternion(); S.trkQ.identity(); S.trkS=0; S.trkA=0; S.trkSg=Math.sign(S.spinV||-S.lean||1)||1; S.trkOff=0; S.trkCork=S.cork||0;}
 // called by 38_physics once S.spin/S.flip have moved on this step: turns S.qAir by the change in T
@@ -5709,9 +5753,10 @@ function railTry(){ if(!ED.grid.size||S.crashed)return false; const l=ED.grid.ge
       if(lat>r.hw+0.28*FEEL.railCatch)continue; const dy=S.pos.y-py; if(dy<-0.22||dy>0.3)continue; if(!S.ground&&S.vel.y>1.5)continue;
       _rt.normalize(); const va=S.vel.dot(_rt); if(Math.abs(va)<1.2)continue;
       const dir=Math.sign(va), yaw=Math.atan2(_rt.x*dir,_rt.z*dir); let rel=S.psi-yaw; rel=Math.atan2(Math.sin(rel),Math.cos(rel)); rel=Math.round(rel/(Math.PI/2))*(Math.PI/2);
-      S.rail={o,u:r.cum[i-1]+f*a.distanceTo(b),v:va,dir,rel,t:0,fromAir:!S.ground}; S.railBal=(Math.random()-0.5)*0.3; S.railDrift=(Math.random()-0.5)*1.5;
+      const onDeg=!S.ground?Math.round(Math.abs(S.spin||0)/(Math.PI/2))*90:0; /* spun onto it: a 270 on (39b) */
+      S.rail={o,u:r.cum[i-1]+f*a.distanceTo(b),v:va,dir,rel,relS:rel,t:0,fromAir:!S.ground,onDeg:onDeg>=180?onDeg:0,ups:[],balSum:0,gPrev:!!input.grab}; S.railBal=(Math.random()-0.5)*0.3; S.railDrift=(Math.random()-0.5)*1.5;
       S.ground=false; S.airT=0; S.yawRate=0; S.spin=0; S.flip=0; S.spinV=0; S.flipV=0; S.grab=null; S.grabAmt=0; S.crouchHeld=false; S.crouch=Math.min(S.crouch,0.3); S.landImp=(S.landImp||0)+Math.max(0,-S.vel.y)*0.6;
-      flash(RAIL_NAMES[o.p.kind|0],'Lean A/D to balance · Space to pop off',900,'var(--accent)'); return true;}}
+      flash(RAIL_NAMES[o.p.kind|0],'Lean A/D to balance · Grab to switch up · Space to pop off',900,'var(--accent)'); return true;}}
   return false;}
 function railStep(dt){const R=S.rail, r=R.o.rail; R.t+=dt; const P=_rq2; const segI=railAt(r,R.u,P,_rt);
   // gravity along the rail, slide friction (boxes are grippier than steel), a bit of air drag
@@ -5725,8 +5770,13 @@ function railStep(dt){const R=S.rail, r=R.o.rail; R.t+=dt; const P=_rq2; const s
   if(Math.abs(S.railBal)>FEEL.railBal){railOff('Lost your balance on the '+(r.box?'box':'rail'),true);return;}
   S.wobT=Math.max(S.wobT,0.15+Math.abs(S.railBal)*0.4);
   if(R.u<0||R.u>r.len){railOff();return;}
+  // switch-up: tap Grab on the rail to hop the skis a quarter turn (50-50 to boardslide and back), toward the way you lean (39b)
+  R.balSum+=Math.abs(S.railBal)/FEEL.railBal*dt; {const gp=input.grab&&!R.gPrev; R.gPrev=input.grab;
+   if(gp&&R.t>0.15&&R.t-(R.upT||-9)>0.3){const st=railStance(Math.round(Math.abs(R.rel)*180/Math.PI),r.box,''); let nr=R.rel+(input.lean<0?-1:1)*Math.PI/2; nr=Math.atan2(Math.sin(nr),Math.cos(nr)); if(Math.abs(Math.abs(nr)-Math.PI)<0.01)nr=Math.PI;
+     R.ups.push(st); R.rel=nr; R.upT=R.t; S.railBal+=(Math.random()-0.5)*0.3; S.wobT=Math.max(S.wobT,0.35);}}
+  {let d=R.rel-R.relS; d=Math.atan2(Math.sin(d),Math.cos(d)); R.relS+=d*Math.min(1,dt*14);} // the hop turns the skis in about a tenth of a second
   railAt(r,R.u,P,_rt); S.pos.copy(P); S.vel.copy(_rt).multiplyScalar(R.v);
-  const yaw=Math.atan2(_rt.x*R.dir,_rt.z*R.dir); S.psi=yaw+R.rel;
+  const yaw=Math.atan2(_rt.x*R.dir,_rt.z*R.dir); S.psi=yaw+(R.relS??R.rel);
   // body frame: up is square to the rail, skis turned by the slide angle, rolled by your balance
   _rn.set(0,1,0).addScaledVector(_rt,-_rt.y).normalize(); const fw=_rx.set(Math.sin(S.psi),0,Math.cos(S.psi)); fw.addScaledVector(_rn,-fw.dot(_rn)).normalize();
   const xx=tmp.crossVectors(_rn,fw); _rb.makeBasis(xx,_rn,fw); S.qAir.setFromRotationMatrix(_rb); S.qAir.multiply(qa.setFromAxisAngle(Zv,S.railBal*0.35));
@@ -5736,18 +5786,22 @@ function railStep(dt){const R=S.rail, r=R.o.rail; R.t+=dt; const P=_rq2; const s
   // on a down rail or box you stay over your feet (upright to gravity), not square to the steel: the body leans forward down the slope
   S.railLean=THREE.MathUtils.clamp(-_rt.y*Math.sign(R.v)*RAILF.downLean,0,0.8);
   // pop off the end or mid-rail: lean while popping to spin out
-  if(input.crouch){S.crouch=Math.min(1,S.crouch+dt*3);S.crouchHeld=true;} else if(S.crouchHeld){S.crouchHeld=false; railOff(null,false,true);}
+  // the rail keeps its own crouch flag: step() clears S.crouchHeld on release before railStep runs (off the snow that release is no pop), so
+  // with S.crouchHeld letting go of Space never popped you off a rail (v37 fix)
+  if(input.crouch){S.crouch=Math.min(1,S.crouch+dt*3);R.cr=true;} else if(R.cr){R.cr=false; railOff(null,false,true);}
 }
 function railOff(why,fall,pop){const R=S.rail; if(!R)return; const r=R.o.rail; S.rail=null; S.railLean=0;
   const yaw=Math.atan2(_rt.x*R.dir,_rt.z*R.dir); S.psi=yaw; // slide out: skis swing back in line with your travel
   S.pos.y+=0.03; S.ground=true; S.wind=pop?S.lean*0.6:0;
   if(pop)S.vel.y+=3.2*FEEL.pop*(0.5+0.5*S.crouch);
   if(!pop){S.fore*=0.15; S.foreV=0;} // sliding off the end of a press is not a flip: only a pop off the rail takes your fore/aft into a rotation
-  S.crouch=0; takeoff(pop?'pop':'lip'); S.ground=false;
+  S.crouch=0; takeoff(pop?'pop':'lip'); S.ground=false; S.railOut=!!pop; // a spin off the rail is named "... out" when it lands (39b)
   if(fall){S.vel.addScaledVector(tmp.set(Math.cos(yaw),0,-Math.sin(yaw)),Math.sign(S.railBal||1)*1.5); if(why)crash(why); return;}
   const deg=Math.round(Math.abs(R.rel)*180/Math.PI), kind=r.box?'Box ':'', len=Math.abs(R.t), pressed=(R.pressT||0)>Math.max(0.25,0.5*len)?((R.pressSide>0)===(deg!==180)?'Nose press':'Tail press'):'';
-  const name=pressed?`${kind}${deg===180?'Switch ':''}${deg===90?'Boardslide ':''}${pressed}`.replace('Boardslide Nose press','Nose press boardslide').replace('Boardslide Tail press','Tail press boardslide'):deg===90?`${kind}Boardslide`:deg===180?`Switch ${kind}50-50`:`${kind}50-50`;
-  if(len>0.25)awardTrick(name+(r.kink?' through the kink':''),150+len*380+(deg===90?150:0)+(r.kink?200:0)+(pressed?FEEL.pressPts:0),false,`${len.toFixed(1)}s slide`,{kind:'rail',len,deg,box:!!r.box,press:!!pressed});}
+  const name=(R.onDeg?R.onDeg+' on ':'')+(R.ups.length?R.ups[0]+' to ':'')+railStance(deg,r.box,pressed);
+  if(len>0.25){const nm=name+(r.kink?' through the kink':''), st=trickStyle({kind:'rail',name:nm,len,bal:R.balSum/Math.max(0.1,len),press:!!pressed});
+    awardTrick(nm,(150+len*380+(deg===90?150:0)+(r.kink?200:0)+(pressed?FEEL.pressPts:0)+R.ups.length*180+R.onDeg*0.9)*st.mult,false,`${len.toFixed(1)}s slide${FEEL.styleK>0?' · style '+st.s.toFixed(1):''}`,
+      {kind:'rail',len,deg,box:!!r.box,press:!!pressed,ups:R.ups.length,on:R.onDeg,style:st.s});}}
 // press tuning: input needed, body tip (rad), extra slide friction (×g), bonus points
 const RAILF={press:0.5,pressFric:0.02,half:0.85,downLean:2.5}; // press body tip and bonus are settings (FEEL.pressTilt, FEEL.pressPts)
 // ---------- SUPERPIPE riding: heading on the walls, wall load, pumping, launching off the coping, the air swing, pipe trick names ----------
@@ -6182,7 +6236,7 @@ function updateHUD(dt){
 }
 
 // ---------- challenges: goals with bronze, silver and gold medals, and your best at each (v32, audit item 5) ----------
-// Kyle: "make the game look crisp and fun to play". Something to chase on every run: 15 challenges across scoring, air, spins, flips,
+// Kyle: "make the game look crisp and fun to play". Something to chase on every run: 16 challenges across scoring, style, air, spins, flips,
 // corks, grabs, combos, clean streaks, rails, speed, carving, powder and vert. Each has three medal marks; your best counts as soon as you
 // do it (no menus to start one), a medal pops up with a chime when you pass a mark, and the HUD's Goal row shows the medal you are closest
 // to next. N opens the board (or Challenges on the start menu). Saved in this browser (baldy.goals).
@@ -6203,6 +6257,7 @@ const CHL=[
   {id:'speed',name:'Straight line',desc:'Top speed',tiers:[45,58,70],f:v=>Math.round(v)+' mph'},
   {id:'carve',name:'Laid over',desc:'Longest single carve',tiers:[40,100,200],f:v=>Math.round(v*FT)+' ft'},
   {id:'powder',name:'Face shots',desc:'Distance in deep powder in one run',tiers:[150,500,1200],f:v=>Math.round(v*FT).toLocaleString()+' ft'},
+  {id:'style',name:'Style points',desc:'Best style score on one trick, out of 10',tiers:[6.5,8,9.2],f:v=>v.toFixed(1)},
   {id:'vert',name:'Vert hound',desc:'Vertical skied, all time',tiers:[1000,5000,20000],f:v=>Math.round(v*FT).toLocaleString()+' ft'}];
 const MEDALS=['Bronze','Silver','Gold'];
 const GOALS_DEF=Object.assign({hud:1,toast:1},Object.fromEntries(CHL.map(c=>[c.id,0])));
@@ -6242,7 +6297,7 @@ system('challenges',{step:13,name:'Challenges: medals and bests',status:'live',l
   init(){BUS.on('trick',d=>{GS.run+=d.total||0; chMark('run',GS.run); chMark('trick',d.total||0); chMark('combo',d.combo||1);
       if(d.sketchy)GS.streak=0; else {GS.streak++; chMark('streak',GS.streak);}
       if(d.kind==='air'){chMark('air',d.air||0); if(!d.sketchy){chMark('spin',d.deg||0); chMark('flip',d.flips||0); if(d.cork)chMark('cork',d.deg||0); if(d.sw)chMark('switch',d.deg||0); if(d.grab)chMark('grab',d.grabT||0);}}
-      if(d.kind==='rail')chMark('rail',d.len||0);});
+      if(d.kind==='rail')chMark('rail',d.len||0); if(!d.sketchy&&d.style!=null)chMark('style',d.style);});
     BUS.on('crash',()=>{GS.run=0; GS.streak=0; GS.powder=0; GS.carve=0;});
     BUS.on('drop',()=>{GS.run=0; GS.powder=0; GS.carve=0; GS.vertLast=0;});
     GS.vertLast=S.vert||0; chHud();},
@@ -7151,6 +7206,7 @@ document.getElementById('go-round').onclick=()=>start('round');
 document.getElementById('go-park').onclick=()=>start('park');
 document.getElementById('go-powder').onclick=()=>start('powder');
 FEEL_GROUPS['Snow contact'].push('skiContact'); // v28 landing ski contact (own line so it merges cleanly with other branches' group edits)
+FEEL_GROUPS['Tricks and style']=['styleK','dblCork','popBuf']; // v37 trick depth (39b)
 // ---------- menu tabs, customizer, ski picker, 3D preview ----------
 const TABS=['rider','skis'];
 function showTab(t){TABS.forEach(x=>{document.getElementById('t-'+x).setAttribute('aria-selected',x===t);document.getElementById('p-'+x).hidden=x!==t;});try{localStorage.setItem('baldy.tab',t);}catch(e){}}
