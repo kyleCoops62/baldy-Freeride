@@ -103,7 +103,7 @@ state
 - state/config: MASS, FEEL_DEF, FEEL_UI, FEEL, S, Y
 - functions: dragK, placeAt, respawn, flash, crash, groundQuat
 
-## 38_physics.js (215 lines)
+## 38_physics.js (217 lines)
 physics
 - functions: pickGrab, step, legsReach
 

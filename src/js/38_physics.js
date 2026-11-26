@@ -88,7 +88,7 @@ function step(dt){
     const Rbal=speed*speed/(g*Math.tan(Math.max(0.03,ea*0.92)));
     const Rc=Math.max(Rmin,Rbal)/FEEL.turn;
     const carveRate=-Math.sign(S.lean)*vf/Rc*kc;
-    const steer=-S.lean*coil*FEEL.turn*(butter?3.0*SK.spin*(1-kc):(1-0.5*kc)*Math.max(0.5,2.2-speed/7)*(vf<-1?-1:1)); // riding switch the skid pivot turns the same way as the carve (they fought each other before) // you can always pivot and skid the skis around, most easily when slow
+    const steer=-S.lean*coil*FEEL.turn*(butter?3.0*SK.spin*(1-kc):(1-0.5*kc-0.42*kc*Math.min(1,speed/20))*Math.max(0.5,2.2-speed/7)*(vf<-1?-1:1)); // at speed a locked carve is all edge: little extra pivot on top (it out-turned your lean and high-sided you) // riding switch the skid pivot turns the same way as the carve (they fought each other before) // you can always pivot and skid the skis around, most easily when slow
     {const yT=carveRate+steer; S.yawRate=(S.yawRate||0)+(yT-(S.yawRate||0))*Math.min(1,dt*FEEL.carveFlow);} // turn rate flows from edge to edge instead of snapping
     // washout: if the skis are already sliding well sideways at speed, the turn stalls into a skid instead of spinning you out
     {const va=Math.abs(S.vel.dot(s))/Math.max(1,speed); if(speed>8&&va>0.6)S.yawRate*=Math.max(0.25,1-(va-0.6)*2.5);}
@@ -131,8 +131,10 @@ function step(dt){
     const latAcc=-vf*carveRate;
     const need=Math.atan2(latAcc,N0), body=edge*0.85*coil, mis=body-need, lim=0.55*FEEL.wipeTol*Math.sqrt(SK.stab);
     // you only go down if you stay past the limit (leaning in further than your speed holds up) for about half a second
-    const over=speed>6&&Math.abs(mis)>lim;
-    if(over)S.overT+=dt*(1+(Math.abs(mis)-lim)*2); else S.overT=Math.max(0,S.overT-dt*2);
+    // leaning in too far is forgiving (Kyle 11-26: "eating it too easily when I lean into my turn"): a carve slowing across the hill just tightens;
+    // only a big over-lean at real speed takes you down. Not leaning enough (high-siding) keeps the old limit.
+    const limIn=lim*FEEL.leanInTol, lm=mis>0?limIn:lim, over=(mis>0?speed>11:speed>6)&&Math.abs(mis)>lm;
+    if(over)S.overT+=dt*(1+(Math.abs(mis)-lm)*2); else S.overT=Math.max(0,S.overT-dt*2);
     const chatter=Math.max(0,speed-24*SK.stab)/14;
     if(chatter>0){S.overT+=dt*chatter*0.35*(Math.abs(S.lean)+0.3); S.flexV+=(Math.random()-0.5)*chatter*30*dt*60;}
     if(S.wobT>0){S.wobT-=dt; S.lean+=Math.sin(S.wobT*19)*dt*1.6; S.fore+=Math.cos(S.wobT*13)*dt*1.2;}
