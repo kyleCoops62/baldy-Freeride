@@ -293,11 +293,17 @@ helicopter map
 - state/config: HV
 - functions: mapBox, hvFit, w2h, h2w, label, drawHeliMap, openHeli, closeHeli, evUV, zoomAt
 
-## 72_heli_map_3d.js (142 lines)
+## 72_heli_map_3d.js (160 lines)
 3D helicopter map: the whole mountain as a relief you can orbit, zoom and drop into
 - state/config: MAP3D_DEF, H3
 - saved settings: baldy.map3d
-- functions: h3Fit, w2px, buildHeli3D, h3CamPos, h3Pick, h3Visible, renderHeli3D, h3Zoom, h3Clamp, h3MaxD, heliReadout, setHeliView, heliDrop
+- functions: h3Fit, w2px, buildHeli3D, h3Cands, h3LabelInst, h3LabelEl, h3Hit, h3LayoutLabels, h3CamPos, h3Pick, h3Visible, renderHeli3D, h3Zoom, h3Clamp, h3MaxD, heliReadout, setHeliView, heliDrop
+
+## 73_heli_map_detail.js (283 lines)
+3D map close-up detail (Kyle 11-26: "make the 3d map even more detailed especially when you zoom in and rework the way the runs look")
+- state/config: MAPD_DEF, MAPD, MD, MD_CELL, MD_DIFF
+- saved settings: baldy.mapdetail
+- functions: mdDiff, mdRunStyle, mdCss, mdMaskMat, mdMaskUpdate, mdClearTiles, mdReset, mdFree, mdFrame, mdDropArray, mdSatPx, mdSatAt, mdFeatures, mdNearLine, mdObjQuad, mdBuf, mdStroke, mdFill, mdPaint, mdMerge, mdTreeGeos, mdBuildCells, mdNear, mdTreeCell, mdBldCell, mdBuildLifts
 
 ## 74_input.js (50 lines)
 input
@@ -307,7 +313,7 @@ input
 menu
 - functions: showScreen
 
-## 78_settings.js (111 lines)
+## 78_settings.js (119 lines)
 settings: every tuned number is a player setting (search, per-row + per-group reset, presets)
 - state/config: FEEL_GROUPS, PRESETS
 - functions: settingsList, saveWorld, savePark, buildSettings, flashSet, fillReport, setPaused, lineEntry, startLine, buildLineList, signSpot, buildSigns, start
