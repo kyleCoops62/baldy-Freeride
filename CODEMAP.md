@@ -29,10 +29,10 @@ CAT TRACKS (Kyle 11-25: "make them flatter but still let you gain momentum")
 - state/config: CT
 - functions: ctBuild, ctAt
 
-## 13_height.js (79 lines)
+## 13_height.js (85 lines)
 snow height: H() is the surface you ride (terrain + park + features + editor), Hb() the bare DEM, normals, lat/lon
 - state/config: PAD
-- functions: groundY, H, fineSnow, Hb, HbB, COV, normalAt, lonlat, liftKeep, padBuild, padGround, padCap, padAt
+- functions: groundY, H, fineSnow, Hb, HbB, COV, normalAt, lonlat, liftKeep, padBuild, padGround, padCap, padTrim, padAt
 
 ## 13_rivers.js (32 lines)
 RIVERS (Kyle 11-26: "there's no Big Wood River")
@@ -100,10 +100,10 @@ lifts (OpenStreetMap aerialway lines via Overture Maps)
 - state/config: STEEL, LIFTR, TERMH, TERM
 - functions: nearLiftBox, mergeColored, towerGeo, terminalGeo, chairGeo, cabinGeo, lowSki, seatedGeo, seatedGeoLo, buildLifts, gltfParts, instParts, termModels, updateTerms, liftModels, liftArcPose, updateLifts
 
-## 25_towns.js (486 lines)
+## 25_towns.js (510 lines)
 TOWNS: Ketchum, Sun Valley Village, Hailey, Bellevue (OpenStreetMap streets + buildings, streamed with distance LOD)
-- state/config: TOWNS, MAINROADS, TT, RD, TOWN_DEF, TOWN, WALLMAT, WL, RES_T, COM_T, TCORE, LANDMARK, TDC, BERM
-- functions: roadNear, townStarts, townCar, ttKey, ttDrop, ttN, ttC, townsInit, rdBuild, rdAt, saveTown, townRebuild, townRebuildNow, townPlanIdle, townLive, townCore, wallLook, wallArray, wallArrayLoad, townMats, ttFlip, bGround, ttHull, bOBB, roofPlan, detailPlan, townDetail, ttRun, townGeo, ttRoadMask, ttOnRoad, roadGeo, riverGeo, ttCommit, ttBuild, ttStep, ttFree, updateTowns, roadMask, nearBuilding, worldForce
+- state/config: TOWNS, MAINROADS, TT, RD, TOWN_DEF, TOWN, WALLMAT, WL, RES_T, COM_T, TCORE, LANDMARK, STN, TDC, BERM
+- functions: roadNear, townStarts, townCar, ttKey, ttDrop, ttN, ttC, townsInit, rdBuild, rdAt, saveTown, townRebuild, townRebuildNow, townPlanIdle, townLive, townCore, wallLook, wallArray, wallArrayLoad, townMats, ttFlip, stationFrames, stationClear, bGround, ttHull, bOBB, roofPlan, detailPlan, townDetail, ttRun, townGeo, ttRoadMask, ttOnRoad, roadGeo, riverGeo, ttCommit, ttBuild, ttStep, ttFree, updateTowns, roadMask, nearBuilding, worldForce
 
 ## 26_helicopter.js (13 lines)
 helicopter

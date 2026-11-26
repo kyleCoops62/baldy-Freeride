@@ -5,7 +5,7 @@ function H(x,z){
   const cw=ctAt(x,z); if(cw>0)h+=(CT.h-h)*cw; // graded cat tracks (13_cat_tracks)
   h=rvCarve(x,z,h); // river channels (13_rivers)
   {const rw=rdAt(x,z); if(rw>0)h+=(RD.h-h)*rw;} // plowed streets lie flat (25_towns)
-  const pw=padAt(x,z); if(pw>0)h+=(PAD.h-h)*pw; const npw=1-pw, pcap=PAD.cap, pcw=PAD.cw, cp=v=>v>pcap?pcap+(v-pcap)*(1-pcw):v; h=cp(h); // graded lift-station pads (below)
+  const pw=padAt(x,z); if(pw>0){const h0=h; h+=(PAD.h-h)*pw; h=padTrim(h,h0);} const npw=1-pw, pcap=PAD.cap, pcw=PAD.cw, cp=v=>v>pcap?pcap+(v-pcap)*(1-pcw):v; h=cp(h); // graded lift-station pads (below)
   const gr=GROOM(x,z), bumpRun=Math.max(0,1-Math.abs(gr-0.5)/0.22), groomed=Math.max(0,(gr-0.6)/0.4);
   const m=Math.max(MOG(x,z),bumpRun)*(1-groomed)*npw; if(m>0.02)h+=m*0.26*TER.moguls*(vnoise(x/4.2+3.3,z/4.2-8.1)*2-1);
   const st=stA&&npw>0?STYPE(x,z):0; if(st===2)h+=0.07*npw*TER.sastrugi*Math.sin(x*1.9+z*0.7+vnoise(x/6,z/6)*4); // sastrugi ridges
@@ -67,13 +67,19 @@ function padBuild(){ PAD.list.length=0; PAD.grid.clear(); if(!PAD.on||typeof LIF
     for(let gi=Math.floor((P.x-r)/PAD.gs);gi<=Math.floor((P.x+r)/PAD.gs);gi++)for(let gj=Math.floor((P.z-r)/PAD.gs);gj<=Math.floor((P.z+r)/PAD.gs);gj++){const k=gi*100003+gj;(PAD.grid.get(k)||PAD.grid.set(k,[]).get(k)).push(P);}}}
 // the raw ground (Hb+RES) with the station pads applied: for the drawn terrain (near patch edge, far world nodes) and anything
 // standing on raw ground (buildings), so they agree with H() at the lift terminals
-function padGround(x,z,y){const w=padAt(x,z); if(w>0)y+=(PAD.h-y)*w; return padCap(y);}
+function padGround(x,z,y){const w=padAt(x,z); if(w>0){const y0=y; y+=(PAD.h-y)*w; y=padTrim(y,y0);} return padCap(y);}
 // the snow cap under a rope past the loading spot, faded out over its last 6 m sideways and 8 m at the end so it never leaves a wall
 function padCap(y){return y>PAD.cap?PAD.cap+(y-PAD.cap)*(1-PAD.cw):y;}
+// a station's fill (graded snow above the bare slope) never stands above the rope line past the loading spot, across the whole
+// pad: at a steep top the unloading deck ends in one straight bank at the rope's grade under the arriving chairs (Kyle 11-26
+// weak spot: the old cap only held the snow down under the rope, so the deck's fill rose again either side: a 2-2.5 m notch).
+// It only trims fill (never digs below the bare slope y0), so ground off the pad is untouched.
+function padTrim(y,y0){return y>PAD.fcap&&y>y0?Math.max(y0,PAD.fcap):y;}
 // pad weight at (x,z) (0 = not on a pad); writes the pad's height into PAD.h. Past the loading spot the snow is also kept under
 // the rope (PAD.cap, else Infinity, applied with weight PAD.cw): loaded skis just clear it, and the banks of that cut rise at 45 degrees
-function padAt(x,z){ PAD.cap=Infinity; PAD.cw=0; if(!PAD.list.length)return 0; const ss=THREE.MathUtils.smoothstep; const l=PAD.grid.get(Math.floor(x/PAD.gs)*100003+Math.floor(z/PAD.gs)); if(!l)return 0; let best=0, sw=0, sh=0;
+function padAt(x,z){ PAD.cap=Infinity; PAD.cw=0; PAD.fcap=Infinity; if(!PAD.list.length)return 0; const ss=THREE.MathUtils.smoothstep; const l=PAD.grid.get(Math.floor(x/PAD.gs)*100003+Math.floor(z/PAD.gs)); if(!l)return 0; let best=0, sw=0, sh=0;
   for(const P of l){ const rx=x-P.x, rz=z-P.z, u=rx*P.fx+rz*P.fz, v=Math.abs(rz*P.fx-rx*P.fz);
     if(u>P.LS&&u<P.capEnd+8&&v<P.gap+12){const c=P.h+P.c0+(P.g<0?P.g*(u-P.LS):P.g*Math.max(0,u-P.LS-3))+Math.max(0,v-P.gap-2)+Math.max(0,u-P.capEnd); if(c<PAD.cap){PAD.cap=c; PAD.cw=(1-ss(v,P.gap+6,P.gap+12))*(1-ss(u,P.capEnd,P.capEnd+8));}}
+    if(u>P.LS&&u<P.front+P.fadeF+1&&v<PAD.hw+P.fw){const f=P.h+P.c0+(P.g<0?P.g*(u-P.LS):P.g*Math.max(0,u-P.LS-3)); if(f<PAD.fcap)PAD.fcap=f;} // fill line (padTrim)
     const fu=u<-PAD.back?1-(-PAD.back-u)/P.fb:u>P.front?1-(u-P.front)/P.fadeF:1, fv=v>PAD.hw?1-(v-PAD.hw)/P.fw:1; if(fu<=0||fv<=0)continue;
     const a=fu*fu*(3-2*fu), b=fv*fv*(3-2*fv), w=a*b, w4=w*w*w*w; sw+=w4; sh+=w4*P.h; if(w>best)best=w;} if(sw>0)PAD.h=sh/sw; return best;}
