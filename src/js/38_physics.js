@@ -9,7 +9,7 @@ function step(dt){
   // lean eases in and out (exponential approach) so linked turns flow instead of snapping edge to edge
   // lean follows a critically damped spring: no snap at the start of an edge change, no lag at the end
   // riding switch: A/D steer where you are GOING (screen left/right behind you), so on the snow the lean flips into the rider's own frame
-  if(S.ground){const vfw=S.vel.x*Math.sin(S.psi)+S.vel.z*Math.cos(S.psi); if(vfw<-1.5)S.swRide=true; else if(vfw>1.5)S.swRide=false;} else if(!S.ground&&S.airT>0.05)S.swRide=false;
+  if(S.ground){const vfw=S.pipeZ?S.vel.dot(skiFwd(tmp2,normalAt(S.pos.x,S.pos.z,n,0.1))):S.vel.x*Math.sin(S.psi)+S.vel.z*Math.cos(S.psi); if(vfw<-1.5)S.swRide=true; else if(vfw>1.5)S.swRide=false;} else if(!S.ground&&S.airT>0.05)S.swRide=false;
   const inLean=input.lean*(S.swRide&&S.ground&&FEEL.switchSteer?-1:1);
   {const rel=Math.abs(inLean)<Math.abs(S.lean)-0.05&&Math.sign(inLean||S.lean)===Math.sign(S.lean); const w=FEEL.leanEase*(input.analog?1.8:1)*1.55/Math.max(0.35,FEEL.inSmooth)*(rel?0.62:1)*(Math.abs(inLean)>0.3&&Math.sign(inLean)!==Math.sign(S.lean)&&Math.abs(S.lean)>0.05?FEEL.edgeSnap:1); // edge-to-edge crossovers are quicker than small corrections
    if(FEEL.inSmooth<0.05){const ek=1-Math.exp(-dt*FEEL.leanEase*(input.analog?1.8:1));S.lean+=(inLean-S.lean)*ek;S.fore+=(input.fore-S.fore)*ek;S.leanV=S.foreV=0;}
@@ -26,12 +26,13 @@ function step(dt){
   {const press=input.crouch&&!S.spacePrev; S.spacePrev=input.crouch; if(press&&!S.ground)S.airTuck=true; if(!input.crouch||S.ground)S.airTuck=false;}
   if(input.crouch){S.crouch=Math.min(1,S.crouch+dt*(S.airTuck?6:2.2));S.crouchHeld=true;S.holdT=(S.holdT||0)+dt;}
   else {
-    if(S.crouchHeld&&(S.ground||(S.lipTO&&S.airT<0.1))&&!S.crashed&&(S.holdT||0)<FEEL.popHoldMax){ // a pop just after the lip still counts (late pop); on a lip, leaning into a spin no longer adds height (spun airs overshot the landing by ~1 m)
+    const pipeWall=S.ground&&S.pipeZ&&S.pipeZ.ang>0.12; // on a pipe transition letting go of Space is a pump (63_superpipe_ride), not an ollie into the wall
+    if(S.crouchHeld&&!pipeWall&&(S.ground||(S.lipTO&&S.airT<0.1))&&!S.crashed&&(S.holdT||0)<FEEL.popHoldMax){ // a pop just after the lip still counts (late pop); on a lip, leaning into a spin no longer adds height (spun airs overshot the landing by ~1 m)
       S.lipTO=false; // pop: timing it while the skis are loaded (in a transition or ramp) adds spring
       const spring=1+Math.min(0.6,Math.max(0,S.load-1)*0.8), kr=S.ground&&kickRampAt(S.pos.x,S.pos.z), onLip=kr||!S.ground;
       const mag=(1.4+2.8*S.crouch)*SK.pop*FEEL.pop*spring*(onLip?1:1+0.3*Math.abs(S.lean))*(1-0.8*Math.min(0.5,S.sink))*(onLip?FEEL.lipPop:1);
       if(kr&&kr.u<kr.K.Lt){S.popQ=mag; S.popQW=S.wind;} // popping on a kicker ramp: the pop fires at the lip itself, so early or late it is the same jump
-      else {if(S.ground)normalAt(S.pos.x,S.pos.z,n); else {const v=S.vel.length()||1; n.set(0,1,0).addScaledVector(S.vel,-S.vel.y/(v*v)).normalize();} // a late pop in the air pushes square to your flight, not to the snow behind the lip
+      else {if(S.ground)normalAt(S.pos.x,S.pos.z,n); else if(S.pipeAir)n.set(0,1,0); /* off the vert a late pop pushes you higher */ else {const v=S.vel.length()||1; n.set(0,1,0).addScaledVector(S.vel,-S.vel.y/(v*v)).normalize();} // a late pop in the air pushes square to your flight, not to the snow behind the lip
         S.popImp=1; S.vel.addScaledVector(n,mag); takeoff('pop');} // crouch time and edge angle both load the ski
       if(spring>1.25)S.goodPop=true;
     }
@@ -54,10 +55,11 @@ function step(dt){
   if(railTry()){railStep(dt);return;}
 
   if(S.ground){
+    const PZ=S.pipeZ=pipeKeep(pipeAt(S.pos.x,S.pos.z)); // inside a superpipe's walls (63_superpipe_ride)
     normalAt(S.pos.x,S.pos.z,n,rampFoot(S.pos.x,S.pos.z,FEEL.foot)); // the snow under the skis, not a 6 m average: kickers launch at their real lip angle
-    f.set(Math.sin(S.psi),0,Math.cos(S.psi)); f.addScaledVector(n,-f.dot(n)).normalize();
+    if(PZ)skiFwd(f,n); else {f.set(Math.sin(S.psi),0,Math.cos(S.psi)); f.addScaledVector(n,-f.dot(n)).normalize();} // on a pipe wall the heading lives in the wall's own plane
     s.crossVectors(f,n).normalize();
-    const speed=S.vel.length(), N0=g*n.y;
+    const speed=S.vel.length(), N0=g*n.y+pipeLoad(PZ,S.vel); // the transition presses you into the wall: v²/r on top of gravity
     // snow surface: groomed corduroy, marked bump runs, or ungroomed off-piste
     const gr=GROOM(S.pos.x,S.pos.z), groomed=Math.max(0,(gr-0.6)/0.4), deep=(1-Math.min(1,gr*1.6))*(1-ROCKM(S.pos.x,S.pos.z));
     // powder: skis sink until speed and ski width make them plane up, like a water ski
@@ -97,6 +99,7 @@ function step(dt){
     if(S.revT>0){const r=Math.min(S.revT,dt); S.revT-=dt; const ph=1-S.revT/S.revDur, w=Math.PI/S.revDur*(Math.PI/2)*Math.sin(Math.PI*Math.min(1,ph)); S.yawRate=S.revDir*w; S.psi+=S.revDir*w*r; // slow onto the tips, quick through the middle, settle at the end
       if(S.revT<=0){S.yawRate=0;const fw=Math.cos(S.psi)*S.vel.z+Math.sin(S.psi)*S.vel.x<0; awardTrick((S.revTail?'Tail':'Nose')+' butter 180'+(fw?' to switch':''),S.revAward?220:120,false);}}
     else S.psi+=S.yawRate*dt;
+    if(PZ)pipeLine(PZ,dt,f,n);
     if(butter){S.butterRot+=steer*dt;S.butterNose=S.fore>0;} else if(Math.abs(S.butterRot)>0.01){endButter();}
     // edge grip resists sideways sliding; it needs edge angle and some speed to bite
     let vs=S.vel.dot(s);
@@ -108,7 +111,7 @@ function step(dt){
     const holdEdge=intoHill?Math.min(1.1,cross*1.15+0.18):0;
     const gripEdge=Math.max(ae*(0.55+0.45*Math.min(1,speed/8)),holdEdge);
     const releasing=S.lean*S.leanV<0?Math.min(1,Math.abs(S.leanV)/4):0;
-    const muLat=(0.12+1.55*Math.sin(gripEdge)+0.12*S.fore)*SK.grip*surfGrip*(butter?0.25:1)*(S.revT>0?0.12:1)*(1-0.22*FEEL.drift*releasing*Math.min(1,speed/10));
+    const muLat=(0.12+1.55*Math.sin(gripEdge)+0.12*S.fore)*SK.grip*surfGrip*(butter?0.25:1)*(S.revT>0?0.12:1)*(1-0.22*FEEL.drift*releasing*Math.min(1,speed/10))*(PZ&&PZ.ang>0.3?PIPEF.grip:1);
     const sp0=S.vel.length(); const cLoad=1+kc*FEEL.carveLoad*(1/Math.cos(Math.min(ea,1.15))-1); // a carving skier's weight presses the edge harder as they lean (g/cos edge): the grip that holds a laid-over carve without the tails washing
     const dvs=THREE.MathUtils.clamp(-vs,-muLat*N0*cLoad*dt,muLat*N0*cLoad*dt); S.vel.addScaledVector(s,dvs);
     // a carved edge redirects your momentum along the new arc instead of scrubbing it off
@@ -122,6 +125,7 @@ function step(dt){
     if(S.sink>0.01){const pr=S.sink*(1.3+0.2*speed)/Math.pow(floatK,1.5)*(1+0.5*Math.max(0,S.fore));S.vel.addScaledVector(S.vel,-Math.min(1,pr*dt/Math.max(speed,0.5)));}
     if(Math.abs(vf)>0.05) S.vel.addScaledVector(f,-Math.sign(vf)*Math.min(Math.abs(vf),muLong*N0*dt));
     S.vel.addScaledVector(S.vel,-(dragK()*speed+deep*0.05*floaty)*dt);
+    if(PZ){pipePump(PZ,f,dt,!input.crouch&&S.crouch>0.05); pipeSnow(PZ,dt);}
     {const vc=parkCheck(S.pos.x,S.pos.z); if(vc>0&&speed>vc){const sp=S.vel.length(); if(sp>0.1)S.vel.multiplyScalar(Math.max(vc,sp-Math.min(sp-vc,12*dt))/sp);}} // brushed speed-check run-in before each kicker
     const vn=S.vel.dot(n); S.vel.addScaledVector(n,-vn);
     // off-piste chop knocks you around a little
@@ -146,6 +150,7 @@ function step(dt){
     const kr0=kickRampAt(S.pos.x,S.pos.z), u0=kr0&&kr0.u, K0=kr0&&kr0.K;
     if(S.popQ&&!kr0)S.popQ=0;
     S.pos.addScaledVector(S.vel,dt);
+    if(PZ&&pipeEdge(PZ))return; // over the coping: air up the vert, or dropping in off the deck
     const sp=S.vel.length();
     // kicker lip: ride the transition to the very end, then leave along the lip's own angle (the snow under your skis there, not an average across the knuckle)
     if(K0&&u0<K0.Lt){const kr=kickRampAt(S.pos.x,S.pos.z);
@@ -156,7 +161,7 @@ function step(dt){
         S.pos.y=Math.max(S.pos.y,H(S.pos.x,S.pos.z))+0.02; S.toPitch=Math.atan(m); // skis leave pointing along the lip
         if(S.popQ){const v=S.vel.length()||1; n.set(0,1,0).addScaledVector(S.vel,-S.vel.y/(v*v)).normalize(); S.vel.addScaledVector(n,S.popQ); S.popImp=1; S.popQ=0; S.wind=S.popQW||S.wind; S.crouchHeld=false; takeoff('pop');}
         else takeoff('lip'); return;}}
-    if(sp>6&&!(kr0&&u0<K0.Lt)){
+    if(sp>6&&!(kr0&&u0<K0.Lt)&&!PZ){
       tmp.set(S.vel.x,0,S.vel.z).normalize(); const st=3.5;
       const h0=H(S.pos.x,S.pos.z), h1=H(S.pos.x+tmp.x*st,S.pos.z+tmp.z*st), hm=H(S.pos.x-tmp.x*st,S.pos.z-tmp.z*st);
       const d2=(h1-2*h0+hm)/(st*st), d1=(h1-hm)/(2*st); S.curvG=THREE.MathUtils.clamp(d2*sp*sp/g,-1.5,1.5);

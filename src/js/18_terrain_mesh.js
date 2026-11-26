@@ -103,7 +103,7 @@ function buildTerrain(){
   farMat.customProgramCacheKey=()=>'farSnow';
   if(WLD.on){g.dispose(); wtInit();} else {const m=new THREE.Mesh(g,farMat); m.receiveShadow=true; scene.add(m); farMesh=m;} // open world: streamed quadtree (19_world_terrain)
   buildPatch();
-  buildKickers();
+  buildKickers(); pipeTerrainSync();
 }
 // crisp kicker meshes: the terrain grids are too coarse for a sharp lip, so each kicker gets its own 20 cm mesh, exactly the physics height
 function buildKickers(){ if(PARK.off)return;
@@ -151,7 +151,7 @@ function patchRows(g,cx,cz,ca,sa,j0,j1){
   for(let j=j0;j<j1;j++)for(let i=0;i<n;i++){const k=j*n+i, px=x0+i*PSTEP, pz=z0+j*PSTEP;
     // fade the detail out toward the edge so the patch blends into the far terrain
     const e=Math.min(i,j,PS-i,PS-j)/14, f=Math.min(1,e);
-    P[k*3]=px; let hb=Hb(px,pz)+(WLD.on?RES(px,pz):0); if(WLD.on){const cw=ctAt(px,pz); if(cw>0)hb+=(CT.h-hb)*cw; hb=rvCarve(px,pz,hb); const rw=rdAt(px,pz); if(rw>0)hb+=(RD.h-hb)*rw;} const rwq=WLD.on?rdAt(px,pz):0; P[k*3+1]=hb+(H(px,pz)-hb-parkH(px,pz)-edCover(px,pz)+fineSnow(px,pz)*(1-rwq)+0.02-0.12*rwq)*f-0.45*(1-f); P[k*3+2]=pz; U[k*2]=px/5; U[k*2+1]=pz/5; // kickers have their own crisp mesh; the edge fades onto the world nodes (bare + lidar relief, 0.45 under)
+    P[k*3]=px; let hb=Hb(px,pz)+(WLD.on?RES(px,pz):0); if(WLD.on){const cw=ctAt(px,pz); if(cw>0)hb+=(CT.h-hb)*cw; hb=rvCarve(px,pz,hb); const rw=rdAt(px,pz); if(rw>0)hb+=(RD.h-hb)*rw;} const rwq=WLD.on?rdAt(px,pz):0; P[k*3+1]=hb+(H(px,pz)-hb-parkH(px,pz)-edCover(px,pz)+fineSnow(px,pz)*(1-rwq)+0.02-0.12*rwq)*f-0.45*(1-f); if(PIPE.list.length){const pp=pipePatch(px,pz,hb); if(pp!=null)P[k*3+1]=Math.min(P[k*3+1],pp);} P[k*3+2]=pz; U[k*2]=px/5; U[k*2+1]=pz/5; // kickers have their own crisp mesh; the edge fades onto the world nodes (bare + lidar relief, 0.45 under)
     normalAt(px,pz,nv); NN[k*3]=nv.x; NN[k*3+1]=nv.y; NN[k*3+2]=nv.z; terrainColor(px,pz,nv,tmp,TER.satBlend*(1-f)); C[k*3]=tmp.r; C[k*3+1]=tmp.g; C[k*3+2]=tmp.b;
     const gr=GROOM(px,pz), rx=px-cx, rz=pz-cz; SF[k*3]=Math.max(0,(gr-0.6)/0.4); SF[k*3+1]=Math.max(ROCKM(px,pz),Math.min(1,Math.max(0,(1-nv.y-0.32)*6))); SF[k*3+2]=(1-Math.min(1,gr*1.6))*(1-0.75*Math.min(1,POW(px,pz)/0.45));
     CU[k*2]=(rx*ca-rz*sa)/0.9; CU[k*2+1]=(rx*sa+rz*ca)/6;}
@@ -174,6 +174,18 @@ function updatePatch(x,z,force){
   patch.cx=J.cx; patch.cz=J.cz; patch.job=null; farHole(J.cx,J.cz);
 }
 
+// height of the snow as it is drawn at (x,z), for things that stand on it far from you (NPC skiers, 58_npc): inside the detail patch it reads the
+// patch's own vertices (same triangles, so exact even in the patch's fade band, where Hdisp is up to 0.45 m high); past it, the world node
+// height (19_world_terrain wtY) or the old far mesh (hgt, 0.45 m under the DEM). While the patch is being rebuilt (time-sliced) its rows mix old and
+// new positions, so it falls back to Hdisp near the old centre. Was H + fineSnow·0.85 - 0.02: 4 cm under the patch, ~0.4 m above the far terrain.
+function snowSurfY(x,z){
+  if(patch.mesh&&!patch.job){const P=patch.mesh.geometry.attributes.position.array, n=PS+1, px=(x-P[0])/PSTEP, pz=(z-P[2])/PSTEP;
+    if(px>=0&&pz>=0&&px<PS&&pz<PS){const i=px|0, j=pz|0, fx=px-i, fz=pz-j, k=(j*n+i)*3, a=P[k+1], b=P[k+4], c=P[k+n*3+1], d=P[k+n*3+4];
+      return fx+fz<=1? a+(b-a)*fx+(c-a)*fz : d+(c-d)*(1-fx)+(b-d)*(1-fz);}}
+  else if(patch.mesh&&Math.max(Math.abs(x-patch.cx),Math.abs(z-patch.cz))<(PS/2-14)*PSTEP)return Hdisp(x,z);
+  if(WLD.on)return wtY(x,z,true);
+  let gx=(x+W/2)/DX, gz=(z+Hd/2)/DZ; gx=Math.min(Math.max(gx,0),N-1.001); gz=Math.min(Math.max(gz,0),N-1.001); const i=gx|0, j=gz|0, fx=gx-i, fz=gz-j;
+  const a=hgt[j*N+i], b=hgt[j*N+i+1], c=hgt[(j+1)*N+i], d=hgt[(j+1)*N+i+1]; return (fx+fz<=1? a+(b-a)*fx+(c-a)*fz : d+(c-d)*(1-fx)+(b-d)*(1-fz))-0.45;}
 // test hook: the height of the snow actually drawn at (x,z) — far mesh (unless hidden under the patch) and detail patch
 function drawnSnowY(x,z){
   const tri=(A,n,i,j,fx,fz,o,st)=>{const a=A[(j*n+i)*st+o],b=A[(j*n+i+1)*st+o],c=A[((j+1)*n+i)*st+o],d=A[((j+1)*n+i+1)*st+o];

@@ -6,6 +6,7 @@ const ED_TYPES={
   hill:{n:'Hill / pillow',p:{h:[3,-12,25,0.1,'Height (m, below 0 = hole)'],r:[10,2,90,0.5,'Radius (m)'],sharp:[1,0.3,3,0.05,'Shape (round to pointy)'],stretch:[1,0.3,4,0.05,'Stretch']}},
   rock:{n:'Rock',p:{size:[2,0.4,12,0.1,'Size (m)'],tall:[0.8,0.3,2.5,0.05,'Height ratio'],seed:[1,1,99,1,'Shape']}},
   tree:{n:'Tree',p:{size:[1,0.4,2.6,0.05,'Size'],kind:[0,0,2,1,'Kind (fir, pine, snowy)']}},
+  pipe:{n:'Superpipe',p:{len:[150,40,240,1,'Length (m)'],wall:[6.7,2,8,0.1,'Wall height (m, 6.7 = 22 ft)'],trans:[6.2,2,9,0.1,'Transition radius (m)'],vert:[84,60,88,1,'Vert at the top of the wall (°)'],flat:[8,3,20,0.5,'Flat bottom width (m)'],deck:[4,1.5,10,0.5,'Deck width (m)'],pitch:[0,0,24,0.5,'Pitch (°, 0 = follow the slope)'],dig:[3,0,6,0.1,'Floor dug into the slope (m)'],entry:[22,10,40,1,'Drop-in ramp length (m)'],berm:[34,20,60,1,'Outer berm steepness (°)']}},
   rail:{n:'Rail / box',p:{kind:[0,0,6,1,'Model: 0 flat rail · 1 down rail · 2 kink · 3 rainbow · 4 flat box · 5 rainbow box · 6 wide down box'],lift:[0,-0.6,1.5,0.05,'Raise (m)'],follow:[1,0,1,1,'Follow the slope (1 on, 0 level)']}}
 };
 const ED={on:false,objs:[],nextId:1,sel:null,tool:'select',mode:'raise',brushR:12,brushS:0.6,sculpt:new Map(),grid:new Map(),meshes:new Map(),undo:[],redo:[],
@@ -24,6 +25,7 @@ function edDims(o){const p=o.p;
   else if(o.t==='hill'){o.R=p.r*Math.max(1,p.stretch)+2;}
   else if(o.t==='rock'){o.R=p.size*1.6+1;}
   else if(o.t==='rail'){o.R=14; railWorld(o);}
+  else if(o.t==='pipe')pipeDims(o);
   else o.R=3;}
 function edObjH(o,x,z){const p=o.p; const [u,v]=edLocal(o,x,z);
   if(o.t==='kicker'){const K=o.K; const av=Math.abs(v); if(u<0||u>K.end||av>K.hw+K.ww)return 0; let h=kickerProfile(K,u); if(av>K.hw)h*=kickWall(K,av-K.hw); return h;}
@@ -34,8 +36,8 @@ function edObjH(o,x,z){const p=o.p; const [u,v]=edLocal(o,x,z);
   if(o.t==='hill'){const d=Math.hypot(u/p.stretch,v)/p.r; if(d>=1)return 0; return p.h*Math.pow(1-d*d,1+p.sharp);}
   if(o.t==='rock'){const d=Math.hypot(u,v)/(p.size*1.05); if(d>=1)return 0; return p.size*p.tall*0.55*Math.pow(1-d*d,1.5);}
   return 0;}
-function edRegrid(){ED.grid.clear(); for(const o of ED.objs){edDims(o); const r=o.R, i0=Math.floor((o.x-r)/32), i1=Math.floor((o.x+r)/32), j0=Math.floor((o.z-r)/32), j1=Math.floor((o.z+r)/32);
-  for(let i=i0;i<=i1;i++)for(let j=j0;j<=j1;j++){const k=EDK(i,j);(ED.grid.get(k)||ED.grid.set(k,[]).get(k)).push(o);}}}
+function edRegrid(){ED.grid.clear(); PIPE.list=ED.objs.filter(o=>o.t==='pipe'); for(const o of ED.objs){edDims(o); const r=o.R, i0=Math.floor((o.x-r)/32), i1=Math.floor((o.x+r)/32), j0=Math.floor((o.z-r)/32), j1=Math.floor((o.z+r)/32);
+  for(let i=i0;i<=i1;i++)for(let j=j0;j<=j1;j++){const k=EDK(i,j);(ED.grid.get(k)||ED.grid.set(k,[]).get(k)).push(o);}} pipeTerrainSync();}
 function edSculptAt(x,z){ if(!ED.sculpt.size)return 0; const gx=x/2, gz=z/2, i=Math.floor(gx), j=Math.floor(gz), fx=gx-i, fz=gz-j, S2=ED.sculpt;
   const a=S2.get(EDK(i,j))||0,b=S2.get(EDK(i+1,j))||0,c=S2.get(EDK(i,j+1))||0,d=S2.get(EDK(i+1,j+1))||0; return (a*(1-fx)+b*fx)*(1-fz)+(c*(1-fx)+d*fx)*fz;}
 function editH(x,z){ let h=edSculptAt(x,z); if(!ED.grid.size)return h; const l=ED.grid.get(EDK(Math.floor(x/32),Math.floor(z/32))); if(l)for(const o of l)h+=edObjH(o,x,z); return h;}
@@ -68,6 +70,7 @@ function edBuildMesh(o){edDisposeMesh(o); const g=new THREE.Group(); g.userData.
     if(!o.tree){o.tree=[o.x,y0,o.z,0.75*s,null,0,0]; trees.push(o.tree); const key=Math.floor(o.x/TG)+','+Math.floor(o.z/TG);(treeGrid.get(key)||treeGrid.set(key,[]).get(key)).push(trees.length-1);}
     else{ // moved or resized: retire the old collision entry and add a fresh one where it stands now
       o.tree[0]=1e9;o.tree[2]=1e9; o.tree=[o.x,y0,o.z,0.75*s,null,0,0]; trees.push(o.tree); const key=Math.floor(o.x/TG)+','+Math.floor(o.z/TG);(treeGrid.get(key)||treeGrid.set(key,[]).get(key)).push(trees.length-1);}}
+  else if(o.t==='pipe'){const m=pipeMesh(o); m.userData.edId=o.id; g.add(m);}
   else if(o.t==='rail'){railWorld(o); const M=RAILM[p.kind|0];
     if(M&&M.parts)for(const pt of M.parts){const m=new THREE.Mesh(pt.geo,pt.mat); m.matrixAutoUpdate=false; m.matrix.copy(o.rail.M); m.castShadow=m.receiveShadow=true; m.userData.edId=o.id; g.add(m);}
     else{const P=o.rail.pts; for(let i=1;i<P.length;i++){const a=P[i-1],b=P[i],L=a.distanceTo(b); const c=new THREE.Mesh(new THREE.CylinderGeometry(0.05,0.05,L,8),edRailMat); c.position.addVectors(a,b).multiplyScalar(0.5); c.quaternion.setFromUnitVectors(Y,_rv.subVectors(b,a).normalize()); c.userData.edId=o.id; g.add(c);}}}

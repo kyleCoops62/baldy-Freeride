@@ -47,16 +47,33 @@ function npcNear(dt){ if(!NPC.pool)return; const cx=S.pos.x, cz=S.pos.z; const c
     if(!R)continue; used.add(R); n.full=R; if(R.npcCol[0]!==n.col[0]||R.npcCol[1]!==n.col[1]){R.npcCol=n.col; npcColor(R);}
     n.m.visible=false; R.root.visible=true; R.root.position.copy(n.m.position); normalAt(n.m.position.x,n.m.position.z,_nn); _nq.setFromUnitVectors(_ny,_nn); _nq2.setFromAxisAngle(_ny,n.yaw); R.root.quaternion.copy(_nq).multiply(_nq2).multiply(_nq2.setFromAxisAngle(Zv,n.lean*0.9));
     const t=performance.now()/1000, B=n.B||(n.B={ang:1,ar:0,pole:-1,sw:0,tp:-1,tpS:1,tw:0,wob:0}); B.tw+=(-n.lean*0.6-B.tw)*Math.min(1,dt*5); B.sw=0; B.t=t;
+    // Kyle 11-26: other skiers get the same edge roll as you: the root tilts n.lean*0.9 rad, i.e. vl lean units of a 0.75*MAXEDGE body tilt; skis
+    // roll further on edge and lead the edge changes (edgeRoll, 40_body_pose; tests/carvegroove.mjs); vlean levels the feet for that tilt (was lean*1.5: inside ski too high)
+    {const u=0.9/(MAXEDGE*0.75), vl=n.lean*u, li=(n.lean+((n.tl??n.lean)-n.lean)*0.3)*u, lv=(li-(B.pli??li))/Math.max(dt,1e-3); B.pli=li; B.vlean=vl; edgeRoll(B,true,li,THREE.MathUtils.clamp(lv,-8,8),vl,false,dt);} // input lean: a little ahead of the body, which eases after the turn (the body lags your lean the same way)
+    // stand on the drawn snow like you do (was the stand-in's height, 4 cm under it, burying the skis): the low edge sits FEEL.bite cm in (snowSurfY: patch fade band too)
+    {const ed=Math.abs(n.lean*0.9+(B.skiRoll||0)); R.root.position.y=snowSurfY(n.m.position.x,n.m.position.z)-0.01*FEEL.bite+SK.waist*0.5*Math.sin(ed);}
     poseRider(R,0.32+0.12*Math.abs(Math.sin(t*0.7+n.ph)),0.1,n.lean*1.5,t,null,B); driveMix(R);}
   for(const R of NPC.pool)if(!used.has(R))R.root.visible=false; for(const n of NPC.list)if(n.full&&!used.has(n.full))n.full=null;}
 function npcInit(){ npcPaths(); if(!NPC.paths.length)return; npcPool(); const R=rng(4242); for(let i=0;i<NPCF.count;i++){const n={m:npcMesh(R),lean:0,yaw:0,p:[0,0,0,0],R}; n.col=n.m.userData.col; npcSpawn(n,R); NPC.list.push(n);}}
+// height for a stand-in's root so its low ski's low edge is FEEL.bite cm in (measured straight down) and no part of that edge deeper: the
+// figure is rigid and tips about its feet, so the low ski drops 0.12 m·sin(lean) and its edge another half its width (wider at tip and tail:
+// npcGeo's lowSki sidecut). Each of the ski's stations along that edge goes through the figure's own rotation q (slope x yaw x lean) and is set on the
+// drawn snow; the highest wins (bumps under a 1.7 m ski).
+const NPC_US=[0,1,2,3,4,5,6,7,8].map(k=>k/9), _nsv=new THREE.Vector3(); // lowSki's own 9 stations along the ski (the last is on the start of the tip rise)
+function npcStandY(x,z,q,lean){const sg=Math.sign(lean)||1, L=1.7; let y=-1e9;
+  for(const u of NPC_US){const hw=(0.09+0.035*Math.pow(Math.abs(u-0.5)*2,2))*0.5; _nsv.set(-sg*(0.12+hw),u>0.85?Math.pow((u-0.85)/0.15,2)*0.08:0,-L/2+u*L+0.06).applyQuaternion(q);
+    y=Math.max(y,snowSurfY(x+_nsv.x,z+_nsv.z)-_nsv.y);}
+  return y-0.01*FEEL.bite;}
 function npcUpdate(dt,playing){ if(!NPC.list.length)return; const cx=camera.position.x, cz=camera.position.z, pv=dt*(playing||!running?1:0);
   for(const n of NPC.list){ const P=n.P; n.s+=n.v*NPCF.speed*pv; if(n.s>=P.len-2){npcSpawn(n,n.R); n.s=0;} // bottom of the run: back up the lift
     npcAt(P,n.s,n.p); const [px,pz,dx,dz]=n.p; const ph=n.s/n.wav*Math.PI+n.ph, off=Math.sin(ph)*n.amp*NPCF.turns, rx=dz, rz=-dx;
     const x=px+rx*off, z=pz+rz*off, d=Math.hypot(x-cx,z-cz), vis=d<NPCF.show; n.m.visible=vis; if(!vis)continue;
     const slope=Math.cos(ph)*n.amp*NPCF.turns*Math.PI/n.wav; // sideways drift per meter along the run
-    const yaw=Math.atan2(dx+rx*slope,dz+rz*slope); n.lean+=(-Math.sin(ph)*0.5*NPCF.turns-n.lean)*Math.min(1,dt*6);
-    n.m.position.set(x,H(x,z)+fineSnow(x,z)*0.85-0.02,z); n.yaw=yaw; n.m.rotation.set(0,yaw,0); n.m.rotateZ(n.lean); n.m.children[0].rotation.x=0.35;}
+    const yaw=Math.atan2(dx+rx*slope,dz+rz*slope); n.tl=-Math.sin(ph)*0.5*NPCF.turns; n.lean+=(n.tl-n.lean)*Math.min(1,dt*6);
+    // stand-in on the snow as drawn (snowSurfY: was 4 cm under the detail patch and ~0.4 m above the far terrain), squared to the slope like the
+    // full riders (was upright: on a 30° run the tails sat 0.4 m in the snow and the tips 0.4 m up) and tilted on edge about its feet
+    n.yaw=yaw; normalAt(x,z,_nn); n.m.quaternion.setFromUnitVectors(_ny,_nn).multiply(_nq2.setFromAxisAngle(_ny,yaw)).multiply(_nq2.setFromAxisAngle(Zv,n.lean));
+    n.m.position.set(x,npcStandY(x,z,n.m.quaternion,n.lean),z); n.m.children[0].rotation.x=0.35;}
   npcNear(dt);}
 system('npc',{step:8,name:'NPC skiers on the runs',status:'live: skiers ski the real runs',live:true,init(){npcInit();},update(dt,playing){npcUpdate(dt,playing);},
   settings:[['count','Skiers on the mountain (reload)',0,300,5],['speed','Their speed',0.3,2,0.05],['turns','How wide they turn',0,2,0.05],['show','Draw them within (m)',100,3000,50],['near','Full-detail skiers near you (reload)',0,16,1],['nearDist','Full detail within (m)',30,400,10]]
