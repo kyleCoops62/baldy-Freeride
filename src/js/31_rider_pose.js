@@ -10,9 +10,10 @@ function poseRider(R,c,fore,lean,t=0,grab=null,B=null){
   // angulation: hips move into the hill and the upper body stays more upright than the legs
   // loose: hips follow their own swinging spring (B.hx) and the chest rolls with the late one (B.ch)
   const Lz=B&&B.Lz!==undefined?B.Lz:0, hx=B&&B.hx!==undefined?B.hx:lean, chL=B&&B.ch!==undefined?B.ch:lean, rl=lean+(chL-lean)*Math.min(1,Lz*0.7);
-  const P=_v1.set(lean*(0.05+0.07*ang)+Lz*0.07*(hx-lean)+Lz*0.035*hx,0.98-0.42*c,-0.07-0.14*c+fore*0.08);
+  const hd=B&&B.hd?B.hd:0, ld=typeof FEEL!=='undefined'?FEEL.legDrive:1; // hip drop at speed: hips move further inside the turn as they sink
+  const P=_v1.set(lean*(0.05+0.07*ang+0.1*hd)+Lz*0.07*(hx-lean)+Lz*0.035*hx,0.98-0.42*c,-0.07-0.14*c+fore*0.08);
   const pitch=0.22+c*0.62+fore*0.28+sw*0.5, roll=-rl*0.2+rl*0.32*ang+sw*0.4+Lz*(0.12*(hx-chL)+0.2*rl);
-  _q.setFromEuler(_e.set(0.22+c*0.5+fore*0.2,0,-lean*0.2));
+  _q.setFromEuler(_e.set(0.22+c*0.5+fore*0.2,0,-lean*(0.2+0.12*ld+0.1*hd))); // pelvis tips with the legs: inside hip low, outside leg long
   R.pelvis.position.copy(P); R.pelvis.quaternion.copy(_q);
   const _qp=_q.clone();
   _q.setFromEuler(_e.set(pitch,tw,roll,'YXZ'));
@@ -20,7 +21,7 @@ function poseRider(R,c,fore,lean,t=0,grab=null,B=null){
   // legs
   for(const L of R.legs){
     L.hip.set(L.sx*0.78,0,0).applyQuaternion(_qp).add(P);
-    _hint.set(L.sx*-0.15,0.1,1);
+    _hint.set(L.sx*-0.15+lean*0.45*ld,0.1,1); // knees drive into the turn (both knees toward the inside of the arc)
     ik(L.hip,L.ankle,0.45,0.46,_hint,L.knee);
     const bend=c; setTube(L.mesh.geometry,[L.hip,L.knee,L.ankle],u=>(0.092-0.018*u+0.012*Math.exp(-(((u-0.5)/0.08)**2))+0.006*bend*Math.exp(-(((u-0.5)/0.12)**2))*Math.sin(u*70))*legK+(u>0.78?(0.02+flare)*(u-0.78)/0.22:0)+0.004*Math.sin(u*31+L.sx*9)*legK,_xax);
   }

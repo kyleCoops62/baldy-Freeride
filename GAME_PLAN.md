@@ -120,6 +120,10 @@ v12: no edge catch, easier flips (flipUp 5.4), cliff zones red fill on maps. M1 
 - Sun follows the real path over Sun Valley from the game clock (mid-Feb: rise ~7:30, set ~17:55, noon 33.7°; June noon 69°), sky, fog and light colour follow it; the daylight sky image dims with the sun; twilight dome + stars + moonlight at night; exposure lift for moonlit snow.
 - Weather: clear, high cloud, overcast flat light, snowing, storm (visibility 10-100%), GPU snowfall around the camera, optional auto weather; night: headlamp, lamps on every lift tower, night-skiing lamp posts along the groomers (4 nearest real lights). Snow spray takes the scene light.
 - Ultra on the Mac: 56-60 fps capped in every case; in-page A/B shows snowfall and night lights cost nothing measurable.
+## v26b (2026-11-26) Kyle's carving + butter notes
+- Carving (Kyle: more lower body, hip drag at speed, easier carving, no tail drag on any ski): a laid-over carve now loads the edge with g/cos(edge) (FEEL.carveLoad), so every ski holds a full-lean carve: tail skid 7-22° -> 2-3° (tests/carve.js, all 4 skis, 10-22 m/s); hips drop toward the snow and inside the turn at speed (FEEL.hipDrop), knees drive into the turn and the pelvis tips with the legs (FEEL.legDrive).
+- Reverts (Q) are now nose butter 180s: rock up onto the tips (hold S for tails), the skis bow, pivot round on them (FEEL.revTime 0.7 s, nbTilt, nbBend); awarded as Nose/Tail butter 180 (to switch).
+- Run signs and cat tracks are in the valley-map thread (it owns buildSigns and 13_cat_tracks).
 ## Weak list (fix as we go; each ship clears some)
 - (measured 11-25, Mac) the models cost ~4-6 fps at the lift base; cut with rock far LOD (4.0M -> 1.25M tris), rock shadows only near, a very-far tree band (30 tris), lighter mid trees; remaining models cost ~2-3 fps (tools/mac-test/ab_models.mjs). The lift base itself is ~45-50 fps on Ultra in BOTH v24 and this branch on a warm Air: near branch-card trees (to 520 m) are ~1/3 of the frame
 - (fixed 11-25) terminal hood glass band now four framed windows; wagon nose rounded with swept projector headlights and a real grille

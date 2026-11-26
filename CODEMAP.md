@@ -82,7 +82,7 @@ rider model (shared materials, so the menu preview and the game always match)
 - state/config: MAT
 - functions: applyColors, roundBox, capsule, mesh, skiGeometry, skiTopsheet, makeTube, setTube, ik, buildRider, applyStyle
 
-## 31_rider_pose.js (64 lines)
+## 31_rider_pose.js (65 lines)
 rider pose: poseRider (2-bone IK for legs and arms, grabs GRABT, walk cycle from R.walk)
 - state/config: GRABT
 - functions: poseRider
@@ -103,7 +103,7 @@ state
 - state/config: MASS, FEEL_DEF, FEEL_UI, FEEL, S, Y
 - functions: dragK, placeAt, respawn, flash, crash, groundQuat
 
-## 38_physics.js (214 lines)
+## 38_physics.js (215 lines)
 physics
 - functions: pickGrab, step, legsReach
 
@@ -111,7 +111,7 @@ physics
 air and landing: predictLand, takeoff (spin/flip wind-up), land (judging, squash, powder burst), scoreAir, awardTrick
 - functions: predictLand, airPitchNow, airPitch, airFollowStep, endButter, takeoff, land, scoreAir, awardTrick
 
-## 40_body_pose.js (79 lines)
+## 40_body_pose.js (86 lines)
 visuals per frame
 - functions: fluidBody, updateSkier
 

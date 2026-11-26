@@ -21,9 +21,12 @@ function fluidBody(dt){
   // (unweight) and they flex again as the new turn loads, instead of holding one stiff crouch
   const Lz=FEEL.loose||0; B.lr=(B.lr||0)+(((S.lean-(B.pl??S.lean))/Math.max(dt,1e-3))-(B.lr||0))*Math.min(1,dt*10); B.pl=S.lean;
   B.xo=S.ground&&!S.crashed?Math.min(1,Math.abs(B.lr)/2.2)*Math.max(0,1-Math.abs(S.lean)/0.55):0;
-  cT-=Lz*0.16*B.xo;
+  cT-=Lz*0.16*B.xo*(0.6+0.6*FEEL.legDrive); // legs extend through the crossover...
+  // ...and sink through the arc: the faster and harder you carve, the lower the hips ride toward the snow (Kyle 11-26: "like he's dragging a hip")
+  {const sp=S.ground&&!S.crashed&&!S.rail?Math.min(1,Math.max(0,(speed-7)/13)):0, e=Math.min(1,Math.max(0,(Math.abs(S.lean)-0.2)/0.7)); const hT=sp*e*FEEL.hipDrop; B.hd=(B.hd||0)+(hT-(B.hd||0))*Math.min(1,dt*(hT<(B.hd||0)?10:6)); // drops into the arc, comes up fast through the crossover
+   cT+=0.34*B.hd+0.05*FEEL.legDrive*e*(S.ground?1:0);}
   [B.c,B.cv]=spr(B.c,B.cv,cT); B.c=THREE.MathUtils.clamp(B.c,-0.12,1.15);
-  [B.fore,B.fv]=spr(B.fore,B.fv,S.fore+(S.rail?S.railLean||0:0)+(S.ground?0:-0.1)+(S.poleT>0?0.35:0)+0.45*(B.sqE||0),k*0.8); // absorbing a landing you fold forward over your boots, not sit back
+  [B.fore,B.fv]=spr(B.fore,B.fv,(S.nb||0)*(S.revTail?-0.6:0.8)+S.fore+(S.rail?S.railLean||0:0)+(S.ground?0:-0.1)+(S.poleT>0?0.35:0)+0.45*(B.sqE||0),k*0.8); // absorbing a landing you fold forward over your boots, not sit back
   const L=S.ground?FEEL.loose:0, Lk=1/(1+0.8*L), Ld=d*(1-0.3*Math.min(1,L)); // looseness: softer, lazier upper-body springs that overshoot a touch when you link turns
   [B.lean,B.lv]=spr(B.lean,B.lv,S.lean,k*1.3);
   // hips swing across under you on a softer, less damped spring (a touch of overshoot), the chest follows them late,
@@ -63,7 +66,10 @@ function updateSkier(dt){
     const tgt=S.lean+(S.leanV||0)*0.06, kr=420-240*Math.min(1,FEEL.loose||0), dr=2*0.8*Math.sqrt(kr), h=Math.min(dt,1/30);
     if(S.visLean===undefined||S.sinceLand<0.05){S.visLean=tgt;S.visLeanV=0;}
     S.visLeanV+=(kr*(tgt-S.visLean)-dr*S.visLeanV)*h; S.visLean+=S.visLeanV*h;
-    groundQuat(qSk,S.visLean); skier.quaternion.slerp(qSk,Math.min(1,dt*(S.sinceLand<0.25?22:10)));}
+    // butter 180: rock up onto the tips (or tails), pivoting on them, so the other end lifts off the snow (part of the target pose, not stacked each frame)
+    {const nb=S.revT>0&&S.revDur?Math.sin(Math.PI*Math.min(1,1-S.revT/S.revDur)):0; S.nb=(S.nb||0)+(nb-(S.nb||0))*Math.min(1,dt*18);}
+    groundQuat(qSk,S.visLean); const nbA=(S.nb||0)*FEEL.nbTilt*(S.revTail?-1:1); if(Math.abs(nbA)>1e-3){qSk.multiply(qa.setFromAxisAngle(Xv,nbA)); skier.position.y+=0.82*Math.sin(Math.abs(nbA));}
+    skier.quaternion.slerp(qSk,Math.min(1,dt*(S.sinceLand<0.25?22:S.nb>0.01?24:10)));}
   else skier.quaternion.slerp(S.qAir,Math.min(1,dt*(S.airT<0.25?14:30)));
   FLAP.value=Math.min(1,S.vel.length()/22); FLAPT.value=performance.now()/1000;
   const B=fluidBody(dt);
@@ -73,7 +79,8 @@ function updateSkier(dt){
   const amp=THREE.MathUtils.clamp(-S.flex,-0.6,1.2)*0.06+(S.ground?Math.abs(S.lean)*0.03:0);
   const tipUp=S.ground?(S.visSink||0)*FEEL.powSink*1.1:0; // in deep snow the tips plane up and slice out of the surface
   skis.forEach(sk=>{const a=sk.geometry.attributes.position,b=sk.geometry.userData.base;
-    const hl=sk.geometry.userData.len/2;for(let i=0;i<a.count;i++){const u=b[i*3+2]/hl;a.array[i*3+1]=b[i*3+1]+amp*u*u+(u>0?tipUp*u*u*u:0);}
+    const hl=sk.geometry.userData.len/2, nbB=(S.nb||0)*FEEL.nbBend, tail=S.revTail; // butter: the pressed end flexes flat onto the snow, the ski bows
+    for(let i=0;i<a.count;i++){const u=b[i*3+2]/hl, pu=tail?-u:u; a.array[i*3+1]=b[i*3+1]+amp*u*u+(u>0?tipUp*u*u*u:0)+(pu>0?nbB*pu*pu*1.4:-nbB*0.25*(1-pu*pu));}
     a.needsUpdate=true;});
 }
 
