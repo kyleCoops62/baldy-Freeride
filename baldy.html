@@ -3804,12 +3804,12 @@ system('clock',{step:6,name:'Game clock',status:'live (sun hookup in step 6)',li
 const REPLAY_DEF={seconds:30,hz:30};
 const REPLAY=Object.assign(sysStore('baldy.replay',REPLAY_DEF),{buf:null,n:0,head:0,acc:0});
 // one frame = pos xyz, quat xyzw, speed, crouch, air flag, lean, fore, body crouch, grab amount, grab type, ski roll, visual lean, visual height
-// offset = 18 floats (Kyle 11-26: replays show the extra ski roll; the last two keep the skis on the snow and the feet levelled as you rode)
-REPLAY.stride=18; REPLAY.alloc=()=>{REPLAY.n=Math.ceil(REPLAY.seconds*REPLAY.hz); REPLAY.buf=new Float32Array(REPLAY.n*REPLAY.stride); REPLAY.head=0; REPLAY.count=0;};
+// offset = 23 floats (Kyle 11-26: replays show the extra ski roll; the last two keep the skis on the snow and the feet levelled as you rode); v27g: 18-22 = superpipe stance, signed hand drag, glove snow point (rider frame)
+REPLAY.stride=23; REPLAY.alloc=()=>{REPLAY.n=Math.ceil(REPLAY.seconds*REPLAY.hz); REPLAY.buf=new Float32Array(REPLAY.n*REPLAY.stride); REPLAY.head=0; REPLAY.count=0;};
 REPLAY.frame=(i)=>{const k=((REPLAY.head-1-i)%REPLAY.n+REPLAY.n)%REPLAY.n; return REPLAY.buf.subarray(k*REPLAY.stride,k*REPLAY.stride+REPLAY.stride);}; // i=0 newest
 system('replay',{step:7,name:'Replay buffer',status:'recording (viewer in step 7)',live:true,init(){REPLAY.alloc();},
   update(dt,playing){if(!playing||!REPLAY.buf)return; REPLAY.acc+=dt; const step=1/REPLAY.hz; if(REPLAY.acc<step)return; REPLAY.acc%=step;
-    const b=REPLAY.buf, o=REPLAY.head*REPLAY.stride, q=skier.quaternion, F=S.fluid||{}; b[o]=S.pos.x;b[o+1]=S.pos.y;b[o+2]=S.pos.z;b[o+3]=q.x;b[o+4]=q.y;b[o+5]=q.z;b[o+6]=q.w;b[o+7]=S.vel.length();b[o+8]=input.crouch?1:0;b[o+9]=S.ground?0:1; b[o+10]=F.lean??S.lean; b[o+11]=F.fore??S.fore; b[o+12]=F.c??0.3; b[o+13]=S.grabAmt||0; b[o+14]=Math.max(0,Object.keys(GRABT).indexOf(S.grab||S.airGrab||'')); b[o+15]=F.skiRoll||0; b[o+16]=S.ground&&!S.crashed?(S.visLean||0):0; b[o+17]=skier.position.y-S.pos.y;
+    const b=REPLAY.buf, o=REPLAY.head*REPLAY.stride, q=skier.quaternion, F=S.fluid||{}; b[o]=S.pos.x;b[o+1]=S.pos.y;b[o+2]=S.pos.z;b[o+3]=q.x;b[o+4]=q.y;b[o+5]=q.z;b[o+6]=q.w;b[o+7]=S.vel.length();b[o+8]=input.crouch?1:0;b[o+9]=S.ground?0:1; b[o+10]=F.lean??S.lean; b[o+11]=F.fore??S.fore; b[o+12]=F.c??0.3; b[o+13]=S.grabAmt||0; b[o+14]=Math.max(0,Object.keys(GRABT).indexOf(S.grab||S.airGrab||'')); b[o+15]=F.skiRoll||0; b[o+16]=S.ground&&!S.crashed?(S.visLean||0):0; b[o+17]=skier.position.y-S.pos.y; {const hp=F.hdr>0.01&&F.hdP?F.hdP:null; b[o+18]=F.pst||0; b[o+19]=hp?F.hdr*(F.hdS||1):0; b[o+20]=hp?hp.x:0; b[o+21]=hp?hp.y:0; b[o+22]=hp?hp.z:0;} // superpipe stance + hand drag (signed by the hand) + the glove's snow point in the rider's frame
     REPLAY.head=(REPLAY.head+1)%REPLAY.n; REPLAY.count=Math.min(REPLAY.n,(REPLAY.count||0)+1);},
   settings:[{g:'Replay',lab:'Seconds kept for replays',mn:5,mx:120,st:1,get:()=>REPLAY.seconds,set:v=>{REPLAY.seconds=v;REPLAY.save();REPLAY.alloc();},def:REPLAY_DEF.seconds}]});
 
@@ -5340,7 +5340,7 @@ function rpHud(txt){if(!rpEl){rpEl=document.createElement('div'); rpEl.id='rphud
 const _rpq=new THREE.Quaternion(), _rpq1=new THREE.Quaternion(), _rpv=new THREE.Vector3(), _rpv1=new THREE.Vector3();
 function rpSample(back,out){const n=REPLAY.count||0; const f=Math.min(n-1.001,Math.max(0,back*REPLAY.hz)), i=Math.floor(f), a=f-i, A=REPLAY.frame(i), Bf=REPLAY.frame(Math.min(n-1,i+1));
   out.pos.set(A[0]+(Bf[0]-A[0])*a,A[1]+(Bf[1]-A[1])*a,A[2]+(Bf[2]-A[2])*a); _rpq.set(A[3],A[4],A[5],A[6]); _rpq1.set(Bf[3],Bf[4],Bf[5],Bf[6]); out.q.copy(_rpq).slerp(_rpq1,a);
-  const L=(k)=>RPF>k?A[k]+(Bf[k]-A[k])*a:0; out.speed=L(7); out.air=L(9)>0.5; out.lean=L(10); out.fore=L(11); out.c=RPF>12?L(12):(A[8]?0.8:0.3); out.grab=L(13); out.grabT=RPF>14?Math.round(A[14]):0; out.skiRoll=L(15); out.vlean=L(16); out.dy=RPF>17?L(17):0; return out;}
+  const L=(k)=>RPF>k?A[k]+(Bf[k]-A[k])*a:0; out.speed=L(7); out.air=L(9)>0.5; out.lean=L(10); out.fore=L(11); out.c=RPF>12?L(12):(A[8]?0.8:0.3); out.grab=L(13); out.grabT=RPF>14?Math.round(A[14]):0; out.skiRoll=L(15); out.vlean=L(16); out.dy=RPF>17?L(17):0; out.pst=L(18); const hd=RPF>19?A[19]+(Bf[19]-A[19])*a:0; out.hdr=Math.abs(hd); out.hdS=Math.sign(A[19]||Bf[19]||1); if(!out.hdP)out.hdP=new THREE.Vector3(); out.hdP.set(L(20),L(21),L(22)); return out;}
 const _rps={pos:new THREE.Vector3(),q:new THREE.Quaternion()}, _rps2={pos:new THREE.Vector3(),q:new THREE.Quaternion()};
 function rpOpen(){if(!running||(REPLAY.count||0)<REPLAY.hz)return flash('Nothing to replay yet','Ride for a few seconds first',1500); RP.on=true; RP.len=(REPLAY.count-1)/REPLAY.hz; RP.t=Math.min(RP.len,FEEL.rpBack); RP.paused=false; RP.side=null; RP.init=false;
   RP.saved={pos:skier.position.clone(),q:skier.quaternion.clone()}; head.visible=goggles.visible=true; camera.layers.enable(3); if(typeof fishPass!=='undefined'&&fishPass)fishPass.enabled=false; document.body.classList.add('replaying');}
@@ -5350,7 +5350,7 @@ function rpFrame(dt){
   if(!RP.paused){RP.t-=dt*RP.speed; if(RP.t<0){RP.t=0; RP.paused=true; if(RP.rec&&recM){RP.rec=false; toggleRec();}}}
   if(PH.keys.has('ArrowLeft'))RP.t=Math.min(RP.len,RP.t+dt*1.5); if(PH.keys.has('ArrowRight'))RP.t=Math.max(0,RP.t-dt*1.5);
   const s=rpSample(RP.t,_rps); skier.position.copy(s.pos); skier.position.y+=s.dy; skier.quaternion.copy(s.q); // dy: the snow offset + edge lift the live frame added (was riding 2+ cm into the snow)
-  const B={c:s.c,fore:s.fore,lean:s.lean,ang:FEEL.angul,tw:-s.lean*0.25,sw:0,ar:s.air?0.6:0,pole:-1,wob:0,Lz:0,hx:s.lean,ch:s.lean,hd:0,skiRoll:s.skiRoll,vlean:s.vlean}; // skiRoll: the extra ski roll you had (knees and ankles), vlean: foot leveling
+  const B={c:s.c,fore:s.fore,lean:s.lean,ang:FEEL.angul,tw:-s.lean*0.25,sw:0,ar:s.air?0.6:0,pole:-1,wob:0,Lz:0,hx:s.lean,ch:s.lean,hd:0,skiRoll:s.skiRoll,vlean:s.vlean,pst:s.pst,hdr:s.hdr,hdS:s.hdS,hdP:s.hdP}; // skiRoll: the extra ski roll you had (knees and ankles), vlean: foot leveling
   poseRider(rider,Math.min(1.15,Math.max(s.c,s.grab)),s.fore,s.lean,performance.now()/1000,s.grab>0.05?{type:GRABN[s.grabT]||'Mute',amt:s.grab}:null,B); driveMix(rider); clothStep(rider,dt);
   {const e=Math.min(1,Math.max(0,(Math.abs(s.vlean)-0.25)/0.4))*Math.min(1,Math.max(0,(s.speed-3)/6)); skiDent(s.pos.x,s.pos.z,s.air?0:0.01*(FEEL.carveDepth+Math.max(0,FEEL.bite||0))*Math.min(2,FEEL.carveGroove)*e);} // skis ride in the trench they cut
   // travel direction from the path a little later
