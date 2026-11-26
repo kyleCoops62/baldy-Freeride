@@ -58,15 +58,15 @@ DOLLAR MOUNTAIN: Sun Valley's park hill, part of the open world (real 1 m lidar,
 - state/config: DL
 - functions: dollarLifts, dlRun, dlDown, dollarStarts, dollarSeed
 
-## 18_terrain_mesh.js (187 lines)
+## 18_terrain_mesh.js (199 lines)
 snow surface textures, generated once: a tileable crust/ripple normal map and a sparse glitter map
 - state/config: TX, C_POW, C_ROCK2, PS
-- functions: periodicNoiseTex, makeSnowTextures, ntex, terrainColor, buildTerrain, buildKickers, farHole, rebuildPark, buildPatch, Hdisp, patchRows, patchDone, patchDir, updatePatch, drawnSnowY
+- functions: periodicNoiseTex, makeSnowTextures, ntex, terrainColor, buildTerrain, buildKickers, farHole, rebuildPark, buildPatch, Hdisp, patchRows, patchDone, patchDir, updatePatch, snowSurfY, drawnSnowY
 
-## 19_world_terrain.js (71 lines)
+## 19_world_terrain.js (74 lines)
 WORLD TERRAIN: streamed quadtree over the whole valley (replaces the single 15 m Baldy mesh in the open world)
 - state/config: WT
-- functions: wtMat, wtIndex, wtNode, wtInit, wtBuild, wtFree, wtWant, wtSelect, updateWorldTerrain
+- functions: wtMat, wtIndex, wtNode, wtInit, wtY, wtBuild, wtFree, wtWant, wtSelect, updateWorldTerrain
 
 ## 20_tracks.js (80 lines)
 ski tracks: two thin grooves laid behind the skis
@@ -194,11 +194,11 @@ BOOTPACK: B takes your skis off (they go on your back), walk or hike anywhere, B
 - saved settings: baldy.boot
 - functions: bootBackSkis, bootGear, bootWalkPose, bootToggle, bootStep
 
-## 58_npc.js (69 lines)
+## 58_npc.js (81 lines)
 NPC SKIERS: people skiing the real runs, linking turns, then "riding up" to start another run
-- state/config: NPC_DEF, NPCF, NPC
+- state/config: NPC_DEF, NPCF, NPC, NPC_US
 - saved settings: baldy.npc
-- functions: npcPaths, npcAt, npcGeo, npcMesh, npcSpawn, npcColor, npcPool, npcNear, npcInit, npcUpdate
+- functions: npcPaths, npcAt, npcGeo, npcMesh, npcSpawn, npcColor, npcPool, npcNear, npcInit, npcStandY, npcUpdate
 
 ## 60_editor_types.js (69 lines)
 EDITOR (F4 or menu): place cliffs, kickers, hills, rocks and trees; click any one to change just that one; sculpt the snow
