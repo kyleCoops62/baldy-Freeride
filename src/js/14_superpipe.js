@@ -1,18 +1,24 @@
 // ---------- SUPERPIPE: a 22 ft competition halfpipe (Kyle 11-26 "there's no superpipe"), an editor object (F4) that replaces the snow under it ----------
 // Shape across the pipe (d = distance past the edge of the flat bottom): flat floor, a round transition of radius p.trans that steepens
-// to p.vert° (a heightfield can't hold a true 90° vert, so the last bit is a straight p.vert° face up to the coping), a flat deck,
+// to p.vert° (90 = true vert), then a straight vert face up to the coping, a flat deck,
+// v27g (11-26): true vert, coping lip, snow drag + leg pumping, pipe trick names, hand drag + pipe stance, 55 m exit run-out
 // then an outer berm down to the natural snow. Along the pipe the floor is a straight line fitted to the slope (or p.pitch°),
 // dug p.dig m into it; a drop-in ramp at the top, the walls taper away at the bottom. H() asks pipeH() to replace the snow here,
 // so the physics rides exactly the surface the pipe mesh draws. Riding (wall launches, air swing, tricks) is in 63_superpipe_ride.
 const PIPE={list:[],skip:false,info:{o:null,u:0,v:0,d:0,side:1,ang:0,kap:0,fl:0,cop:0,ws:1,inner:false}};
-const PIPE_DEF={drift:0.25,inset:0.3,pump:1,swing:1,line:0.35,lineAng:60,upAng:65,rate:4,vmax:14,soft:0.5,amp:60,grip:1};
+const PIPE_DEF={drift:0.1,land:1,inset:0.3,pump:1,swing:1,line:0.35,lineAng:60,upAng:65,rate:4,stroke:0.55,ice:2,amp:60,grip:1,stance:1,drag:1};
 const PIPEF=sysStore('baldy.pipe',PIPE_DEF);
-function pipeDims(o){const p=o.p, P=o.P={}, am=Math.min(89,p.vert)*Math.PI/180, r=p.trans;
+// The physics rides a heightfield, which can't stand at 90°, so its arc stops at PIPE_VPHYS° and the last metre is a straight face that
+// steep (the snow you ride is never more than ~5 cm from the drawn wall). The mesh draws the real shape: each row is placed at the
+// height the physics gives it, but across the pipe where the true p.vert° wall has that height, so a 90° pipe looks and launches vertical.
+const PIPE_VPHYS=86;
+function pipeDims(o){const p=o.p, P=o.P={}, am=Math.min(PIPE_VPHYS,p.vert)*Math.PI/180, r=p.trans; P.lip=p.lip??0.15; P.lipT=0.1+P.lip*0.4;
+  {const av=Math.min(90,p.vert)*Math.PI/180, ha=r*(1-Math.cos(av)); P.amV=av; if(p.wall<=ha){const a=Math.acos(1-p.wall/r); P.amV=a; P.hArcV=p.wall; P.dTopV=r*Math.sin(a);} else {P.hArcV=ha; P.dTopV=r*Math.sin(av)+(p.wall-ha)/Math.max(1e-9,Math.tan(av));}}
   P.W2=p.flat/2; P.r=r; P.wall=p.wall; P.am=am; P.L=p.len; P.E=p.entry; P.Lo=20; P.deck=p.deck; P.tb=Math.tan(Math.max(15,p.berm)*Math.PI/180);
   const hArc=r*(1-Math.cos(am));
   if(p.wall<=hArc){const a=Math.acos(1-p.wall/r); P.dArc=r*Math.sin(a); P.dTop=P.dArc; P.am=a;} else {P.dArc=r*Math.sin(am); P.dTop=P.dArc+(p.wall-hArc)/Math.tan(am);}
   P.hArc=Math.min(p.wall,hArc); P.dDeck=P.dTop+p.deck; P.dOut=P.dDeck+(p.wall+p.dig+2)/P.tb;
-  P.u0=-P.E-12; P.u1=P.L+P.Lo+25; P.fit=null;
+  P.u0=-P.E-12; P.u1=P.L+P.Lo+55; /* a long run-out: the dug floor rises back to the snow gently enough that an 18+ m/s exit stays on the ground */ P.fit=null;
   o.box=[P.u0,P.u1,-(P.W2+P.dOut+1),P.W2+P.dOut+1]; o.R=Math.hypot(Math.max(-P.u0,P.u1),P.W2+P.dOut)+3;}
 // the natural snow under the pipe (H without any pipe)
 function pipeBase(x,z){PIPE.skip=true; const h=H(x,z); PIPE.skip=false; return h;}
@@ -28,6 +34,9 @@ function pipeProf(P,d,out){
   if(d<P.dTop){out.h=P.hArc+(d-P.dArc)*Math.tan(P.am); out.ang=P.am; out.kap=0; return out;}
   out.h=P.wall; out.ang=0; out.kap=0; return out;}
 const _pp={h:0,ang:0,kap:0};
+// where across the pipe the drawn (true-vert) wall reaches the height the physics wall has at d
+function pipeDV(P,d){ if(d<=0)return d; if(d>=P.dTop)return d+(P.dTopV-P.dTop)*(1-sstep(P.dTop,P.dDeck,d));
+  const h=pipeProf(P,d,_pp).h; if(h<=P.hArcV){const r=P.r; return r*Math.sin(Math.acos(Math.min(1,1-h/r)));} return Math.min(P.dTopV,P.r*Math.sin(P.amV)+(h-P.hArcV)/Math.max(1e-9,Math.tan(P.amV)));}
 // full pipe surface at (u,v) over natural snow T; fills PIPE.info for the physics
 function pipeSurf(o,u,v,T){const P=o.P, F=P.fit||pipeFit(o), av=Math.abs(v), d=av-P.W2, I=PIPE.info;
   const fl=F.a+F.b*u, ws=u<=P.L?1:1-sstep(P.L,P.L+P.Lo,u);
@@ -67,15 +76,26 @@ function pipeTerrainSync(){ const sig=PIPE.list.map(o=>[o.x,o.z,o.rot,JSON.strin
 const _pipeDye=new THREE.Color(0x2f62d0);
 function pipeMesh(o){ if(!o.P)pipeDims(o); const P=o.P; if(!P.fit)pipeFit(o); const ds=[]; // d past the flat, one side
   for(let d=-P.W2;d<0;d+=0.5)ds.push(d); const da=0.28/P.r; for(let a=0;a<P.am;a+=da)ds.push(P.r*Math.sin(a));
-  for(let i=0;i<=4;i++)ds.push(P.dArc+(P.dTop-P.dArc)*i/4); ds.push(P.dTop+0.04,P.dTop+0.22); for(let d=P.dTop+0.5;d<P.dDeck;d+=0.5)ds.push(d);
+  for(let i=0;i<=8;i++)ds.push(i===8?P.dTop:P.dArc+(P.dTop-P.dArc)*i/8); const iTop=ds.length-1; // the last vert row: the lip rows go right after it
+  // the coping lip: a lip of hard snow that hangs P.lip m out over the vert (rows fold back inward: dv = how far the row sits
+  // back toward the floor from the top of the vert, dy = its height under the deck), then the deck behind it
+  const lipT=P.lipT, lipRows=P.lip>0.01?[[P.lip*0.55,lipT*0.85],[P.lip,lipT*0.45],[P.lip*0.9,0.02],[P.lip*0.45,-0.006]]:[]; // underside, nose, top, back onto the deck
+  const nLip=lipRows.length; ds.push(P.dTop+0.04,P.dTop+0.22); for(let d=P.dTop+0.5;d<P.dDeck;d+=0.5)ds.push(d);
   for(let d=P.dDeck;d<=P.dOut+1;d+=0.6)ds.push(d);
-  const vs=[...ds.slice(1).reverse().map(d=>-(d+P.W2)),...ds.map(d=>d+P.W2)], us=[]; for(let u=P.u0;u<=P.u1;u+=0.6)us.push(u);
+  const half=[]; for(let j=0;j<ds.length;j++){half.push({d:ds[j]}); if(j===iTop)for(const [dv,dy] of lipRows)half.push({d:P.dTop,lip:[dv,dy]});}
+  const rows=[...half.slice(1).reverse().map(r=>({...r,sg:-1})),...half.map(r=>({...r,sg:1}))], vs=rows.map(r=>r.sg*(r.d+P.W2)), us=[]; for(let u=P.u0;u<=P.u1;u+=0.6)us.push(u);
   const nu=us.length, nv=vs.length, n=nu*nv, s=Math.sin(o.rot), c=Math.cos(o.rot);
   const pos=new Float32Array(n*3),col=new Float32Array(n*3),uv=new Float32Array(n*2),sf=new Float32Array(n*3),cu=new Float32Array(n*2), nv3=new THREE.Vector3(), tc=new THREE.Color();
-  const arc=new Float32Array(nv); for(let j=1;j<nv;j++){const a=pipeProf(P,Math.abs(vs[j-1])-P.W2,{}).h, b=pipeProf(P,Math.abs(vs[j])-P.W2,{}).h; arc[j]=arc[j-1]+Math.hypot(vs[j]-vs[j-1],b-a);}
-  for(let j=0;j<nv;j++)for(let i=0;i<nu;i++){const k=j*nu+i, u=us[i], v=vs[j], x=o.x+u*s+v*c, z=o.z+u*c-v*s, d=Math.abs(v)-P.W2;
-    pos[k*3]=x; pos[k*3+1]=H(x,z)+0.02; pos[k*3+2]=z; uv[k*2]=x/5; uv[k*2+1]=z/5;
-    normalAt(x,z,nv3,0.1); terrainColor(x,z,nv3,tc,0); if(d>P.dTop&&d<P.dTop+0.3&&u>-2&&u<P.L)tc.lerp(_pipeDye,0.65); else if(d>0&&d<P.dTop)tc.multiplyScalar(0.97+0.03*nv3.y); // blue dye along the coping, like a real pipe
+  const arc=new Float32Array(nv); for(let j=1;j<nv;j++){const a=pipeProf(P,rows[j-1].d,{}).h, b=pipeProf(P,rows[j].d,{}).h; arc[j]=arc[j-1]+Math.hypot(vs[j]-vs[j-1],b-a)+(rows[j].lip||rows[j-1].lip?0.05:0);}
+  for(let j=0;j<nv;j++)for(let i=0;i<nu;i++){const k=j*nu+i, u=us[i], v=vs[j], R=rows[j], d=R.d, sg=R.sg, x=o.x+u*s+v*c, z=o.z+u*c-v*s;
+    const wsu=u<=P.L?1:1-sstep(P.L,P.L+P.Lo,u), inW=u>-P.E*0.3&&wsu>0.02; // true vert and the lip only where the pipe has full walls
+    let y=H(x,z)+0.02, dv=d; if(inW&&d>0){const kw=Math.min(1,wsu*1.5); dv=d+(pipeDV(P,d)-d)*kw;
+      if(nLip&&d>P.dArc*0.9&&d<=P.dTop&&!R.lip){const vt=sg*(P.dTop+P.W2), yc=H(o.x+u*s+vt*c,o.z+u*c-vt*s)+0.02; y=Math.min(y,yc-lipT*kw);} // the vert ends under the lip
+      if(R.lip){const L=R.lip[0]*Math.min(1,wsu*1.5); dv=P.dTopV-L; y=H(x,z)+0.02-R.lip[1]*Math.min(1,wsu*1.5);}}
+    else if(R.lip)y=H(x,z)+0.02;
+    const vv=sg*(dv+P.W2), xd=o.x+u*s+vv*c, zd=o.z+u*c-vv*s;
+    pos[k*3]=xd; pos[k*3+1]=y; pos[k*3+2]=zd; uv[k*2]=xd/5; uv[k*2+1]=zd/5;
+    normalAt(x,z,nv3,0.1); terrainColor(x,z,nv3,tc,0); if((d>P.dTop&&d<P.dTop+0.3||R.lip)&&u>-2&&u<P.L)tc.lerp(_pipeDye,0.65); else if(d>0&&d<P.dTop)tc.multiplyScalar(0.97+0.03*nv3.y); // blue dye along the coping, like a real pipe
     col[k*3]=tc.r; col[k*3+1]=tc.g; col[k*3+2]=tc.b; sf[k*3]=0.9; sf[k*3+1]=0; sf[k*3+2]=0; cu[k*2]=arc[j]/0.9; cu[k*2+1]=u/6;} // cutter lines run down the pipe
   const idx=new Uint32Array((nu-1)*(nv-1)*6); let q=0; for(let j=0;j<nv-1;j++)for(let i=0;i<nu-1;i++){const a=j*nu+i,bb=a+1,cc=a+nu,dd=cc+1; idx[q++]=a;idx[q++]=bb;idx[q++]=cc;idx[q++]=bb;idx[q++]=dd;idx[q++]=cc;}
   const geo=new THREE.BufferGeometry(); geo.setAttribute('position',new THREE.BufferAttribute(pos,3)); geo.setAttribute('color',new THREE.BufferAttribute(col,3)); geo.setAttribute('uv',new THREE.BufferAttribute(uv,2));

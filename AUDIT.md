@@ -45,7 +45,7 @@ Status: PASS / FAIL / PART / TODO (roadmap step not reached yet). How checked: A
 | P4 | Rails/boxes at bottom of College and top at Saddle + editor rails | rails present, ride each one, trick name awarded | A+N | PASS |
 | P5 | Editor: place/edit cliffs, kickers, hills, rocks, trees, sculpt, undo, export | place each type, undo, export | A+N | PASS |
 
-| P6 | Superpipe (Kyle 11-26): 22 ft walls, ride wall to wall, airs off both walls, tricks, settings | tests/pipe.mjs: 0 off-surface frames; hands-off line help >=8 hits 0 crashes; pumping holds >=4.5 m; straight airs land forward, spins + alley-oops land | N | PASS (10 hits 4.6->3 m; pumping 4.7 m steady; 540-1440, alley-oops, grabs, 0 crashes) |
+| P6 | Superpipe (Kyle 11-26): 22 ft walls, ride wall to wall, airs off both walls, tricks, settings | tests/pipe.mjs: 0 off-surface frames; hands-off line help >=8 hits 0 crashes; pumping holds >=4.5 m; straight airs land forward, spins + alley-oops land | N | PASS v27g (true vert drawn, 15 cm lip, snow drag; hands-off fades, pumping 4.9->7.2->5.8 m; spins, alley-oops, grabs land, 0 crashes) |
 | P7 | Superpipe looks right and runs at 60 fps; far snow never buries the floor | tools/mac-test/pipe_look.mjs frames + fps on Dollar and test lane 11 | M | PENDING Mac run |
 
 ## 5. World
@@ -56,10 +56,11 @@ Status: PASS / FAIL / PART / TODO (roadmap step not reached yet). How checked: A
 | W5 | Bootpacking: B takes skis off, walk anywhere, skis on back | toggle, walk uphill 10 m | N+A | PASS |
 | W6 | 3D heli map detailed: zoom, run names, lifts, lines, cliffs; fullscreen, opaque, only 3D/2D + Cancel | capture | A | PASS |
 | W7 | Background scenery as good as foreground | distant capture | A | PART (valley is roadmap 10) |
-| W8 | Ride every lift in real time, skip to top, NPCs ride (roadmap 4) | seat 0.62 m at all loading spots, chairs loop without jumps (kink <2 cm), ride time matches rope speed, ski-off outward, NPC queue/board/unload (tests/lift_ride.mjs) | N | PASS (numbers; browser + Mac fps check pending) |
-| W8b | Lifts: no dip at the stations, riders on a chair = who gets off, replays show the seated ride (11-26) | dip < 5 cm at every loading spot, rope level from bullwheel to spot (< 0.1 m), empty chair clears the snow > 0.12 m, seat count = riders, replay hips on the seat and ghost chair in place, models' bullwheel = game rope height (tests/lift_ride.mjs) | N + Cycles previews | PART (numbers pass; browser look + Mac fps pending) |
-| W10 | Town walls look like real materials, not flat paint (Kyle 11-26 weak spot) | street-level capture: siding boards, stone base, brick, stucco readable with relief; shaders compile | A+N | PASS cloud (CPU render + glslang); WebGL look pending Mac |
-| W11 | Town roofs clean and believable (Kyle 11-26 weak spot) | houses pitched (≤1% flat), ridges along the long side, rise ≤5.5 m, no holes, wings lower than the main roof | N+A | PASS (res flat 4/2,694, max rise 5.50 m, cap under all pieces) |
+| W8 | Town walls look like real materials, not flat paint (Kyle 11-26 weak spot) | street-level capture: siding boards, stone base, brick, stucco readable with relief; shaders compile | A+N | PASS cloud (CPU render + glslang); WebGL look pending Mac |
+| W10 | Driving through town doesn't hitch when tiles stream in (Kyle 11-26 weak spot) | tests/world/townstream.mjs: worst town frame ≤ stream budget + one step, no near tile without geometry, rebuild catches up, mask covers roads | N | PASS node (worst ~8 ms vs 41 ms before); GPU upload pending Mac |
+| W9 | Town roofs clean and believable (Kyle 11-26 weak spot) | houses pitched (≤1% flat), ridges along the long side, rise ≤5.5 m, no holes, wings lower than the main roof | N+A | PASS (res flat 4/2,694, max rise 5.50 m, cap under all pieces) |
+| W12 | Ride every lift in real time, skip to top, NPCs ride (roadmap 4) | seat 0.62 m at all loading spots, chairs loop without jumps (kink <2 cm), ride time matches rope speed, ski-off outward, NPC queue/board/unload (tests/lift_ride.mjs) | N | PASS (numbers; browser + Mac fps check pending) |
+| W13 | Lifts: no dip at the stations, riders on a chair = who gets off, replays show the seated ride (11-26) | dip < 5 cm at every loading spot, rope level from bullwheel to spot (< 0.1 m), empty chair clears the snow > 0.12 m, seat count = riders, replay hips on the seat and ghost chair in place, models' bullwheel = game rope height (tests/lift_ride.mjs) | N + Cycles previews | PART (numbers pass; browser look + Mac fps pending) |
 
 ## 6. UI
 | U1 | Unique UI (navy and gold Sun Valley look), keybind bar fits any screen | capture at 1280 and 800 wide | A | PASS |
@@ -77,4 +78,5 @@ Lidar Baldy + Dollar jumps (3), time of day/weather/night (6), replay/ragdoll/ph
 
 - 11-24 v20 cloud pass: see statuses above. Backflip off XL kicker: 2.1 s air, ~175°/s, clean landing scored.
 - 11-24 regression: chest cam in a spin showed torn jacket shards (lens was pulled through the body and offset along the ski heading, not the chest). Fixed: lens follows the chest's real facing and stays strapped on in the air; spray fades near the lens. Raycast check through spins/flips: no jacket within 6 cm except frame-edge sleeves. Powder start now picks the longest deep line (powder held the whole 5 s run, sink 0.31-0.43 m).
+- 11-26 town streaming: tile builds are frame-sliced generator jobs, capsule road mask; townstream.mjs worst town frame 41 -> ~8 ms.
 - 11-26 town look: photo walls (8 CC0 ambientCG scans in a texture array) + roof planner (main roof + wings, capped rises, soffits/fascia); W8/W9 checked with the node harness (all 9,713 buildings, both LODs, no NaNs), glslangValidator on the assembled r160 shaders and CPU-rendered views; fps pending Kyle's Mac.
