@@ -151,7 +151,7 @@ v12: no edge catch, easier flips (flipUp 5.4), cliff zones red fill on maps. M1 
 - snow sticking on rider not built
 - open-loop lane test (A/D every 0.6 s even in the air) now spins in long airs on the green/rollers lanes and lands sideways: real input wiggled mid-air spins you now
 - character realism (connected look): next pass
-- replay: crash body is a procedural tumble, not physics ragdoll (no limb collisions); no clip export from replay (V records live), drone cam does not avoid trees
+- replay: crash body is a procedural tumble, not physics ragdoll (no limb collisions); (v26h) V in replay saves the replay as a .webm clip from replay (V records live), drone cam does not avoid trees
 - weather: no falling-snow accumulation or wind-blown ground snow; lamp posts are plain poles; flakes nearly invisible against white snow in daylight (true to life, but subtle)
 - headless capture can't measure Ultra fps (Mac run pending)
 - helmet cam: ground view on steeps shows little horizon; skis disappear under deep powder (hands only)
