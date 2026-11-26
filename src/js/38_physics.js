@@ -165,7 +165,7 @@ function step(dt){
     if(sp<=6)S.curvG=0;
     S.pos.y=H(S.pos.x,S.pos.z);
     const t=nearTree(S.pos.x,S.pos.z);
-    if(t){ if(speed>3){crash(t[4]==='station'?'Hit the lift station':t[4]?'Hit a lift tower':'Hit a tree');return;} tmp.set(S.pos.x-t[0],0,S.pos.z-t[2]).normalize(); S.pos.addScaledVector(tmp,0.3); S.vel.set(0,0,0);}
+    if(t){ if(speed>3){crash(t[4]==='station'?'Hit the lift station':t[4]==='building'?'Hit a building':t[4]?'Hit a lift tower':'Hit a tree');return;} tmp.set(S.pos.x-t[0],0,S.pos.z-t[2]).normalize(); S.pos.addScaledVector(tmp,0.3); S.vel.set(0,0,0);}
     S.safeT+=dt; if(S.safeT>1&&speed<25&&S.bal<0.3&&Math.abs(S.lean)<0.8){S.safeT=0;S.safe.pos.copy(S.pos);S.safe.psi=S.psi;}
   } else {
     S.airT+=dt; S.sink=Math.max(0,S.sink-dt);

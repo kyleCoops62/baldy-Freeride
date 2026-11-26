@@ -4,3 +4,4 @@ mac/
 tools/forest/node_modules/
 tools/mac-test/node_modules/
 tools/mac-test/results/
+tools/mac-test/node_modules

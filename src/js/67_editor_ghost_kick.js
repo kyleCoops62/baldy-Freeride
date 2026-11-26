@@ -23,12 +23,12 @@ function edGhostUpdate(){const placing=ED.on&&ED_TYPES[ED.tool]&&ED.mouse&&!ED.d
     geo=new THREE.BufferGeometry(); geo.setAttribute('position',new THREE.BufferAttribute(pos,3)); geo.setIndex(idx);}
   geo.computeVertexNormals(); edGhostM=new THREE.Mesh(geo,edGhostMat); edGhostM.renderOrder=8; edGhostM.castShadow=true; scene.add(edGhostM);}
 
-function edLoad(){let s=null; try{s=localStorage.getItem((TESTMAP?'baldy.edits.test'+TM.ver:DOLLAR?'baldy.edits.dollar'+DL.ver:'baldy.edits'));}catch(e){} if(s){edApply(s); let mig=0; for(const o of ED.objs)if(o.t==='kicker'&&o.p&&(o.p.landAng===13||o.p.landAng===kLandAng24(o.p.lip))&&o.p.landAng!==kLandAng(o.p.lip)){o.p.landAng=kLandAng(o.p.lip); mig=1;} if(mig){edRebuildAll(); edSave();}} // v24: landings were 13° (thudding); 20° matches the flight
+function edLoad(){let s=null; try{s=localStorage.getItem((TESTMAP?'baldy.edits.test'+TM.ver:'baldy.edits'));}catch(e){} if(s){edApply(s); let mig=0; for(const o of ED.objs)if(o.t==='kicker'&&o.p&&(o.p.landAng===13||o.p.landAng===kLandAng24(o.p.lip))&&o.p.landAng!==kLandAng(o.p.lip)){o.p.landAng=kLandAng(o.p.lip); mig=1;} if(mig){edRebuildAll(); edSave();}} // v24: landings were 13° (thudding); 20° matches the flight
   if(TESTMAP&&!ED.parkSeeded){tmSeed(); edRebuildAll(); edSave();}
-  if(DOLLAR&&!ED.parkSeeded){dollarSeed(); edRebuildAll(); edSave();}
   if(!ED.parkSeeded&&parkDir){const rot=Math.atan2(parkDir[0],parkDir[1]);
     for(const K of KICK){const o={id:ED.nextId++,t:'kicker',x:PARK.a[0]+parkDir[0]*K.u0,z:PARK.a[1]+parkDir[1]*K.u0,rot,name:'Park '+K.n,p:Object.assign(edDefaults('kicker'),{lip:K.lip,ang:K.ang,gap:K.gap,width:+(2*(4+K.lip*0.9)).toFixed(1),landAng:kLandAng(K.lip),vIn:K.vIn})}; ED.objs.push(o);}
     ED.parkSeeded=true; edRebuildAll(); edSave();}
+  if(WLD.on&&!ED.dollarSeeded){dollarSeed(); edRebuildAll(); edSave();}
   seedRails(); loadRailModels();}
 // run-in speed check and lip dye for every editor kicker that has them
 function edSpeedCheck(x,z){ if(!ED.grid.size)return 0; const l=ED.grid.get(EDK(Math.floor(x/32),Math.floor(z/32))); if(!l)return 0; let vc=0;

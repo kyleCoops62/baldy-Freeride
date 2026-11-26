@@ -135,6 +135,7 @@ function buildTrees(avoid){
     if(R()>c*0.42*TER.treeDensity) continue;
     if(avoid.some(a=>Math.hypot(a[0]-px,a[1]-pz)<TER.treeClear)) continue;
     if(nearLiftBox(px,pz)&&distToLifts(px,pz)<9) continue; // lift lines are cut through the forest
+    if(roadMask(px,pz)||nearBuilding(px,pz)||nearBuilding(px+3,pz)||nearBuilding(px-3,pz)||nearBuilding(px,pz+3)||nearBuilding(px,pz-3)) continue; // Ketchum's streets and houses
     trees.push([px,H(px,pz),pz,(0.7+R()*0.7)*TER.treeSize,null,pickVariant(H(px,pz)+BASE,R),R()]);
   }
   trees.forEach((t,i)=>{const key=Math.floor(t[0]/TG)+','+Math.floor(t[2]/TG);(treeGrid.get(key)||treeGrid.set(key,[]).get(key)).push(i);});
@@ -163,9 +164,40 @@ function buildTrees(avoid){
     const vlo=new THREE.InstancedMesh(tgV,mat,list.length); vlo.instanceMatrix=tm.instanceMatrix; vlo.castShadow=false; vlo.computeBoundingSphere(); vlo.visible=false; scene.add(vlo);
     const [ci,cj]=k.split(',').map(Number); chunks.push({m:tm,lo,vlo,list,hi:null,x:(ci+0.5)*CH-W/2,z:(cj+0.5)*CH-Hd/2});
   }
+  TREELOD={tg,tgLo,tgV,mat};
 }
+// ----- open world: forest chunks outside Baldy's box are generated from the valley canopy map as you approach, freed behind you -----
+let TREELOD=null; const WTREES=new Map();
+function worldTreeChunk(ci,cj){ const key=ci+','+cj, x0=ci*CH-W/2, z0=cj*CH-Hd/2, R=rng(ci*92821+cj*68917+7), step=8, list=[], grid=new Map();
+  for(let z=z0;z<z0+CH;z+=step)for(let x=x0;x<x0+CH;x+=step){ const px=x+R()*step, pz=z+R()*step, a=R(), b=R(), cR=R();
+    if(inB(px,pz)||outOfWorld(px,pz,40))continue; const c=Math.min(1,FOREST(px,pz)*1.3); if(c<0.12)continue;
+    if(GROOM(px,pz)>0.2||a>c*0.42*TER.treeDensity)continue;
+    if(roadMask(px,pz)||nearBuilding(px,pz)||nearBuilding(px+3,pz)||nearBuilding(px-3,pz)||nearBuilding(px,pz+3)||nearBuilding(px,pz-3))continue;
+    if(nearLiftBox(px,pz)&&distToLifts(px,pz)<9)continue;
+    const y=H(px,pz); list.push([px,y,pz,(0.7+b*0.7)*TER.treeSize,null,pickVariant(y+BASE,R),cR]);}
+  const c={world:true,key,list,hi:null,x:x0+CH/2,z:z0+CH/2,m:null,lo:null,vlo:null,grid};
+  list.forEach(t=>{const k=Math.floor(t[0]/TG)+','+Math.floor(t[2]/TG);(grid.get(k)||grid.set(k,[]).get(k)).push(t);});
+  if(list.length&&TREELOD){const {tg,tgLo,tgV,mat}=TREELOD, M=new THREE.Matrix4(),q=new THREE.Quaternion(),S=new THREE.Vector3(),Pv=new THREE.Vector3(),Y=new THREE.Vector3(0,1,0);
+    const tm=new THREE.InstancedMesh(tg,mat,list.length);
+    list.forEach((t,i)=>{q.setFromAxisAngle(Y,t[0]*7.1);S.set(t[3],t[3]*(0.9+0.3*Math.sin(t[2])),t[3]);Pv.set(t[0],groundY(t[0],t[2])-0.25,t[2]);M.compose(Pv,q,S);tm.setMatrixAt(i,M);});
+    tm.castShadow=true; tm.computeBoundingSphere(); tm.visible=false; scene.add(tm);
+    const lo=new THREE.InstancedMesh(tgLo,mat,list.length); lo.instanceMatrix=tm.instanceMatrix; lo.castShadow=false; lo.boundingSphere=tm.boundingSphere; lo.visible=false; scene.add(lo);
+    const vlo=new THREE.InstancedMesh(tgV,mat,list.length); vlo.instanceMatrix=tm.instanceMatrix; vlo.castShadow=false; vlo.boundingSphere=tm.boundingSphere; vlo.visible=false; scene.add(vlo);
+    Object.assign(c,{m:tm,lo,vlo}); chunks.push(c);}
+  WTREES.set(key,c); return c;}
+function worldTreeFree(c){ for(const m of [c.m,c.lo,c.vlo,...(c.hi||[])])if(m){scene.remove(m); if(m.dispose)m.dispose();} const i=chunks.indexOf(c); if(i>=0)chunks.splice(i,1); WTREES.delete(c.key);}
+function updateWorldTrees(cx,cz,force){ if(!WLD.on||!TREELOD)return; const R=Q.treeFar+CH, i0=Math.floor((cx-R+W/2)/CH), i1=Math.floor((cx+R+W/2)/CH), j0=Math.floor((cz-R+Hd/2)/CH), j1=Math.floor((cz+R+Hd/2)/CH);
+  const t0=performance.now(), need=[];
+  for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){const x=(i+0.5)*CH-W/2, z=(j+0.5)*CH-Hd/2, d=Math.hypot(x-cx,z-cz); if(d>R||WTREES.has(i+','+j))continue;
+    if(inB(x-CH/2,z-CH/2)&&inB(x+CH/2,z+CH/2))continue; if(outOfWorld(x,z,-CH))continue; need.push([d,i,j]);}
+  need.sort((a,b)=>a[0]-b[0]); for(const [d,i,j] of need){ if(!force&&performance.now()-t0>4)break; worldTreeChunk(i,j);}
+  for(const c of [...WTREES.values()])if(Math.hypot(c.x-cx,c.z-cz)>R+900)worldTreeFree(c);}
+function nearWorldTree(x,z){ if(!WTREES.size)return null; const c=WTREES.get(Math.floor((x+W/2)/CH)+','+Math.floor((z+Hd/2)/CH)); if(!c)return null;
+  const gx=Math.floor(x/TG),gz=Math.floor(z/TG);
+  for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++){const l=c.grid.get((gx+a)+','+(gz+b)); if(!l)continue; for(const t of l){if(Math.hypot(t[0]-x,t[2]-z)<0.75*t[3]+0.35)return t;}}
+  return null;}
 let chunkT=0;
-function updateChunks(dt,cx,cz,force){chunkT+=dt;if(chunkT<0.4&&!force)return;chunkT=0; updateRocks(cx,cz,force);
+function updateChunks(dt,cx,cz,force){chunkT+=dt;if(chunkT<0.4&&!force)return;chunkT=0; updateRocks(cx,cz,force); updateWorldTrees(cx,cz,force);
   // level of detail: full branch-card trees near you, simple cones further out, nothing past the far limit
   let built=0;
   for(const sg of signs){const v=Math.hypot(sg.x-cx,sg.z-cz)<260;sg.sp.visible=sg.post.visible=v;}
@@ -180,6 +212,6 @@ function nearTree(x,z){
   for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++){const l=treeGrid.get((gx+a)+','+(gz+b));if(!l)continue;
     for(const i of l){const t=trees[i];const d=Math.hypot(t[0]-x,t[2]-z);if(d<0.75*t[3]+0.35)return t;}}
   for(const t of towers){const r=t[4]==='station'?5.5:1.0;if(Math.abs(t[0]-x)<r&&Math.abs(t[2]-z)<r)return t;}
-  return null;
+  return nearBuilding(x,z)||nearWorldTree(x,z);
 }
 

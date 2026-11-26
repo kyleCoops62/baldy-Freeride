@@ -81,18 +81,19 @@ function buildSigns(){
     sp.visible=false; scene.add(sp);
     signs.push({sp,post,x:px,z:pz});}}
 function start(where){
-  const p=starts[where]; placeAt(p[0],p[1]); S.vert=0; camInit=false; running=true; setPaused(false);
+  const p=starts[where]; placeAt(p[0],p[1]); worldForce(p[0],p[1]); S.vert=0; camInit=false; running=true; setPaused(false);
   if(where==='park'&&!TESTMAP){S.psi=Math.atan2(parkDir[0],parkDir[1]);}
-  flash({summit:'Summit',round:'Roundhouse',park:'Terrain park',powder:'Powder stash',car:'River Run lot'}[where],where==='park'?'Tuck to the first jump, pop at the lip':where==='powder'?'Keep your speed up and sit back a touch to float':'Lean to start moving',1800);
+  if(where==='dollarPark'&&DL.lineDir)S.psi=Math.atan2(DL.lineDir[0],DL.lineDir[1]); else if(where==='dollar'){const [dx,dz]=dlDown(p[0],p[1],10); S.psi=Math.atan2(dx,dz);}
+  flash({summit:'Summit',round:'Roundhouse',park:'Terrain park',powder:'Powder stash',car:'River Run lot',dollar:'Dollar Mountain',dollarPark:'Dollar big jump line',halfDollar:'Half Dollar'}[where]||'',where==='park'||where==='dollarPark'?'Tuck to the first jump, pop at the lip':where==='powder'?'Keep your speed up and sit back a touch to float':'Lean to start moving',1800);
 }
 document.getElementById('go-summit').onclick=()=>start('summit');
 // physics test map: a separate small world (reloads the page); the same button takes you back to Baldy
 {const b=document.getElementById('go-test'); if(TESTMAP){b.querySelector('b').textContent='Back to Baldy'; b.querySelector('span').textContent='Leave the test map';
    for(const [id,t] of [['go-summit','Black groomer 30°'],['go-round','Blue groomer 20°'],['go-powder','Deep powder 26°'],['go-park','Park lane: kickers S to XL, rails']]){const e=document.getElementById(id); if(e)e.querySelector('span').textContent=t;}}
  b.onclick=()=>{try{localStorage.setItem('baldy.map',TESTMAP?'baldy':'test');}catch(e){} const u=new URL(location.href); u.searchParams.delete('map'); location.href=u.toString();};}
-{const b=document.getElementById('go-dollar'); if(b){if(DOLLAR){b.querySelector('b').textContent='Back to Baldy'; b.querySelector('span').textContent='Leave Dollar Mountain';
-   for(const [id,t] of [['go-summit','Dollar summit'],['go-round','Mid Dollar Face'],['go-powder','Westside, top'],['go-park','Top of the big jump line']]){const e=document.getElementById(id); if(e)e.querySelector('span').textContent=t;}}
- b.onclick=()=>{try{localStorage.setItem('baldy.map',DOLLAR?'baldy':'dollar');}catch(e){} const u=new URL(location.href); u.searchParams.delete('map'); location.href=u.toString();};}}
+// open world: Dollar + towns are places in the same map (no reload). Towns put you in your car on the main street.
+for(const [id,w] of [['go-dollar','dollarPark'],['go-dollarTop','dollar']]){const b=document.getElementById(id); if(b){b.hidden=!!TESTMAP; b.onclick=()=>{if(starts[w])start(w);};}}
+for(const t of ['ketchum','village','hailey','bellevue']){const b=document.getElementById('go-town-'+t); if(b){b.hidden=!!TESTMAP; b.onclick=()=>{if(starts['town_'+t]){townCar(t);}};}}
 document.getElementById('go-car').onclick=()=>{start('car'); carEnter();};
 document.getElementById('go-round').onclick=()=>start('round');
 document.getElementById('go-park').onclick=()=>start('park');

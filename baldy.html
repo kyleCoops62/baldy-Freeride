@@ -463,7 +463,12 @@ body.editing .hud,body.editing .touch,body.editing #tune{display:none!important}
       <button class="start k-p" id="go-park"><b>Terrain park</b><span>Four tabletops, Small to XL</span></button>
       <button class="start k-g" id="go-car"><b>Your car</b><span>River Run lot · G to get in or out</span></button>
       <button class="start k-h" id="go-heli"><b>Helicopter</b><span>Pick any spot on the map</span></button>
-      <button class="start k-d" id="go-dollar"><b>Dollar Mountain</b><span>Big jump line, small line, rails · real terrain</span></button>
+      <button class="start k-p" id="go-dollar"><b>Dollar: big jumps</b><span>Three tables beside the Half Dollar chair</span></button>
+      <button class="start k-b" id="go-dollarTop"><b>Dollar summit</b><span>Top of the Dollar chair · Dollar Face, Bowls, Dragon's Back</span></button>
+      <button class="start k-g" id="go-town-ketchum"><b>Ketchum</b><span>Main Street · drive the valley</span></button>
+      <button class="start k-g" id="go-town-village"><b>Sun Valley Village</b><span>The lodge, the pond, Dollar's base</span></button>
+      <button class="start k-g" id="go-town-hailey"><b>Hailey</b><span>Main Street, 17 km south</span></button>
+      <button class="start k-g" id="go-town-bellevue"><b>Bellevue</b><span>The south end of the valley</span></button>
       <button class="start k-g" id="go-test"><b>Physics test map</b><span>Ten lanes: groomers, steeps, moguls, rollers, powder, trees, park, cliffs</span></button>
     </div>
     <div class="eyebrow" style="margin-top:4px">Classic lines</div>
@@ -544,9 +549,12 @@ if((CAM.v||0)<20){CAM.airSteady=CAM_DEF.airSteady;CAM.v=20;} // v20: the chest c
 let camMode=0; // 0 third person, 1 helmet cam, 2 eye-level first person
 const WORLD=Object.assign({},WORLD_DEF); try{Object.assign(WORLD,JSON.parse(localStorage.getItem('baldy.world')||'{}'));}catch(e){}
 // ---------- terrain data ----------
-// which mountain: Baldy (default), Dollar (?map=dollar, real 3DEP elevation from tools/dollar/make_dollar.py) or the physics test map (?map=test)
-const MAPID=(()=>{try{return new URLSearchParams(location.search).get('map')||localStorage.getItem('baldy.map')||'baldy';}catch(e){return 'baldy';}})(), DOLLAR=MAPID==='dollar';
-const DEM=DOLLAR?{n:512,w:3340.74,h:3333.99,lat0:43.6705,lat1:43.7005,lon0:-114.3685,lon1:-114.327}:{n:512,w:7650.63,h:7795.76,lat0:43.635,lat1:43.705,lon0:-114.45,lon1:-114.355};
+// ONE open world: the whole Wood River Valley (Bellevue, Hailey, Ketchum, Sun Valley, Baldy, Dollar) on USGS 3DEP elevation.
+// Baldy keeps its own 15 m grid + 4 m lidar layers (the DEM box below); Dollar has a 2 m lidar region (REG); everything else
+// samples the 10 m valley grid (WLD). Heights blend across the region edges, so it is one seamless surface.
+// ?map=test is the physics test map (no world). Old ?map=dollar links now drop you on Dollar in the open world.
+const MAPID=(()=>{try{return new URLSearchParams(location.search).get('map')||localStorage.getItem('baldy.map')||'baldy';}catch(e){return 'baldy';}})(), DOLLAR=false;
+const DEM={n:512,w:7650.63,h:7795.76,lat0:43.635,lat1:43.705,lon0:-114.45,lon1:-114.355};
 const N=DEM.n, W=DEM.w, Hd=DEM.h, DX=W/(N-1), DZ=Hd/(N-1), BASE=1700;
 let hgt=null, cov=null;
 const LIFTS=[{"n":"Broadway","c":"chair_lift","p":[[-114.372594,43.652233],[-114.373389,43.652749],[-114.374119,43.653224],[-114.374689,43.653595],[-114.375376,43.654042],[-114.376439,43.654733],[-114.377334,43.655315],[-114.377464,43.6554],[-114.37826,43.655918],[-114.379766,43.656897],[-114.380595,43.657436],[-114.381702,43.658156],[-114.382689,43.658798],[-114.383327,43.659213],[-114.383713,43.659464],[-114.38484,43.660196],[-114.385526,43.660643],[-114.386655,43.661377],[-114.387471,43.661908]]},{"n":"Lookout","c":"chair_lift","p":[[-114.405651,43.659653],[-114.406031,43.659162],[-114.406348,43.658755],[-114.406408,43.658677],[-114.406655,43.65836],[-114.406705,43.658295],[-114.407154,43.657717],[-114.407203,43.657654],[-114.407626,43.65711],[-114.407882,43.65678],[-114.407995,43.656634],[-114.408183,43.656392],[-114.408257,43.656297],[-114.409186,43.655101],[-114.409374,43.65486]]},{"n":"Christmas","c":"chair_lift","p":[[-114.388937,43.662165],[-114.389477,43.662109],[-114.390585,43.661994],[-114.391639,43.661885],[-114.392291,43.661817],[-114.393451,43.661697],[-114.394745,43.661563],[-114.395385,43.661496],[-114.395911,43.661442],[-114.396805,43.661349],[-114.398094,43.661215],[-114.399327,43.661087],[-114.399505,43.661069],[-114.400758,43.660939],[-114.401735,43.660837],[-114.40224,43.660785],[-114.402691,43.660738],[-114.403114,43.660694],[-114.40378,43.660625]]},{"n":"Lookout Express","c":"chair_lift","p":[[-114.37981,43.669398],[-114.379981,43.669337],[-114.380653,43.669096],[-114.381362,43.668842],[-114.381788,43.668689],[-114.382183,43.668548],[-114.383179,43.668191],[-114.384393,43.667756],[-114.385175,43.667476],[-114.385947,43.667199],[-114.386218,43.667102],[-114.386448,43.667019],[-114.387394,43.66668],[-114.388663,43.666225],[-114.389916,43.665776],[-114.390905,43.665421],[-114.391184,43.665321],[-114.39204,43.665015],[-114.393422,43.664519],[-114.394125,43.664267],[-114.395312,43.663842],[-114.396584,43.663386],[-114.398103,43.662841],[-114.399428,43.662366],[-114.400291,43.662057],[-114.401985,43.661449],[-114.402609,43.661226],[-114.402828,43.661147],[-114.403197,43.661015],[-114.4038,43.660799]]},{"n":"Roundhouse Gondola","c":"gondola","p":[[-114.367954,43.670333],[-114.368768,43.670024],[-114.369404,43.669782],[-114.371764,43.668885],[-114.372767,43.668503],[-114.373762,43.668125],[-114.376415,43.667116],[-114.377206,43.666815],[-114.378753,43.666227],[-114.379534,43.66593],[-114.380919,43.665404],[-114.382506,43.6648],[-114.384418,43.664073],[-114.386803,43.663166],[-114.387412,43.662934],[-114.387823,43.662778],[-114.388091,43.662676],[-114.388599,43.662487]]},{"n":"Challenger","c":"chair_lift","p":[[-114.402168,43.68309],[-114.402241,43.682477],[-114.402399,43.681159],[-114.402484,43.68045],[-114.402596,43.679513],[-114.402697,43.678674],[-114.402765,43.678103],[-114.402879,43.677149],[-114.40299,43.676227],[-114.403106,43.675254],[-114.403235,43.67418],[-114.403358,43.673154],[-114.403437,43.672494],[-114.403524,43.671691],[-114.403673,43.670323],[-114.403805,43.669105],[-114.403917,43.668073],[-114.404023,43.667095],[-114.404132,43.666092],[-114.404251,43.664996],[-114.404361,43.663983],[-114.404466,43.663015],[-114.404555,43.662191],[-114.404632,43.661488],[-114.404724,43.660635]]},{"n":"Frenchman's","c":"chair_lift","p":[[-114.386616,43.676451],[-114.387072,43.67606],[-114.387835,43.675407],[-114.388617,43.674738],[-114.389372,43.674092],[-114.390108,43.67345],[-114.390699,43.672943],[-114.391384,43.672354],[-114.392229,43.671628],[-114.393038,43.670933],[-114.393846,43.670239],[-114.394688,43.669515],[-114.395442,43.668867],[-114.395543,43.668781],[-114.395731,43.668619]]},{"n":"River Run","c":"chair_lift","p":[[-114.368461,43.670723],[-114.369489,43.670607],[-114.370491,43.670494],[-114.371449,43.670383],[-114.371971,43.670322],[-114.372311,43.670282],[-114.373328,43.670164],[-114.37457,43.670024],[-114.375631,43.669903],[-114.376722,43.669778],[-114.377078,43.669734],[-114.377497,43.669687],[-114.377766,43.669652],[-114.379167,43.669483]]},{"n":"Flying Squirrel","c":"chair_lift","p":[[-114.401718,43.683154],[-114.401641,43.682746],[-114.401521,43.682107],[-114.401371,43.681306],[-114.401203,43.680415],[-114.401013,43.679401],[-114.400819,43.678372],[-114.400696,43.677718],[-114.400594,43.677177],[-114.400503,43.676687],[-114.400211,43.675137],[-114.400122,43.674663],[-114.399801,43.672955],[-114.399332,43.670459],[-114.399157,43.669527],[-114.398974,43.668553],[-114.398734,43.667274]]},{"n":"Seattle Ridge","c":"chair_lift","p":[[-114.395313,43.654188],[-114.395476,43.653848],[-114.395846,43.653083],[-114.396526,43.651676],[-114.396931,43.650838],[-114.397366,43.649938],[-114.397787,43.649068],[-114.398226,43.64816],[-114.398651,43.64728],[-114.398973,43.646616],[-114.399303,43.645932],[-114.399582,43.645355],[-114.399735,43.645038],[-114.399872,43.644755],[-114.400034,43.644422]]},{"n":"Mayday","c":"chair_lift","p":[[-114.397416,43.653658],[-114.398205,43.653717],[-114.398993,43.653776],[-114.399796,43.653836],[-114.401189,43.653941],[-114.401509,43.653965],[-114.402488,43.654038],[-114.403294,43.654099],[-114.404166,43.654164],[-114.404921,43.654221],[-114.405856,43.654291],[-114.406893,43.654369],[-114.407561,43.654419],[-114.40839,43.654481],[-114.409139,43.654537],[-114.409247,43.654545],[-114.409427,43.654559]]}];
@@ -554,7 +562,7 @@ const msgEl=document.getElementById('msg');
 
 async function loadDEM(){
   if(TESTMAP){buildTestWorld();return;} // physics test map: synthetic lanes instead of Baldy
-  const fDem=DOLLAR?'dollar/dollar.png':'baldy.png', fDet=DOLLAR?'dollar/detail.png':'detail.png';
+  const fDem='baldy.png', fDet='detail.png'; const worldP=loadWorld();
   const r=await fetch(fDem); if(!r.ok) throw new Error(fDem+' '+r.status);
   const blob=await r.blob();
   const bmp=await createImageBitmap(blob,{colorSpaceConversion:'none',premultiplyAlpha:'none'});
@@ -571,7 +579,6 @@ async function loadDEM(){
   const d2=x2.getImageData(0,0,RW,RH).data; res=new Float32Array(RW*RH);
   rockA=new Uint8Array(RW*RH); groomA=new Uint8Array(RW*RH);
   for(let i=0;i<RW*RH;i++){res[i]=(d2[i*4]-128)*0.04; rockA[i]=d2[i*4+1]; groomA[i]=d2[i*4+2];}
-  if(DOLLAR){dollarLayers(); buildPowder(); return;} // Dollar: no satellite/feature/forest layers yet, built from the terrain itself
   // terrain features built offline from lidar + Sentinel-2 winter imagery: rock that stays bare all winter,
   // cornices and wind lips on lee ridges, spines on steep faces, pillow fields, clean aprons below cliffs, snow types
   const img=async(u)=>{const r=await fetch(u);if(!r.ok)throw new Error(u+' '+r.status);const b=await createImageBitmap(await r.blob(),{colorSpaceConversion:'none',premultiplyAlpha:'none'});
@@ -583,41 +590,44 @@ async function loadDEM(){
   if(d5){forA=new Uint8Array(RW*RH); for(let i=0;i<RW*RH;i++)forA[i]=d5[i*4];}
   LINES=lj;
   buildPowder();
+  await worldP; if(WLD.on){buildWorldPowder(); dollarRegionLines();}
 }
 let featA=null, stA=null, srA=null, satA=null, forA=null, LINES={runs:[],lines:[]};
-function FEAT(x,z){ if(!featA)return 0;
+function FEAT(x,z){ if(!featA||(WLD.on&&!inB(x,z)))return 0;
   let gx=(x+W/2)/W*RW-0.5, gz=(z+Hd/2)/Hd*RH-0.5; gx=Math.min(Math.max(gx,0),RW-1.001); gz=Math.min(Math.max(gz,0),RH-1.001);
   const i=gx|0,j=gz|0,fx=gx-i,fz=gz-j,k=j*RW+i;
   return TER.features*((featA[k]*(1-fx)+featA[k+1]*fx)*(1-fz)+(featA[k+RW]*(1-fx)+featA[k+RW+1]*fx)*fz);}
 // snow type: 0 normal, 1 wind-scoured (firm, fast), 2 sastrugi (ridged, chattery), 3 wind-loaded (deep)
-function STYPE(x,z){ if(!stA)return 0; const i=Math.min(RW-1,Math.max(0,Math.round((x+W/2)/W*RW-0.5))), j=Math.min(RH-1,Math.max(0,Math.round((z+Hd/2)/Hd*RH-0.5))); return stA[j*RW+i];}
+function STYPE(x,z){ if(!stA||(WLD.on&&!inB(x,z)))return 0; const i=Math.min(RW-1,Math.max(0,Math.round((x+W/2)/W*RW-0.5))), j=Math.min(RH-1,Math.max(0,Math.round((z+Hd/2)/Hd*RH-0.5))); return stA[j*RW+i];}
 const _sat=new THREE.Color();
-function SAT(x,z,out){ if(!satA)return null; const i=Math.min(RW-1,Math.max(0,Math.round((x+W/2)/W*RW-0.5))), j=Math.min(RH-1,Math.max(0,Math.round((z+Hd/2)/Hd*RH-0.5))), k=(j*RW+i)*3;
+function SAT(x,z,out){ if(!satA||(WLD.on&&!inB(x,z)))return null; const i=Math.min(RW-1,Math.max(0,Math.round((x+W/2)/W*RW-0.5))), j=Math.min(RH-1,Math.max(0,Math.round((z+Hd/2)/Hd*RH-0.5))), k=(j*RW+i)*3;
   return out.setRGB(Math.min(1,satA[k]/255*1.06),Math.min(1,satA[k+1]/255*1.06),Math.min(1,satA[k+2]/255*1.04),THREE.SRGBColorSpace);}
-const RW=DOLLAR?1024:1912, RH=DOLLAR?1024:1949; let res=null, mog=null, rockA=null, groomA=null;
-function samp4(A,x,z){ if(!A)return 0;
+const RW=1912, RH=1949; let res=null, mog=null, rockA=null, groomA=null;
+function samp4(A,x,z){ if(!A||(WLD.on&&!inB(x,z)))return 0;
   let gx=(x+W/2)/W*RW-0.5, gz=(z+Hd/2)/Hd*RH-0.5;
   gx=Math.min(Math.max(gx,0),RW-1.001); gz=Math.min(Math.max(gz,0),RH-1.001);
   const i=gx|0,j=gz|0,fx=gx-i,fz=gz-j,k=j*RW+i;
   return ((A[k]*(1-fx)+A[k+1]*fx)*(1-fz)+(A[k+RW]*(1-fx)+A[k+RW+1]*fx)*fz)/255;}
 // groomed runs from OpenStreetMap pistes: 1 = groomed, ~0.5 = steep marked bump run, 0 = off-piste
-function GROOM(x,z){return samp4(groomA,x,z);}
+function GROOM(x,z){return WLD.on&&!inB(x,z)?regGroom(x,z):samp4(groomA,x,z);}
 // forest canopy 0..1 from the aerial photo; falls back to ESA WorldCover cover if forest.png is missing
-function FOREST(x,z){return forA?samp4(forA,x,z):COV(x,z);}
+function FOREST(x,z){return WLD.on&&!inB(x,z)?worldForest(x,z):forA?samp4(forA,x,z):COV(x,z);}
 // rock: steep lidar faces plus bare ground from ESA WorldCover
-function ROCKM(x,z){return Math.max(samp4(rockA,x,z),samp4(srA,x,z));}
+function ROCKM(x,z){return WLD.on&&!inB(x,z)?regRock(x,z):Math.max(samp4(rockA,x,z),samp4(srA,x,z));}
 // powder depth (m). Built on the 15 m grid from real terrain: snow piles up on north and east faces, in gullies,
 // in lee hollows and among sparse trees, gets scoured off convex ridges, sun-baked into crust on south faces,
 // and sluffs off anything steeper than ~40°. Groomers and bump runs are packed, so they get none.
 let powA=null, crustA=null;
-function buildPowder(){
-  powA=new Float32Array(N*N); crustA=new Float32Array(N*N); let hmin=1e9,hmax=-1e9;
-  for(let i=0;i<N*N;i++){hmin=Math.min(hmin,hgt[i]);hmax=Math.max(hmax,hgt[i]);}
-  for(let j=1;j<N-1;j++)for(let i=1;i<N-1;i++){const k=j*N+i;
+function buildPowder(){const P=powderGrid(hgt,cov,N,N,DX,DZ); powA=P.pow; crustA=P.crust;}
+// powder/crust model on any height grid (Baldy 15 m, valley 30 m)
+function powderGrid(hgt,cov,N,M,DX,DZ){
+  const powA=new Float32Array(N*M), crustA=new Float32Array(N*M); let hmin=1e9,hmax=-1e9;
+  for(let i=0;i<N*M;i++){hmin=Math.min(hmin,hgt[i]);hmax=Math.max(hmax,hgt[i]);}
+  for(let j=1;j<M-1;j++)for(let i=1;i<N-1;i++){const k=j*N+i;
     const gx=(hgt[k+1]-hgt[k-1])/(2*DX), gz=(hgt[k+N]-hgt[k-N])/(2*DZ), sl=Math.hypot(gx,gz), ang=Math.atan(sl);
     // downhill direction is -grad; north is -z. aspectN=+1 on a north face, -1 on a south face
     const aN=sl>0.02?gz/sl:0, aE=sl>0.02?-gx/sl:0;
-    let lap=0,c=0; for(const r of [1,2,4]){if(i<r||j<r||i>=N-r||j>=N-r)continue;lap+=(hgt[k+r]+hgt[k-r]+hgt[k+r*N]+hgt[k-r*N]-4*hgt[k])/(r*r*DX*DX);c++;}
+    let lap=0,c=0; for(const r of [1,2,4]){if(i<r||j<r||i>=N-r||j>=M-r)continue;lap+=(hgt[k+r]+hgt[k-r]+hgt[k+r*N]+hgt[k-r*N]-4*hgt[k])/(r*r*DX*DX);c++;}
     lap=c?lap/c:0; // >0 hollow (collects), <0 ridge (scoured)
     const cv=cov[k], elev=(hgt[k]-hmin)/(hmax-hmin);
     let d=0.28+0.18*elev;
@@ -628,22 +638,26 @@ function buildPowder(){
     powA[k]=THREE.MathUtils.clamp(d,0,0.75);
     crustA[k]=Math.max(0,-aN)*(1-Math.min(1,cv*3))*THREE.MathUtils.smoothstep(ang,0.18,0.45);
   }
+  return {pow:powA,crust:crustA};
 }
 function sampN(A,x,z){ if(!A)return 0;
   let gx=(x+W/2)/DX, gz=(z+Hd/2)/DZ; gx=Math.min(Math.max(gx,0),N-1.001); gz=Math.min(Math.max(gz,0),N-1.001);
   const i=gx|0,j=gz|0,fx=gx-i,fz=gz-j,k=j*N+i;
   return (A[k]*(1-fx)+A[k+1]*fx)*(1-fz)+(A[k+N]*(1-fx)+A[k+N+1]*fx)*fz;}
 function offPiste(x,z){const gr=GROOM(x,z);return Math.min(1,Math.max(0,(0.35-gr)/0.25))*(1-ROCKM(x,z));}
-function POW(x,z){const o=offPiste(x,z)*WORLD.powDepth; if(o<=0)return 0; const st=STYPE(x,z); return o*(sampN(powA,x,z)*[1,0.35,0.15,1.45][st]+(st===3?0.12:0))*(0.85+0.3*vnoise(x/23+1.7,z/23-4.2));}
-function CRUST(x,z){return Math.min(1.5,offPiste(x,z)*sampN(crustA,x,z)*WORLD.crust);}
+function POW(x,z){const o=offPiste(x,z)*WORLD.powDepth; if(o<=0)return 0; const st=STYPE(x,z); return o*((WLD.on&&!inB(x,z)?worldPow(x,z,0):sampN(powA,x,z))*[1,0.35,0.15,1.45][st]+(st===3?0.12:0))*(0.85+0.3*vnoise(x/23+1.7,z/23-4.2));}
+function CRUST(x,z){return Math.min(1.5,offPiste(x,z)*(WLD.on&&!inB(x,z)?worldPow(x,z,1):sampN(crustA,x,z))*WORLD.crust);}
 function RES(x,z){
+  if(WLD.on){const wb=inB(x,z)?edgeW(x,z,-W/2,-Hd/2,W/2,Hd/2):0, r=wb<1?regRes(x,z)*(1-wb):0; return wb>0?r+resB(x,z)*wb:r;}
+  return resB(x,z);}
+function resB(x,z){
   let gx=(x+W/2)/W*RW-0.5, gz=(z+Hd/2)/Hd*RH-0.5;
   gx=Math.min(Math.max(gx,0),RW-1.001); gz=Math.min(Math.max(gz,0),RH-1.001);
   const i=gx|0,j=gz|0,fx=gx-i,fz=gz-j,k=j*RW+i;
   return TER.relief*((res[k]*(1-fx)+res[k+1]*fx)*(1-fz)+(res[k+RW]*(1-fx)+res[k+RW+1]*fx)*fz);
 }
 function MOG(x,z){ // mogul weight from a 512 grid: steep, open slopes grow bumps
-  if(!mog)return 0;
+  if(!mog||(WLD.on&&!inB(x,z)))return 0;
   let gx=(x+W/2)/DX, gz=(z+Hd/2)/DZ;
   gx=Math.min(Math.max(gx,0),N-1.001); gz=Math.min(Math.max(gz,0),N-1.001);
   const i=gx|0,j=gz|0,fx=gx-i,fz=gz-j,k=j*N+i;
@@ -654,6 +668,66 @@ function buildMoguls(){
   for(let j=0;j<N;j++)for(let i=0;i<N;i++){const x=i*DX-W/2,z=j*DZ-Hd/2; normalAt(x,z,nv,DX);
     const deg=Math.acos(nv.y)*57.3; const t=Math.min(1,Math.max(0,(deg-24)/8)); mog[j*N+i]=t*Math.max(0,1-cov[j*N+i]*2.5);}
 }
+// ---------- open world data: the Wood River Valley grid (WLD), lidar regions (REG: Dollar), and how heights/layers blend ----------
+// Files (tools/world/*.mjs): world/world.json + world_dem.png (10 m USGS 3DEP, R*256+G dm), world_forest.png (8 m canopy from
+// satellite), world/<region>.json + _dem.png (8 m base) + _detail.png (2 m lidar: R relief, G rock, B groomed), world/osm.json.
+// Frame: same linear lat/lon -> metres as Baldy's box (x east, z south, origin at the Baldy box centre), so Baldy data is untouched.
+const WLD={on:false, nx:0,nz:0,x0:0,x1:0,z0:0,z1:0,dx:10,dz:10, dem:null, fw:0,fh:0,fs:8, forest:null, pow:null,crust:null,pn:0,pm:0,ps:30, osm:null};
+const REG=[]; const REG_BLEND=110; // metres over which a lidar region fades into the valley grid at its edges
+// the edge of the playable map (the whole valley in the open world, Baldy's box otherwise), m metres inside
+function outOfWorld(x,z,m=30){return WLD.on?(x<WLD.x0+m||x>WLD.x1-m||z<WLD.z0+m||z>WLD.z1-m):(Math.abs(x)>W/2-m||Math.abs(z)>Hd/2-m);}
+function inB(x,z){return x>-W/2&&x<W/2&&z>-Hd/2&&z<Hd/2;}
+// 0 at a box edge, 1 once REG_BLEND m inside (smooth), so heights and relief cross region edges without a step
+function edgeW(x,z,x0,z0,x1,z1){const d=Math.min(x-x0,x1-x,z-z0,z1-z); if(d<=0)return 0; if(d>=REG_BLEND)return 1; const t=d/REG_BLEND; return t*t*(3-2*t);}
+async function loadPx(url){const r=await fetch(url); if(!r.ok)throw new Error(url+' '+r.status);
+  const b=await createImageBitmap(await r.blob(),{colorSpaceConversion:'none',premultiplyAlpha:'none'}); const c=document.createElement('canvas'); c.width=b.width; c.height=b.height;
+  const x=c.getContext('2d',{willReadFrequently:true}); x.drawImage(b,0,0); return {w:b.width,h:b.height,d:x.getImageData(0,0,b.width,b.height).data};}
+async function loadWorld(){
+  if(typeof TESTMAP!=='undefined'&&TESTMAP)return;
+  try{
+    const J=await (await fetch('world/world.json')).json(), S=await (await fetch('world/sat.json')).json();
+    const [D,F,O]=await Promise.all([loadPx('world/world_dem.png'),loadPx('world/world_forest.png'),fetch('world/osm.json').then(r=>r.json())]);
+    Object.assign(WLD,{nx:J.nx,nz:J.nz,x0:J.x0,x1:J.x1,z0:J.z0,z1:J.z1,dx:(J.x1-J.x0)/(J.nx-1),dz:(J.z1-J.z0)/(J.nz-1),fw:S.fw,fh:S.fh,fs:S.fs,osm:O});
+    WLD.dem=new Float32Array(J.nx*J.nz); for(let i=0;i<J.nx*J.nz;i++)WLD.dem[i]=(D.d[i*4]*256+D.d[i*4+1])/10-BASE;
+    WLD.forest=new Uint8Array(S.fw*S.fh); for(let i=0;i<S.fw*S.fh;i++)WLD.forest[i]=F.d[i*4];
+    for(const name of ['dollar'])REG.push(await loadRegion(name));
+    WLD.on=true;
+  }catch(e){console.warn('open world data missing, Baldy only',e);}
+}
+async function loadRegion(name){
+  const J=await (await fetch('world/'+name+'.json')).json(), [B,Dt]=await Promise.all([loadPx('world/'+name+'_dem.png'),loadPx('world/'+name+'_detail.png')]);
+  const R={name,x0:J.x0,x1:J.x1,z0:J.z0,z1:J.z1,nx:J.nx,nz:J.nz,rw:J.rw,rh:J.rh}; R.dx=(R.x1-R.x0)/(R.nx-1); R.dz=(R.z1-R.z0)/(R.nz-1);
+  R.hgt=new Float32Array(R.nx*R.nz); for(let i=0;i<R.nx*R.nz;i++)R.hgt[i]=(B.d[i*4]*256+B.d[i*4+1])/10-BASE;
+  const n=R.rw*R.rh; R.res=new Float32Array(n); R.rock=new Uint8Array(n); R.groom=new Uint8Array(n);
+  for(let i=0;i<n;i++){R.res[i]=(Dt.d[i*4]-128)*0.04; R.rock[i]=Dt.d[i*4+1]; R.groom[i]=Dt.d[i*4+2];}
+  return R;}
+// bilinear sample of an nx×nz vertex grid spanning [x0,x1]×[z0,z1]
+function gridS(A,nx,nz,x0,z0,x1,z1,x,z){let gx=(x-x0)/(x1-x0)*(nx-1), gz=(z-z0)/(z1-z0)*(nz-1);
+  gx=gx<0?0:gx>nx-1.001?nx-1.001:gx; gz=gz<0?0:gz>nz-1.001?nz-1.001:gz; const i=gx|0,j=gz|0,fx=gx-i,fz=gz-j,k=j*nx+i;
+  return (A[k]*(1-fx)+A[k+1]*fx)*(1-fz)+(A[k+nx]*(1-fx)+A[k+nx+1]*fx)*fz;}
+function Hw(x,z){return gridS(WLD.dem,WLD.nx,WLD.nz,WLD.x0,WLD.z0,WLD.x1,WLD.z1,x,z);}
+// bare ground outside Baldy's box: the valley grid, with lidar regions blended in
+function regHb(x,z){let h=Hw(x,z); for(const R of REG){const w=edgeW(x,z,R.x0,R.z0,R.x1,R.z1); if(w>0)h+=(gridS(R.hgt,R.nx,R.nz,R.x0,R.z0,R.x1,R.z1,x,z)-h)*w;} return h;}
+function regRes(x,z){for(const R of REG){const w=edgeW(x,z,R.x0,R.z0,R.x1,R.z1); if(w>0)return w*gridS(R.res,R.rw,R.rh,R.x0,R.z0,R.x1,R.z1,x,z);} return 0;}
+function regIn(R,x,z){return x>R.x0&&x<R.x1&&z>R.z0&&z<R.z1;}
+function regGroom(x,z){for(const R of REG)if(regIn(R,x,z))return gridS(R.groom,R.rw,R.rh,R.x0,R.z0,R.x1,R.z1,x,z)/255; return 0;}
+function regRock(x,z){for(const R of REG)if(regIn(R,x,z))return gridS(R.rock,R.rw,R.rh,R.x0,R.z0,R.x1,R.z1,x,z)/255; return 0;}
+// tree canopy 0..1 from the valley photo (pixel centres on an fs-metre grid); groomed region snow stays open
+function worldForest(x,z){if(!WLD.forest)return 0; const f=gridS(WLD.forest,WLD.fw,WLD.fh,WLD.x0+WLD.fs/2,WLD.z0+WLD.fs/2,WLD.x0+WLD.fs*(WLD.fw-0.5),WLD.z0+WLD.fs*(WLD.fh-0.5),x,z)/255;
+  // the photo classifier gives sagebrush shade ~0.2-0.45; real conifer canopy reads 0.6-1, so only that becomes forest
+  const t=(f-0.38)/0.5; return t>0?Math.min(1,t)*(1-Math.min(1,regGroom(x,z)*2)):0;}
+// valley powder + sun crust on a 30 m grid, the same snow model as Baldy (buildPowder) run over the valley
+function worldPow(x,z,which){const A=which?WLD.crust:WLD.pow; return A?gridS(A,WLD.pn,WLD.pm,WLD.x0,WLD.z0,WLD.x0+(WLD.pn-1)*WLD.ps,WLD.z0+(WLD.pm-1)*WLD.ps,x,z):0;}
+function buildWorldPowder(){
+  const ps=WLD.ps, n=Math.floor((WLD.x1-WLD.x0)/ps)+1, m=Math.floor((WLD.z1-WLD.z0)/ps)+1, hg=new Float32Array(n*m), cv=new Float32Array(n*m);
+  for(let j=0;j<m;j++)for(let i=0;i<n;i++){const x=WLD.x0+i*ps, z=WLD.z0+j*ps; hg[j*n+i]=regHb(x,z); cv[j*n+i]=worldForest(x,z);}
+  const P=powderGrid(hg,cv,n,m,ps,ps); Object.assign(WLD,{pow:P.pow,crust:P.crust,pn:n,pm:m});}
+// Dollar's real runs (OpenStreetMap pistes, merged by name, oriented top to bottom) join Baldy's LINES: signs, NPCs, maps, starts
+function dollarRegionLines(){ const O=WLD.osm; if(!O)return; const R=REG.find(r=>r.name==='dollar'); if(!R)return;
+  const byName=new Map(); for(const p of O.pistes){if(!p.n)continue; const pts=[]; for(let i=0;i<p.p.length;i+=2)pts.push([p.p[i]/10,p.p[i+1]/10]);
+    if(!regIn(R,pts[0][0],pts[0][1]))continue; if(Hb(...pts[0])<Hb(...pts[pts.length-1]))pts.reverse(); (byName.get(p.n)||byName.set(p.n,{d:p.d,segs:[]}).get(p.n)).segs.push(pts);}
+  for(const [n,v] of byName){ if(LINES.runs.some(r=>r.n===n))continue; const all=v.segs.flat(); let top=all[0],bot=all[0]; for(const q of all){if(Hb(...q)>Hb(...top))top=q; if(Hb(...q)<Hb(...bot))bot=q;}
+    LINES.runs.push({n,k:v.d==='advanced'||v.d==='expert'?'chute':'run',top,bot,drop:Math.round(Hb(...top)-Hb(...bot)),segs:v.segs,area:'dollar',d:v.d});}}
 // ---------- snow height: H() is the surface you ride (terrain + park + features + editor), Hb() the bare DEM, normals, lat/lon ----------
 function groundY(x,z,sinkMax=1.2){const h=H(x,z), lo=Hb(x,z)-0.45; return h-Math.min(sinkMax,Math.max(0,h-lo))*0.8-0.1;}
 function H(x,z){
@@ -666,6 +740,9 @@ function H(x,z){
 // fine wind ripples: drawn but too small to steer the skier
 function fineSnow(x,z){const gr=GROOM(x,z), k=gr>0.6?0.15:0.5+1.3*(1-Math.min(1,gr*2));return TER.ripples*k*(0.05*vnoise(x/2.6,z/2.6)+0.025*vnoise(x/1.1+7.1,z/0.8-3.3));}
 function Hb(x,z){
+  if(WLD.on){const wb=inB(x,z)?edgeW(x,z,-W/2,-Hd/2,W/2,Hd/2):0; if(wb>=1)return HbB(x,z); const h=regHb(x,z); return wb>0?h+(HbB(x,z)-h)*wb:h;}
+  return HbB(x,z);}
+function HbB(x,z){
   let gx=(x+W/2)/DX, gz=(z+Hd/2)/DZ;
   gx=Math.min(Math.max(gx,0),N-1.001); gz=Math.min(Math.max(gz,0),N-1.001);
   const i=gx|0,j=gz|0,fx=gx-i,fz=gz-j,k=j*N+i;
@@ -673,6 +750,7 @@ function Hb(x,z){
   return (a*(1-fx)+b*fx)*(1-fz)+(c*(1-fx)+e*fx)*fz;
 }
 function COV(x,z){
+  if(WLD.on&&!inB(x,z))return worldForest(x,z);
   let gx=(x+W/2)/DX, gz=(z+Hd/2)/DZ;
   gx=Math.min(Math.max(gx,0),N-1.001); gz=Math.min(Math.max(gz,0),N-1.001);
   const i=gx|0,j=gz|0,fx=gx-i,fz=gz-j,k=j*N+i;
@@ -927,57 +1005,41 @@ function setQuality(k){QK=k;Q=QUALITY[k];if(typeof DR!=='undefined')DR.pr=0;try{
 function resize(){const w=innerWidth,h=innerHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();if(composer){composer.setPixelRatio(renderer.getPixelRatio());composer.setSize(w,h);}}
 addEventListener('resize',resize); resize(); setupPost();
 
-// ---------- DOLLAR MOUNTAIN (?map=dollar): Sun Valley's park hill on real 3DEP elevation, with a big-jump line and a jump customizer ----------
-// Terrain comes from tools/dollar/make_dollar.py (dollar/dollar.png + dollar/detail.png). Runs are traced down the real fall lines
-// from the summit; the jumps, small line and rails are ordinary editor objects (F4, or J for the jump customizer).
-const DL={ver:1, summit:null, paths:{}, big:[[3.4,30,14],[4.0,31,17],[4.6,32,20]], small:[[1.4,24,4],[2.0,26,6],[2.6,27,9]], spacing:[105,80], groomW:60, treeClear:70};
-if(DOLLAR)LIFTS.length=0; // Dollar's chairs are not modelled yet: hike or use the menu starts
-// coarse-grid height straight from the DEM (used before the full height function is ready)
-function dlH(x,z){const gx=Math.min(N-1.001,Math.max(0,(x+W/2)/DX)), gz=Math.min(N-1.001,Math.max(0,(z+Hd/2)/DZ)), i=gx|0, j=gz|0, fx=gx-i, fz=gz-j, k=j*N+i;
-  return (hgt[k]*(1-fx)+hgt[k+1]*fx)*(1-fz)+(hgt[k+N]*(1-fx)+hgt[k+N+1]*fx)*fz;}
-// follow the fall line from (x,z): points every `step` m until the ground goes flat or the map ends
-function dlFall(x,z,step=8,maxN=240){const pts=[[x,z]]; for(let s=0;s<maxN;s++){const e=3, gx=dlH(x+e,z)-dlH(x-e,z), gz=dlH(x,z+e)-dlH(x,z-e), gl=Math.hypot(gx,gz)/(2*e);
-  if(gl<0.035||Math.abs(x)>W/2-60||Math.abs(z)>Hd/2-60)break; x-=gx/(gl*2*e)*step; z-=gz/(gl*2*e)*step; pts.push([x,z]);} return pts;}
-function dlPitch(p,i,span=6){const a=p[Math.max(0,i-span)], b=p[Math.min(p.length-1,i+span)]; return Math.atan2(dlH(a[0],a[1])-dlH(b[0],b[1]),Math.hypot(b[0]-a[0],b[1]-a[1]))*180/Math.PI;}
-function dollarLayers(){
-  featA=new Float32Array(RW*RH); stA=new Uint8Array(RW*RH); srA=new Uint8Array(RW*RH); satA=new Uint8Array(RW*RH*3); forA=new Uint8Array(RW*RH);
-  for(let i=0;i<RW*RH;i++){satA[i*3]=236; satA[i*3+1]=240; satA[i*3+2]=246;} // a bare hill under snow
-  // summit = highest point in the middle of the map
-  let best=-1e9; for(let j=N*0.25|0;j<N*0.75;j++)for(let i=N*0.25|0;i<N*0.75;i++){const v=hgt[j*N+i]; if(v>best){best=v; DL.summit=[i*DX-W/2,j*DZ-Hd/2];}}
-  const [sx,sz]=DL.summit, from=(deg,r=30)=>{const a=deg*Math.PI/180; return dlFall(sx+Math.sin(a)*r,sz-Math.cos(a)*r);};
-  DL.paths={north:from(0), park:from(330), west:from(285), south:from(180), east:from(120)};
-  const names={north:'Dollar Face',park:'Big Jump Line',west:'Westside',south:'South Slope',east:'Elkhorn Side'}, runs=[];
-  for(const [k,p] of Object.entries(DL.paths)){if(p.length<10)continue; const drop=Math.round(dlH(...p[0])-dlH(...p[p.length-1])); let mx=0; for(let i=0;i<p.length;i++)mx=Math.max(mx,dlPitch(p,i));
-    runs.push({n:names[k],k:mx>27?'chute':'run',top:p[0],bot:p[p.length-1],drop,segs:[p]});}
-  LINES={runs,lines:runs.map(r=>({t:r.n,k:r.k,drop:r.drop,runs:[r.n],top:r.top,bot:r.bot}))};
-  // groomed lanes along the runs (DL.groomW m wide), natural packed snow between them; conifers in the gullies well off the runs
-  const dist=new Float32Array(RW*RH).fill(1e9), cell=W/RW;
-  for(const r of runs)for(const [px,pz] of r.segs[0]){const ci=Math.round((px+W/2)/cell), cj=Math.round((pz+Hd/2)/cell), R=Math.ceil(DL.treeClear/cell);
-    for(let j=Math.max(0,cj-R);j<=Math.min(RH-1,cj+R);j++)for(let i=Math.max(0,ci-R);i<=Math.min(RW-1,ci+R);i++){const d=Math.hypot(i-ci,j-cj)*cell, k=j*RW+i; if(d<dist[k])dist[k]=d;}}
-  let hmin=1e9, hmax=-1e9; for(const v of hgt){if(v<hmin)hmin=v; if(v>hmax)hmax=v;}
-  for(let j=2;j<RH-2;j++)for(let i=2;i<RW-2;i++){const k=j*RW+i, d=dist[k], x=(i+0.5)*cell-W/2, z=(j+0.5)*cell-Hd/2;
-    groomA[k]=Math.round(255*(d<DL.groomW/2?1:Math.max(0.1,1-(d-DL.groomW/2)/20)));
-    const e=12, lap=(dlH(x+e,z)+dlH(x-e,z)+dlH(x,z+e)+dlH(x,z-e)-4*dlH(x,z))/(e*e), low=1-(dlH(x,z)-hmin)/(hmax-hmin);
-    const gully=Math.min(1,Math.max(0,lap*40)), clear=Math.min(1,Math.max(0,(d-DL.treeClear)/40));
-    forA[k]=Math.round(255*Math.min(0.85,clear*(gully*0.9+0.25*low*low)*(0.6+0.4*vnoise(x*0.02,z*0.02))));}
-}
-function dollarStarts(){const P=DL.paths, at=(p,d)=>p[Math.min(p.length-1,Math.round(d/8))];
-  starts.summit=at(P.north,40); starts.round=at(P.north,250); starts.powder=at(P.west,0); starts.small=at(P.south,Math.max(0,dlJumpStart(P.south)-60)); starts.park=at(P.park,Math.max(0,dlJumpStart(P.park)-70));}
-// where the big-jump line starts: first point past the steep top where the slope settles under 16°
-function dlJumpStart(p){for(let i=20;i<p.length-40;i++)if(dlPitch(p,i)<16&&dlPitch(p,i+12)<16)return i*8; return 200;}
-function dollarSeed(){ED.objs.length=0; const add=(t,x,z,rot,p,name)=>{const o={id:ED.nextId++,t,x,z,rot,name,p:Object.assign(edDefaults(t),p)}; ED.objs.push(o); return o;};
-  const place=(p,d)=>{const i=Math.min(p.length-2,Math.round(d/8)), a=p[i], b=p[Math.min(p.length-1,i+3)]; return [a[0],a[1],Math.atan2(b[0]-a[0],b[1]-a[1])];};
-  // three big tables down the jump line, spaced so each landing runs out before the next run-in
-  const P=DL.paths.park; let d=dlJumpStart(P);
-  DL.big.forEach(([lip,ang,gap],k)=>{const [x,z,rot]=place(P,d); add('kicker',x,z,rot,{lip,ang,gap,width:+(2*(4+lip*0.9)).toFixed(1),landAng:kLandAng(lip),vIn:14},'Dollar big '+(k+1)); d+=DL.spacing[0]+gap;});
-  // a small line on the face next to it
-  // a small line beside it: the same fall line shifted DL.side m across the slope (both drainages meet lower down)
-  // the small line + rail garden on the South Slope (the north-west fall lines all funnel into the big line's gully)
-  const Q=DL.paths.south; let e=dlJumpStart(Q);
-  DL.small.forEach(([lip,ang,gap],k)=>{const [x,z,rot]=place(Q,e); add('kicker',x,z,rot,{lip,ang,gap,width:+(2*(3.5+lip*0.9)).toFixed(1),landAng:kLandAng(lip),vIn:11},'Dollar small '+(k+1)); e+=DL.spacing[1]+gap;});
-  // rail garden at the bottom of the small line: two rows across the fall line
-  for(let r=0;r<6;r++){const [x,z,rot]=place(Q,e+20+Math.floor(r/2)*28), s=r%2?1:-1; add('rail',x+Math.cos(rot)*7*s,z-Math.sin(rot)*7*s,rot,{kind:r,follow:1},'Dollar rail '+(r+1));}
-  ED.parkSeeded=true; ED.railSeeded=true;}
+// ---------- DOLLAR MOUNTAIN: Sun Valley's park hill, part of the open world (real 1 m lidar, real runs, lifts and lodge from OSM) ----------
+// Terrain + grooming: world/dollar_* (tools/world/make_region.mjs + make_dollar.mjs). Runs: OSM pistes (dollarRegionLines).
+// Lifts: OSM aerialways (Dollar, Half Dollar, Quarter Dollar, Elkhorn, the carpets) joined to LIFTS here. Lodge + base village: world/osm.json buildings (25_towns).
+// The big-jump line sits where the real one is: the three big tables just skier's left of the Half Dollar chair, located from
+// the snow piles that outlast summer in the aerial photo. Small line + rails go in Prospector Park. All are editor objects (F4 / J).
+const DL={ver:2,
+  big:{pts:[[-114.34847,43.68824],[-114.34812,43.68870],[-114.34776,43.68915]], size:[[3.4,30,14],[3.8,31,16],[4.2,32,18]]}, // top to bottom: [lon,lat] pile centres, [lip m, lip deg, gap m]
+  small:{run:'Prospector Park', size:[[1.4,24,4],[2.0,26,6],[2.6,27,9]]},
+  pipe:[-114.34805,43.68492]};
+// Dollar's chairs + carpets from OSM (Baldy's chairs already came from Overture in LIFTS)
+function dollarLifts(){ if(!WLD.osm)return; for(const L of WLD.osm.lifts){ if(!['chair_lift','magic_carpet','platter','rope_tow','gondola'].includes(L.c))continue;
+  if(LIFTS.some(q=>q.n===L.n))continue; const a=L.p[0], b=L.p[L.p.length-1]; const [ax,az]=lonlat(a[1],a[0]), [bx,bz]=lonlat(b[1],b[0]);
+  const p=Hb(ax,az)<Hb(bx,bz)?L.p:L.p.slice().reverse(); LIFTS.push({n:L.n,c:L.c==='chair_lift'?'chair_lift':'carpet',p});}}
+function dlRun(n){return LINES.runs.find(r=>r.n===n&&r.area==='dollar');}
+// fall-line direction (unit, downhill) at a point, from the bare ground
+function dlDown(x,z,e=6){const gx=Hb(x+e,z)-Hb(x-e,z), gz=Hb(x,z+e)-Hb(x,z-e), l=Math.hypot(gx,gz)||1; return [-gx/l,-gz/l];}
+function dollarStarts(){ if(!WLD.on)return; const top=LIFTS.find(l=>l.n==='Dollar'), hd=LIFTS.find(l=>l.n==='Half Dollar');
+  if(top){const q=top.p[top.p.length-1], [x,z]=lonlat(q[1],q[0]), [dx,dz]=dlDown(x,z,10); starts.dollar=[x+dx*28,z+dz*28];}
+  // big line: start 80 m above the top table, on the line itself (it runs NE down to the lodge), facing down it
+  const [jx,jz]=lonlat(DL.big.pts[0][1],DL.big.pts[0][0]), [kx,kz]=lonlat(DL.big.pts[2][1],DL.big.pts[2][0]), l=Math.hypot(kx-jx,kz-jz), ux=(kx-jx)/l, uz=(kz-jz)/l;
+  starts.dollarPark=[jx-ux*80,jz-uz*80]; DL.lineDir=[ux,uz];
+  if(hd){const q=hd.p[hd.p.length-1]; const [x,z]=lonlat(q[1],q[0]); starts.halfDollar=[x+4,z+4];}}
+function dollarSeed(){ if(!WLD.on)return; const add=(t,x,z,rot,p,name)=>{const o={id:ED.nextId++,t,x,z,rot,name,p:Object.assign(edDefaults(t),p)}; ED.objs.push(o); return o;};
+  // big line: each pile is the whole table; the object starts at the foot of the take-off, a ramp + half a gap above the pile centre
+  const P=DL.big.pts.map(([lon,lat])=>lonlat(lat,lon));
+  P.forEach(([x,z],k)=>{const [lip,ang,gap]=DL.big.size[k], nx=P[Math.min(2,k+1)], pv=P[Math.max(0,k-1)], dx=nx[0]-pv[0], dz=nx[1]-pv[1], l=Math.hypot(dx,dz), ux=dx/l, uz=dz/l;
+    const back=2*lip/Math.tan(ang*Math.PI/180)+gap*0.5; add('kicker',x-ux*back,z-uz*back,Math.atan2(ux,uz),{lip,ang,gap,width:+(2*(4+lip*0.9)).toFixed(1),landAng:kLandAng(lip),vIn:14},'Dollar big '+(k+1));});
+  // small line + rails down Prospector Park (the real park run's name), spaced along its OSM line
+  const r=dlRun(DL.small.run); if(r){const sg=r.segs.reduce((a,b)=>b.length>a.length?b:a), pts=[]; // resample every 4 m
+    for(let i=1;i<sg.length;i++){const a=sg[i-1],b=sg[i],n=Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1])/4); for(let k=0;k<n;k++)pts.push([a[0]+(b[0]-a[0])*k/n,a[1]+(b[1]-a[1])*k/n]);}
+    const at=d=>{const i=Math.min(pts.length-3,Math.max(0,Math.round(d/4))), a=pts[i], b=pts[i+2]; return [a[0],a[1],Math.atan2(b[0]-a[0],b[1]-a[1])];};
+    let d=Math.min(60,pts.length*4*0.15);
+    DL.small.size.forEach(([lip,ang,gap],k)=>{const [x,z,rot]=at(d); add('kicker',x,z,rot,{lip,ang,gap,width:+(2*(3.5+lip*0.9)).toFixed(1),landAng:kLandAng(lip),vIn:11},'Prospector '+(k+1)); d+=55+gap;});
+    for(let q=0;q<4;q++){const [x,z,rot]=at(d+15+Math.floor(q/2)*26), s=q%2?1:-1; add('rail',x+Math.cos(rot)*6*s,z-Math.sin(rot)*6*s,rot,{kind:q,follow:1},'Prospector rail '+(q+1));}}
+  ED.dollarSeeded=true;}
 // snow surface textures, generated once: a tileable crust/ripple normal map and a sparse glitter map
 function periodicNoiseTex(size,cells,oct){
   const h=new Float32Array(size*size);
@@ -1057,7 +1119,7 @@ function buildTerrain(){
   const g=new THREE.BufferGeometry();
   const pos=new Float32Array(N*N*3), col=new Float32Array(N*N*3), uv=new Float32Array(N*N*2), sf=new Float32Array(N*N*3), cu=new Float32Array(N*N*2);
   const nv=new THREE.Vector3(), tmp=new THREE.Color();
-  for(let j=0;j<N;j++)for(let i=0;i<N;i++){
+  for(let j=0;j<N;j++)for(let i=0;i<N;i++){ if(WLD.on)break;
     const k=j*N+i, x=i*DX-W/2, z=j*DZ-Hd/2;
     pos[k*3]=x; pos[k*3+1]=hgt[k]-0.45; pos[k*3+2]=z; uv[k*2]=x/5; uv[k*2+1]=z/5;
     normalAt(x,z,nv,DX*0.8); terrainColor(x,z,nv,tmp,TER.satBlend);
@@ -1081,7 +1143,7 @@ function buildTerrain(){
     sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nuniform vec4 uPatch; varying vec2 vFarXZ;')
       .replace('void main() {','void main() {\n  if(uPatch.w>0.5&&abs(vFarXZ.x-uPatch.x)<uPatch.z&&abs(vFarXZ.y-uPatch.y)<uPatch.z)discard;'); };
   farMat.customProgramCacheKey=()=>'farSnow';
-  const m=new THREE.Mesh(g,farMat); m.receiveShadow=true; scene.add(m); farMesh=m;
+  if(WLD.on){g.dispose(); wtInit();} else {const m=new THREE.Mesh(g,farMat); m.receiveShadow=true; scene.add(m); farMesh=m;} // open world: streamed quadtree (19_world_terrain)
   buildPatch();
   buildKickers();
 }
@@ -1131,7 +1193,7 @@ function patchRows(g,cx,cz,ca,sa,j0,j1){
   for(let j=j0;j<j1;j++)for(let i=0;i<n;i++){const k=j*n+i, px=x0+i*PSTEP, pz=z0+j*PSTEP;
     // fade the detail out toward the edge so the patch blends into the far terrain
     const e=Math.min(i,j,PS-i,PS-j)/14, f=Math.min(1,e);
-    P[k*3]=px; P[k*3+1]=Hb(px,pz)+(H(px,pz)-Hb(px,pz)-parkH(px,pz)-edCover(px,pz)+fineSnow(px,pz)+0.02)*f-0.45*(1-f); P[k*3+2]=pz; U[k*2]=px/5; U[k*2+1]=pz/5; // kickers have their own crisp mesh
+    P[k*3]=px; const hb=Hb(px,pz)+(WLD.on?RES(px,pz):0); P[k*3+1]=hb+(H(px,pz)-hb-parkH(px,pz)-edCover(px,pz)+fineSnow(px,pz)+0.02)*f-0.45*(1-f); // edge fades onto the world nodes (bare + lidar relief, 0.45 under) P[k*3+2]=pz; U[k*2]=px/5; U[k*2+1]=pz/5; // kickers have their own crisp mesh
     normalAt(px,pz,nv); NN[k*3]=nv.x; NN[k*3+1]=nv.y; NN[k*3+2]=nv.z; terrainColor(px,pz,nv,tmp,TER.satBlend*(1-f)); C[k*3]=tmp.r; C[k*3+1]=tmp.g; C[k*3+2]=tmp.b;
     const gr=GROOM(px,pz), rx=px-cx, rz=pz-cz; SF[k*3]=Math.max(0,(gr-0.6)/0.4); SF[k*3+1]=Math.max(ROCKM(px,pz),Math.min(1,Math.max(0,(1-nv.y-0.32)*6))); SF[k*3+2]=(1-Math.min(1,gr*1.6))*(1-0.75*Math.min(1,POW(px,pz)/0.45));
     CU[k*2]=(rx*ca-rz*sa)/0.9; CU[k*2+1]=(rx*sa+rz*ca)/6;}
@@ -1164,6 +1226,77 @@ function drawnSnowY(x,z){
   let pat=null; if(patch.mesh){const P=patch.mesh.geometry.attributes.position.array, n=PS+1, px=(x-P[0])/PSTEP, pz=(z-P[2])/PSTEP;
     if(px>=0&&pz>=0&&px<PS&&pz<PS)pat=tri(P,n,px|0,pz|0,px-(px|0),pz-(pz|0),1,3);}
   return {far,farShown,pat,drawn:Math.max(farShown?far:-1e9,pat??-1e9),pcx:patch.cx,pcz:patch.cz,job:!!patch.job};
+}
+// ---------- WORLD TERRAIN: streamed quadtree over the whole valley (replaces the single 15 m Baldy mesh in the open world) ----------
+// Every node is the same 64×64-cell grid; a node splits into four when the camera is closer than WT.split × its size, down to
+// 256 m leaves (4 m cells, lidar relief included). So detail is dense only near you and the far valley costs a few big nodes.
+// A parent stays drawn until all four children are built (no holes); builds run in the background under a per-frame time budget,
+// closest first; nodes nobody has drawn for a while are freed (LRU). Skirts hide cracks between neighbours of different detail.
+// The 1.5 m detail patch (18_terrain_mesh) still rides on top near you; these nodes discard inside it (farMat's patch hole).
+const WT={cells:64, leaf:256, split:1.5, budget:4, keep:20, maxNodes:420, root:null, nodes:0, built:0, ms:0, drawn:0, queue:[], idx:null, mat:null, t:0};
+function wtMat(){ if(WT.mat)return WT.mat;
+  // farMat minus the per-vertex uv/cuv attributes (derived from position here, saving 16 bytes a vertex across hundreds of nodes)
+  const m=farMat.clone(), fb=farMat.onBeforeCompile;
+  m.onBeforeCompile=sh=>{fb(sh); sh.vertexShader=sh.vertexShader.replace('vSurf=surf; vCuv=cuv; vWuv=uv;','vSurf=surf; vCuv=position.xz; vWuv=position.xz/5.0;\n #ifdef USE_NORMALMAP\n vNormalMapUv=(normalMapTransform*vec3(position.xz/5.0,1.0)).xy;\n #endif');};
+  m.customProgramCacheKey=()=>'worldSnow'; WT.mat=m; return m;}
+function wtIndex(){ if(WT.idx)return WT.idx; const n=WT.cells, v=n+1, I=[];
+  for(let j=0;j<n;j++)for(let i=0;i<n;i++){const a=j*v+i,b=a+1,c=a+v,d=c+1; I.push(a,c,b,b,c,d);}
+  // skirts: one ring of extra vertices (after the grid) hanging under each edge, in edge order N, S, W, E
+  const s0=v*v;
+  const sk=(list)=>{for(let q=0;q<list.length-1;q++){const [a,A]=list[q],[b,B]=list[q+1]; I.push(a,A,b,b,A,B, a,b,A,b,B,A);}}; // both windings: seen from either side
+  const N=[],S=[],Wl=[],E=[]; for(let i=0;i<v;i++){N.push([i,s0+i]); S.push([n*v+i,s0+v+i]); Wl.push([i*v,s0+2*v+i]); E.push([i*v+n,s0+3*v+i]);}
+  sk(N); sk(S); sk(Wl); sk(E);
+  WT.idx=new THREE.BufferAttribute(new Uint32Array(I),1); return WT.idx;}
+function wtNode(lv,x0,z0,size,parent){return {lv,x0,z0,size,parent,kids:null,mesh:null,used:0,queued:false,cx:x0+size/2,cz:z0+size/2,y:0};}
+function wtInit(){ system('worldTerrain',{step:6,name:'Open-world terrain streaming (detail near you, coarse far away)',status:'live',live:true,settings:[   {g:'Performance',lab:'Terrain detail distance (node splits at this × its size)',mn:1,mx:3,st:0.1,get:()=>WT.split,set:v=>{WT.split=v;},def:1.5},   {g:'Performance',lab:'Terrain build budget per frame (ms)',mn:1,mx:12,st:0.5,get:()=>WT.budget,set:v=>{WT.budget=v;},def:4}]});
+  const cx=(WLD.x0+WLD.x1)/2, cz=(WLD.z0+WLD.z1)/2, S0=WT.leaf*128; WT.root=wtNode(0,cx-S0/2,cz-S0/2,S0,null); wtBuild(WT.root);}
+// build one node's mesh: heights (+lidar relief on fine nodes), normals from the node's own grid, colour from the snow model
+function wtBuild(nd){ const t0=performance.now(), n=WT.cells, v=n+1, st=nd.size/n, fine=st<=8.01, G=v+2;
+  const h=new Float32Array(G*G);
+  for(let j=0;j<G;j++)for(let i=0;i<G;i++){const x=nd.x0+(i-1)*st, z=nd.z0+(j-1)*st; h[j*G+i]=Hb(x,z)+(fine?RES(x,z):0)-0.45;}
+  const nv=v*v+4*v, P=new Float32Array(nv*3), Nn=new Int8Array(nv*3), C=new Uint8Array(nv*3), SF=new Uint8Array(nv*3), nrm=new THREE.Vector3(), col=new THREE.Color();
+  let ymin=1e9,ymax=-1e9;
+  for(let j=0;j<v;j++)for(let i=0;i<v;i++){const k=j*v+i, x=nd.x0+i*st, z=nd.z0+j*st, g=(j+1)*G+i+1, y=h[g];
+    P[k*3]=x; P[k*3+1]=y; P[k*3+2]=z; ymin=Math.min(ymin,y); ymax=Math.max(ymax,y);
+    nrm.set(-(h[g+1]-h[g-1])/(2*st),1,-(h[g+G]-h[g-G])/(2*st)).normalize(); Nn[k*3]=nrm.x*127; Nn[k*3+1]=nrm.y*127; Nn[k*3+2]=nrm.z*127;
+    // colour: coarse nodes average a few samples so 30-120 m cells don't alias the forest/run pattern into noise
+    if(st<=12){terrainColor(x,z,nrm,col,TER.satBlend);} else {let r=0,gg=0,b=0; const o=st*0.3;
+      for(const [a,c] of [[0,0],[o,o],[-o,o],[o,-o],[-o,-o]]){terrainColor(x+a,z+c,nrm,col,TER.satBlend); r+=col.r; gg+=col.g; b+=col.b;} col.setRGB(r/5,gg/5,b/5);}
+    C[k*3]=Math.min(255,col.r*255); C[k*3+1]=Math.min(255,col.g*255); C[k*3+2]=Math.min(255,col.b*255);
+    const gr=GROOM(x,z); SF[k*3]=0; SF[k*3+1]=Math.min(255,ROCKM(x,z)*255); SF[k*3+2]=Math.min(255,(1-Math.min(1,gr*1.6))*(1-0.75*Math.min(1,POW(x,z)/0.45))*255);}
+  // skirts copy their edge vertex, dropped by a few cells' worth of height
+  const drop=Math.max(3,st*1.2); const edges=[i=>i, i=>n*v+i, i=>i*v, i=>i*v+n];
+  edges.forEach((f,e)=>{for(let i=0;i<v;i++){const a=f(i), b=v*v+e*v+i; for(let c=0;c<3;c++){P[b*3+c]=P[a*3+c]; Nn[b*3+c]=Nn[a*3+c]; C[b*3+c]=C[a*3+c]; SF[b*3+c]=SF[a*3+c];} P[b*3+1]-=drop;}});
+  const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.BufferAttribute(P,3)); g.setAttribute('normal',new THREE.BufferAttribute(Nn,3,true));
+  g.setAttribute('color',new THREE.BufferAttribute(C,3,true)); g.setAttribute('surf',new THREE.BufferAttribute(SF,3,true)); g.setIndex(wtIndex());
+  g.boundingBox=new THREE.Box3(new THREE.Vector3(nd.x0,ymin-drop,nd.z0),new THREE.Vector3(nd.x0+nd.size,ymax,nd.z0+nd.size)); g.boundingSphere=g.boundingBox.getBoundingSphere(new THREE.Sphere());
+  for(const k in g.attributes)g.attributes[k].onUpload(ttDrop); // the GPU has it: free the JS copy (hundreds of nodes)
+  const m=new THREE.Mesh(g,wtMat()); m.receiveShadow=true; m.matrixAutoUpdate=false; m.visible=false; scene.add(m);
+  nd.mesh=m; nd.y=(ymin+ymax)/2; nd.queued=false; WT.nodes++; WT.built++; WT.ms+=performance.now()-t0;}
+function wtFree(nd){ if(nd.mesh){scene.remove(nd.mesh); nd.mesh.geometry.dispose(); nd.mesh=null; WT.nodes--;} if(nd.kids)for(const k of nd.kids)wtFree(k); nd.kids=null;}
+function wtWant(nd,cx,cy,cz){ if(nd.size<=WT.leaf)return false;
+  const dx=Math.max(nd.x0-cx,0,cx-nd.x0-nd.size), dz=Math.max(nd.z0-cz,0,cz-nd.z0-nd.size), dy=Math.max(0,cy-nd.y-nd.size*0.1);
+  return Math.hypot(dx,dz,dy)<WT.split*nd.size;}
+// pick what to draw this frame; queue missing children nearest-first
+function wtSelect(nd,cx,cy,cz,now,out){
+  if(wtWant(nd,cx,cy,cz)){
+    if(!nd.kids){const s=nd.size/2; nd.kids=[0,1,2,3].map(q=>wtNode(nd.lv+1,nd.x0+(q&1)*s,nd.z0+(q>>1)*s,s,nd));}
+    if(nd.kids.every(k=>k.mesh)){for(const k of nd.kids)wtSelect(k,cx,cy,cz,now,out); return;}
+    for(const k of nd.kids)if(!k.mesh&&!k.queued){k.queued=true; WT.queue.push(k);}
+  }
+  nd.used=now; out.push(nd);}
+let wtShown=[];
+function updateWorldTerrain(cx,cy,cz,force){ if(!WT.root)return; const now=performance.now();
+  for(const nd of WT.queue)nd.queued=false; WT.queue.length=0; // rebuilt every frame: only what is wanted right now
+  const out=[]; wtSelect(WT.root,cx,cy,cz,now,out);
+  for(const nd of wtShown)if(nd.mesh)nd.mesh.visible=false; for(const nd of out)nd.mesh.visible=true; wtShown=out; WT.drawn=out.length;
+  // build queue: nearest (relative to size) first, within the frame budget (forced: build everything needed now, e.g. teleports)
+  if(WT.queue.length){ WT.queue.sort((a,b)=>Math.hypot(a.cx-cx,a.cz-cz)/a.size-Math.hypot(b.cx-cx,b.cz-cz)/b.size);
+    const t0=performance.now(); while(WT.queue.length&&(force||performance.now()-t0<WT.budget)){const nd=WT.queue.shift(); if(!nd.mesh&&nd.parent&&nd.parent.kids&&nd.parent.kids.includes(nd))wtBuild(nd); else nd.queued=false;}
+    if(force&&!WT.queue.length){updateWorldTerrain(cx,cy,cz,true);return;} } // a forced pass keeps going until nothing is missing
+  // free whole subtrees that have not been drawn for WT.keep seconds (or the oldest when over the cap)
+  if(++WT.t%30===0){ const prune=(nd)=>{ if(!nd.kids)return; for(const k of nd.kids)prune(k);
+      const stale=nd.kids.every(k=>!k.kids&&now-k.used>WT.keep*1000&&(!k.mesh||!k.mesh.visible)); if(stale&&WT.nodes>WT.maxNodes*0.5){for(const k of nd.kids)wtFree(k); nd.kids=null;}}; prune(WT.root);}
 }
 // ski tracks: two thin grooves laid behind the skis
 const TN=900, track={pts:[],last:null};
@@ -1341,6 +1474,7 @@ function buildTrees(avoid){
     if(R()>c*0.42*TER.treeDensity) continue;
     if(avoid.some(a=>Math.hypot(a[0]-px,a[1]-pz)<TER.treeClear)) continue;
     if(nearLiftBox(px,pz)&&distToLifts(px,pz)<9) continue; // lift lines are cut through the forest
+    if(roadMask(px,pz)||nearBuilding(px,pz)||nearBuilding(px+3,pz)||nearBuilding(px-3,pz)||nearBuilding(px,pz+3)||nearBuilding(px,pz-3)) continue; // Ketchum's streets and houses
     trees.push([px,H(px,pz),pz,(0.7+R()*0.7)*TER.treeSize,null,pickVariant(H(px,pz)+BASE,R),R()]);
   }
   trees.forEach((t,i)=>{const key=Math.floor(t[0]/TG)+','+Math.floor(t[2]/TG);(treeGrid.get(key)||treeGrid.set(key,[]).get(key)).push(i);});
@@ -1369,9 +1503,40 @@ function buildTrees(avoid){
     const vlo=new THREE.InstancedMesh(tgV,mat,list.length); vlo.instanceMatrix=tm.instanceMatrix; vlo.castShadow=false; vlo.computeBoundingSphere(); vlo.visible=false; scene.add(vlo);
     const [ci,cj]=k.split(',').map(Number); chunks.push({m:tm,lo,vlo,list,hi:null,x:(ci+0.5)*CH-W/2,z:(cj+0.5)*CH-Hd/2});
   }
+  TREELOD={tg,tgLo,tgV,mat};
 }
+// ----- open world: forest chunks outside Baldy's box are generated from the valley canopy map as you approach, freed behind you -----
+let TREELOD=null; const WTREES=new Map();
+function worldTreeChunk(ci,cj){ const key=ci+','+cj, x0=ci*CH-W/2, z0=cj*CH-Hd/2, R=rng(ci*92821+cj*68917+7), step=8, list=[], grid=new Map();
+  for(let z=z0;z<z0+CH;z+=step)for(let x=x0;x<x0+CH;x+=step){ const px=x+R()*step, pz=z+R()*step, a=R(), b=R(), cR=R();
+    if(inB(px,pz)||outOfWorld(px,pz,40))continue; const c=Math.min(1,FOREST(px,pz)*1.3); if(c<0.12)continue;
+    if(GROOM(px,pz)>0.2||a>c*0.42*TER.treeDensity)continue;
+    if(roadMask(px,pz)||nearBuilding(px,pz)||nearBuilding(px+3,pz)||nearBuilding(px-3,pz)||nearBuilding(px,pz+3)||nearBuilding(px,pz-3))continue;
+    if(nearLiftBox(px,pz)&&distToLifts(px,pz)<9)continue;
+    const y=H(px,pz); list.push([px,y,pz,(0.7+b*0.7)*TER.treeSize,null,pickVariant(y+BASE,R),cR]);}
+  const c={world:true,key,list,hi:null,x:x0+CH/2,z:z0+CH/2,m:null,lo:null,vlo:null,grid};
+  list.forEach(t=>{const k=Math.floor(t[0]/TG)+','+Math.floor(t[2]/TG);(grid.get(k)||grid.set(k,[]).get(k)).push(t);});
+  if(list.length&&TREELOD){const {tg,tgLo,tgV,mat}=TREELOD, M=new THREE.Matrix4(),q=new THREE.Quaternion(),S=new THREE.Vector3(),Pv=new THREE.Vector3(),Y=new THREE.Vector3(0,1,0);
+    const tm=new THREE.InstancedMesh(tg,mat,list.length);
+    list.forEach((t,i)=>{q.setFromAxisAngle(Y,t[0]*7.1);S.set(t[3],t[3]*(0.9+0.3*Math.sin(t[2])),t[3]);Pv.set(t[0],groundY(t[0],t[2])-0.25,t[2]);M.compose(Pv,q,S);tm.setMatrixAt(i,M);});
+    tm.castShadow=true; tm.computeBoundingSphere(); tm.visible=false; scene.add(tm);
+    const lo=new THREE.InstancedMesh(tgLo,mat,list.length); lo.instanceMatrix=tm.instanceMatrix; lo.castShadow=false; lo.boundingSphere=tm.boundingSphere; lo.visible=false; scene.add(lo);
+    const vlo=new THREE.InstancedMesh(tgV,mat,list.length); vlo.instanceMatrix=tm.instanceMatrix; vlo.castShadow=false; vlo.boundingSphere=tm.boundingSphere; vlo.visible=false; scene.add(vlo);
+    Object.assign(c,{m:tm,lo,vlo}); chunks.push(c);}
+  WTREES.set(key,c); return c;}
+function worldTreeFree(c){ for(const m of [c.m,c.lo,c.vlo,...(c.hi||[])])if(m){scene.remove(m); if(m.dispose)m.dispose();} const i=chunks.indexOf(c); if(i>=0)chunks.splice(i,1); WTREES.delete(c.key);}
+function updateWorldTrees(cx,cz,force){ if(!WLD.on||!TREELOD)return; const R=Q.treeFar+CH, i0=Math.floor((cx-R+W/2)/CH), i1=Math.floor((cx+R+W/2)/CH), j0=Math.floor((cz-R+Hd/2)/CH), j1=Math.floor((cz+R+Hd/2)/CH);
+  const t0=performance.now(), need=[];
+  for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){const x=(i+0.5)*CH-W/2, z=(j+0.5)*CH-Hd/2, d=Math.hypot(x-cx,z-cz); if(d>R||WTREES.has(i+','+j))continue;
+    if(inB(x-CH/2,z-CH/2)&&inB(x+CH/2,z+CH/2))continue; if(outOfWorld(x,z,-CH))continue; need.push([d,i,j]);}
+  need.sort((a,b)=>a[0]-b[0]); for(const [d,i,j] of need){ if(!force&&performance.now()-t0>4)break; worldTreeChunk(i,j);}
+  for(const c of [...WTREES.values()])if(Math.hypot(c.x-cx,c.z-cz)>R+900)worldTreeFree(c);}
+function nearWorldTree(x,z){ if(!WTREES.size)return null; const c=WTREES.get(Math.floor((x+W/2)/CH)+','+Math.floor((z+Hd/2)/CH)); if(!c)return null;
+  const gx=Math.floor(x/TG),gz=Math.floor(z/TG);
+  for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++){const l=c.grid.get((gx+a)+','+(gz+b)); if(!l)continue; for(const t of l){if(Math.hypot(t[0]-x,t[2]-z)<0.75*t[3]+0.35)return t;}}
+  return null;}
 let chunkT=0;
-function updateChunks(dt,cx,cz,force){chunkT+=dt;if(chunkT<0.4&&!force)return;chunkT=0; updateRocks(cx,cz,force);
+function updateChunks(dt,cx,cz,force){chunkT+=dt;if(chunkT<0.4&&!force)return;chunkT=0; updateRocks(cx,cz,force); updateWorldTrees(cx,cz,force);
   // level of detail: full branch-card trees near you, simple cones further out, nothing past the far limit
   let built=0;
   for(const sg of signs){const v=Math.hypot(sg.x-cx,sg.z-cz)<260;sg.sp.visible=sg.post.visible=v;}
@@ -1386,7 +1551,7 @@ function nearTree(x,z){
   for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++){const l=treeGrid.get((gx+a)+','+(gz+b));if(!l)continue;
     for(const i of l){const t=trees[i];const d=Math.hypot(t[0]-x,t[2]-z);if(d<0.75*t[3]+0.35)return t;}}
   for(const t of towers){const r=t[4]==='station'?5.5:1.0;if(Math.abs(t[0]-x)<r&&Math.abs(t[2]-z)<r)return t;}
-  return null;
+  return nearBuilding(x,z)||nearWorldTree(x,z);
 }
 
 // ---------- rocks: fractured granite boulders (shared by the mountain scatter and the F4 editor) ----------
@@ -1638,6 +1803,187 @@ function updateLifts(dt){ updateTerms(dt);
   for(const m of [_rtop,_rlow,_rtopF,_rlowF])m.instanceMatrix.needsUpdate=true;
 }
 
+// ---------- TOWNS: Ketchum, Sun Valley Village, Hailey, Bellevue (OpenStreetMap streets + buildings, streamed with distance LOD) ----------
+// Starts: each town drops you in your car on its main street, nose along the road.
+const TOWNS={ketchum:{n:'Ketchum',ll:[43.6812,-114.3637]}, village:{n:'Sun Valley Village',ll:[43.6966,-114.3530]}, hailey:{n:'Hailey',ll:[43.5199,-114.3153]}, bellevue:{n:'Bellevue',ll:[43.4640,-114.2605]}};
+const MAINROADS=['trunk','primary','secondary','tertiary'];
+// nearest point on a road of the given classes: [x, z, yaw along the road]
+function roadNear(x,z,classes){ let best=null,bd=1e18; if(!WLD.osm)return null;
+  for(const r of WLD.osm.roads){ if(classes&&!classes.includes(r.k))continue; const p=r.p;
+    for(let i=2;i<p.length;i+=2){const ax=p[i-2]/10,az=p[i-1]/10,bx=p[i]/10,bz=p[i+1]/10,dx=bx-ax,dz=bz-az,l2=dx*dx+dz*dz||1,t=Math.max(0,Math.min(1,((x-ax)*dx+(z-az)*dz)/l2)),qx=ax+dx*t,qz=az+dz*t,d=(qx-x)**2+(qz-z)**2;
+      if(d<bd){bd=d; best=[qx,qz,Math.atan2(dx,dz),r];}}}
+  return best;}
+function townStarts(){ for(const [k,T] of Object.entries(TOWNS)){const [x,z]=lonlat(T.ll[0],T.ll[1]), r=roadNear(x,z,MAINROADS)||roadNear(x,z); if(!r)continue;
+  // pull over to the right-hand lane
+  const off=Math.min(3,(r[3].w||8)*0.25); T.x=r[0]-Math.cos(r[2])*off; T.z=r[1]+Math.sin(r[2])*off; T.yaw=r[2]; starts['town_'+k]=[T.x,T.z];}}
+function townCar(k){const T=TOWNS[k]; if(!T||T.x==null)return; if(CAR.in)carLeave(false);
+  CAR.x=T.x; CAR.z=T.z; CAR.yaw=T.yaw; CAR.y=H(T.x,T.z); CAR.v=0; starts.car=[T.x,T.z]; start('car'); carEnter(); flash(T.n,'W/S drive · A/D steer · G get out',2200);}
+// ----- streamed town tiles: every 512 m tile holds its buildings + road pieces, built on demand, two levels of detail -----
+// near (< TT.near): walls with windows (shader, from a per-vertex wall coordinate), pitched snow roofs with eaves, plowed roads
+//   with snowbanks; far (< TT.far): plain boxes + roof caps and flat road ribbons; past TT.far nothing. Tiles not seen for a while are freed.
+const TT={tile:512, near:1100, far:7500, budget:3, tiles:new Map(), grid:new Map(), gs:24, bld:null, ready:false, built:0, ms:0, mats:null};
+function ttKey(i,j){return i+','+j;}
+function ttDrop(){this.array=null;} // BufferAttribute.onUpload callback
+function townsInit(){ if(!WLD.osm)return; const O=WLD.osm, T=TT.tile;
+  const tileOf=(x,z)=>{const i=Math.floor(x/T), j=Math.floor(z/T), k=ttKey(i,j); return TT.tiles.get(k)||TT.tiles.set(k,{i,j,x:(i+0.5)*T,z:(j+0.5)*T,bld:[],roads:[],near:null,far:null,lod:0,seen:0}).get(k);};
+  // buildings: footprint in metres, centroid, orientation, ground; outward (counter-clockwise seen from above, +y up) ring order
+  TT.bld=O.bld.map((b,id)=>{const p=[]; for(let i=0;i<b.p.length;i+=2)p.push([b.p[i]/10,b.p[i+1]/10]);
+    let a=0; for(let i=0;i<p.length;i++){const q=p[i],r=p[(i+1)%p.length]; a+=q[0]*r[1]-r[0]*q[1];} if(a<0)p.reverse(); // z points south: positive area = clockwise on the map = outward normals with this winding
+    let cx=0,cz=0; for(const q of p){cx+=q[0];cz+=q[1];} cx/=p.length; cz/=p.length;
+    const B={id,p,cx,cz,h:b.h,r:b.r,t:b.t,a:b.a,n:b.n}; tileOf(cx,cz).bld.push(B);
+    let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9; for(const q of p){x0=Math.min(x0,q[0]);x1=Math.max(x1,q[0]);z0=Math.min(z0,q[1]);z1=Math.max(z1,q[1]);} B.box=[x0,z0,x1,z1];
+    for(let gi=Math.floor(x0/TT.gs);gi<=Math.floor(x1/TT.gs);gi++)for(let gj=Math.floor(z0/TT.gs);gj<=Math.floor(z1/TT.gs);gj++){const k=ttKey(gi,gj);(TT.grid.get(k)||TT.grid.set(k,[]).get(k)).push(B);}
+    return B;});
+  // roads: split into runs of consecutive points inside one tile (each run carries one overlap point so pieces join)
+  for(const r of O.roads){const p=r.p; let cur=null, ck=null;
+    for(let i=0;i<p.length;i+=2){const x=p[i]/10, z=p[i+1]/10, k=ttKey(Math.floor(x/T),Math.floor(z/T));
+      if(k!==ck){ if(cur)cur.pts.push([x,z]); cur={w:r.w,k:r.k,pts:cur?[cur.pts[cur.pts.length-2],[x,z]]:[[x,z]]}; ck=k; tileOf(x,z).roads.push(cur);} else cur.pts.push([x,z]);}}
+  for(const [k,t] of TT.tiles)t.roads=t.roads.filter(r=>r.pts.length>1);
+  // 8 m road mask over the valley (no trees on streets): every cell within half a road width + 3 m of a road line
+  const rs=8, rw=Math.ceil((WLD.x1-WLD.x0)/rs), rh=Math.ceil((WLD.z1-WLD.z0)/rs); TT.rmask=new Uint8Array(rw*rh); TT.rw=rw; TT.rh=rh; TT.rs=rs;
+  for(const r of O.roads){const p=r.p, rad=r.w/2+3; for(let i=2;i<p.length;i+=2){const ax=p[i-2]/10,az=p[i-1]/10,bx=p[i]/10,bz=p[i+1]/10,n=Math.max(1,Math.ceil(Math.hypot(bx-ax,bz-az)/3));
+    for(let k=0;k<=n;k++){const x=ax+(bx-ax)*k/n, z=az+(bz-az)*k/n, ci=Math.floor((x-WLD.x0)/rs), cj=Math.floor((z-WLD.z0)/rs), m=Math.ceil(rad/rs);
+      for(let b=-m;b<=m;b++)for(let a=-m;a<=m;a++){const I=ci+a,J=cj+b; if(I<0||J<0||I>=rw||J>=rh)continue; const qx=WLD.x0+(I+0.5)*rs-x, qz=WLD.z0+(J+0.5)*rs-z; if(qx*qx+qz*qz<=(rad+rs*0.5)**2)TT.rmask[J*rw+I]=1;}}}}
+  TT.mats=townMats(); TT.ready=true;}
+function townMats(){
+  // walls: vertex colour + procedural windows from the wall coordinate (u = metres along the wall, v = metres up, w = 1 if windowed)
+  const wall=new THREE.MeshStandardMaterial({vertexColors:true,roughness:0.85,metalness:0,envMapIntensity:0.5});
+  wall.onBeforeCompile=sh=>{sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute vec3 wuv; varying vec3 vWuv;').replace('#include <begin_vertex>','#include <begin_vertex>\nvWuv=wuv;');
+    sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vWuv;')
+      .replace('#include <color_fragment>',`#include <color_fragment>
+        // vWuv.z = window style (0 none, 1..8): bay width, window size, floor height, siding direction and a stone base all vary by style
+        float winM=0.0; float st=floor(vWuv.z+0.5);
+        if(st>0.5){ float h1=fract(sin(st*12.9898)*43758.5), h2=fract(sin(st*78.233)*12345.6), h3=fract(sin(st*39.17)*24680.1);
+          float bay=2.4+1.4*h1, fh=2.9+0.5*h2, ww=0.38+0.3*h3, wh=0.42+0.22*h1, sill=0.25+0.1*h2;
+          vec2 c=vec2(vWuv.x/bay,(vWuv.y-0.4)/fh); vec2 f=fract(c); float fl=floor(c.y);
+          float shop=step(fl,0.5)*step(6.5,st); // styles 7-8: storefront glass on the ground floor
+          float hx=mix(ww,0.86,shop)*0.5, y0=mix(sill,0.12,shop), y1=mix(sill+wh,0.82,shop);
+          float inWin=step(0.5-hx,f.x)*step(f.x,0.5+hx)*step(y0,f.y)*step(f.y,y1)*step(0.0,c.y);
+          float fr=0.035; float inner=step(0.5-hx+fr,f.x)*step(f.x,0.5+hx-fr)*step(y0+fr*1.4,f.y)*step(f.y,y1-fr*1.4);
+          float mull=step(abs(f.x-0.5),0.012)*(1.0-shop);
+          float frame=inWin*(1.0-inner)+inner*mull; float hh=fract(sin(dot(floor(c),vec2(12.9898,78.233)))*43758.5453);
+          winM=inner*(1.0-mull);
+          diffuseColor.rgb=mix(diffuseColor.rgb,vec3(0.9,0.89,0.85)*mix(1.0,0.45,step(0.5,h3)),frame);
+          diffuseColor.rgb=mix(diffuseColor.rgb,mix(vec3(0.04,0.06,0.08),vec3(0.18,0.22,0.27),hh),winM);
+          // stone base band on chalet styles, siding lines (horizontal or vertical boards) elsewhere
+          float base=step(vWuv.y,0.9)*step(st,4.5)*(1.0-winM);
+          diffuseColor.rgb=mix(diffuseColor.rgb,vec3(0.42,0.4,0.37)*(0.85+0.3*fract(sin(dot(floor(vec2(vWuv.x*2.2,vWuv.y*4.0)),vec2(7.1,3.3)))*999.0)),base);
+          float boards=h2>0.5?step(0.88,fract(vWuv.y*3.3)):step(0.9,fract(vWuv.x*4.0));
+          diffuseColor.rgb*=1.0-0.07*boards*(1.0-winM)*(1.0-base)*(1.0-frame); }
+        diffuseColor.rgb*=0.82+0.18*smoothstep(0.0,1.6,vWuv.y); // splash-dark near the snow
+`)
+      .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\n roughnessFactor=mix(roughnessFactor,0.08,winM);');};
+  wall.customProgramCacheKey=()=>'townWall';
+  const roof=new THREE.MeshStandardMaterial({vertexColors:true,roughness:0.9,envMapIntensity:0.6});
+  const road=new THREE.MeshStandardMaterial({vertexColors:true,roughness:0.75,envMapIntensity:0.4,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});
+  // plowed road: packed snow at the edges, darker wet asphalt in the two wheel tracks of each lane
+  road.onBeforeCompile=sh=>{sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute vec2 ruv; varying vec2 vRuv; varying vec3 vWp;').replace('#include <begin_vertex>','#include <begin_vertex>\nvRuv=ruv; vWp=(modelMatrix*vec4(position,1.0)).xyz;');
+    sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec2 vRuv; varying vec3 vWp;\nfloat rh(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}\nfloat rn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);return mix(mix(rh(i),rh(i+vec2(1,0)),f.x),mix(rh(i+vec2(0,1)),rh(i+vec2(1,1)),f.x),f.y);}')
+      .replace('#include <color_fragment>',`#include <color_fragment>
+        { float a=abs(vRuv.x); float lanes=max(1.0,floor(vRuv.y/3.2+0.5)); float lx=fract((vRuv.x*0.5+0.5)*lanes);
+          float track=smoothstep(0.12,0.0,abs(lx-0.27))+smoothstep(0.12,0.0,abs(lx-0.73));
+          float n=rn(vWp.xz*0.35)*0.6+rn(vWp.xz*2.1)*0.4;
+          vec3 asph=vec3(0.2,0.21,0.22)*(0.85+0.3*n), packed=vec3(0.78,0.8,0.84)*(0.9+0.1*n);
+          float snow=clamp(smoothstep(0.55,0.98,a)+0.55*(1.0-track)*smoothstep(0.45,0.85,n),0.0,1.0);
+          diffuseColor.rgb=mix(asph,packed,snow)*diffuseColor.rgb; }`);};
+  road.customProgramCacheKey=()=>'townRoad';
+  const bank=new THREE.MeshStandardMaterial({vertexColors:true,roughness:0.95,envMapIntensity:0.6});
+  return {wall,roof,road,bank};}
+// a few real mountain-town palettes: dark stained wood, cedar, grey stone, cream stucco, barn red
+const TPAL=[0x4a3a2e,0x5d4632,0x6e5a44,0x8a8278,0x6f6a62,0xcfc3ad,0xb8ad97,0x7b2f26,0x3f4a44,0x56504a];
+function ttFlip(a,b,c,n){const ux=b[0]-a[0],uy=b[1]-a[1],uz=b[2]-a[2],vx=c[0]-a[0],vy=c[1]-a[1],vz=c[2]-a[2]; return (uy*vz-uz*vy)*n[0]+(uz*vx-ux*vz)*n[1]+(ux*vy-uy*vx)*n[2]<0;}
+function bGround(B){let lo=1e9,hi=-1e9; for(const [x,z] of B.p){const h=Hb(x,z)+RES(x,z); lo=Math.min(lo,h); hi=Math.max(hi,h);} return [lo,hi];}
+// minimum-area rectangle around the footprint (rotating calipers over its edges): centre, axes, half sizes
+function bOBB(p){let best=null; for(let i=0;i<p.length;i++){const a=p[i], b=p[(i+1)%p.length], l=Math.hypot(b[0]-a[0],b[1]-a[1]); if(l<0.5)continue; const ux=(b[0]-a[0])/l, uz=(b[1]-a[1])/l;
+    let u0=1e9,u1=-1e9,v0=1e9,v1=-1e9; for(const q of p){const u=q[0]*ux+q[1]*uz, v=-q[0]*uz+q[1]*ux; u0=Math.min(u0,u); u1=Math.max(u1,u); v0=Math.min(v0,v); v1=Math.max(v1,v);}
+    const A=(u1-u0)*(v1-v0); if(!best||A<best.A){const cu=(u0+u1)/2, cv=(v0+v1)/2; best={A,cx:cu*ux-cv*uz,cz:cu*uz+cv*ux,ux,uz,hu:(u1-u0)/2,hv:(v1-v0)/2};}}
+  if(best&&best.hu<best.hv){const b=best; [b.ux,b.uz]=[-b.uz,b.ux]; [b.hu,b.hv]=[b.hv,b.hu];} return best;} // u = long axis
+// geometry builder: walls (+windows), roof; lod 0 = near, 1 = far
+function townGeo(list,lod){ const P=[],N=[],C=[],Wv=[],RP=[],RN=[],RC=[], col=new THREE.Color(), snowC=new THREE.Color(0xf4f7fb), eaveC=new THREE.Color(0x3a2e26);
+  // every triangle is wound to face its given normal (front faces only), whatever order the corners come in
+  const tri=(A,a,b,c,n,cl,wa,wb,wc,wz)=>{ if(ttFlip(a,b,c,n)){[b,c]=[c,b];[wb,wc]=[wc,wb];}
+    for(const [v,w] of [[a,wa],[b,wb],[c,wc]]){A[0].push(v[0],v[1],v[2]); A[1].push(n[0],n[1],n[2]); A[2].push(cl.r,cl.g,cl.b); if(A[3]&&wz!==undefined)A[3].push(w[0],w[1],wz);}};
+  const quad=(A,a,b,c,d,n,cl,arr,w)=>{ if(w){tri(A,a,b,c,n,cl,w[0],w[1],w[2],w[4]); tri(A,a,c,d,n,cl,w[0],w[2],w[3],w[4]);} else {tri(A,a,b,c,n,cl); tri(A,a,c,d,n,cl); if(A[3]&&A===Wa)for(let i=0;i<6;i++)A[3].push(0,0,0);}};
+  var Wa=[P,N,C,Wv]; const Ra=[RP,RN,RC];
+  for(const B of list){ const [g0,g1]=bGround(B), base=g0-0.6, top=g1+B.h, h=((B.id*2654435761)>>>0)/4294967296; col.setHex(TPAL[Math.floor(h*TPAL.length)]);
+    const shop=B.t==='commercial'||B.t==='retail'||B.t==='hotel'||(B.n&&B.a>250), win=(B.t==='garage'||B.t==='shed'||B.t==='barn'||B.a<30)?0:shop?7+Math.floor(h*7%2):1+Math.floor(h*13%6);
+    let u=0; for(let i=0;i<B.p.length;i++){const a=B.p[i], b=B.p[(i+1)%B.p.length], l=Math.hypot(b[0]-a[0],b[1]-a[1]); if(l<0.05)continue;
+      const n=[(b[1]-a[1])/l,0,-(b[0]-a[0])/l]; // outward for clockwise-on-map rings
+      quad(Wa,[a[0],base,a[1]],[b[0],base,b[1]],[b[0],top,b[1]],[a[0],top,a[1]],n,col,null,[[u,base-g0],[u+l,base-g0],[u+l,top-g0],[u,top-g0],win]); u+=l;}
+    const O=bOBB(B.p), fill=O?B.a/(4*O.hu*O.hv):0, pitched=B.r>0&&O&&fill>0.72&&O.hv<14;
+    if(pitched){ const pitch=B.a>300?0.5:0.62, ov=lod===0?0.6:0.2, hu=O.hu+ov, hv=O.hv+ov, rise=O.hv*Math.tan(pitch), ux=O.ux, uz=O.uz, vx=-uz, vz=ux;
+      const at=(u,v,y)=>[O.cx+ux*u+vx*v,y,O.cz+uz*u+vz*v], ridgeU=B.r===2?Math.max(0,hu-hv):hu, ey=top-ov*Math.tan(pitch);
+      // two sloped planes (gable) or four (hip), snow on top; gable ends filled with wall colour
+      const nL=[vx*-Math.sin(pitch),Math.cos(pitch),vz*-Math.sin(pitch)], nR=[vx*Math.sin(pitch),Math.cos(pitch),vz*Math.sin(pitch)];
+      const r0=at(-ridgeU,0,top+rise), r1=at(ridgeU,0,top+rise);
+      quad(Ra,at(-hu,-hv,ey),at(hu,-hv,ey),r1,r0,nL,snowC); quad(Ra,at(hu,hv,ey),at(-hu,hv,ey),r0,r1,nR,snowC);
+      if(B.r===2){tri(Ra,at(hu,-hv,ey),at(hu,hv,ey),r1,[ux*Math.sin(pitch),Math.cos(pitch),uz*Math.sin(pitch)],snowC); tri(Ra,at(-hu,hv,ey),at(-hu,-hv,ey),r0,[-ux*Math.sin(pitch),Math.cos(pitch),-uz*Math.sin(pitch)],snowC);}
+      else for(const s of [-1,1]){const e=at(s*O.hu,-O.hv,top), f=at(s*O.hu,O.hv,top), g=at(s*O.hu,0,top+rise); tri(Wa,e,f,g,[ux*s,0,uz*s],col,[0,0],[0,0],[0,0],0);}
+      if(lod===0){ // dark fascia under the eaves so the roof edge reads
+        quad(Ra,at(-hu,-hv,ey-0.25),at(hu,-hv,ey-0.25),at(hu,-hv,ey),at(-hu,-hv,ey),[-vx,0,-vz],eaveC); quad(Ra,at(hu,hv,ey-0.25),at(-hu,hv,ey-0.25),at(-hu,hv,ey),at(hu,hv,ey),[vx,0,vz],eaveC);}
+    } else { // flat roof: snow cap on the footprint + a dark parapet edge
+      const tris=THREE.ShapeUtils.triangulateShape(B.p.map(q=>new THREE.Vector2(q[0],q[1])),[]);
+      for(const [a,b,c] of tris){const A=B.p[a],Bq=B.p[b],Cq=B.p[c]; tri(Ra,[A[0],top+0.35,A[1]],[Cq[0],top+0.35,Cq[1]],[Bq[0],top+0.35,Bq[1]],[0,1,0],snowC);}
+      for(let i=0;i<B.p.length;i++){const a=B.p[i], b=B.p[(i+1)%B.p.length], l=Math.hypot(b[0]-a[0],b[1]-a[1]); if(l<0.05)continue; const n=[(b[1]-a[1])/l,0,-(b[0]-a[0])/l];
+        quad(Ra,[a[0],top,a[1]],[b[0],top,b[1]],[b[0],top+0.35,b[1]],[a[0],top+0.35,a[1]],n,eaveC);}}
+  }
+  const mk=(A,mat,w)=>{ if(!A[0].length)return null; const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(A[0],3)); g.setAttribute('normal',new THREE.Float32BufferAttribute(A[1],3));
+    g.setAttribute('color',new THREE.Float32BufferAttribute(A[2],3)); if(w)g.setAttribute('wuv',new THREE.Float32BufferAttribute(A[3].length===A[0].length?A[3]:new Float32Array(A[0].length),3));
+    g.computeBoundingSphere(); for(const k in g.attributes)g.attributes[k].onUpload(ttDrop); const m=new THREE.Mesh(g,mat); m.castShadow=lod===0; m.receiveShadow=true; m.matrixAutoUpdate=false; return m;};
+  return [mk(Wa,TT.mats.wall,true),mk(Ra,TT.mats.roof)].filter(Boolean);}
+// plowed road ribbons draped on the ground (every ≤5 m), snowbanks on both shoulders when near
+const BERM=[[0,-0.06],[0.25,0.3],[0.6,0.46],[1.05,0.33],[1.6,-0.3]]; // snowbank cross-section: metres out from the road edge, metres up
+// 1 m mask of every road surface around a tile (its roads + the neighbours'), so berms stop at intersections
+function ttRoadMask(t){ const T=TT.tile, x0=t.x-T/2-8, z0=t.z-T/2-8, n=T+16, M=new Uint8Array(n*n);
+  for(let b=-1;b<=1;b++)for(let a=-1;a<=1;a++){const nt=TT.tiles.get(ttKey(t.i+a,t.j+b)); if(!nt)continue;
+    for(const r of nt.roads){const hw=r.w/2+0.2; for(let i=1;i<r.pts.length;i++){const A=r.pts[i-1],B=r.pts[i],len=Math.hypot(B[0]-A[0],B[1]-A[1]),k=Math.ceil(len/0.7);
+      for(let q=0;q<=k;q++){const x=A[0]+(B[0]-A[0])*q/k-x0, z=A[1]+(B[1]-A[1])*q/k-z0, m=Math.ceil(hw); if(x<-m||z<-m||x>n+m||z>n+m)continue;
+        for(let dz=-m;dz<=m;dz++)for(let dx=-m;dx<=m;dx++){if(dx*dx+dz*dz>hw*hw)continue; const I=Math.floor(x+dx),J=Math.floor(z+dz); if(I>=0&&J>=0&&I<n&&J<n)M[J*n+I]=1;}}}}}
+  return {x0,z0,n,M};}
+function ttOnRoad(m,x,z){const I=Math.floor(x-m.x0),J=Math.floor(z-m.z0); return I>=0&&J>=0&&I<m.n&&J<m.n&&m.M[J*m.n+I]===1;}
+function roadGeo(list,lod,mask){ const P=[],N=[],C=[],U=[], BP=[],BN=[],BC=[], white=new THREE.Color(0xeef2f7), dirty=new THREE.Color(0xb9bcbf), one=new THREE.Color(1,1,1);
+  for(const r of list){ const pts=[]; for(let i=1;i<r.pts.length;i++){const a=r.pts[i-1],b=r.pts[i],n=Math.max(1,Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1])/(lod?12:5))); for(let k=0;k<n;k++)pts.push([a[0]+(b[0]-a[0])*k/n,a[1]+(b[1]-a[1])*k/n]);} pts.push(r.pts[r.pts.length-1]);
+    const hw=r.w/2, side=[];
+    for(let i=0;i<pts.length;i++){const a=pts[Math.max(0,i-1)], b=pts[Math.min(pts.length-1,i+1)], l=Math.hypot(b[0]-a[0],b[1]-a[1])||1, nx=-(b[1]-a[1])/l, nz=(b[0]-a[0])/l, [x,z]=pts[i];
+      const yc=Hb(x,z)+RES(x,z)+0.12; side.push([x,z,nx,nz,yc]);}
+    for(let i=0;i<side.length-1;i++){const s0=side[i], s1=side[i+1];
+      const L0=[s0[0]+s0[2]*hw,s0[4],s0[1]+s0[3]*hw], R0=[s0[0]-s0[2]*hw,s0[4],s0[1]-s0[3]*hw], L1=[s1[0]+s1[2]*hw,s1[4],s1[1]+s1[3]*hw], R1=[s1[0]-s1[2]*hw,s1[4],s1[1]-s1[3]*hw];
+      for(const T of [[[R0,-1],[L0,1],[L1,1]],[[R0,-1],[L1,1],[R1,-1]]]){ if(ttFlip(T[0][0],T[1][0],T[2][0],[0,1,0]))T.reverse(); for(const [v,u] of T){P.push(...v); N.push(0,1,0); C.push(1,1,1); U.push(u,r.w);}}
+      if(lod===0&&r.k!=='cycleway'&&mask){ // plowed snowbank on both shoulders: a rounded berm profile (offset out, height), skipped where it would cross another street
+        for(const sg of [1,-1]){ const cx=(s0[0]+s1[0])/2+s0[2]*sg*(hw+0.7), cz=(s0[1]+s1[1])/2+s0[3]*sg*(hw+0.7); if(ttOnRoad(mask,cx,cz)||ttOnRoad(mask,cx+s0[2]*sg*0.9,cz+s0[3]*sg*0.9))continue;
+          const e=(s,o,y)=>[s[0]+s[2]*sg*(hw+o),s[4]+y,s[1]+s[3]*sg*(hw+o)];
+          for(let q=0;q<BERM.length-1;q++){const [o0,y0]=BERM[q],[o1,y1]=BERM[q+1], sl=Math.atan2(y1-y0,o1-o0), n=[-s0[2]*sg*Math.sin(sl),Math.cos(sl),-s0[3]*sg*Math.sin(sl)], c0=q===0?dirty:white, c1=white;
+            const A=e(s0,o0,y0),B=e(s1,o0,y0),C=e(s1,o1,y1),D=e(s0,o1,y1), put3=(T)=>{if(ttFlip(T[0][0],T[1][0],T[2][0],n))T.reverse(); for(const [v,c] of T){BP.push(...v); BN.push(...n); BC.push(c.r,c.g,c.b);}};
+            put3([[A,c0],[B,c0],[C,c1]]); put3([[A,c0],[C,c1],[D,c1]]);}}}}}
+  const out=[]; if(P.length){const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(P,3)); g.setAttribute('normal',new THREE.Float32BufferAttribute(N,3)); g.setAttribute('color',new THREE.Float32BufferAttribute(C,3)); g.setAttribute('ruv',new THREE.Float32BufferAttribute(U,2)); g.computeBoundingSphere(); for(const k in g.attributes)g.attributes[k].onUpload(ttDrop);
+    const m=new THREE.Mesh(g,TT.mats.road); m.receiveShadow=true; m.matrixAutoUpdate=false; out.push(m);}
+  if(BP.length){const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(BP,3)); g.setAttribute('normal',new THREE.Float32BufferAttribute(BN,3)); g.setAttribute('color',new THREE.Float32BufferAttribute(BC,3)); g.computeBoundingSphere(); for(const k in g.attributes)g.attributes[k].onUpload(ttDrop);
+    const m=new THREE.Mesh(g,TT.mats.bank); m.receiveShadow=true; m.matrixAutoUpdate=false; out.push(m);}
+  return out;}
+function ttBuild(t,lod){ const t0=performance.now(); const ms=[...townGeo(t.bld,lod),...roadGeo(t.roads,lod,lod===0&&t.roads.length?ttRoadMask(t):null)]; for(const m of ms){m.visible=false; scene.add(m);} if(lod===0)t.near=ms; else t.far=ms; TT.built++; TT.ms+=performance.now()-t0;}
+function ttFree(t,lod){const a=lod===0?t.near:t.far; if(!a)return; for(const m of a){scene.remove(m); m.geometry.dispose();} if(lod===0)t.near=null; else t.far=null;}
+let ttT=0;
+function updateTowns(dt,cx,cz,force){ if(!TT.ready)return; ttT+=dt; const now=performance.now(), t0=now; const want=[];
+  for(const t of TT.tiles.values()){const d=Math.hypot(t.x-cx,t.z-cz)-TT.tile*0.71, lod=d<TT.near?0:d<TT.far?1:2;
+    if(lod<2)t.seen=now;
+    const have=lod===0?t.near:lod===1?t.far:null;
+    if(lod<2&&!have)want.push([d,t,lod]);
+    // show the wanted level when built; keep the other level visible until then (no pop-out)
+    const nearOn=lod===0&&!!t.near, farOn=lod===1&&!!t.far || (lod===0&&!t.near&&!!t.far);
+    const X=window.__townHide; if(t.near)for(const m of t.near)m.visible=nearOn&&!X; if(t.far)for(const m of t.far)m.visible=farOn&&!X;
+    if(lod!==0&&t.near&&d>TT.near+600)ttFree(t,0); if(lod===2&&t.far&&d>TT.far+1500)ttFree(t,1);}
+  want.sort((a,b)=>a[0]-b[0]); for(const [d,t,lod] of want){ if(!force&&performance.now()-t0>TT.budget)break; ttBuild(t,lod);
+    const ms=lod===0?t.near:t.far; for(const m of ms)m.visible=true; if(lod===0&&t.far)for(const m of t.far)m.visible=false;}}
+function roadMask(x,z){ if(!TT.rmask)return 0; const i=Math.floor((x-WLD.x0)/TT.rs), j=Math.floor((z-WLD.z0)/TT.rs); return i>=0&&j>=0&&i<TT.rw&&j<TT.rh?TT.rmask[j*TT.rw+i]:0;}
+// is (x,z) inside a building? returns a tree-like record [cx, y, cz, 1, 'building'] for crash/collision code
+function nearBuilding(x,z){ if(!TT.ready)return null; const l=TT.grid.get(ttKey(Math.floor(x/TT.gs),Math.floor(z/TT.gs))); if(!l)return null;
+  for(const B of l){ if(x<B.box[0]-0.3||x>B.box[2]+0.3||z<B.box[1]-0.3||z>B.box[3]+0.3)continue; let c=false; const p=B.p;
+    for(let i=0,j=p.length-1;i<p.length;j=i++){const a=p[i],b=p[j]; if((a[1]>z)!==(b[1]>z)&&x<(b[0]-a[0])*(z-a[1])/(b[1]-a[1])+a[0])c=!c;}
+    if(c)return B.rec||(B.rec=[B.cx,0,B.cz,1,'building']);}
+  return null;}
+
+// after a teleport (menu start, town car, respawn far away): build terrain, town and forest around the new spot right away
+function worldForce(x,z){ if(!WLD.on)return; const y=H(x,z)+3; updateWorldTerrain(x,y,z,true); updateTowns(1,x,z,true); updateChunks(1,x,z,true);}
 // ---------- helicopter ----------
 const heli=new THREE.Group(); scene.add(heli); heli.visible=false;
 {const bm=new THREE.MeshLambertMaterial({color:0xe6492d}),dm=new THREE.MeshLambertMaterial({color:0x1d2633});
@@ -2410,7 +2756,7 @@ function step(dt){
     if(sp<=6)S.curvG=0;
     S.pos.y=H(S.pos.x,S.pos.z);
     const t=nearTree(S.pos.x,S.pos.z);
-    if(t){ if(speed>3){crash(t[4]==='station'?'Hit the lift station':t[4]?'Hit a lift tower':'Hit a tree');return;} tmp.set(S.pos.x-t[0],0,S.pos.z-t[2]).normalize(); S.pos.addScaledVector(tmp,0.3); S.vel.set(0,0,0);}
+    if(t){ if(speed>3){crash(t[4]==='station'?'Hit the lift station':t[4]==='building'?'Hit a building':t[4]?'Hit a lift tower':'Hit a tree');return;} tmp.set(S.pos.x-t[0],0,S.pos.z-t[2]).normalize(); S.pos.addScaledVector(tmp,0.3); S.vel.set(0,0,0);}
     S.safeT+=dt; if(S.safeT>1&&speed<25&&S.bal<0.3&&Math.abs(S.lean)<0.8){S.safeT=0;S.safe.pos.copy(S.pos);S.safe.psi=S.psi;}
   } else {
     S.airT+=dt; S.sink=Math.max(0,S.sink-dt);
@@ -2898,7 +3244,7 @@ function buildCar(){const g=new THREE.Group();
   [0xd9b23a,0x2a6f9e].forEach((c,i)=>{const sk=add(new THREE.BoxGeometry(0.09,0.025,1.8),new THREE.MeshStandardMaterial({color:c,roughness:0.35}),-0.2+i*0.14,1.73,-0.75); const tip=add(new THREE.BoxGeometry(0.09,0.025,0.16),sk.material,-0.2+i*0.14,1.76,0.2); tip.rotation.x=-0.35;});
   const roofSnow=add(new THREE.BoxGeometry(1.2,0.05,1.0),snowM,0.18,1.62,-1.5); roofSnow.rotation.z=0.03;
   return g;}
-function carSpawn(){const rr=LIFTS.find(l=>l.n==='River Run')||LIFTS[0], dl=DOLLAR&&DL.paths.north; const a=rr?lonlat(rr.p[0][1],rr.p[0][0]):dl?dl[dl.length-1]:[TM.x0+TM.w*0.5,TM.top+TM.len+120], b=rr?lonlat(rr.p[1][1],rr.p[1][0]):dl?dl[Math.max(0,dl.length-8)]:[a[0],a[1]-60]; // Dollar: the car waits at the bottom of the face // test map: the car waits on the runout
+function carSpawn(){const rr=LIFTS.find(l=>l.n==='River Run')||LIFTS[0], dl=null; const a=rr?lonlat(rr.p[0][1],rr.p[0][0]):dl?dl[dl.length-1]:[TM.x0+TM.w*0.5,TM.top+TM.len+120], b=rr?lonlat(rr.p[1][1],rr.p[1][0]):dl?dl[Math.max(0,dl.length-8)]:[a[0],a[1]-60]; // Dollar: the car waits at the bottom of the face // test map: the car waits on the runout
   const dx=a[0]-b[0], dz=a[1]-b[1], l=Math.hypot(dx,dz)||1; // park ~45 m past the bottom terminal, nose toward the lift
   CAR.x=a[0]+dx/l*45+dz/l*12; CAR.z=a[1]+dz/l*45-dx/l*12; CAR.yaw=Math.atan2(-dx,-dz); CAR.y=H(CAR.x,CAR.z); CAR.v=0;
   starts.car=[CAR.x+Math.cos(CAR.yaw)*3,CAR.z-Math.sin(CAR.yaw)*3];
@@ -2934,8 +3280,8 @@ function carStep(dt){const k=keys, f=(k.has('KeyW')||k.has('ArrowUp')?1:0), b=(k
   // a little slide when the handbrake is on or you turn hard at speed, then grip pulls it back
   CAR.side+=(hb?yawRate*CAR.v*0.03:0)*dt*10; CAR.side-=CAR.side*Math.min(1,CARF.grip*dt);
   const s=Math.sin(CAR.yaw),c=Math.cos(CAR.yaw); let nx=CAR.x+(s*CAR.v+c*CAR.side)*dt, nz=CAR.z+(c*CAR.v-s*CAR.side)*dt;
-  const t=nearTree(nx,nz)||nearTree(nx+s*2,nz+c*2); if(t){CAR.v*=-0.25; flash('Bonk','Trees are harder than they look',900); nx=CAR.x; nz=CAR.z;}
-  nx=Math.max(-W/2+40,Math.min(W/2-40,nx)); nz=Math.max(-Hd/2+40,Math.min(Hd/2-40,nz)); CAR.x=nx; CAR.z=nz; carPose(dt);
+  const t=nearTree(nx,nz)||nearTree(nx+s*2,nz+c*2); if(t){CAR.v*=-0.25; flash('Bonk',t[4]==='building'?'Buildings are harder than they look':'Trees are harder than they look',900); nx=CAR.x; nz=CAR.z;}
+  if(WLD.on){nx=Math.max(WLD.x0+40,Math.min(WLD.x1-40,nx)); nz=Math.max(WLD.z0+40,Math.min(WLD.z1-40,nz));} else {nx=Math.max(-W/2+40,Math.min(W/2-40,nx)); nz=Math.max(-Hd/2+40,Math.min(Hd/2-40,nz));} CAR.x=nx; CAR.z=nz; carPose(dt);
   S.pos.set(CAR.x,CAR.y,CAR.z); S.vel.set(s*CAR.v,0,c*CAR.v); S.psi=CAR.yaw; S.topMph=Math.max(S.topMph,Math.abs(CAR.v)*2.237); S.ground=true;}
 function carCam(dt){const s=Math.sin(CAR.yaw),c=Math.cos(CAR.yaw), want=new THREE.Vector3(CAR.x-s*CARF.camDist,0,CAR.z-c*CARF.camDist);
   want.y=Math.max(H(want.x,want.z)+1.2,CAR.y+CARF.camUp); if(!CAR.camInit){CAR.cam.copy(want);CAR.camInit=true;} CAR.cam.lerp(want,Math.min(1,dt*4));
@@ -2985,7 +3331,7 @@ function bootStep(dt){const k=keys, fw=(k.has('KeyW')||k.has('ArrowUp')?1:0)-(k.
   let nx=S.pos.x+f[0]*sp*dt, nz=S.pos.z+f[1]*sp*dt; if(nearTree(nx,nz)){nx=S.pos.x;nz=S.pos.z;}
   S.pos.set(nx,H(nx,nz),nz); S.vel.set(f[0]*sp,0,f[1]*sp); S.ground=true; S.sink=Math.min(0.35,pd*0.5); S.lean=0; S.fore=grade>0.2?0.5:0;
   S.crouch=bootWalkPose(sp,dt); // knees bend with each step
-  if(Math.abs(S.pos.x)>W/2-30||Math.abs(S.pos.z)>Hd/2-30){S.pos.x=Math.max(-W/2+31,Math.min(W/2-31,S.pos.x));S.pos.z=Math.max(-Hd/2+31,Math.min(Hd/2-31,S.pos.z));}}
+  if(outOfWorld(S.pos.x,S.pos.z)){S.pos.x=WLD.on?Math.max(WLD.x0+31,Math.min(WLD.x1-31,S.pos.x)):Math.max(-W/2+31,Math.min(W/2-31,S.pos.x));S.pos.z=WLD.on?Math.max(WLD.z0+31,Math.min(WLD.z1-31,S.pos.z)):Math.max(-Hd/2+31,Math.min(Hd/2-31,S.pos.z));}}
 system('boot',{step:12,name:'Bootpacking',status:'live: B to take skis off and hike',live:true,
   init(){BUS.on('drop',()=>{if(BOOT.on){BOOT.on=false;bootGear(false);}});},
   settings:[['walk','Walking speed (m/s)',0.5,4,0.1],['run','Hiking fast speed (m/s)',1,6,0.1],['climb','Uphill ease (higher = steeper is easier)',0.2,2,0.05],['posthole','Deep snow slows you',0,4,0.1],['turn','Turning speed',0.5,6,0.1],['cadence','Step rate',0.5,2,0.05],['stride','Stride length',0.3,2,0.05],['lift','Foot lift',0,2.5,0.05],['arms','Arm swing',0,2,0.05],['bob','Hip bob',0,2,0.05]]
@@ -3240,12 +3586,12 @@ function edRebuildAll(){edRegrid(); for(const o of ED.objs)edBuildMesh(o); edPat
 function edPatchSoon(){ED.patchT=0.12;}
 
 // ---- save, undo, export ----
-function edState(){return JSON.stringify({v:2,park:ED.parkSeeded?1:0,rails:ED.railSeeded?1:0,objs:ED.objs.map(o=>({id:o.id,t:o.t,x:+o.x.toFixed(2),z:+o.z.toFixed(2),rot:+o.rot.toFixed(4),name:o.name,p:o.p})),sculpt:[...ED.sculpt].filter(e=>Math.abs(e[1])>0.005).map(([k,v])=>[k,+v.toFixed(3)])});}
+function edState(){return JSON.stringify({v:2,park:ED.parkSeeded?1:0,rails:ED.railSeeded?1:0,dol:ED.dollarSeeded?1:0,objs:ED.objs.map(o=>({id:o.id,t:o.t,x:+o.x.toFixed(2),z:+o.z.toFixed(2),rot:+o.rot.toFixed(4),name:o.name,p:o.p})),sculpt:[...ED.sculpt].filter(e=>Math.abs(e[1])>0.005).map(([k,v])=>[k,+v.toFixed(3)])});}
 function edApply(str){let d; try{d=JSON.parse(str);}catch(e){return false;} if(!d||!Array.isArray(d.objs))return false;
-  for(const o of ED.objs)edDisposeMesh(o); ED.objs=d.objs.filter(o=>ED_TYPES[o.t]).map(o=>({id:o.id,t:o.t,x:+o.x,z:+o.z,rot:+o.rot||0,name:o.name,p:Object.assign(edDefaults(o.t),o.p||{})})); if(d.park!==undefined)ED.parkSeeded=!!d.park; if(d.rails!==undefined)ED.railSeeded=!!d.rails;
+  for(const o of ED.objs)edDisposeMesh(o); ED.objs=d.objs.filter(o=>ED_TYPES[o.t]).map(o=>({id:o.id,t:o.t,x:+o.x,z:+o.z,rot:+o.rot||0,name:o.name,p:Object.assign(edDefaults(o.t),o.p||{})})); if(d.park!==undefined)ED.parkSeeded=!!d.park; if(d.dol!==undefined)ED.dollarSeeded=!!d.dol; if(d.rails!==undefined)ED.railSeeded=!!d.rails;
   ED.nextId=Math.max(1,...ED.objs.map(o=>o.id+1)); ED.sculpt=new Map(d.sculpt||[]); ED.sel=null; edRebuildAll(); edPanel(); return true;}
 function edDefaults(t){const r={}; for(const [k,a] of Object.entries(ED_TYPES[t].p))r[k]=a[0]; return r;}
-let edSaveT=0; function edSave(){clearTimeout(edSaveT); edSaveT=setTimeout(()=>{try{localStorage.setItem((TESTMAP?'baldy.edits.test'+TM.ver:DOLLAR?'baldy.edits.dollar'+DL.ver:'baldy.edits'),edState());}catch(e){}},400);}
+let edSaveT=0; function edSave(){clearTimeout(edSaveT); edSaveT=setTimeout(()=>{try{localStorage.setItem((TESTMAP?'baldy.edits.test'+TM.ver:'baldy.edits'),edState());}catch(e){}},400);}
 function edPush(){ED.undo.push(edState()); if(ED.undo.length>80)ED.undo.shift(); ED.redo.length=0;}
 function edUndo(){if(!ED.undo.length)return; ED.redo.push(edState()); edApply(ED.undo.pop()); edSave();}
 function edRedo(){if(!ED.redo.length)return; ED.undo.push(edState()); edApply(ED.redo.pop()); edSave();}
@@ -3387,12 +3733,12 @@ function edGhostUpdate(){const placing=ED.on&&ED_TYPES[ED.tool]&&ED.mouse&&!ED.d
     geo=new THREE.BufferGeometry(); geo.setAttribute('position',new THREE.BufferAttribute(pos,3)); geo.setIndex(idx);}
   geo.computeVertexNormals(); edGhostM=new THREE.Mesh(geo,edGhostMat); edGhostM.renderOrder=8; edGhostM.castShadow=true; scene.add(edGhostM);}
 
-function edLoad(){let s=null; try{s=localStorage.getItem((TESTMAP?'baldy.edits.test'+TM.ver:DOLLAR?'baldy.edits.dollar'+DL.ver:'baldy.edits'));}catch(e){} if(s){edApply(s); let mig=0; for(const o of ED.objs)if(o.t==='kicker'&&o.p&&(o.p.landAng===13||o.p.landAng===kLandAng24(o.p.lip))&&o.p.landAng!==kLandAng(o.p.lip)){o.p.landAng=kLandAng(o.p.lip); mig=1;} if(mig){edRebuildAll(); edSave();}} // v24: landings were 13° (thudding); 20° matches the flight
+function edLoad(){let s=null; try{s=localStorage.getItem((TESTMAP?'baldy.edits.test'+TM.ver:'baldy.edits'));}catch(e){} if(s){edApply(s); let mig=0; for(const o of ED.objs)if(o.t==='kicker'&&o.p&&(o.p.landAng===13||o.p.landAng===kLandAng24(o.p.lip))&&o.p.landAng!==kLandAng(o.p.lip)){o.p.landAng=kLandAng(o.p.lip); mig=1;} if(mig){edRebuildAll(); edSave();}} // v24: landings were 13° (thudding); 20° matches the flight
   if(TESTMAP&&!ED.parkSeeded){tmSeed(); edRebuildAll(); edSave();}
-  if(DOLLAR&&!ED.parkSeeded){dollarSeed(); edRebuildAll(); edSave();}
   if(!ED.parkSeeded&&parkDir){const rot=Math.atan2(parkDir[0],parkDir[1]);
     for(const K of KICK){const o={id:ED.nextId++,t:'kicker',x:PARK.a[0]+parkDir[0]*K.u0,z:PARK.a[1]+parkDir[1]*K.u0,rot,name:'Park '+K.n,p:Object.assign(edDefaults('kicker'),{lip:K.lip,ang:K.ang,gap:K.gap,width:+(2*(4+K.lip*0.9)).toFixed(1),landAng:kLandAng(K.lip),vIn:K.vIn})}; ED.objs.push(o);}
     ED.parkSeeded=true; edRebuildAll(); edSave();}
+  if(WLD.on&&!ED.dollarSeeded){dollarSeed(); edRebuildAll(); edSave();}
   seedRails(); loadRailModels();}
 // run-in speed check and lip dye for every editor kicker that has them
 function edSpeedCheck(x,z){ if(!ED.grid.size)return 0; const l=ED.grid.get(EDK(Math.floor(x/32),Math.floor(z/32))); if(!l)return 0; let vc=0;
@@ -3809,18 +4155,19 @@ function buildSigns(){
     sp.visible=false; scene.add(sp);
     signs.push({sp,post,x:px,z:pz});}}
 function start(where){
-  const p=starts[where]; placeAt(p[0],p[1]); S.vert=0; camInit=false; running=true; setPaused(false);
+  const p=starts[where]; placeAt(p[0],p[1]); worldForce(p[0],p[1]); S.vert=0; camInit=false; running=true; setPaused(false);
   if(where==='park'&&!TESTMAP){S.psi=Math.atan2(parkDir[0],parkDir[1]);}
-  flash({summit:'Summit',round:'Roundhouse',park:'Terrain park',powder:'Powder stash',car:'River Run lot'}[where],where==='park'?'Tuck to the first jump, pop at the lip':where==='powder'?'Keep your speed up and sit back a touch to float':'Lean to start moving',1800);
+  if(where==='dollarPark'&&DL.lineDir)S.psi=Math.atan2(DL.lineDir[0],DL.lineDir[1]); else if(where==='dollar'){const [dx,dz]=dlDown(p[0],p[1],10); S.psi=Math.atan2(dx,dz);}
+  flash({summit:'Summit',round:'Roundhouse',park:'Terrain park',powder:'Powder stash',car:'River Run lot',dollar:'Dollar Mountain',dollarPark:'Dollar big jump line',halfDollar:'Half Dollar'}[where]||'',where==='park'||where==='dollarPark'?'Tuck to the first jump, pop at the lip':where==='powder'?'Keep your speed up and sit back a touch to float':'Lean to start moving',1800);
 }
 document.getElementById('go-summit').onclick=()=>start('summit');
 // physics test map: a separate small world (reloads the page); the same button takes you back to Baldy
 {const b=document.getElementById('go-test'); if(TESTMAP){b.querySelector('b').textContent='Back to Baldy'; b.querySelector('span').textContent='Leave the test map';
    for(const [id,t] of [['go-summit','Black groomer 30°'],['go-round','Blue groomer 20°'],['go-powder','Deep powder 26°'],['go-park','Park lane: kickers S to XL, rails']]){const e=document.getElementById(id); if(e)e.querySelector('span').textContent=t;}}
  b.onclick=()=>{try{localStorage.setItem('baldy.map',TESTMAP?'baldy':'test');}catch(e){} const u=new URL(location.href); u.searchParams.delete('map'); location.href=u.toString();};}
-{const b=document.getElementById('go-dollar'); if(b){if(DOLLAR){b.querySelector('b').textContent='Back to Baldy'; b.querySelector('span').textContent='Leave Dollar Mountain';
-   for(const [id,t] of [['go-summit','Dollar summit'],['go-round','Mid Dollar Face'],['go-powder','Westside, top'],['go-park','Top of the big jump line']]){const e=document.getElementById(id); if(e)e.querySelector('span').textContent=t;}}
- b.onclick=()=>{try{localStorage.setItem('baldy.map',DOLLAR?'baldy':'dollar');}catch(e){} const u=new URL(location.href); u.searchParams.delete('map'); location.href=u.toString();};}}
+// open world: Dollar + towns are places in the same map (no reload). Towns put you in your car on the main street.
+for(const [id,w] of [['go-dollar','dollarPark'],['go-dollarTop','dollar']]){const b=document.getElementById(id); if(b){b.hidden=!!TESTMAP; b.onclick=()=>{if(starts[w])start(w);};}}
+for(const t of ['ketchum','village','hailey','bellevue']){const b=document.getElementById('go-town-'+t); if(b){b.hidden=!!TESTMAP; b.onclick=()=>{if(starts['town_'+t]){townCar(t);}};}}
 document.getElementById('go-car').onclick=()=>{start('car'); carEnter();};
 document.getElementById('go-round').onclick=()=>start('round');
 document.getElementById('go-park').onclick=()=>start('park');
@@ -3906,7 +4253,7 @@ function frame(now){
     timeK+=((slowing?FEEL.slowmo:1)-timeK)*Math.min(1,dt*8); slowK.style.transform=`scaleX(${S.slowE.toFixed(3)})`; slowBar.classList.toggle('empty',S.slowE<0.05); dt*=timeK; document.body.classList.toggle('slowmo',timeK<0.95);
     if(window.__hold){} else if(CAR.in)carStep(dt); else if(BOOT.on)bootStep(dt); else {const sub=6; for(let i=0;i<sub;i++)step(dt/sub);}
     if(S.pos.y<S.lastY) S.vert+=S.lastY-S.pos.y; S.lastY=S.pos.y;
-    if(Math.abs(S.pos.x)>W/2-30||Math.abs(S.pos.z)>Hd/2-30){flash('Out of bounds','Back to your last spot');respawn();}
+    if(outOfWorld(S.pos.x,S.pos.z)){flash('Out of bounds','Back to your last spot');respawn();}
   } else dt*=0.5;
   if(hgt&&res&&starts.summit){
     if(!running){ // idle flyover behind the menu
@@ -3915,13 +4262,13 @@ function frame(now){
       S.pos.set(starts.summit[0],H(starts.summit[0],starts.summit[1]),starts.summit[1]);
     } else if(CAR.in){carCam(dt);updateHUD(dt);} else {updateSkier(dt);updateCamera(dt);if(!BOOT.on)spray(dt);updateHUD(dt);}
     updAudio(running&&!paused);
-    updateLifts(paused&&running?0:dt); updateHeli(dt); updateChunks(dt,camera.position.x,camera.position.z);
+    updateLifts(paused&&running?0:dt); updateHeli(dt); updateChunks(dt,camera.position.x,camera.position.z); updateWorldTerrain(camera.position.x,camera.position.y,camera.position.z); updateTowns(dt,camera.position.x,camera.position.z);
     if(patch.mesh)updatePatch(running?S.pos.x:camera.position.x,running?S.pos.z:camera.position.z); if(running&&!paused&&!CAR.in&&!BOOT.on)updateTracks(); if(running&&!paused&&BOOT.on&&!CAR.in)updateBootPrints();
     sun.position.copy(S.pos).addScaledVector(SUNDIR,200); sun.target.position.copy(S.pos);
   }
   sysUpdate(dt,running&&!paused);
   if(!heliEl.hidden&&H3.on&&mapImg)renderHeli3D();
-  if(window.__shot){const c=window.__shot;camera.position.set(...c.p);camera.lookAt(...c.l);updateChunks(1,c.p[0],c.p[2],true);if(patch.mesh&&c.patch)updatePatch(c.patch[0],c.patch[1]);}
+  if(window.__shot){const c=window.__shot;camera.position.set(...c.p);camera.lookAt(...c.l);updateChunks(1,c.p[0],c.p[2],true);updateWorldTerrain(c.p[0],c.p[1],c.p[2],true);updateTowns(1,c.p[0],c.p[2],true);if(patch.mesh&&c.patch)updatePatch(c.patch[0],c.patch[1]);}
   if(composer)composer.render(); else renderer.render(scene,camera);
   renderPreview(now);
 }
@@ -3943,8 +4290,8 @@ function frame(now){
    // pick the stash with the longest deep line below it (walk the fall line 200 m), not just the deepest single spot
    cand.sort((a,b)=>b[0]-a[0]); let bestL=-1; for(const [sc,x0,z0] of cand.slice(0,400)){let x=x0,z=z0,sum=0; for(let st=0;st<20;st++){const e=2, gx=Hb(x+e,z)-Hb(x-e,z), gz=Hb(x,z+e)-Hb(x,z-e), gl=Math.hypot(gx,gz)||1; x-=gx/gl*10; z-=gz/gl*10; sum+=Math.min(1,POW(x,z))*(1-ROCKM(x,z));} if(sum>bestL){bestL=sum;bx=x0;bz=z0;}}
    starts.powder=[bx,bz];}
-  initPark(); starts.park=[PARK.a[0]-parkDir[0]*25,PARK.a[1]-parkDir[1]*25]; if(TESTMAP){tmStarts();tmMarkers();} if(DOLLAR)dollarStarts();
-  buildMoguls(); buildTerrain(); buildRocks(); buildLifts(); liftModels(); buildTrees([...LINES.lines.map(l=>l.top),...LINES.runs.map(r=>[r.top[0]+3,r.top[1]+3]),starts.summit,starts.round,starts.park,starts.powder,...Array.from({length:13},(_,i)=>[PARK.a[0]+parkDir[0]*i*28,PARK.a[1]+parkDir[1]*i*28])]); buildMap(); buildSigns(); buildLineList(); edLoad(); carSpawn(); sysInit();
+  initPark(); starts.park=[PARK.a[0]-parkDir[0]*25,PARK.a[1]-parkDir[1]*25]; if(TESTMAP){tmStarts();tmMarkers();} if(WLD.on){dollarLifts(); dollarStarts(); townStarts();}
+  buildMoguls(); townsInit(); buildTerrain(); buildRocks(); buildLifts(); liftModels(); buildTrees([...LINES.lines.map(l=>l.top),...LINES.runs.map(r=>[r.top[0]+3,r.top[1]+3]),starts.summit,starts.round,starts.park,starts.powder,...Array.from({length:13},(_,i)=>[PARK.a[0]+parkDir[0]*i*28,PARK.a[1]+parkDir[1]*i*28])]); buildMap(); buildSigns(); buildLineList(); edLoad(); carSpawn(); sysInit();
   {if(chunks.length&&!chunks[0].hi)buildHiChunk(chunks[0]); const hidden=[]; scene.traverse(o=>{if((o.isMesh||o.isInstancedMesh)&&!o.visible){hidden.push(o);o.visible=true;}}); try{renderer.compile(scene,camera);
       // shadow-pass shaders only compile for things inside the sun's shadow box, and the helmet-cam lens pass only when on:
       // aim the shadow box at the hi-detail tree chunk and switch the lens on for this one render (was a 170 ms stall on
@@ -3956,7 +4303,7 @@ function frame(now){
       sun.position.copy(sp); sun.target.position.copy(st); sun.target.updateMatrixWorld(); if(fe!==null)fishPass.enabled=fe;
       renderer.shadowMap.needsUpdate=true; if(typeof composer!=="undefined"&&composer)composer.render(); else renderer.render(scene,camera);}catch(e){console.warn("precompile",e);} for(const o of hidden)o.visible=false;} // compile every shader (incl. shadow + post) now, not mid-ride
   document.getElementById('loading').textContent='Pick where to drop in'; document.getElementById('b-start').disabled=false;
-  window.__game={terms:()=>_terms,bootPrints:()=>bootPrints,spray,edRebuildAll,renderer,scene,chunks,patch,patchAt:(x,z)=>updatePatch(x,z,true),treeList:()=>trees,tracks:typeof updateTracks!=="undefined"?updateTracks:null,camReset:()=>{camInit=false;camInit2=false;S.camRel=null;hcInit=false;},setCam:m=>{camMode=m;input.fp=m===2;hcInit=false;},railTry,updateLifts,KICK_:()=>KICK,groundY,NPC,CAR,BOOT,bootToggle,carEnter,carNear,CARF,SYS,BUS,CLOCK,REPLAY,STATS,CAREER,RESORTS,JOBS,HOUSING,careerNextDay,careerHire,careerNew,ED,treeAt:i=>trees[i],GROOM,FOREST,COV,scene:()=>scene,gtao:()=>gtao,drawnAt:drawnSnowY,towerAt:i=>towers[i],camera,park:()=>({PARK,parkDir,KICK,kickDims}),FEEL,setSkiType,SKIS,S,starts,input,start,step,H,heliDrop,openHeli,trees:()=>trees.length,riders:()=>riders.length,towers:()=>towers.length,upd:updateSkier,rider,skier,updCam:updateCamera,LINES:()=>LINES,startLine,HV:()=>HV,zoomAt:typeof zoomAt!=="undefined"?zoomAt:null};
+  window.__game={wt:()=>({nodes:WT.nodes,drawn:WT.drawn,queue:WT.queue.length,built:WT.built,ms:Math.round(WT.ms)}),townCar,WLD,starts,terms:()=>_terms,bootPrints:()=>bootPrints,spray,edRebuildAll,renderer,scene,chunks,patch,patchAt:(x,z)=>updatePatch(x,z,true),treeList:()=>trees,tracks:typeof updateTracks!=="undefined"?updateTracks:null,camReset:()=>{camInit=false;camInit2=false;S.camRel=null;hcInit=false;},setCam:m=>{camMode=m;input.fp=m===2;hcInit=false;},railTry,updateLifts,KICK_:()=>KICK,groundY,NPC,CAR,BOOT,bootToggle,carEnter,carNear,CARF,SYS,BUS,CLOCK,REPLAY,STATS,CAREER,RESORTS,JOBS,HOUSING,careerNextDay,careerHire,careerNew,ED,treeAt:i=>trees[i],GROOM,FOREST,COV,scene:()=>scene,gtao:()=>gtao,drawnAt:drawnSnowY,towerAt:i=>towers[i],camera,park:()=>({PARK,parkDir,KICK,kickDims}),FEEL,setSkiType,SKIS,S,starts,input,start,step,H,heliDrop,openHeli,trees:()=>trees.length,riders:()=>riders.length,towers:()=>towers.length,upd:updateSkier,rider,skier,updCam:updateCamera,LINES:()=>LINES,startLine,HV:()=>HV,zoomAt:typeof zoomAt!=="undefined"?zoomAt:null};
 })();
 requestAnimationFrame(frame);
 </script>

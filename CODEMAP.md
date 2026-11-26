@@ -9,14 +9,19 @@ the sun: original drawn mark; player can swap in their own image (kept only in t
 world, terrain-build and helmet-cam settings (saved in this browser; every value is in the Settings menu)
 - state/config: WORLD_DEF, TER_DEF, TER, CAM_DEF, CAM, WORLD
 
-## 12_terrain_data.js (111 lines)
+## 12_terrain_data.js (120 lines)
 terrain data
 - state/config: MAPID, DEM, N, LIFTS, RW
-- functions: loadDEM, FEAT, STYPE, SAT, samp4, GROOM, FOREST, ROCKM, buildPowder, sampN, offPiste, POW, CRUST, RES, MOG, buildMoguls
+- functions: loadDEM, FEAT, STYPE, SAT, samp4, GROOM, FOREST, ROCKM, buildPowder, powderGrid, sampN, offPiste, POW, CRUST, RES, resB, MOG, buildMoguls
 
-## 13_height.js (30 lines)
+## 12_world_data.js (60 lines)
+open world data: the Wood River Valley grid (WLD), lidar regions (REG: Dollar), and how heights/layers blend
+- state/config: WLD, REG
+- functions: outOfWorld, inB, edgeW, loadPx, loadWorld, loadRegion, gridS, Hw, regHb, regRes, regIn, regGroom, regRock, worldForest, worldPow, buildWorldPowder, dollarRegionLines
+
+## 13_height.js (34 lines)
 snow height: H() is the surface you ride (terrain + park + features + editor), Hb() the bare DEM, normals, lat/lon
-- functions: groundY, H, fineSnow, Hb, COV, normalAt, lonlat
+- functions: groundY, H, fineSnow, Hb, HbB, COV, normalAt, lonlat
 
 ## 14_park_kickers.js (52 lines)
 terrain park: four real tabletop kickers (S, M, L, XL) on an open 18° fall line
@@ -33,15 +38,20 @@ three setup
 - state/config: QUALITY, QK, Q, SKY, SUNDIR, FISH
 - functions: loadEnv, fixDepthNormals, halfDepthAO, setupPost, setQuality, resize
 
-## 17_dollar.js (51 lines)
-DOLLAR MOUNTAIN (?map=dollar): Sun Valley's park hill on real 3DEP elevation, with a big-jump line and a jump customizer
+## 17_dollar.js (35 lines)
+DOLLAR MOUNTAIN: Sun Valley's park hill, part of the open world (real 1 m lidar, real runs, lifts and lodge from OSM)
 - state/config: DL
-- functions: dlH, dlFall, dlPitch, dollarLayers, dollarStarts, dlJumpStart, dollarSeed
+- functions: dollarLifts, dlRun, dlDown, dollarStarts, dollarSeed
 
 ## 18_terrain_mesh.js (187 lines)
 snow surface textures, generated once: a tileable crust/ripple normal map and a sparse glitter map
 - state/config: TX, C_POW, C_ROCK2, PS
 - functions: periodicNoiseTex, makeSnowTextures, ntex, terrainColor, buildTerrain, buildKickers, farHole, rebuildPark, buildPatch, Hdisp, patchRows, patchDone, patchDir, updatePatch, drawnSnowY
+
+## 19_world_terrain.js (71 lines)
+WORLD TERRAIN: streamed quadtree over the whole valley (replaces the single 15 m Baldy mesh in the open world)
+- state/config: WT
+- functions: wtMat, wtIndex, wtNode, wtInit, wtBuild, wtFree, wtWant, wtSelect, updateWorldTerrain
 
 ## 20_tracks.js (22 lines)
 ski tracks: two thin grooves laid behind the skis
@@ -53,10 +63,10 @@ boot prints: alternating left/right prints pressed into the snow while you walk 
 - state/config: BPN
 - functions: updateBootPrints
 
-## 22_trees.js (185 lines)
+## 22_trees.js (217 lines)
 trees
-- state/config: CH, TREEGEO, TREEVF
-- functions: rng, vnoise, distToLifts, pickVariant, branchTexture, treeGeometry, makeTreeAssets, buildHiChunk, skirtTree, treeMidGeo, treeFarGeo, treeVFarGeo, buildTrees, updateChunks, nearTree
+- state/config: CH, TREEGEO, TREEVF, TREELOD
+- functions: rng, vnoise, distToLifts, pickVariant, branchTexture, treeGeometry, makeTreeAssets, buildHiChunk, skirtTree, treeMidGeo, treeFarGeo, treeVFarGeo, buildTrees, worldTreeChunk, worldTreeFree, updateWorldTrees, nearWorldTree, updateChunks, nearTree
 
 ## 23_rocks.js (72 lines)
 rocks: fractured granite boulders (shared by the mountain scatter and the F4 editor)
@@ -67,6 +77,11 @@ rocks: fractured granite boulders (shared by the mountain scatter and the F4 edi
 lifts (OpenStreetMap aerialway lines via Overture Maps)
 - state/config: STEEL, LIFTR, TERM
 - functions: nearLiftBox, mergeColored, towerGeo, terminalGeo, chairGeo, cabinGeo, lowSki, seatedGeo, seatedGeoLo, buildLifts, gltfParts, instParts, termModels, updateTerms, liftModels, updateLifts
+
+## 25_towns.js (181 lines)
+TOWNS: Ketchum, Sun Valley Village, Hailey, Bellevue (OpenStreetMap streets + buildings, streamed with distance LOD)
+- state/config: TOWNS, MAINROADS, TT, TPAL, BERM
+- functions: roadNear, townStarts, townCar, ttKey, ttDrop, townsInit, townMats, ttFlip, bGround, bOBB, townGeo, ttRoadMask, ttOnRoad, roadGeo, ttBuild, ttFree, updateTowns, roadMask, nearBuilding, worldForce
 
 ## 26_helicopter.js (13 lines)
 helicopter
@@ -213,7 +228,7 @@ input
 menu
 - functions: showScreen
 
-## 78_settings.js (100 lines)
+## 78_settings.js (101 lines)
 settings: every tuned number is a player setting (search, per-row + per-group reset, presets)
 - state/config: FEEL_GROUPS, PRESETS
 - functions: settingsList, saveWorld, savePark, buildSettings, flashSet, fillReport, setPaused, lineEntry, startLine, buildLineList, buildSigns, start
