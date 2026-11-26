@@ -81,9 +81,21 @@ function thighClear(){thighClear.h={};const J=M.drape.jacket, P=J.geometry.attri
     const s=seg.map(S=>rad(V,S)).map((r,k)=>[r[0],k,r[1]]).sort((a,b)=>a[0]-b[0])[0]; if(s[2]<0.08)continue; // at the hip joint itself everything folds
     if(rad(best,seg[s[1]])[0]>s[0]+0.006){through++; if(process.env.TAILDBG){const k=Math.round(Math.atan2(P.getX(i),P.getZ(i)+0.02)*180/Math.PI/22.5)*22.5; thighClear.h[k+'@'+(P.getY(i)>0.9?'hi':'lo')]=(thighClear.h[k+'@'+(P.getY(i)>0.9?'hi':'lo')]||0)+1;}}}
   return through/Math.max(1,n);}
+// the pants poking out through the jacket anywhere under the tail (the seat too, which thighClear can't see): a pants vertex in the
+// band the jacket covers counts as out when it sits more than 3 mm outside the nearest jacket point, along that point's normal
+function pantsOut(){pantsOut.h={};const J=M.drape.jacket, JP=J.geometry.attributes.position, ix=J.geometry.index, PP=M.drape.pants.geometry.attributes.position;
+  const jp=[]; for(let i=0;i<JP.count;i++)jp.push(skinned(J,i,new THREE.Vector3()));
+  const jn=jp.map(()=>new THREE.Vector3()), e1=new THREE.Vector3(), e2=new THREE.Vector3(), fn=new THREE.Vector3();
+  for(let f=0;f<ix.count;f+=3){const a=ix.getX(f),b=ix.getX(f+1),c=ix.getX(f+2); fn.crossVectors(e1.subVectors(jp[b],jp[a]),e2.subVectors(jp[c],jp[a])); jn[a].add(fn); jn[b].add(fn); jn[c].add(fn);}
+  const tail=[]; for(let i=0;i<JP.count;i++)if(JP.getY(i)<1.08&&JP.getY(i)>0.79){jn[i].normalize(); tail.push(i);}
+  let out=0,n=0; const p=new THREE.Vector3(), d=new THREE.Vector3();
+  for(let i=0;i<PP.count;i++){const y=PP.getY(i); if(y<0.84||y>1.0)continue; skinned(M.drape.pants,i,p); n++;
+    let best=-1,bd=1e9; for(const j of tail){const q=jp[j].distanceToSquared(p); if(q<bd){bd=q;best=j;}}
+    if(best>=0&&bd<0.0036&&d.subVectors(p,jp[best]).dot(jn[best])>0.003){out++; if(process.env.OUTDBG){const k=Math.round(Math.atan2(PP.getX(i),PP.getZ(i)+0.02)*180/Math.PI/45)*45+'@'+(y>0.92?'hi':'lo'); pantsOut.h[k]=(pantsOut.h[k]||0)+1;}}}
+  return out/Math.max(1,n);}
 const poses={};
 const tdbg=()=>{if(process.env.TAILDBG){const T=M.tail, hp=M.P.Hips, f=v=>v.clone().sub(hp).toArray().map(x=>+x.toFixed(3)); for(const c of T.ch)console.log('     ',c.n[0],'s0',c.s0.map(x=>x.toFixed(3)),'r',c.r.map(x=>x.toFixed(3)),'root',f(c.root),'rp',f(c.rp[1]),'ax',c.ax.toArray().map(x=>+x.toFixed(2)),'x',f(c.x[0]),f(c.x[1])); console.log('      lift',T.lift.map(x=>x.toFixed(2)),'kneeR',f(M.P.RightUpLeg),'plane n',T.n.toArray().map(x=>x.toFixed(3)),'kneeL',f(M.P.LeftUpLeg),'hipsWQ',M.WQ.Hips.toArray().map(x=>x.toFixed(3)));}};
-function snap(name){if(process.env.TAILDBG)console.log('   --',name); tdbg();R.root.updateMatrixWorld(true); const h=hipsW(); poses[name]={hips:h.toArray(),tips:Object.fromEntries(['F','L','B','R'].map(d=>[d,tailTip(d).sub(h).toArray().map(x=>+x.toFixed(3))])),thigh:thighClear()};
+function snap(name){if(process.env.TAILDBG)console.log('   --',name); tdbg();R.root.updateMatrixWorld(true); const h=hipsW(); poses[name]={hips:h.toArray(),tips:Object.fromEntries(['F','L','B','R'].map(d=>[d,tailTip(d).sub(h).toArray().map(x=>+x.toFixed(3))])),thigh:thighClear(),out:pantsOut(),oh:process.env.OUTDBG?pantsOut.h:null};
   if(OUTD)dump(name); return poses[name];}
 const base={}; const reset=()=>{Object.assign(S,{lean:0,leanV:0,fore:0,ground:true,yawRate:0,spinR:0,load:1,flex:0,carving:false,grabAmt:0}); S.vel.set(0,0,0);};
 reset(); run(1.5,()=>{}); const st=snap('stand');
@@ -103,6 +115,8 @@ console.log('     spin: left tip',sp.tips.L,'right tip',sp.tips.R);
 S.crouch=0;
 // the back panel hangs below the hips in a carve crouch and doesn't stick out sideways; wind at speed blows it back
 ok(cv.tips.B[1]<-0.12,'carve: back of the jacket hangs below the hips ('+cv.tips.B[1]+')');
+for(const [n,p] of [['stand',st],['carve',cv],['tuck',cr]])console.log('     ',n,'pants outside the jacket tail',(p.out*100).toFixed(1)+'%',p.oh?JSON.stringify(p.oh):'');
+ok(st.out<0.08,'stand: the pants seat stays under the jacket tail (pants outside it '+(st.out*100).toFixed(1)+'%, was 14% before the back of the pants followed the jacket)');
 ok(cv.thigh<0.03,'carve: pants show through the jacket tail under 3% ('+(cv.thigh*100).toFixed(1)+'%)');
 ok(cr.thigh<0.05,'tuck: pants show through the jacket tail under 5% ('+(cr.thigh*100).toFixed(1)+'%)');
 ok(cr.tips.L[1]<-0.12&&cr.tips.R[1]<-0.12&&cr.tips.B[1]<-0.12&&cr.tips.B[2]>-0.27,'tuck: the tail drapes over the seat and the sides hang, nothing bunched up at the hips (L '+cr.tips.L[1]+', R '+cr.tips.R[1]+', back '+cr.tips.B+')');
