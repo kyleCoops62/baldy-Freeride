@@ -5,7 +5,7 @@
 // inside wall back up to the surface, and a fade strip. The strips carry their real normals and snow material, so the sun shades the walls like
 // the slope around them (no painted colours). Points below the drawn snow are moved toward the camera along their view ray in the vertex shader
 // until they sit just above the snow: they project exactly where a sunken point would and still pass the depth test against the terrain
-// (parallax dent). Skids and powder keep the old soft trail. Live head segment under the ski; ring buffer writes only new segments.
+// (parallax dent). Skids keep the old soft trail; deep powder gets the lasting trench of 20b_powder_tracks instead. Live head segment under the ski; ring buffer writes only new segments.
 const TN=900, TQ=12, TV=TQ*4; // slots, quads per slot (per ski: soft trail + 5 cut strips), vertices per slot
 const track={last:null,slot:0};
 const trackGeo=new THREE.BufferGeometry();
@@ -37,6 +37,7 @@ function trackPoint(x,z){const fx=Math.sin(S.psi), fz=Math.cos(S.psi), tilt=Math
   terrainColor(x,z,n,_tkc); const G=Math.max(0,FEEL.carveGroove), e=Math.min(1,(S.carveEng||0)*(S.carving?1:0.35))*Math.min(1,G*4);
   return {x,z,rx:rx/rl,ry:ry/rl,rz:rz/rl,nx:n.x,ny:n.y,nz:n.z,cr:_tkc.r,cg:_tkc.g,cb:_tkc.b,w:S.sink>0.08?0.06+S.sink*0.12:S.carving?0.018:0.03+Math.min(0.14,S.skid*0.035),
     e, es:Math.sign(S.visLean||0)||1, half:Math.min(0.2,0.13/Math.max(0.6,Math.cos(tilt))), hw:SK.waist*0.5*Math.cos(ed), th:Math.min(1.25,Math.max(0.2,ed)),
+    pt:typeof PTR!=="undefined"&&PTR.on>0&&ptInPow()?1:0, /* deep snow: the lasting trench (20b) takes the place of the soft trail */
     d:0.01*(FEEL.carveDepth+Math.max(0,FEEL.bite||0))*Math.min(2,G)*Math.min(1,(S.carveEng||0)*(S.carving?1:0.35))};}
 // cross-section of one ski's cut at point p, as [offset along p's right axis (m), height above the drawn snow along its normal (m), tint, alpha]
 // sun shadows inside the notch: a profile point is in shadow when the line toward the sun (in the cut's cross-section plane) hits the profile
@@ -63,7 +64,7 @@ function trackSeg(q,a,b){
     SN[i3]=p.nx; SN[i3+1]=p.ny; SN[i3+2]=p.nz; SD[v]=Math.max(0,-h); C[v*4]=col.r*p.cr*lt; C[v*4+1]=col.g*p.cg*lt; C[v*4+2]=col.b*p.cb*lt; C[v*4+3]=al; v++;};
   const flat=(lo,hi,col,al)=>{for(const p of [a,b]){const l=lo(p), h=hi(p); vert(p,flip?h:l,0,0,1,col,al(p)); vert(p,flip?l:h,0,0,1,col,al(p));}};
   for(const sd of [-1,1]){
-    flat(p=>sd*p.half-p.w,p=>sd*p.half+p.w,TCOL.trail,p=>0.32*(1-p.e)); // old soft trail, fades out as the edge locks into a carve
+    flat(p=>sd*p.half-p.w,p=>sd*p.half+p.w,TCOL.trail,p=>0.32*(1-p.e)*(1-p.pt)); // old soft trail, fades out as the edge locks into a carve
     const pa=trackProfile(a,sd), pb=trackProfile(b,sd), sa=trackShade(a,pa), sb=trackShade(b,pb); pa.forEach((q,i)=>q[4]=sa[i]); pb.forEach((q,i)=>q[4]=sb[i]);
     for(let k=0;k<5;k++){ // strip k from profile point k to k+1, lit by its own slope
       for(const [p,pr] of [[a,pa],[b,pb]]){const [u,w]=pr[k][0]<=pr[k+1][0]?[pr[k],pr[k+1]]:[pr[k+1],pr[k]], dO=w[0]-u[0], dH=w[1]-u[1], sg=Math.sign(dO)||1, cr=-sg*dH, cn=Math.abs(dO)+1e-6;
