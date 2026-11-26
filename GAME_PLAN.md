@@ -198,6 +198,12 @@ v12: no edge catch, easier flips (flipUp 5.4), cliff zones red fill on maps. M1 
 - 16_render_setup: SMAA pass after OutputPass when post effects are on (EffectComposer targets have no MSAA, so Medium+ had no anti-aliasing at all). Settings > Performance: Anti-aliasing (baldy.aa, default on).
 - Dynamic resolution left off by default (Kyle's rule: never lower quality for fps).
 - tests/lift_ride.mjs: real PerspectiveCamera stub + 3 culling checks.
+## v30b (2026-11-26) sound (audit item 2)
+- 46_sound rewrite: compressor master, buses (sfx with helmet lowpass, world, music, ui), a short room reverb; continuous layers follow physics each frame: wind + helmet buffet, glide hiss, carve (edge angle, corduroy grain on groomed), skid scrape + spray, powder rush, rail steel / box plastic slides.
+- 55_sound_fx: one-shots off BUS events (land impact, takeoff pop, crash + tumble, trick sting on a pentatonic scale climbing with the combo, rail on/off, pole plant from S.fluid.tp), lift bullwheel hum near terminals + sheave clatter at towers on a chair, birds in daylight near trees. Voice cap SFX.maxVoices.
+- 57_music: original generative groove (D major / B minor progressions): pad when still or on a lift, bass + kick riding, hats at speed, arpeggio with air and tricks; a crash pulls it back. All levels and tempo/swing/build in Settings > Sound.
+- tests/sound.mjs: strict mock Web Audio (throws on NaN params and exp ramps to 0), checks each layer and one-shot, the voice cap and music build/stop.
+
 ## Weak list (fix as we go; each ship clears some)
 - v29: the landing assist's own tuck/open (S.shS/S.shF) changes the rotation rate but the drawn body doesn't show it yet (pose work, air trick animation thread). A tuck held through a backflip on the S kicker over-rotates the single (realistic, not assisted). Rates not felt in a browser yet.
 - (fixed v27c, numbers only) carving pose: knees and hips pushed toward the OUTSIDE of the turn (hint/offset sign was flipped), bindings stayed put while the skis levelled on edge (9.9 cm off), skis only matched the body's tilt; still to check on the Mac: the look from every camera, the cut groove on bright and flat light, and fps (tools/mac-test/carve_edge_look.mjs)

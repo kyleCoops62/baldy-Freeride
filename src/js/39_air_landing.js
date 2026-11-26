@@ -12,7 +12,7 @@ function airFollowStep(){if(S.pipeAir){pipeAirStep();return;} const vh=Math.hypo
   const tgt=S.ap0+(lp-S.ap0)*s, d=(tgt-S.apC)*Math.min(1.5,FEEL.airFollow); S.apC=tgt; airPitch(d,dx,dz);}
 function endButter(){const r=Math.abs(S.butterRot);S.butterRot=0;
   if(r>2.5){const deg=Math.round(r/Math.PI)*180;awardTrick(`${S.butterNose?'Nose':'Tail'} butter ${deg}`,deg*0.8+150,false);}}
-function takeoff(kind){
+function takeoff(kind){ BUS.emit('takeoff',{kind,late:!S.ground}); // 55_sound_fx
   S.toLean=input.lean; S.toFore=input.fore; S.airArm=kind==='pop'; // air control is armed by a pop, or by pressing a key in the air (a lean held off a roller is not a spin)
   const fwd=S.pipeZ&&S.ground?skiFwd(tmp2,normalAt(S.pos.x,S.pos.z,tmp3,0.1)):tmp2.set(Math.sin(S.psi),0,Math.cos(S.psi));
   S.switchTO=S.vel.dot(fwd)<-1;
@@ -63,7 +63,7 @@ function land(){ S.shS=1; S.shF=1;
   const vn=S.vel.dot(n); let impact=-vn; S.vel.addScaledVector(n,-vn);
   // a hop off a crest or roller just rides out: the body follows the snow, no landing judgement or powder stop
   const hop=S.airT<FEEL.hopAir&&Math.abs(S.spin)<0.6&&Math.abs(S.flip)<0.6&&impact<9;
-  S.ground=true; S.flexV-=Math.min(impact,12)*0.6; S.sinceLand=0; S.landImp=(S.landImp||0)+impact;
+  S.ground=true; S.flexV-=Math.min(impact,12)*0.6; S.sinceLand=0; S.landImp=(S.landImp||0)+impact; BUS.emit('land',{impact,air:S.airT}); // 55_sound_fx
   S.squash=Math.max(S.squash||0,Math.min(1,0.25+impact/11)*FEEL.landSquash); S.squashT=0; // hips drop a third to a half of standing height, then come back up
   S.puff=Math.max(S.puff||0,Math.min(1.2,impact/10)*FEEL.landSpray);
   const up=tmp.copy(Y).applyQuaternion(S.qAir);
