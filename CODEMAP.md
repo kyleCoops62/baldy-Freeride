@@ -2,6 +2,11 @@
 
 Each file in src/js is one system. Files are concatenated in name order into the single module inside baldy.html, so they share one scope: a file can use anything defined in an earlier file, and anything later only at run time (inside functions).
 
+## 09_keymap.js (27 lines)
+KEY REMAPPING: every keyboard action can be moved to any key (menu → Controls)
+- state/config: KEYACTS, KMAP, KM_T
+- functions: kmTable, kmSave, kmPanel
+
 ## 10_ui_sun.js (24 lines)
 the sun: original drawn mark; player can swap in their own image (kept only in this browser)
 
@@ -128,11 +133,11 @@ state
 - state/config: MASS, FEEL_DEF, FEEL_UI, FEEL, S, Y
 - functions: dragK, placeAt, respawn, flash, crash, groundQuat
 
-## 38_physics.js (221 lines)
+## 38_physics.js (224 lines)
 physics
 - functions: pickGrab, step, legsReach
 
-## 39_air_landing.js (97 lines)
+## 39_air_landing.js (101 lines)
 air and landing: predictLand, takeoff (spin/flip wind-up), land (judging, squash, powder burst), scoreAir, awardTrick
 - functions: predictLand, airPitchNow, airPitch, airFollowStep, endButter, takeoff, land, scoreAir, awardTrick
 
@@ -260,7 +265,7 @@ loop
 - saved settings: baldy.dynres2
 - functions: dynRes, frame
 
-## 84_replay_photo.js (68 lines)
+## 84_replay_photo.js (69 lines)
 REPLAY (Y) + PHOTO MODE (O) + crash slow-mo
 - state/config: RP, PH, RPF, GRABN
 - functions: rpHud, rpSample, rpOpen, rpClose, rpFrame, phOpen, phClose, phFrame, phSave

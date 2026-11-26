@@ -1,0 +1,11 @@
+import { chromium } from 'playwright-core';
+const b = await chromium.launch({ channel: 'chrome', headless: true }); const p = await b.newPage(); p.on('pageerror', e => console.log('ERR', e.message));
+await p.goto('http://localhost:8770/baldy.html?map=test'); await p.waitForFunction(() => !document.getElementById('b-start').disabled, null, { timeout: 200000 });
+console.log('button', await p.evaluate(() => !!document.getElementById('b-keys')));
+await p.click('#b-keys'); await p.getByText('Carve / spin left').locator('..').locator('..').locator('button').click(); await p.keyboard.press('KeyZ');
+console.log('saved', await p.evaluate(() => localStorage.getItem('baldy.keys')));
+await p.getByText('Done').click(); await p.evaluate(() => { __game.start('park'); window.__hold = 1; });
+await p.keyboard.down('KeyZ'); await p.waitForTimeout(200); const l1 = await p.evaluate(() => __game.input.lean); await p.keyboard.up('KeyZ');
+await p.keyboard.down('KeyA'); await p.waitForTimeout(200); const l2 = await p.evaluate(() => __game.input.lean); await p.keyboard.up('KeyA');
+console.log('lean with Z', l1, 'lean with A (moved away)', l2);
+await b.close();

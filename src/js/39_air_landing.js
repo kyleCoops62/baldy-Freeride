@@ -32,6 +32,9 @@ function takeoff(kind){
   // big airs: a full backseat/frontseat lean gives one flip spread over the whole flight (like the videos); tuck in the air to pull it round faster into a double
   if(FEEL.flipSpread>0&&Math.abs(S.flipV)>0.5){const ta=predictLand(); if(ta<9&&ta>0.75){const one=2*Math.PI/(ta*0.9), want=Math.min(Math.abs(S.flipV),one*Math.max(0.55,Math.min(1,Math.abs(S.fore)*1.1)));
     S.flipV=Math.sign(S.flipV)*(Math.abs(S.flipV)+(want-Math.abs(S.flipV))*Math.min(1,FEEL.flipSpread));}}
+  // true corks (cork7-style input, own feel): spin + S at the lip = cork (axis tips back), spin + W = bio (axis tips forward);
+  // the spin axis leans over mid-air and stands back up for the landing, so every 180 lands on your feet
+  S.cork=0; if(FEEL.corkTilt>0&&Math.abs(input.lean)>0.35&&Math.abs(input.fore)>0.35&&(isPop||S.lipTO||kind==='lip')){S.cork=input.fore<0?1:-1; S.flipV=0;}
   S.wind=0; S.airAdd=0; S.airAddF=0;
   if(Math.abs(S.butterRot)>0.01)endButter();
 }
@@ -76,7 +79,8 @@ function land(){
 function scoreAir(sketchy,grabbing){
   const air=S.airT, sp=Math.abs(S.spin), fl=Math.abs(S.flip), deg=Math.round(sp/Math.PI)*180, flips=Math.round(fl/(2*Math.PI)), part=fl/(2*Math.PI)-Math.floor(fl/(2*Math.PI));
   let rot='', pts=air*120;
-  if(flips>=1&&deg>=360){rot=`${S.flip<0?'Rodeo':'Misty'} ${deg}`;pts+=deg*1.3+flips*700;}
+  if(S.cork&&deg>=180){rot=`${S.cork>0?'Cork':'Bio'} ${deg}`;pts+=deg*1.4+400;}
+  else if(flips>=1&&deg>=360){rot=`${S.flip<0?'Rodeo':'Misty'} ${deg}`;pts+=deg*1.3+flips*700;}
   else if(flips>=1){rot=`${['','','Double ','Triple '][Math.min(3,flips)]}${S.flip>0?'Front flip':'Backflip'}`;pts+=flips*700;}
   else if(deg>=360&&fl>Math.PI*0.35){rot=`Cork ${deg}`;pts+=deg*1.3+300;}
   else if(deg>=180){rot=`${deg}`;pts+=deg*1.1;}

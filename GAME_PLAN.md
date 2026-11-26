@@ -16,7 +16,7 @@ Status keys: D=done P=partial T=todo. Update after each milestone; don't reread 
 ## Tricks
 - D spins (wind-up Space+A/D, late pop), flips (fore/aft), air tuck (tap Space again in air: faster spin, instant grab; grab no longer slows spin v11; untucked grab ramps slow, must time), grabs, butters, switch takeoff naming
 - D rotation/landing assist (predictLand, spin/flip target nudge, spotting slerp; FEEL.assist)
-- P cork naming only; T true corks/off-axis input, presses, rails+boxes (bottom of College, top at Saddle per real trail map)
+- D v26i true corks: spin + S at the lip = cork, spin + W = bio; the spin axis leans over mid-air (FEEL.corkTilt 40°) and stands up for the landing so every 180 lands on your feet (tests/cork.js: 6/6 land, Cork 540-1080, Bio 720-1080); T presses, rails+boxes (bottom of College, top at Saddle per real trail map)
 - P HUD trick names/scores (flash); T keep minimal + polish
 ## Terrain
 - D DEM 512² (baldy.png), detail.png 4m, features.png (sat rock, feature height, snow type), sat.jpg Sentinel-2, lines.json (101 OSM runs, 13 classic lines), run signs, cornices/pillows/spines/lips, windpack/sastrugi
@@ -35,7 +35,7 @@ Status keys: D=done P=partial T=todo. Update after each milestone; don't reread 
 - D v13 Settings screen (settingsList registry: FEEL groups, WORLD powDepth/crust/friction/gravity live, TER terrain build params apply on Rebuild=reload, View fov/view dist live, Park per-kicker lip/ang/gap/vIn live via rebuildPark); search, per-row + group reset, presets. Add every new constant here.
 - D v14 C cycles third/helmet cam/eye FP (camMode). Helmet cam = chest mount in body frame (helmetCam(): CAM fov/fisheye/pitch/roll/shake/stiff/up/fwd, FISH ShaderPass barrel, pack+straps on layer 3 hidden), turn pole plants (B.tp, FEEL.plant/plantTime), wind/snow/helmet-buffet WebAudio (AUD), V records webm -> downloads capability (artifact declares downloads). Ref video = Kyle's Shredbound clip (shots/ref_keyframes.jpg). Kyle: fisheye milder default. v16: air view floats above/behind steadied on travel (CAM.airSteady/airPitch/airUp/airBack, hcAir), near clip CAM.near hides shoulders; signs = 2-post boards sunk 1.2 m (no sprite); spins/flips easier (air ctl 2.7/2.9, caps 3.6/3.9, windUp 5.3, flipUp 6.6).
 - T drone, replay/photo
-- D Start/Character menu, customizer (styles/colors, localStorage baldy.rider); T remappable keys
+- D Start/Character menu, customizer (styles/colors, localStorage baldy.rider); D v26k remappable keys (menu → Controls: 20 actions, any key, reset; translation layer in 09_keymap.js so every system keeps its default code)
 - D gauge speedometer (v11 clear, no box, U/menu toggle baldy.speedo) + heading-up minimap; heli map full-screen v11 (only 3D/2D + Cancel buttons, M sat toggle); D 3D heli map v9 (renderHeli3D: orbit/zoom/pan, topo|sat drape, overlay runs/lifts/cliffs, HTML labels declutter+occlusion, click drop; 2D fallback)
 - T favorites + best scores; P pause (check freezes all); T snow sticking to rider
 ## Visuals/audio
@@ -162,11 +162,11 @@ v12: no edge catch, easier flips (flipUp 5.4), cliff zones red fill on maps. M1 
 - (part fixed v27) roads drawn + plowed in towns; car still drives on the terrain surface (no road physics), no traffic
 - (boot prints fixed v24) knees a bit bent walking
 - (fixed 11-25, Mac) Ultra steady 60: carving 60/56.5, helmet cam 60/56.4, park jump 59.9/46 (AO 4x cheaper, teleport shader stall gone); re-verify once the Mac is on power
-- (fixed v26g) skis sank ~5 cm under the drawn snow; small spine snaps linking turns (Mac test)
+- (fixed v26g) skis sank ~5 cm under the drawn snow; (checked v26j) linking turns on the snow has no snaps (tests/snap.js: twist peak/median 1.8, root 6 rad/s at the edge change); the snap was the body squaring up after an air landed off-rotation (15 rad/s), now eased (FEEL.landAlign 11, was 22)
 - snow sticking on rider not built
 - open-loop lane test (A/D every 0.6 s even in the air) now spins in long airs on the green/rollers lanes and lands sideways: real input wiggled mid-air spins you now
 - character realism (connected look): next pass
-- replay: crash body is a procedural tumble, not physics ragdoll (no limb collisions); no clip export from replay (V records live), drone cam does not avoid trees
+- replay: crash body is a procedural tumble, not physics ragdoll (no limb collisions); (v26h) V in replay saves the replay as a .webm clip from replay (V records live), drone cam does not avoid trees
 - weather: no falling-snow accumulation or wind-blown ground snow; lamp posts are plain poles; flakes nearly invisible against white snow in daylight (true to life, but subtle)
 - headless capture can't measure Ultra fps (Mac run pending)
 - helmet cam: ground view on steeps shows little horizon; skis disappear under deep powder (hands only)
