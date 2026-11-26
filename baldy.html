@@ -5991,7 +5991,7 @@ const GRABN=Object.keys(GRABT);
 function rpFrame(dt){
   if(!RP.paused){RP.t-=dt*RP.speed; if(RP.t<0){RP.t=0; RP.paused=true; if(RP.rec&&recM){RP.rec=false; toggleRec();}}}
   if(PH.keys.has('ArrowLeft'))RP.t=Math.min(RP.len,RP.t+dt*1.5); if(PH.keys.has('ArrowRight'))RP.t=Math.max(0,RP.t-dt*1.5);
-  const s=rpSample(RP.t,_rps); skier.position.copy(s.pos); skier.position.y+=s.dy; if(s.trk&&s.trk.pvx!=null){skier.position.x+=s.trk.pvx; skier.position.z+=s.trk.pvz;} // the air pivot (53_air_tricks) skier.quaternion.copy(s.q); rpGhost(s); skier.visible=s.seat>=0; // dy: the snow offset + edge lift the live frame added (was riding 2+ cm into the snow)
+  const s=rpSample(RP.t,_rps); skier.position.copy(s.pos); skier.position.y+=s.dy; if(s.trk&&s.trk.pvx!=null){skier.position.x+=s.trk.pvx; skier.position.z+=s.trk.pvz;} /* the air pivot (53_air_tricks) */ skier.quaternion.copy(s.q); rpGhost(s); skier.visible=s.seat>=0; // dy: the snow offset + edge lift the live frame added (was riding 2+ cm into the snow)
   if(s.seat>0)liftSeatPose(rider,s.seat,performance.now()/1000,dt,s.seatX); // on a chair: the seated ride, as you sat it
   else if(!s.seat){ liftUnseat();
   const B={c:s.c,fore:s.fore,lean:s.lean,ang:FEEL.angul,tw:-s.lean*0.25,sw:0,ar:s.air?0.6:0,pole:-1,wob:0,Lz:0,hx:s.lean,ch:s.lean,hd:0,skiRoll:s.skiRoll,vlean:s.vlean,pst:s.pst,hdr:s.hdr,hdS:s.hdS,hdP:s.hdP}; if(s.trk&&s.trk.tw!=null)Object.assign(B,s.trk); // the trick body as you rode it (53_air_tricks) // skiRoll: the extra ski roll you had (knees and ankles), vlean: foot leveling
