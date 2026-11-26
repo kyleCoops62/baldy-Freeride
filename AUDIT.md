@@ -19,6 +19,9 @@ Status: PASS / FAIL / PART / TODO (roadmap step not reached yet). How checked: A
 | F12 | Slow time (F) ~half speed, meter drains/recharges, tricks refill faster | slowmo ≈0.48, meter drains in slowLen s | N | PASS |
 | F13 | Adjustable ski length/stiffness, 4 ski types | Customizer changes SK and physics | A | PASS |
 | F14 | Every tuned number is a setting with search/reset/presets | All FEEL/CAM/CLOTH/RAIL values appear in Settings search | N | PASS |
+| F15 | Carving: hips bend a little less, ankles a little more (11-26) | outside shin ≥ 38° (was 35.5), hip flex ≤ 92° (was 95.5), centre of mass ≤ 6 cm ahead of the ankle (tests/carvepose.mjs) | N (+M look) | PART (numbers pass: 40.3°, 89.7°, +4.6 cm; Mac screens pending: tools/mac-test/carve_edge_look.mjs) |
+| F16 | Carving: upper body stays, more lower-body movement (11-26) | knees drive inside the turn (were 14 cm out), hips rise/sink ≥ 13 cm through linked turns (was 11.5), skis ~10° more edge than the body | N (+M look) | PART (numbers pass: knees 5.5 cm in, 13.9 cm, 47° vs 37°; Mac screens pending) |
+| F17 | Skis carve into the snow with fluid edge changes (11-26) | low edge 1.5-4 cm under the drawn snow, bindings on the skis (were 9.9 cm off), cut groove behind each edge, skis roll flat ≥ 25 ms ahead of the body with < 3% overshoot | N (+M look) | PART (numbers pass: 2.6 cm, 0 cm, 42 ms, 0.7%; Mac screens pending) |
 
 ## 2. Cameras
 | C1 | Third person chase: 6-8 m back, FOV 75-80, no roll, rises in air | camera distance/roll logged | N+A | PASS (8.2 m, roll 0, FOV 76; pulls in on big airs) |

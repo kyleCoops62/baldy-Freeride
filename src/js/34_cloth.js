@@ -62,7 +62,7 @@ function driveMix(R){const M=R.mix; if(!M||window.__nodrive)return; const b=M.b,
     const knee=ik(hip,ank,M.L[S][0],M.L[S][1],kh,_jk);
     const wUp=aimBone(M,S+'UpLeg',M.WQ.Hips,_jp.subVectors(knee,hip),kh);
     const wLeg=aimBone(M,S+'Leg',wUp,_jp.subVectors(ank,knee),kh);
-    setWQ(M,S+'Foot',wLeg,bw[S+'Foot']);
+    setWQ(M,S+'Foot',wLeg,R.walk&&R.walk.amp>0.005?bw[S+'Foot']:_mq.copy(L.foot.quaternion).multiply(bw[S+'Foot'])); // the foot rolls with its boot and ski on edge (31_rider_pose skiRoll)
     // arms: shoulder follows the chest; wrist goes where the body's hand goes, scaled to this arm length
     const A=R.arms.find(a=>Math.sign(a.sx)===sg)||R.arms[0];
     const shQ=setWQ(M,S+'Shoulder',M.WQ.Spine2,_mq.copy(torQ).multiply(bw[S+'Shoulder']));
