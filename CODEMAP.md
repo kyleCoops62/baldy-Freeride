@@ -59,7 +59,7 @@ three setup
 - state/config: QUALITY, QK, Q, SKY, SUNDIR, FISH
 - functions: loadEnv, fixDepthNormals, halfDepthAO, setupPost, setQuality, resize
 
-## 17_dollar.js (44 lines)
+## 17_dollar.js (47 lines)
 DOLLAR MOUNTAIN: Sun Valley's park hill, part of the open world (real 1 m lidar, real runs, lifts and lodge from OSM)
 - state/config: DL
 - functions: dollarLifts, dlRun, dlDown, dlPipe, dollarStarts, dollarSeed
@@ -233,8 +233,9 @@ JUMP CUSTOMIZER: every kicker number grouped, presets, and a live flight preview
 an object's height change reaches its neighbours' meshes too, so rebuild everything it overlaps
 - functions: edRefresh, edRebuildAll, edPatchSoon, edState, edApply, edDefaults, edPush, edUndo, edRedo, edExport, edEnter, edExit, edPick, edPickObj, edSelBox, edBrushRing, edSculpt, edFrame, edPanel, edDelete
 
-## 67_editor_ghost_kick.js (53 lines)
+## 67_editor_ghost_kick.js (56 lines)
 editor placement ghost, edLoad (Baldy or test-map save), kicker speed checks (kickSweet auto sweet spot) and lip dye
+- state/config: KCH
 - functions: edGhostUpdate, edLoad, edSpeedCheck, kLandAng, kLandAngAt, kLandAng24, kickSweet, edLip
 
 ## 68_hud_minimap.js (116 lines)

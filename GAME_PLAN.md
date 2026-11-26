@@ -152,6 +152,7 @@ v12: no edge catch, easier flips (flipUp 5.4), cliff zones red fill on maps. M1 
 - Runout climb back to the slope sized to the slope (cutRun -1 auto), so big landings are no longer ~20 m longer than needed on Baldy's 18°; test-map kickers spaced so a runout never climbs under the next speed check.
 - Headless Node harness for the cloud (tests/node) since the cloud box has no browser.
 - v28b (Kyle: fix the weak spots): headless harness now loads Baldy + Dollar too (real PNG decode), so all 10 real kickers are measured: 120/120 landings pass, plus 48/48 on the test map.
+- v29 (Kyle 11-26 "put them where they would be in real life"): Dollar's big tables sit on their real piles again (17_dollar: deck centre on the pile; tables 1-2 get a steeper runout climb, cutRun, so it is back to the slope where the next take-off starts). The speed check of a table whose run-in is the runout above (K.chain) caps energy, not speed (KCH.loss 0.14 m per m for snow + drag), so the rider still reaches the lip at the sweet speed after climbing out. kicklanding rides such a table from the top of its chain. Dollar line: 36/36 landings pass, popped EFH 0.93-1.13.
 - Kickers are packed, groomed snow (kickPack): Baldy's park sat on lidar ground the snow model called off-piste, so its landings were 0.3-0.6 m powder (XL skis sank 14 cm).
 - Dollar big line starts 40 m higher and packs tighter: its third table sat on the 2° flat by the lodge, where no run-in reaches its speed, so straight airs hit the knuckle (1.6 m drop); now on ~8°.
 - On gentle slopes (under 12°) landings come out steeper and their straight runs longer, and long-gap tables get a longer straight: Dollar popped airs were 1.15-1.4 m drops, now 0.7-1.1.
@@ -223,7 +224,7 @@ v12: no edge catch, easier flips (flipUp 5.4), cliff zones red fill on maps. M1 
 - (fixed v27 town look: houses always pitched, ridges along each piece's long side) (improved v27.2) roof ridge direction + flat vs pitched: stricter photo tests (downtown Ketchum now mostly flat roofs like the real one, ridges along the long side unless the photo clearly says otherwise)
 - (fixed v28b) landings measured on the test map only; now Baldy park + Dollar measured headless too (120/120). Still not played in a browser or on the Mac: feel + Ultra fps of skiContact unconfirmed (Kyle checks fps)
 - (fixed v28b) unpopped straight air on XL landed at a 1.0-1.5 m drop; now ~0.9
-- v28b: steering on a kicker ramp without popping (leaning on the lip) takes off off-axis and lands short: Baldy M on the deck edge, XL on the knuckle (1.8 m drop); that is steering physics, not the landing, but the ramp could resist turns more
-- v28b: Dollar's big line no longer sits on the real snow piles (starts 40 m above the top one): this game's cut-in tables are longer than the real ones
-- v28b: Dollar layout version 6 reseeds Dollar's jumps (old Dollar jump edits are replaced; your own objects stay)
+- (checked v29, left as is) steering on a kicker ramp without popping takes off turned and lands short; that is how a real jump rides, and those landings stay soft (EFH 0.4-1.3)
+- (fixed v29) Dollar's big line is back on the real snow piles, each table's landing running into the next run-in
+- v29: Dollar layout version 7 reseeds Dollar's jumps (old Dollar jump edits are replaced; your own objects stay)
 - v28: test map save key changed (TM.ver 4): test-map edits made before v28 are not loaded
