@@ -12,6 +12,27 @@ system('dynres',{step:4,name:'Hold 60 fps: dynamic resolution',status:'live',liv
   {g:'Performance',lab:'Auto resolution to hold the frame rate (0 off · 1 on)',mn:0,mx:1,st:1,get:()=>DYNRES.on,set:v=>{DYNRES.on=v;DYNRES.save(); if(!v){DR.pr=0;renderer.setPixelRatio(Math.min(devicePixelRatio,Q.pr));resize();}},def:0},
   {g:'Performance',lab:'Target frame rate',mn:30,mx:144,st:1,get:()=>DYNRES.target,set:v=>{DYNRES.target=v;DYNRES.save();},def:60},
   {g:'Performance',lab:'Lowest resolution scale',mn:0.5,mx:2,st:0.05,get:()=>DYNRES.floor,set:v=>{DYNRES.floor=v;DYNRES.save();},def:1}]});
+// v31 locked physics (Kyle: "really lock the physics in"): the ski physics always steps at PHYSL.hz (240 a second), whatever the frame rate,
+// so the same run ridden the same way comes out the same at 30, 60 or 144 fps (it used to take 6 steps a frame, so the step size followed the
+// frame rate and a run drifted half a metre to tens of metres apart; tests/node/fpslock.mjs). Between steps the drawn rider, camera and
+// sounds see a blend of the last two steps (PHYSL.smooth) so a 144 Hz screen doesn't judder from 1-then-2 steps a frame.
+const PHYSL_DEF={hz:240,smooth:1}; const PHYSL=sysStore('baldy.physlock',PHYSL_DEF);
+const PHYS={acc:0,on:false,prev:new THREE.Vector3(),cur:new THREE.Vector3(),shown:new THREE.Vector3(),psiP:0,psiC:0,psiS:0,qP:new THREE.Quaternion(),qC:new THREE.Quaternion(),qS:new THREE.Quaternion(),has:false};
+function physFrame(dt){ const P=PHYS, h=1/Math.max(60,PHYSL.hz||240);
+  // put back the true state under the blend we showed last frame (unless something moved you since: a reset, a heli drop, the editor)
+  if(P.on){ if(S.pos.equals(P.shown))S.pos.copy(P.cur); if(S.psi===P.psiS)S.psi=P.psiC; if(S.qAir.equals(P.qS))S.qAir.copy(P.qC); P.on=false; }
+  P.acc+=dt; let n=0;
+  while(P.acc>=h-1e-9&&n<16){ P.prev.copy(S.pos); P.psiP=S.psi; P.qP.copy(S.qAir); step(h); P.acc-=h; n++; P.has=true; }
+  if(n>=16)P.acc=0; // a long stall: drop the backlog rather than fast-forward
+  if(!P.has||!(PHYSL.smooth>0))return;
+  P.cur.copy(S.pos); P.psiC=S.psi; P.qC.copy(S.qAir);
+  if(P.prev.distanceToSquared(P.cur)>9)return; // a jump (respawn, crash reset): show it as it is
+  const a=Math.min(1,P.acc/h), b=1-(1-a)*PHYSL.smooth; // blend from the last step toward this one
+  S.pos.lerpVectors(P.prev,P.cur,b); S.psi=P.psiP+Math.atan2(Math.sin(P.psiC-P.psiP),Math.cos(P.psiC-P.psiP))*b; S.qAir.slerpQuaternions(P.qP,P.qC,b);
+  P.shown.copy(S.pos); P.psiS=S.psi; P.qS.copy(S.qAir); P.on=true; }
+system('physlock',{step:4,name:'Locked physics: same run at any frame rate',status:'live',live:true,settings:[
+  {g:'Physics',lab:'Physics steps a second (same at any frame rate)',mn:120,mx:480,st:30,get:()=>PHYSL.hz,set:v=>{PHYSL.hz=v;PHYSL.save();},def:PHYSL_DEF.hz},
+  {g:'Physics',lab:'Smooth drawing between physics steps (0 off · 1 on)',mn:0,mx:1,st:1,get:()=>PHYSL.smooth,set:v=>{PHYSL.smooth=v;PHYSL.save();},def:PHYSL_DEF.smooth}]});
 function frame(now){
   requestAnimationFrame(frame); STREAM.t0=performance.now();
   dynRes(Math.max(0.001,(now-last)/1000));
@@ -23,7 +44,7 @@ function frame(now){
     // slow time: hold F to take the world down to ~60% so you can link turns precisely
     const slowing=input.slow&&S.slowE>0.02&&!(S.slowLock>0); S.slowE=Math.max(0,Math.min(1,S.slowE+(slowing?-dt/FEEL.slowLen:dt/FEEL.slowRecharge))); if(S.slowE<=0.02&&input.slow)S.slowLock=0.6; if(!input.slow)S.slowLock=0; else if(S.slowLock>0&&S.slowE>0.25)S.slowLock=0;
     if(S.crashSlowT>0)S.crashSlowT-=dt; timeK+=(Math.min(slowing?FEEL.slowmo:1,S.crashSlowT>0?FEEL.crashSlow:1)-timeK)*Math.min(1,dt*(S.crashSlowT>0?14:8)); slowK.style.transform=`scaleX(${S.slowE.toFixed(3)})`; slowBar.classList.toggle('empty',S.slowE<0.05); dt*=timeK; document.body.classList.toggle('slowmo',timeK<0.95);
-    if(window.__hold){} else if(CAR.in)carStep(dt); else if(LR.on){} else if(BOOT.on)bootStep(dt); else {const sub=6; for(let i=0;i<sub;i++)step(dt/sub);}
+    if(window.__hold){} else if(CAR.in)carStep(dt); else if(LR.on){} else if(BOOT.on)bootStep(dt); else physFrame(dt);
     if(S.pos.y<S.lastY) S.vert+=S.lastY-S.pos.y; S.lastY=S.pos.y;
     if(outOfWorld(S.pos.x,S.pos.z)){flash('Out of bounds','Back to your last spot');respawn();}
   } else dt*=0.5;
@@ -76,6 +97,6 @@ function frame(now){
       sun.position.copy(sp); sun.target.position.copy(st); sun.target.updateMatrixWorld(); if(fe!==null)fishPass.enabled=fe;
       renderer.shadowMap.needsUpdate=true; if(typeof composer!=="undefined"&&composer)composer.render(); else renderer.render(scene,camera);}catch(e){console.warn("precompile",e);} for(const o of hidden)o.visible=false;} // compile every shader (incl. shadow + post) now, not mid-ride
   document.getElementById('loading').textContent='Pick where to drop in'; document.getElementById('b-start').disabled=false;
-  window.__game={Q,H3,HV,setHeliView,RV,rvAt,CT,ctAt,Hb,RES,wt:()=>({nodes:WT.nodes,drawn:WT.drawn,queue:WT.queue.length,built:WT.built,ms:Math.round(WT.ms)}),townCar,WLD,starts,THREE,crash,sky:{solarPos,WX,SKYS,CLOCK,sun,hemi,renderer},jc:{fly:jcFly,lipV:jcLipV,pop:jcPop,JC,sweet:kickSweet},terms:()=>_terms,bootPrints:()=>bootPrints,spray,edRebuildAll,renderer,scene,chunks,patch,patchAt:(x,z)=>updatePatch(x,z,true),treeList:()=>trees,tracks:typeof updateTracks!=="undefined"?updateTracks:null,camReset:()=>{camInit=false;camInit2=false;S.camRel=null;hcInit=false;},setCam:m=>{camMode=m;input.fp=m===2;hcInit=false;},railTry,updateLifts,KICK_:()=>KICK,groundY,NPC,CAR,BOOT,bootToggle,carEnter,carNear,CARF,SYS,BUS,CLOCK,REPLAY,STATS,CAREER,RESORTS,JOBS,HOUSING,careerNextDay,careerHire,careerNew,ED,treeAt:i=>trees[i],GROOM,FOREST,COV,scene:()=>scene,gtao:()=>gtao,drawnAt:drawnSnowY,towerAt:i=>towers[i],camera,park:()=>({PARK,parkDir,KICK,kickDims}),FEEL,setSkiType,SKIS,S,starts,input,start,step,H,heliDrop,openHeli,trees:()=>trees.length,riders:()=>riders.length,towers:()=>towers.length,upd:updateSkier,rider,skier,updCam:updateCamera,LINES:()=>LINES,startLine,HV:()=>HV,zoomAt:typeof zoomAt!=="undefined"?zoomAt:null};
+  window.__game={Q,H3,HV,setHeliView,RV,rvAt,CT,ctAt,Hb,RES,wt:()=>({nodes:WT.nodes,drawn:WT.drawn,queue:WT.queue.length,built:WT.built,ms:Math.round(WT.ms)}),townCar,WLD,starts,THREE,crash,sky:{solarPos,WX,SKYS,CLOCK,sun,hemi,renderer},jc:{fly:jcFly,lipV:jcLipV,pop:jcPop,JC,sweet:kickSweet},terms:()=>_terms,bootPrints:()=>bootPrints,spray,edRebuildAll,renderer,scene,chunks,patch,patchAt:(x,z)=>updatePatch(x,z,true),treeList:()=>trees,tracks:typeof updateTracks!=="undefined"?updateTracks:null,camReset:()=>{camInit=false;camInit2=false;S.camRel=null;hcInit=false;},setCam:m=>{camMode=m;input.fp=m===2;hcInit=false;},railTry,updateLifts,KICK_:()=>KICK,groundY,NPC,CAR,BOOT,bootToggle,carEnter,carNear,CARF,SYS,BUS,CLOCK,REPLAY,STATS,CAREER,RESORTS,JOBS,HOUSING,careerNextDay,careerHire,careerNew,ED,treeAt:i=>trees[i],GROOM,FOREST,COV,scene:()=>scene,gtao:()=>gtao,drawnAt:drawnSnowY,towerAt:i=>towers[i],camera,park:()=>({PARK,parkDir,KICK,kickDims}),FEEL,setSkiType,SKIS,S,starts,input,start,step,H,heliDrop,openHeli,trees:()=>trees.length,riders:()=>riders.length,towers:()=>towers.length,upd:updateSkier,loopStep:dt=>{physFrame(dt); updateSkier(dt);},CB,CRASH,crashStart,crashGetUp,PHYS,PHYSL,normalAt,rider,skier,updCam:updateCamera,LINES:()=>LINES,startLine,HV:()=>HV,zoomAt:typeof zoomAt!=="undefined"?zoomAt:null};
 })();
 requestAnimationFrame(frame);

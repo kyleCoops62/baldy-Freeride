@@ -45,6 +45,11 @@ function sfxTumble(sp){ if(!AC||!S.crashed||SFXS.crashN>9||AC.currentTime<SFXS.c
   sfxThump((0.08+0.3*a)*k,80+Math.random()*50,40,0.14+Math.random()*0.1,null,true); sfxBurst((0.06+0.2*a)*k,'bandpass',600+Math.random()*900,0.8,0.003,0.12+Math.random()*0.15,Math.random()<0.5,null,false,(Math.random()-0.5)*0.6);
   if(Math.random()<0.5)sfxMetal(0.03*a*k,700+Math.random()*500,0.18); // a ski or pole knocking
   SFXS.crashN++; SFXS.crashNext=AC.currentTime+0.12+Math.random()*0.22+SFXS.crashN*0.03; }
+// v31 crash hits: the rigid-body wipeout (61_crash_ragdoll) reports each real impact (a shoulder, the head, a ski) with its speed
+function sfxHit(d){ if(!AC||AC.currentTime<(SFXS.hitNext||0))return; const a=Math.min(1,(d.v||0)/9), k=SFX.crashK; if(a<0.08)return;
+  sfxThump((0.06+0.34*a)*k,75+Math.random()*55,38,0.12+0.12*a,null,true); sfxBurst((0.05+0.22*a)*k,'bandpass',500+Math.random()*900,0.8,0.003,0.1+0.15*a,Math.random()<0.5,null,false,(Math.random()-0.5)*0.6);
+  if(d.part===1||Math.random()<0.25)sfxMetal(0.04*a*k,650+Math.random()*500,0.18); // a ski or pole knocking
+  SFXS.hitNext=AC.currentTime+0.05; }
 // trick sting: notes from a major pentatonic; bigger tricks play more notes, the combo climbs the scale, a sketchy landing drops it
 const STING=[0,2,4,7,9,12,14,16,19,21,24];
 function sfxTrick(d){ if(!SFX.stingK)return; const big=d.total>=1500?3:d.total>=500?2:1, base=330*Math.pow(2,(d.sketchy?-5:0)/12), c=Math.min(5,S.combo||0);
@@ -79,9 +84,9 @@ let _sfxLast=0;
 function sfxFrame(on,sp){ const now=performance.now(), dt=Math.min(0.1,(now-(_sfxLast||now))/1000); _sfxLast=now; if(!on)return;
   const tp=S.fluid?S.fluid.tp:-1; if(tp>=0&&SFXS.tp<0&&S.ground)sfxPole(); SFXS.tp=tp;
   const R=S.rail?S.rail.o:null, isBox=o=>!!RAILM[(o.p&&o.p.kind)|0]?.box; if(R&&!SFXS.rail)sfxRailOn(isBox(R),!!S.rail.fromAir); else if(!R&&SFXS.rail)sfxRailOff(isBox(SFXS.rail)); SFXS.rail=R;
-  if(S.crashed)sfxTumble(sp); sfxLiftWorld(sp); sfxBirds(dt,sp); }
+  if(S.crashed&&!(typeof CB!=='undefined'&&CB.on))sfxTumble(sp); sfxLiftWorld(sp); sfxBirds(dt,sp); }
 system('sound',{step:7,name:'Sound: snow, edges, landings, rails, crashes, lifts, music',status:'live',live:true,
-  init(){ BUS.on('land',d=>{if(AC)sfxLand(d);}); BUS.on('takeoff',d=>{if(AC)sfxTakeoff(d);}); BUS.on('crash',()=>{if(AC)sfxCrash();}); BUS.on('trick',d=>{if(AC)sfxTrick(d);});
+  init(){ BUS.on('land',d=>{if(AC)sfxLand(d);}); BUS.on('takeoff',d=>{if(AC)sfxTakeoff(d);}); BUS.on('crash',()=>{if(AC)sfxCrash();}); BUS.on('crash-hit',d=>{if(AC)sfxHit(d);}); BUS.on('trick',d=>{if(AC)sfxTrick(d);});
     BUS.on('lift-on',()=>{if(AC){sfxThump(0.2*SFX.liftK,120,60,0.15,AC.world); sfxMetal(0.05*SFX.liftK,300,0.3,AC.world);}}); },
   settings:[...[['master','Master volume'],['music','Music'],['fx','Sound effects'],['ui','Trick sounds'],['world','World (lifts, birds)'],['wind','Wind'],['snow','Skis gliding'],['carve','Carving edge'],
     ['skid','Skid / scrape'],['powder','Powder'],['rail','Rails and boxes'],['helmetMuffle','Helmet muffle in helmet cam']].map(([k,lab])=>({g:'Sound',lab:lab+' (0 off · 1 normal)',mn:0,mx:k==='master'?1:2,st:0.05,get:()=>AUD[k],set:v=>{AUD[k]=v;audSave();},def:AUD_DEF[k]})),

@@ -144,23 +144,4 @@ FEEL_DEF.skiContact=1; if(FEEL.skiContact==null)FEEL.skiContact=1;
 FEEL_UI.push(['skiContact','Landing: skis ride on top of firm snow while the body squares up (lifts you onto the tails or edges instead of through the snow; 0 = off)',0,1,0.05]);
 
 
-// ---------- wipeout body (Kyle roadmap: ragdoll + crash slow-mo) ----------
-// A cheap ragdoll: while you are sliding fast the body tumbles end over end along the slide (rate from speed over a body radius),
-// arms and legs flail on loose springs; once slow it settles onto your back on the snow, head uphill, limbs sprawled.
-const _wbcq=new THREE.Quaternion(), _wbcq2=new THREE.Quaternion(), _wbcax=new THREE.Vector3(), _wbcn=new THREE.Vector3(), _wbcm=new THREE.Matrix4(), _wbcx=new THREE.Vector3(), _wbcz=new THREE.Vector3();
-function crashBody(dt){const C=S.crashB||(S.crashB={t:0,seed:Math.random()*10}); if(S.crashed>=2.39){C.t=0; C.seed=Math.random()*10;} C.t+=dt;
-  const sp=Math.hypot(S.vel.x,S.vel.z), h=H(S.pos.x,S.pos.z); normalAt(S.pos.x,S.pos.z,_wbcn,1.2);
-  const tumble=Math.min(1,Math.max(0,(sp-2.5)/5))*Math.max(0,1-C.t/FEEL.tumbleTime);
-  if(tumble>0.02){ // roll along the slide: axis = snow normal x travel direction
-    _wbcax.crossVectors(_wbcn,_wbcx.set(S.vel.x,0,S.vel.z).normalize()).normalize(); const w=Math.min(14,sp/0.55)*tumble;
-    skier.quaternion.premultiply(_wbcq.setFromAxisAngle(_wbcax,w*dt)); skier.quaternion.multiply(_wbcq2.setFromEuler(new THREE.Euler(S.crashSpin.x*dt*0.3,S.crashSpin.y*dt*0.3,S.crashSpin.z*dt*0.3))); S.crashSpin.multiplyScalar(1-1.5*dt);}
-  // settle: lying on your back, head uphill, along the fall line
-  const dx=-_wbcn.x, dz=-_wbcn.z, dl=Math.hypot(dx,dz)||1; _wbcz.copy(_wbcn); _wbcx.set(-dx/dl,0,-dz/dl).addScaledVector(_wbcn,-(-dx/dl*_wbcn.x-dz/dl*_wbcn.z)).normalize(); // head direction: uphill along the snow
-  // lie on your side: head uphill, skis across the slope (on your back the skis stood straight up)
-  _wbcz.crossVectors(_wbcn,_wbcx).normalize(); const right=_wbcax.crossVectors(_wbcx,_wbcz).normalize(); _wbcm.makeBasis(right,_wbcx,_wbcz); _wbcq.setFromRotationMatrix(_wbcm);
-  skier.quaternion.slerp(_wbcq,Math.min(1,dt*(1-tumble)*3.5));
-  // the body turns about its middle, not its feet (tumbling about the feet swung the head through the snow)
-  _wbcax.set(0,0.85,0).applyQuaternion(skier.quaternion); skier.position.set(S.pos.x,h+0.28+0.35*tumble,S.pos.z).sub(_wbcax);
-  // limbs: loose flailing while tumbling, sprawled once still
-  const B=S.fluid||fluidBody(dt), t=performance.now()/1000+C.seed; B.skiRoll=0; B.ar=0.6+0.4*tumble; B.wob=tumble>0.05?t:0; B.tw=Math.sin(t*5)*0.4*tumble; B.sw=Math.sin(t*3.3)*0.3*tumble;
-  poseRider(rider,0.55+0.25*Math.sin(t*7)*tumble,-0.2,Math.sin(t*4.1)*0.6*tumble,t,null,B); driveMix(rider); clothStep(rider,dt);}
+// wipeout body: crashBody is in 61_crash_ragdoll (a real rigid body since v31)
