@@ -11,7 +11,7 @@ function fn(file,name){const s=src(file), i=s.indexOf('function '+name+'('); if(
   for(;j<s.length;j++){if(s[j]==='{')d++; else if(s[j]==='}'&&--d===0)break;} return s.slice(i,j+1);}
 const helpers=[fn('22_trees.js','rng'),fn('30_rider_model.js','roundBox'),fn('58_npc.js','npcAt'),fn('30_rider_model.js','ik'),'const _ik1=new THREE.Vector3(),_ik2=new THREE.Vector3();',src('31_rider_pose.js')].join('\n');
 const stubs=`globalThis.window=globalThis;
-const Hraw=(x,z)=>2000+0.32*z+3*Math.sin(x/40)*Math.cos(z/55), Hb=Hraw, RES=()=>0, H=(x,z)=>{const h=Hraw(x,z), w=padAt(x,z); return padCap(w?h+(PAD.h-h)*w:h);}, fineSnow=()=>0, groundY=(x,z)=>H(x,z)-0.1, lonlat=(lat,lon)=>[lon,lat];
+const Hraw=(x,z)=>2000+0.32*z+3*Math.sin(x/40)*Math.cos(z/55), Hb=Hraw, RES=()=>0, H=(x,z)=>{const h=Hraw(x,z), w=padAt(x,z); return padCap(w?padTrim(h+(PAD.h-h)*w,h):h);}, fineSnow=()=>0, groundY=(x,z)=>H(x,z)-0.1, lonlat=(lat,lon)=>[lon,lat];
 const normalAt=(x,z,o)=>o.set(0,1,0), Y=new THREE.Vector3(0,1,0), scene={add(){}}, camera={position:new THREE.Vector3(0,2000,-60)};
 const LIFTS=[{n:'Test',c:'chair_lift',p:[[0,0],[0,150],[0,300],[0,450],[0,600],[0,750],[0,900]]},
              {n:'Back',c:'chair_lift',p:[[300,700],[300,500],[300,300],[300,100]]}]; // drawn top first
@@ -128,12 +128,20 @@ liftUnseat(); ok('getting off puts skis and bindings back', rider.skis[1].positi
   rpSample((truth.length-1-truth.findIndex(t=>!t.on))/REPLAY.hz,sm); liftUnseat(); rpGhost(null);
   ok('replay: back on the snow the skis are under your feet again, and the chair is gone', rider.skis[1].position.distanceTo(V(0.13,0.005,0.04))<1e-6&&!RPG.chair.visible, '');
   liftClear();}
+// OSM buildings at a lift terminal (25_towns stationClear): the station house on the terminal is dropped, a hut that clips the
+// housing slides just clear, one off the station is left as it is
+{ const sq=(x0,z0,x1,z1)=>[[x0,z0],[x1,z0],[x1,z1],[x0,z1]];
+  const onTerm=stationClear(sq(-5,0,5,10)), clip=stationClear(sq(-9,0,-5,6)), far=sq(20,0,30,10), farOut=stationClear(far);
+  ok('a building on a lift terminal is dropped (it is the station house the game draws)', onTerm===null, '');
+  ok('a hut clipping a terminal slides clear by under 0.5 m and then clears it', !!clip&&stationClear(clip)===clip&&Math.max(...clip.map(q=>q[0]))<=-5.25&&clip[0][0]>-9.5, clip?'edge at x '+Math.max(...clip.map(q=>q[0])).toFixed(2):'dropped');
+  ok('a building away from the station stays where OSM has it', farOut===far, '');}
 console.log(out.join('\\n')); console.log(fails?fails+' FAILED':'all passed'); if(fails)process.exitCode=1;
 `;
 const hSrc=src('13_height.js'), pads=hSrc.slice(hSrc.indexOf('const PAD='));
 const sysSrc=src('50_systems.js'), rpSrc=src('84_replay_photo.js');
 const replay=sysSrc.slice(sysSrc.indexOf('const REPLAY_DEF'),sysSrc.indexOf('\n',sysSrc.indexOf("settings:[{g:'Replay'")))+'\n'+rpSrc.slice(rpSrc.indexOf('const RPF='),rpSrc.indexOf('const _rps='));
-const code=helpers+'\n'+stubs+'\n'+src('24_lifts.js')+'\n'+src('59_lift_ride.js')+'\n'+replay+'\n'+pads+'\n'+driver;
+const tSrc=src('25_towns.js'), stn=tSrc.slice(tSrc.indexOf('const STN='),tSrc.indexOf('function bGround('));
+const code=helpers+'\n'+stubs+'\n'+src('24_lifts.js')+'\n'+src('59_lift_ride.js')+'\n'+replay+'\n'+pads+'\n'+stn+'\n'+driver;
 vm.runInNewContext(code,{THREE,console,Math,performance,process},{filename:'lift_ride_sandbox.js'});
 
 // the Blender terminals must carry the rope at the game's TERMH (rope level through the loading spot), and the chair

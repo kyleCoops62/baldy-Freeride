@@ -27,13 +27,13 @@ function ttC(A){const o=new Uint16Array(A.length/3*4), h=THREE.DataUtils.toHalfF
 function townsInit(){ if(!WLD.osm)return; const O=WLD.osm, T=TT.tile;
   const tileOf=(x,z)=>{const i=Math.floor(x/T), j=Math.floor(z/T), k=ttKey(i,j); return TT.tiles.get(k)||TT.tiles.set(k,{i,j,x:(i+0.5)*T,z:(j+0.5)*T,bld:[],roads:[],rivers:[],near:null,far:null,lod:0,seen:0}).get(k);};
   // buildings: footprint in metres, centroid, orientation, ground; outward (counter-clockwise seen from above, +y up) ring order
-  TT.bld=O.bld.map((b,id)=>{const p=[]; for(let i=0;i<b.p.length;i+=2)p.push([b.p[i]/10,b.p[i+1]/10]);
+  TT.bld=O.bld.map((b,id)=>{let p=[]; for(let i=0;i<b.p.length;i+=2)p.push([b.p[i]/10,b.p[i+1]/10]); p=stationClear(p); if(!p)return null; // lift stations keep clear (below)
     let a=0; for(let i=0;i<p.length;i++){const q=p[i],r=p[(i+1)%p.length]; a+=q[0]*r[1]-r[0]*q[1];} if(a<0)p.reverse(); // z points south: positive area = clockwise on the map = outward normals with this winding
     let cx=0,cz=0; for(const q of p){cx+=q[0];cz+=q[1];} cx/=p.length; cz/=p.length;
     const LM=LANDMARK[b.n], B={id,p,cx,cz,h:LM?LM.h:b.h,r:LM&&LM.roof?{flat:0,gable:1,hip:2}[LM.roof]:b.roof?b.roof[3]:b.r,t:b.t,a:b.a,n:b.n,roof:b.roof,lm:LM}; tileOf(cx,cz).bld.push(B);
     let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9; for(const q of p){x0=Math.min(x0,q[0]);x1=Math.max(x1,q[0]);z0=Math.min(z0,q[1]);z1=Math.max(z1,q[1]);} B.box=[x0,z0,x1,z1];
     for(let gi=Math.floor(x0/TT.gs);gi<=Math.floor(x1/TT.gs);gi++)for(let gj=Math.floor(z0/TT.gs);gj<=Math.floor(z1/TT.gs);gj++){const k=ttKey(gi,gj);(TT.grid.get(k)||TT.grid.set(k,[]).get(k)).push(B);}
-    return B;});
+    return B;}).filter(Boolean);
   // roads: split into runs of consecutive points inside one tile (each run carries one overlap point so pieces join)
   // winter: dirt tracks and every road inside a ski area (Baldy's summer service roads, Dollar's) are under the snow, not plowed
   const inPoly=(p,x,z)=>{let c=false; for(let i=0,j=p.length-2;i<p.length;j=i,i+=2){const xi=p[i]/10,zi=p[i+1]/10,xj=p[j]/10,zj=p[j+1]/10; if((zi>z)!==(zj>z)&&x<(xj-xi)*(z-zi)/(zj-zi)+xi)c=!c;} return c;};
@@ -189,6 +189,30 @@ const LANDMARK={'Sun Valley Resort':{h:15.5,wall:0xa88a63,m:4,win:3,roof:'hip'},
   'The Observatory Sun Valley, A Viceroy Resort':{h:13,wall:0x3f4a44,m:0,base:1.2,win:7,roof:'flat'}, 'Tamarack Lodge':{h:12,wall:0x5d4632,m:1,win:2}, 'Village Market':{h:7,wall:0x7a5a40,m:1,win:8},
   'Hailey Air Traffic Control Tower':{h:30,wall:0xb8ad97,m:4,win:1,roof:'flat'}, 'Zenergy Health Club & Spa':{h:9,wall:0x56504a,m:0,base:1.2,win:7}};
 function ttFlip(a,b,c,n){const ux=b[0]-a[0],uy=b[1]-a[1],uz=b[2]-a[2],vx=c[0]-a[0],vy=c[1]-a[1],vz=c[2]-a[2]; return (uy*vz-uz*vy)*n[0]+(uz*vx-ux*vz)*n[1]+(ux*vy-uy*vx)*n[2]<0;}
+// lift terminals stand clear of OSM buildings (Kyle 11-26 weak spot: 4 buildings sat on station pads). OSM maps a lift's station house
+// or operator hut as a building, and the game already draws every terminal with its own hut (tools/blender), so a footprint whose
+// centre is on a terminal is that station: dropped. One that only clips the housing or the drawn hut is a real hut beside it,
+// mapped a metre or two off: slid sideways (at most STN.slide m) until it clears, as it stands in real life; if it can't, dropped.
+const STN={slide:4, frames:null, dropped:0, moved:0};
+function stationFrames(){ if(STN.frames)return STN.frames; const F=STN.frames=[]; if(typeof LIFTS==='undefined')return F;
+  for(const L of LIFTS){ if(L.c==='carpet'||L.p.length<2)continue; const g=L.c==='gondola', p=liftKeep(L.p.map(([lon,lat])=>lonlat(lat,lon)),LIFTF.loadS);
+    for(const [E,N] of [[p[0],p[1]],[p[p.length-1],p[p.length-2]]]){const l=Math.hypot(N[0]-E[0],N[1]-E[1])||1;
+      // keep-clear boxes [u0,u1,v0,v1] along the rope (u) and across it (v, +v = the hut side), the Blender models' bounds + 0.5 m
+      F.push({x:E[0],z:E[1],fx:(N[0]-E[0])/l,fz:(N[1]-E[1])/l,box:g?[[-7.3,23,-8.9,8.2]]:[[-5.5,22.5,-5.25,5.25],[10.5,16.5,4.6,10.8]]});}}
+  return F;}
+function stationClear(p){ const F=stationFrames(); if(!F.length)return p; let cx=0,cz=0; for(const q of p){cx+=q[0];cz+=q[1];} cx/=p.length; cz/=p.length;
+  const S=[]; for(let i=0;i<p.length;i++){const a=p[i], b=p[(i+1)%p.length], n=Math.max(1,Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1])/0.5)); for(let k=0;k<n;k++)S.push([a[0]+(b[0]-a[0])*k/n,a[1]+(b[1]-a[1])*k/n]);}
+  let dx=0,dz=0, hit=false;
+  for(let it=0;it<8;it++){ hit=false;
+    for(const T of F){ if(Math.hypot(cx+dx-T.x,cz+dz-T.z)>90)continue; const ox=-T.fz, oz=T.fx; // +v
+      const cu=(cx+dx-T.x)*T.fx+(cz+dz-T.z)*T.fz, cv=(cx+dx-T.x)*ox+(cz+dz-T.z)*oz, B0=T.box[0];
+      if(cu>B0[0]&&cu<B0[1]&&cv>B0[2]&&cv<B0[3]){STN.dropped++; return null;} // the station house itself
+      for(const [u0,u1,v0,v1] of T.box){ let lo=1e9,hi=-1e9;
+        for(const [x,z] of S){const rx=x+dx-T.x, rz=z+dz-T.z, u=rx*T.fx+rz*T.fz; if(u<u0||u>u1)continue; const v=rx*ox+rz*oz; lo=Math.min(lo,v); hi=Math.max(hi,v);}
+        if(hi<v0||lo>v1)continue; hit=true; const up=v1-lo, dn=hi-v0, s=up<dn?up+0.01:-(dn+0.01); dx+=ox*s; dz+=oz*s;}}
+    if(!hit)break;}
+  if(hit||Math.hypot(dx,dz)>STN.slide){STN.dropped++; return null;}
+  if(dx||dz){STN.moved++; return p.map(([x,z])=>[x+dx,z+dz]);} return p;}
 function bGround(B){let lo=1e9,hi=-1e9; for(const [x,z] of B.p){const h=padGround(x,z,Hb(x,z)+RES(x,z)); lo=Math.min(lo,h); hi=Math.max(hi,h);} return [lo,hi];}
 function ttHull(P){ const p=P.slice().sort((a,b)=>a[0]-b[0]||a[1]-b[1]), cr=(o,a,b)=>(a[0]-o[0])*(b[1]-o[1])-(a[1]-o[1])*(b[0]-o[0]), L=[], U=[]; // monotone chain convex hull
   for(const q of p){while(L.length>1&&cr(L[L.length-2],L[L.length-1],q)<=0)L.pop(); L.push(q);} for(let i=p.length-1;i>=0;i--){const q=p[i]; while(U.length>1&&cr(U[U.length-2],U[U.length-1],q)<=0)U.pop(); U.push(q);}
