@@ -45,7 +45,7 @@ if(sc==='all'||sc==='shape'){const u=P.L/2, T=x=>{G.PIPE?0:0; return 0;}; const 
 function ride(name,ctl,secs=40){G.placeAt(o.x,o.z-P.E-6); S.psi=0; S.vel.set(0,0,3); Object.assign(input,{lean:0,fore:0,crouch:false,pole:false,revert:false,grab:false});
   const dt=1/360, hits=[]; if(process.env.DECK){G.placeAt(o.x+P.W2+P.dTop+2,o.z+30); S.vel.set(0,0,6);} let cur=null, crashes=0, wasCr=0, t=0, topSp=0, wrongY=0;
   const onFlash=G.flashes.length;
-  for(;t<secs;t+=dt){ctl&&ctl(t); G.step(dt); if(S.crashed>0&&!wasCr){crashes++; hits.push({crash:G.flashes[G.flashes.length-1]});} wasCr=S.crashed>0;
+  for(;t<secs;t+=dt){ctl&&ctl(t); G.step(dt); if(S.crashed>0&&!wasCr){crashes++; hits.push({crash:G.flashes[G.flashes.length-1]+` (u ${(S.pos.z-o.z).toFixed(0)} m, ${S.vel.length().toFixed(1)} m/s, in pipe ${!!S.pipeZ})`});} wasCr=S.crashed>0;
     topSp=Math.max(topSp,S.vel.length()); if(S.ground&&!S.crashed&&Math.abs(S.pos.y-G.H(S.pos.x,S.pos.z))>0.05)wrongY++;
     if(S.pipeAir&&!cur){cur={t0:t,u:S.pos.z-o.z,side:Math.sign(S.pos.x-o.x),sp:S.vel.length(),cop:S.pipeAir.cop,top:-1e9};}
     if(cur){if(!S.ground)cur.top=Math.max(cur.top,S.pos.y); else {const fl=G.flashes[G.flashes.length-1]||''; cur.air=t-cur.t0; cur.res=fl; cur.spOut=S.vel.length(); hits.push(cur); cur=null;}}

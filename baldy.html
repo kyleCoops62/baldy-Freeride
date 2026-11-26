@@ -960,7 +960,7 @@ function pipeDims(o){const p=o.p, P=o.P={}, am=Math.min(PIPE_VPHYS,p.vert)*Math.
   const hArc=r*(1-Math.cos(am));
   if(p.wall<=hArc){const a=Math.acos(1-p.wall/r); P.dArc=r*Math.sin(a); P.dTop=P.dArc; P.am=a;} else {P.dArc=r*Math.sin(am); P.dTop=P.dArc+(p.wall-hArc)/Math.tan(am);}
   P.hArc=Math.min(p.wall,hArc); P.dDeck=P.dTop+p.deck; P.dOut=P.dDeck+(p.wall+p.dig+2)/P.tb;
-  P.u0=-P.E-12; P.u1=P.L+P.Lo+25; P.fit=null;
+  P.u0=-P.E-12; P.u1=P.L+P.Lo+55; /* a long run-out: the dug floor rises back to the snow gently enough that an 18+ m/s exit stays on the ground */ P.fit=null;
   o.box=[P.u0,P.u1,-(P.W2+P.dOut+1),P.W2+P.dOut+1]; o.R=Math.hypot(Math.max(-P.u0,P.u1),P.W2+P.dOut)+3;}
 // the natural snow under the pipe (H without any pipe)
 function pipeBase(x,z){PIPE.skip=true; const h=H(x,z); PIPE.skip=false; return h;}
