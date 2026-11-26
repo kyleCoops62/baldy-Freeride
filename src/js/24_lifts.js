@@ -50,22 +50,22 @@ function lowSki(L,twin){ const n=9, sh=new THREE.Shape(), P=[];
   const g=new THREE.ExtrudeGeometry(sh,{depth:0.02,bevelEnabled:false,curveSegments:1}); g.rotateX(-Math.PI/2); g.rotateY(Math.PI);
   const p=g.attributes.position; for(let i=0;i<p.count;i++){const u=(p.getZ(i)+L/2)/L; let r=0; if(u>0.85)r+=Math.pow((u-0.85)/0.15,2)*0.08; if(twin&&u<0.12)r+=Math.pow((0.12-u)/0.12,2)*0.06; p.setY(i,p.getY(i)+r);}
   g.deleteAttribute('uv'); g.computeVertexNormals(); return g;}
-function seatedGeo(part){ // two seated riders per chair; part 'top' (jacket) takes the colour per instance, 'low' is helmet, gloves, pants, boots, skis
+function seatedGeo(part){ // one seated rider (drawn once per occupied seat, see liftSeats in 59_lift_ride); part 'top' (jacket) takes the colour per instance, 'low' is helmet, gloves, pants, boots, skis
   const top=[],low=[], C=(r,l,rs=10)=>new THREE.CapsuleGeometry(r,l,3,rs);
   const ski=lowSki(1.72,1);
-  for(const x of [-0.55,0.55]){ const s=x>0?1:-1;
-    // jacket: torso leaning back into the seat, puffy hood, upper arms + forearms resting toward the bar
+  for(const x of [0]){
+    // jacket: torso leaning back into the seat, puffy hood, upper arms + forearms resting on the thighs, both sides
     top.push([C(0.17,0.3).scale(1.2,1,0.82).rotateX(-0.16).translate(x,-2.08,-0.04),0xffffff],
       [C(0.13,0.12).scale(1.25,0.8,0.9).rotateX(-0.2).translate(x,-1.86,-0.12),0xffffff],
-      [C(0.058,0.22,12).rotateZ(s*0.18).rotateX(-0.35).translate(x+s*0.23,-2.08,0.0),0xffffff],
-      [C(0.05,0.2,12).rotateX(-1.25).translate(x+s*0.25,-2.24,0.17),0xffffff],
       [C(0.1,0.05).scale(1,0.8,1).translate(x,-1.93,-0.02),0xffffff]);
+    for(const s of [-1,1])top.push([C(0.058,0.22,12).rotateZ(s*0.18).rotateX(-0.35).translate(x+s*0.23,-2.08,0.0),0xffffff],
+      [C(0.05,0.2,12).rotateX(-1.25).translate(x+s*0.21,-2.24,0.17),0xffffff]);
     // helmet shell + goggles + face, gloves, pants, boots, skis (tips up)
     low.push([new THREE.SphereGeometry(0.128,12,6,0,Math.PI*2,0,Math.PI*0.62).translate(x,-1.6,-0.01),0xe8e8e8],
       [new THREE.CylinderGeometry(0.122,0.122,0.055,8,1,true,-0.9,1.8).translate(x,-1.64,0.0),0x1a1d22],
       [new THREE.CylinderGeometry(0.124,0.124,0.04,8,1,true,-0.75,1.5).translate(x,-1.64,0.0),0xe0a23a],
       [new THREE.SphereGeometry(0.1,10,7).scale(1,1.08,1).translate(x,-1.69,0.02),0xd9a888],
-      [C(0.045,0.05,12).translate(x+s*0.25,-2.3,0.3),0x1b1b1b],
+      [C(0.045,0.05,12).translate(x-0.21,-2.3,0.3),0x1b1b1b],[C(0.045,0.05,12).translate(x+0.21,-2.3,0.3),0x1b1b1b],
       [C(0.085,0.36).rotateX(Math.PI/2).translate(x-0.1,-2.42,0.16),0x23262c],[C(0.085,0.36).rotateX(Math.PI/2).translate(x+0.1,-2.42,0.16),0x23262c],
       [C(0.072,0.34).rotateX(0.12).translate(x-0.1,-2.7,0.38),0x23262c],[C(0.072,0.34).rotateX(0.12).translate(x+0.1,-2.7,0.38),0x23262c],
       [new THREE.BoxGeometry(0.11,0.17,0.3).translate(x-0.1,-2.95,0.47),0x2b2f35],[new THREE.BoxGeometry(0.11,0.17,0.3).translate(x+0.1,-2.95,0.47),0x2b2f35],
@@ -73,10 +73,10 @@ function seatedGeo(part){ // two seated riders per chair; part 'top' (jacket) ta
   return mergeColored(part==='top'?top:low);
 }
 // far chair riders: the old simple figures (riders more than LIFTR.near m from the camera)
-function seatedGeoLo(part){ // two simple seated riders; part 'top' takes the jacket color per instance
+function seatedGeoLo(part){ // one simple seated rider; part 'top' takes the jacket color per instance
   const top=[],low=[];
-  for(const x of [-0.55,0.55]){
-    top.push([new THREE.CapsuleGeometry(0.17,0.32,4,10).scale(1.15,1,0.8).rotateX(-0.12).translate(x,-2.1,-0.02),0xffffff],[new THREE.CapsuleGeometry(0.05,0.3,4,8).rotateZ(x>0?-0.3:0.3).rotateX(-0.6).translate(x+(x>0?0.2:-0.2),-2.2,0.12),0xffffff]);
+  for(const x of [0]){
+    top.push([new THREE.CapsuleGeometry(0.17,0.32,4,10).scale(1.15,1,0.8).rotateX(-0.12).translate(x,-2.1,-0.02),0xffffff],[new THREE.CapsuleGeometry(0.05,0.3,4,8).rotateZ(-0.3).rotateX(-0.6).translate(x+0.2,-2.2,0.12),0xffffff],[new THREE.CapsuleGeometry(0.05,0.3,4,8).rotateZ(0.3).rotateX(-0.6).translate(x-0.2,-2.2,0.12),0xffffff]);
     low.push([new THREE.SphereGeometry(0.12,12,10).translate(x,-1.62,0.0),0xe8e8e8],[new THREE.CapsuleGeometry(0.08,0.4,4,8).rotateX(Math.PI/2).translate(x-0.1,-2.43,0.35),0x23262c],
       [new THREE.CapsuleGeometry(0.08,0.4,4,8).rotateX(Math.PI/2).translate(x+0.1,-2.43,0.35),0x23262c],[new THREE.CapsuleGeometry(0.07,0.38,4,8).translate(x-0.1,-2.78,0.6),0x23262c],
       [new THREE.CapsuleGeometry(0.07,0.38,4,8).translate(x+0.1,-2.78,0.6),0x23262c],[new THREE.BoxGeometry(0.09,0.03,1.6).translate(x-0.1,-3.06,0.7),0x14d2c8],[new THREE.BoxGeometry(0.09,0.03,1.6).translate(x+0.1,-3.06,0.7),0x14d2c8]);}
@@ -115,7 +115,7 @@ function buildLifts(){
     }
     sides[0].other=sides[1]; sides[1].other=sides[0]; L.sides=sides; L.gond=gond; // one haul-rope loop: up one side, round the bullwheel, down the other
     const spacing=gond?60:28, speed=gond?5.5:4.6, R=rng(L.n.length*31);
-    for(const sd of sides){const n=Math.floor(sd.len/spacing);for(let k=0;k<n;k++)riders.push({sd,s:k*spacing,speed:speed*sd.dirSign,gond,rider:!gond&&sd.up&&R()<0.55,col:[0xff7a1a,0xe23b3b,0x2f7de1,0x1fa37a,0xf2c230,0x8e44ad,0xf4f4f4,0x1d1f24][Math.floor(R()*8)]});}
+    for(const sd of sides){const n=Math.floor(sd.len/spacing);for(let k=0;k<n;k++){const r={sd,s:k*spacing,speed:speed*sd.dirSign,gond,seats:[],rider:0}; if(!gond&&sd.up)liftFillSeats(r,R); riders.push(r);}}
   }
   // all towers and terminals as one mesh
   const mergeT=parts=>{let total=0; parts.forEach(g=>total+=g.attributes.position.count);
@@ -124,7 +124,7 @@ function buildLifts(){
   const tg=new THREE.BufferGeometry(); tg.setAttribute('position',new THREE.BufferAttribute(P,3)); tg.setAttribute('normal',new THREE.BufferAttribute(Nn,3)); tg.setAttribute('color',new THREE.BufferAttribute(C,3));
   const tm=new THREE.Mesh(tg,liftMat); tm.castShadow=true; tm.receiveShadow=true; scene.add(tm); return tm;};
   mergeT(tParts); window._chairTwProc=cParts.length?mergeT(cParts):null; window._termProc=termParts.length?mergeT(termParts):null;
-  const nc=riders.filter(r=>!r.gond).length, ng=riders.length-nc, nr=riders.filter(r=>r.rider).length;
+  const nc=riders.filter(r=>!r.gond).length, ng=riders.length-nc, nr=nc*4; // up to four riders per quad
   window._chairs=new THREE.InstancedMesh(chairGeo(),liftMat,Math.max(1,nc));
   window._cabs=new THREE.InstancedMesh(cabinGeo(),liftMat,Math.max(1,ng));
   const rmat=new THREE.MeshStandardMaterial({vertexColors:true,roughness:0.75});
@@ -133,7 +133,7 @@ function buildLifts(){
   const cc=new THREE.Color(); for(const m of [_rtop,_rtopF])for(let i=0;i<Math.max(1,nr);i++)m.setColorAt(i,cc.setHex(0xffffff));
   for(const m of [_chairs,_cabs,_rtop,_rlow,_rtopF,_rlowF]){m.frustumCulled=false;m.castShadow=true;scene.add(m);}
 }
-const _rcol=new THREE.Color(), _rm=new THREE.Matrix4(),_rp=new THREE.Vector3(),_rq=new THREE.Quaternion(),_rs=new THREE.Vector3(1,1,1);
+const _rcol=new THREE.Color(), _rm=new THREE.Matrix4(),_rm2=new THREE.Matrix4(),_rp=new THREE.Vector3(),_rq=new THREE.Quaternion(),_rs=new THREE.Vector3(1,1,1);
 // Blender-made models (glTF JSON served as .json): each mesh part becomes an InstancedMesh so hundreds of copies stay cheap
 async function gltfParts(url){const {GLTFLoader}=await import('three/addons/loaders/GLTFLoader.js'); const g=await new GLTFLoader().loadAsync(url); g.scene.updateMatrixWorld(true);
   const out=[]; g.scene.traverse(o=>{if(o.isMesh){const geo=o.geometry.clone(); geo.applyMatrix4(o.matrixWorld); geo.userData.shared=true; out.push({geo,mat:o.material});}}); out.nodes={}; g.scene.traverse(o=>{if(o.name)out.nodes[o.name]=o;}); return out;}
@@ -185,7 +185,7 @@ function updateLifts(dt){ updateTerms(dt);
       const A=sd.pts[k-1],B=sd.pts[k],u=(r.s-sd.cum[k-1])/Math.max(1e-6,sd.cum[k]-sd.cum[k-1]);
       _rp.copy(A).lerp(B,u); _rp.y-=chairDip(r); const fwd=r.speed>0?1:-1; _rq.setFromAxisAngle(Y,Math.atan2((B.x-A.x)*fwd,(B.z-A.z)*fwd)); }
     _rm.compose(_rp,_rq,_rs); if(r.player)liftSeat(r,_rp,_rq);
-    if(r.gond)_cabs.setMatrixAt(ig++,_rm); else {if(_chairModel)for(const m of _chairModel)m.setMatrixAt(ic,_rm); _chairs.setMatrixAt(ic++,_rm); if(r.rider){const near=_rp.distanceToSquared(camera.position)<LIFTR.near*LIFTR.near, T=near?_rtop:_rtopF, L=near?_rlow:_rlowF, k=near?ir++:irF++; T.setMatrixAt(k,_rm); L.setMatrixAt(k,_rm); if(T.instanceColor&&T.userData.c?.[k]!==r.col){T.setColorAt(k,_rcol.setHex(r.col)); (T.userData.c||(T.userData.c=[]))[k]=r.col; T.instanceColor.needsUpdate=true;}}}});
+    if(r.gond)_cabs.setMatrixAt(ig++,_rm); else {if(_chairModel)for(const m of _chairModel)m.setMatrixAt(ic,_rm); _chairs.setMatrixAt(ic++,_rm); for(const st of r.seats){const near=_rp.distanceToSquared(camera.position)<LIFTR.near*LIFTR.near, T=near?_rtop:_rtopF, L=near?_rlow:_rlowF, k=near?ir++:irF++; _rm2.makeTranslation(st.x,0,0).premultiply(_rm); T.setMatrixAt(k,_rm2); L.setMatrixAt(k,_rm2); if(T.instanceColor&&T.userData.c?.[k]!==st.col){T.setColorAt(k,_rcol.setHex(st.col)); (T.userData.c||(T.userData.c=[]))[k]=st.col; T.instanceColor.needsUpdate=true;}}}});
   if(_chairModel)for(const m of _chairModel)m.instanceMatrix.needsUpdate=true;
   _chairs.instanceMatrix.needsUpdate=_cabs.instanceMatrix.needsUpdate=true; _rtop.count=_rlow.count=ir; _rtopF.count=_rlowF.count=irF;
   for(const m of [_rtop,_rlow,_rtopF,_rlowF])m.instanceMatrix.needsUpdate=true;

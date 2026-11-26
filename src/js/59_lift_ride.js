@@ -31,7 +31,7 @@ function liftDips(){ const LS=LIFTF.loadS; LSPOTS.length=0; LSPOTS.v++;
     const up=L.sides.find(q=>q.up); if(!up||up.len<LS*2+20)continue;
     liftSideAt(up,LS,_lv,_ld); const sp={L,sd:up,x:_lv.x,z:_lv.z,fx:_ld.x,fz:_ld.z,name:liftName(L)};
     liftSideAt(up,up.len-LS,_lv,_ld); sp.top={x:_lv.x,z:_lv.z,fx:_ld.x,fz:_ld.z}; L.spot=sp; L.queue=L.queue||[]; LSPOTS.push(sp);}}
-function liftInit(){ liftDips(); for(const r of riders)if(r.sd.up&&r.arc==null&&r.s<LIFTF.loadS)r.rider=false; // people get on at the loading spot, not inside the terminal
+function liftInit(){ liftDips(); for(const r of riders)if(r.sd.up&&r.arc==null&&r.s<LIFTF.loadS)liftSeats(r,[]); // people get on at the loading spot, not inside the terminal
   const el=document.createElement('div'); el.id='lifthint'; el.hidden=true; el.style.cssText='position:fixed;left:50%;bottom:64px;transform:translateX(-50%);z-index:30;padding:6px 12px;background:rgba(15,27,42,.78);color:#f3efe6;font:600 13px/1.4 var(--mono,monospace);border:2px solid #f3efe6;letter-spacing:.02em;pointer-events:none;white-space:nowrap'; document.body.appendChild(el); LR.el=el;
   BUS.on('drop',()=>{if(LR.on)liftClear();});}
 function liftNearSpot(){let best=null,bd=LIFTF.loadDist; for(const sp of LSPOTS){const d=Math.hypot(sp.x-S.pos.x,sp.z-S.pos.z); if(d<bd){bd=d;best=sp;}} return best;}
@@ -44,11 +44,18 @@ function liftStart(sp){ const L=sp.L, LS=LIFTF.loadS, tg=Math.max(0.6,Math.hypot
   if(!best)return flash('No free chair yet','Try again in a moment',1400);
   Object.assign(LR,{on:true,wait:true,r:best,L,spot:sp,t:0,tg,yawOff:0,camInit:false,hasPrev:false}); best.reserved=true; LR.p0.copy(S.pos); S.vel.set(0,0,0); S.crashed=0;
   flash('In line for '+sp.name,liftKey('KeyL')+' leave the line · '+liftKey('KeyT')+' skip to the top',2000);}
-function liftBoard(){ const r=LR.r; LR.wait=false; r.player=true; r.reserved=false; r.rider=false; r.npc=null; LR.sitT=0; LR.stand.copy(skier.position); LR.standQ.copy(skier.quaternion);
+function liftBoard(){ const r=LR.r; LR.wait=false; r.player=true; r.reserved=false; liftSeats(r,[]); LR.sitT=0; LR.stand.copy(skier.position); LR.standQ.copy(skier.quaternion);
   if(r.gond)skier.visible=false; const left=(r.sd.len-2*LIFTF.loadS)/liftV0(LR.L);
   flash('On '+LR.spot.name,Math.max(1,Math.round(left/60))+' min to the top · '+liftKey('KeyT')+' skip · A/D look around',2400); BUS.emit('lift-on',{name:LR.spot.name});}
 function liftSeat(r,pos,q){LR.cpos.copy(pos); LR.cq.copy(q);} // 24_lifts: this frame's transform of your chair
-function liftChairUp(r){r.rider=false; r.npc=null;} // a chair coming round the bottom bullwheel is empty until the loading spot
+function liftChairUp(r){ for(const st of r.seats)if(st.npc){st.npc.onChair=null; npcSpawn(st.npc,st.npc.R);} liftSeats(r,[]);} // a chair coming round the bottom bullwheel is empty until the loading spot (anyone who rode down gets off inside the terminal)
+// who sits on a chair: r.seats = [{x (seat centre, chair-local), col (jacket), npc (the NPC skier, or null for a crowd rider out of sight)}]
+// 24_lifts draws one seated rider per entry, so what you see on a chair is exactly who gets off it at the top
+function liftSeats(r,list){r.seats=list; r.rider=list.length;}
+const LIFT_GROUP=[0.35,0.4,0.15,0.1]; // groups of 1..4 on a quad
+function liftPickSeats(n,rand){const idx=[0,1,2,3]; for(let i=3;i>0;i--){const j=Math.floor(rand()*(i+1)); [idx[i],idx[j]]=[idx[j],idx[i]];} return idx.slice(0,n).sort();}
+function liftFillSeats(r,rand){ if(rand()>LIFTF.fill)return liftSeats(r,[]); let u=rand(), n=1; for(const p of LIFT_GROUP){if(u<p)break; u-=p; n++;} n=Math.min(4,n);
+  liftSeats(r,liftPickSeats(n,rand).map(i=>({x:LSEATX[i],col:LIFT_JK[Math.floor(rand()*LIFT_JK.length)],npc:null})));}
 // put the rider's boots, skis and bindings back where the model built them
 function liftUnseat(){ const B=LR.base; if(!B)return; rider.skis.forEach((s,i)=>s.position.copy(B.skis[i])); rider.bind.forEach((m,i)=>m.position.copy(B.bind[i])); for(const L of rider.legs)L.foot.position.set(0,0,0);}
 function liftClear(){ const r=LR.r; if(r){r.player=false; r.reserved=false;} liftUnseat(); skier.visible=true; LR.on=LR.wait=false; LR.r=null; camInit=false; camInit2=false; hcInit=false;}
@@ -94,16 +101,19 @@ function liftCam(dt){ _lf.set(0,0,1).applyQuaternion(LR.cq); LR.yawOff=Math.max(
   camera.position.copy(LR.cam); camera.lookAt(LR.look);}
 // ---- chairs and NPC skiers ----
 function liftLoad(r){ if(r.player)return; if(LR.wait&&LR.r===r){liftBoard(); return;} if(r.reserved||r.rider||r.gond)return;
-  const L=r.sd.L, q=L.queue; if(q&&q.length){const n=q.shift(); n.lq=null; n.onChair=r; n.m.visible=false; r.rider=true; r.npc=n; r.col=n.col[0]; return;}
-  const sp=L.spot; if(!LIFTF.npcRide||!sp||Math.hypot(sp.x-camera.position.x,sp.z-camera.position.z)>LIFTF.npcReal){ // out of sight: chairs fill at random, as before
-    if(Math.random()<LIFTF.fill){r.rider=true; r.npc=null; r.col=LIFT_JK[Math.floor(Math.random()*LIFT_JK.length)];}}}
-function liftUnload(r){ if(r.player){liftOff(false); return;} if(!r.rider)return; const L=r.sd.L, n=r.npc; r.rider=false; r.npc=null;
-  liftSideAt(r.sd,r.sd.len-LIFTF.loadS,_lv,_ld); const x=_lv.x, z=_lv.z, near=Math.hypot(x-camera.position.x,z-camera.position.z)<NPCF.show, off=[];
-  if(n){n.onChair=null; off.push(n);}
-  if(near&&LIFTF.npcRide){ // two people per chair get off: borrow skiers that are out of sight, the one in the chair's jacket colour first
-    const free=NPC.list.filter(m=>!m.onChair&&!m.lq&&!m.m.visible&&!off.includes(m)); free.sort((a,b)=>(b.col[0]===r.col)-(a.col[0]===r.col));
-    while(off.length<2&&free.length)off.push(free.shift());}
-  off.forEach((m,i)=>{const lx=(i?0.55:-0.55)*(off.length>1?1:0); liftNpcOff(m,L,x+_ld.z*lx,z-_ld.x*lx);});}
+  const L=r.sd.L, q=L.queue; if(q&&q.length){const g=q.splice(0,Math.min(4,q.length)); // the front of the line boards together
+    liftSeats(r,liftPickSeats(g.length,Math.random).map((i,k)=>{const n=g[k]; n.lq=null; n.onChair=r; n.m.visible=false; return {x:LSEATX[i],col:n.col[0],npc:n};})); return;}
+  const sp=L.spot; if(!LIFTF.npcRide||!sp||Math.hypot(sp.x-camera.position.x,sp.z-camera.position.z)>LIFTF.npcReal)liftFillSeats(r,Math.random);} // out of sight: chairs fill at random
+// top of the line: everyone on the chair gets off. Crowd riders (no NPC yet) borrow a skier that is out of sight, matching jacket first;
+// anyone left without one stays seated and rides down (they get off inside the bottom terminal, liftChairUp)
+function liftUnload(r){ if(r.player){liftOff(false); return;} if(!r.rider)return; const L=r.sd.L;
+  liftSideAt(r.sd,r.sd.len-LIFTF.loadS,_lv,_ld); const x=_lv.x, z=_lv.z, near=Math.hypot(x-camera.position.x,z-camera.position.z)<NPCF.show, stay=[];
+  let free=null;
+  for(const st of r.seats){ let m=st.npc;
+    if(!m&&near&&LIFTF.npcRide){ if(!free)free=NPC.list.filter(n=>!n.onChair&&!n.lq&&!n.full&&!n.m.visible); /* hidden and not drawn as a near full rider: out of sight */ let j=free.findIndex(n=>n.col[0]===st.col); if(j<0&&free.length)j=0; if(j>=0)m=free.splice(j,1)[0];}
+    if(m){m.onChair=null; liftNpcOff(m,L,x+_ld.z*st.x,z-_ld.x*st.x); LIFT_STATS.off++;} else if(near){stay.push(st); LIFT_STATS.stay++;}}
+  liftSeats(r,stay);}
+const LIFT_STATS={off:0,stay:0}; // test hook: riders who got off vs. rode down for want of a free skier
 function liftTopPath(L,x,z){ if(!L.topPaths){const y=H(x,z); L.topPaths=NPC.paths.map(P=>[P,Math.hypot(P.pts[0][0]-x,P.pts[0][1]-z)]).filter(([P,d])=>d<LIFTF.npcWalk&&H(P.pts[0][0],P.pts[0][1])<y+15).sort((a,b)=>a[1]-b[1]).slice(0,4).map(a=>a[0]);}
   return L.topPaths.length?L.topPaths[Math.floor(Math.random()*L.topPaths.length)]:null;}
 // off the chair: start a run near the top, gliding from where the chair let them off into the run's line
