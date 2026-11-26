@@ -153,10 +153,11 @@ visuals per frame
 - state/config: SKID
 - functions: fluidBody, edgeRoll, skiDentMat, skiDent, carveLift, updateSkier, skiContact
 
-## 42_spray.js (22 lines)
-spray particles (soft round snow puffs)
-- state/config: PN
-- functions: puffTex, spray
+## 42_spray.js (127 lines)
+snow spray and powder clouds (v33, audit item 6)
+- state/config: SPRAY_DEF, SPRAY, PN, SPR
+- saved settings: baldy.spray
+- functions: sprayEmit, sprayFeet, sprayBurst, sprayCount, spray, sprayLight
 
 ## 44_cameras.js (70 lines)
 camera
@@ -177,7 +178,10 @@ SYSTEMS: the frame every roadmap step plugs into
 - saved settings: baldy.clock, baldy.replay, baldy.best
 - functions: system, sysInit, sysUpdate, sysSettings, sysStore
 
-## 51_sky_weather.js (141 lines)
+## 50b_spray_system.js (18 lines)
+snow spray (42_spray): takeoff kicks, crash bursts, clearing on a drop, and the settings
+
+## 51_sky_weather.js (140 lines)
 SKY + WEATHER: the real sun path over Sun Valley from the game clock, sky/fog/light colours, weather, snowfall, night
 - state/config: WX_DEF, WX, WXP, SKYS, SKYDEG
 - saved settings: baldy.weather

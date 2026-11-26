@@ -101,8 +101,7 @@ function skyUpdate(dt){
     scene.traverse(o=>{const ms=o.material; if(!ms)return; for(const m of Array.isArray(ms)?ms:[ms]){if(m.envMapIntensity===undefined)continue; if(m.userData.env0===undefined)m.userData.env0=m.envMapIntensity; m.envMapIntensity=m.userData.env0*envK;}});}}
   // exposure: daylight as before; a little lift for moonlight so the night reads blue, not black (twilight is left dim on purpose)
   renderer.toneMappingExposure=0.62*WX.exposure*(1+0.25*C.flat*day)*(1+1.1*night);
-  // snow spray from your skis takes the light of the scene (it glowed white at night)
-  if(typeof pts!=='undefined'&&pts.material)pts.material.color.setRGB(1,1,1).lerp(SKYS.fogCol,0.4*(1-day)).multiplyScalar(0.12+0.88*sstep01(-6,10,alt)).lerp(SKYS.tmpC.setRGB(0.16,0.2,0.32),night*0.8);
+  /* snow spray lights itself from the sun, sky and fog each frame (42_spray sprayLight) */
   // snowfall
   const sn=C.snow*WX.snow, s=SKYS.snow; s.visible=sn>0.02; if(s.visible){const u=s.material.uniforms; _skyT+=dt; u.t.value=_skyT; u.cam.value.copy(camera.position);
     s.geometry.setDrawRange(0,Math.floor(s.geometry.attributes.position.count*Math.min(1,sn/2.4)));

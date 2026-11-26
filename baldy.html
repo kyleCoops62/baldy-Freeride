@@ -4044,28 +4044,133 @@ FEEL_UI.push(['skiContact','Landing: skis ride on top of firm snow while the bod
 
 
 // wipeout body: crashBody is in 61_crash_ragdoll (a real rigid body since v31)
-// spray particles (soft round snow puffs)
-function puffTex(){const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d');const g=x.createRadialGradient(32,32,0,32,32,32);g.addColorStop(0,'rgba(255,255,255,1)');g.addColorStop(0.45,'rgba(255,255,255,0.55)');g.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=g;x.fillRect(0,0,64,64);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t;}
-const PN=5000, pPos=new Float32Array(PN*3), pVel=new Float32Array(PN*3), pLife=new Float32Array(PN); let pI=0;
-const pGeo=new THREE.BufferGeometry(); pGeo.setAttribute('position',new THREE.BufferAttribute(pPos,3));
-const pts=new THREE.Points(pGeo,new THREE.PointsMaterial({color:0xffffff,size:0.3,map:puffTex(),alphaTest:0.02,transparent:true,opacity:0.75,depthWrite:false})); pts.frustumCulled=false; scene.add(pts);
-// puffs right at the lens fade out, so spray never whites out the chest cam
-pts.material.onBeforeCompile=sh=>{sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying float vNearF;').replace('#include <project_vertex>','#include <project_vertex>\nvNearF=smoothstep(0.5,2.2,-mvPosition.z);');
-  sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying float vNearF;').replace('#include <alphatest_fragment>','diffuseColor.a*=vNearF;\n#include <alphatest_fragment>');};
-for(let i=0;i<PN;i++)pPos[i*3+1]=-1e5;
+// ---------- snow spray and powder clouds (v33, audit item 6) ----------
+// Kyle: "make the game look crisp and fun to play". Three kinds of snow come off the skis, all lit by the sun and sky like the snow they
+// came from: 0 crystals (small, fast, fall quickly, glint in the sun), 1 puffs (soft clumps that grow as they spread), 2 clouds (big, slow,
+// hang in the air and drift on the wind, then settle). Snow leaves from where the skis really are (the drawn skis' tails and edges):
+// a carve throws a fan off the outside edge, a skid or hockey stop throws a wall the way the skis slide, powder sends a plume off both skis
+// and face shots up to the chest, takeoffs kick snow off the tails, landings and crashes burst, and a crash in powder leaves a cloud.
+// One GPU point cloud (per-point size, fade and light in the shader); the CPU moves the points.
+const SPRAY_DEF={size:1,linger:1,sparkle:1,crash:1,bright:1,wind:1,face:1,glide:1};
+const SPRAY=sysStore('baldy.spray',SPRAY_DEF);
+const PN=QK==='ultra'?9000:QK==='high'?7000:4500;
+const pPos=new Float32Array(PN*3), pVel=new Float32Array(PN*3), pLife=new Float32Array(PN), pMax=new Float32Array(PN), pS0=new Float32Array(PN), pS1=new Float32Array(PN), pFl=new Float32Array(PN), pA=new Float32Array(PN*4); let pI=0;
+const pGeo=new THREE.BufferGeometry(); pGeo.setAttribute('position',new THREE.BufferAttribute(pPos,3)); pGeo.setAttribute('a',new THREE.BufferAttribute(pA,4));
+pGeo.attributes.position.setUsage(THREE.DynamicDrawUsage); pGeo.attributes.a.setUsage(THREE.DynamicDrawUsage);
+const sprayMat=new THREE.ShaderMaterial({transparent:true,depthWrite:false,fog:false,
+  uniforms:{proj:{value:600},sunC:{value:new THREE.Color(1,1,1)},ambC:{value:new THREE.Color(0.3,0.33,0.4)},sunD:{value:new THREE.Vector3(0,1,0)},fogC:{value:new THREE.Color(1,1,1)},fogN:{value:1e5},fogF:{value:2e5},t:{value:0},sparkle:{value:1}},
+  vertexShader:`attribute vec4 a; uniform float proj,fogN,fogF; varying float vA,vK,vSeed,vFog; varying vec3 vView;
+    void main(){ vec4 mv=modelViewMatrix*vec4(position,1.0); gl_Position=projectionMatrix*mv; float d=-mv.z, age=a.x, k=a.z;
+      float px=a.y*proj/max(d,0.3); gl_PointSize=clamp(px,1.5,320.0);
+      float fin=smoothstep(0.0,k<0.5?0.02:0.1,age), fout=k<0.5?1.0-age*age:pow(1.0-age,1.5);
+      vA=fin*fout*smoothstep(0.5,2.2,d)*min(1.0,px*px/2.25)*(age>=1.0?0.0:1.0); /* sub-pixel points fade instead of shimmering; puffs at the lens fade so the chest cam never whites out */
+      vK=k; vSeed=a.w; vView=normalize(position-cameraPosition); vFog=clamp((d-fogN)/max(1.0,fogF-fogN),0.0,1.0); }`,
+  fragmentShader:`uniform vec3 sunC,ambC,sunD,fogC; uniform float t,sparkle; varying float vA,vK,vSeed,vFog; varying vec3 vView;
+    void main(){ vec2 c=gl_PointCoord-0.5; float r=length(c)*2.0; if(r>1.0)discard;
+      float shape;
+      if(vK<0.5) shape=smoothstep(1.0,0.25,r);
+      else { float an=atan(c.y,c.x), lump=1.0+0.16*sin(an*3.0+vSeed*40.0)+0.1*sin(an*5.0-vSeed*23.0); float rr=r*lump; shape=exp(-rr*rr*3.2)*(1.0-smoothstep(0.8,1.0,rr));
+        shape*=1.0-0.55*smoothstep(0.1,0.5,c.y); } /* soft underside, so a puff sitting on the snow has no hard edge */
+      float a=shape*vA*(vK<0.5?0.95:vK<1.5?0.62:0.34); if(a<0.004)discard;
+      float back=pow(max(0.0,dot(vView,sunD)),6.0); /* snow lit from behind glows */
+      float top=0.5-c.y; /* the sunny top of a puff is brighter than its underside */
+      vec3 col=sunC*(0.5+0.35*top+1.3*back)+ambC*(vK>1.5?1.15:1.0);
+      if(vK<0.5){ float g=step(1.0-0.1*sparkle,fract(sin(vSeed*91.7+floor(t*14.0+vSeed*9.0))*43758.5453)); col+=sunC*g*(1.6+3.0*back); }
+      col=mix(col,fogC,vFog); gl_FragColor=vec4(col,a);
+      #include <tonemapping_fragment>
+      #include <colorspace_fragment>
+    }`});
+const pts=new THREE.Points(pGeo,sprayMat); pts.frustumCulled=false; pts.renderOrder=4; scene.add(pts);
+for(let i=0;i<PN;i++){pPos[i*3+1]=-1e5; pA[i*4]=1;}
+// one particle. k: 0 crystal, 1 puff, 2 cloud. s0 -> s1: size (m) at birth and at the end. fl: the snow height it settles on
+function sprayEmit(k,x,y,z,vx,vy,vz,life,s0,s1,fl){const i=pI++%PN; pPos[i*3]=x; pPos[i*3+1]=y; pPos[i*3+2]=z; pVel[i*3]=vx; pVel[i*3+1]=vy; pVel[i*3+2]=vz;
+  const L=k===2?life*SPRAY.linger:life, sz=SPRAY.size; pLife[i]=L; pMax[i]=L; pS0[i]=s0*sz; pS1[i]=s1*sz; pFl[i]=fl; pA[i*4]=0; pA[i*4+1]=s0*sz; pA[i*4+2]=k; pA[i*4+3]=Math.random();}
+const SPR={tail:[new THREE.Vector3(),new THREE.Vector3()],tip:[new THREE.Vector3(),new THREE.Vector3()],acc:[0,0,0,0,0,0,0],n:0,bursts:0,crashN:0,emitted:0,wind:new THREE.Vector2(),floorK:0,lastHit:-1};
+const _sp1=new THREE.Vector3(), _sp2=new THREE.Vector3();
+// where the drawn skis are this frame (tail = the end trailing your motion, so riding switch works too)
+function sprayFeet(){const sk=typeof rider!=='undefined'&&rider.skis; if(!sk||sk.length<2||!sk[0].geometry)return false; const vx=S.vel.x, vz=S.vel.z;
+  for(let j=0;j<2;j++){const m=sk[j]; m.updateWorldMatrix(true,false); const g=m.geometry; if(!g.boundingBox)g.computeBoundingBox(); const b=g.boundingBox;
+    const xc=(b.max.x+b.min.x)/2, zc=(b.max.z+b.min.z)/2, hz=(b.max.z-b.min.z)/2*0.92;
+    _sp1.set(xc,b.min.y,zc+hz).applyMatrix4(m.matrixWorld); _sp2.set(xc,b.min.y,zc-hz).applyMatrix4(m.matrixWorld);
+    if(!Number.isFinite(_sp1.x+_sp1.y+_sp1.z+_sp2.x+_sp2.y+_sp2.z))return false;
+    if((_sp1.x-_sp2.x)*vx+(_sp1.z-_sp2.z)*vz>=0){SPR.tip[j].copy(_sp1); SPR.tail[j].copy(_sp2);} else {SPR.tip[j].copy(_sp2); SPR.tail[j].copy(_sp1);}}
+  return true;}
+// a burst: a ring of crystals and puffs, plus clouds when the snow is deep. power ~ 0..3
+function sprayBurst(x,y,z,power,pw,vx=0,vz=0){if(!(power>0.02))return; SPR.bursts++; const amt=FEEL.sprayAmt;
+  const nC=Math.min(260,Math.floor((40+120*power)*amt)), nP=Math.min(160,Math.floor((14+60*power)*(1+1.5*pw)*amt)), nK=Math.min(90,Math.floor((pw>0.1?6+40*power*pw:power>0.6?4*power:0)*amt));
+  for(let n=0;n<nC;n++){const an=Math.random()*6.283, sp=(1.5+Math.random()*3.5)*(0.6+0.5*power);
+    sprayEmit(0,x+Math.cos(an)*0.3,y+0.05,z+Math.sin(an)*0.3,Math.cos(an)*sp+vx*0.3,(1.5+Math.random()*3)*(0.7+0.4*power),Math.sin(an)*sp+vz*0.3,0.45+Math.random()*0.5,0.03,0.05,y-0.05);}
+  for(let n=0;n<nP;n++){const an=Math.random()*6.283, sp=(0.8+Math.random()*2.5)*(0.6+0.5*power);
+    sprayEmit(1,x+Math.cos(an)*0.4,y+0.15,z+Math.sin(an)*0.4,Math.cos(an)*sp+vx*0.25,(1+Math.random()*2.5)*(0.8+0.5*pw),Math.sin(an)*sp+vz*0.25,0.8+Math.random()*0.7+0.6*pw,0.15,0.6+0.5*pw,y);}
+  for(let n=0;n<nK;n++){const an=Math.random()*6.283, sp=0.5+Math.random()*1.8;
+    sprayEmit(2,x+Math.cos(an)*0.6,y+0.4+Math.random()*0.6,z+Math.sin(an)*0.6,Math.cos(an)*sp+vx*0.15,0.8+Math.random()*1.6*pw,Math.sin(an)*sp+vz*0.15,2.2+Math.random()*1.8,0.6,1.8+1.4*pw*Math.min(1.5,power),y);}}
+// continuous snow: fractional counts carry over between frames, so the amount per second is the same at any frame rate
+function sprayCount(slot,rate,dt,cap=400){if(!(rate>0)){SPR.acc[slot]=0; return 0;} SPR.acc[slot]+=rate*dt; const n=Math.min(cap,Math.floor(SPR.acc[slot])); SPR.acc[slot]-=n; return n;}
+const rnd=()=>Math.random()-0.5;
 function spray(dt){
-  const speed=S.vel.length();
-  const pw=Math.min(1,S.sink/0.25);
-  let amt=S.ground&&!S.crashed?(S.skid*1.5+Math.abs(S.lean)*speed*0.25*FEEL.carveSpray*(S.carving?1.8:1))*(1+2.5*pw)+pw*speed*0.9*FEEL.powSpray:0;
-  if(S.puff>0){amt+=S.puff*900;S.puff=0;}
-  let k=Math.min(220,Math.floor(amt*dt*40*FEEL.sprayAmt+Math.random())); // a real plume: lots of soft puffs off the downhill ski
-  while(k-->0){const i=pI++%PN;
-    pPos[i*3]=S.pos.x+(Math.random()-0.5)*0.4;pPos[i*3+1]=S.pos.y+0.05;pPos[i*3+2]=S.pos.z+(Math.random()-0.5)*0.4;
-    const side=pw>0.15&&Math.random()<0.5*pw?-Math.sign(-S.lean||1):Math.sign(-S.lean||1), wide=3+pw*4*FEEL.powSpray; pVel[i*3]=S.vel.x*(0.4-0.15*pw)+s.x*side*wide+(Math.random()-0.5)*2;pVel[i*3+1]=(1.5+Math.random()*2.5)*(1+0.5*pw);pVel[i*3+2]=S.vel.z*(0.4-0.15*pw)+s.z*side*wide+(Math.random()-0.5)*2;pLife[i]=(0.6+Math.random()*0.4)*(1+0.8*pw);}
-  for(let i=0;i<PN;i++){if(pLife[i]<=0)continue;pLife[i]-=dt;pVel[i*3+1]-=6*dt;if(pw>0){pVel[i*3]*=1-1.5*dt;pVel[i*3+2]*=1-1.5*dt;}pPos[i*3]+=pVel[i*3]*dt;pPos[i*3+1]+=pVel[i*3+1]*dt;pPos[i*3+2]+=pVel[i*3+2]*dt;if(pLife[i]<=0)pPos[i*3+1]=-1e5;}
-  pGeo.attributes.position.needsUpdate=true;
+  if(!(dt>0))return; dt=Math.min(dt,0.1); const e0=pI;
+  const speed=S.vel.length(), pw=Math.min(1,(S.sink||0)/0.25), amt=FEEL.sprayAmt;
+  const wk=(typeof WX!=='undefined'?WX.wind:1)*SPRAY.wind*0.5; SPR.wind.set(1.5*wk,0.6*wk);
+  const onSnow=S.ground&&!S.crashed&&!S.rail&&!(typeof LR!=='undefined'&&LR.on)&&!(typeof CB!=='undefined'&&CB.on);
+  if(onSnow&&speed>1.5&&sprayFeet()){
+    const vx=S.vel.x, vz=S.vel.z, ux=vx/speed, uz=vz/speed, T0=SPR.tail[0], T1=SPR.tail[1];
+    const vs=vx*s.x+vz*s.z, side=Math.sign(-S.lean||1), ox=s.x*side, oz=s.z*side; // ox,oz: the outside of the turn
+    const out=(T0.x-T1.x)*ox+(T0.z-T1.z)*oz>0?0:1; // the outside (downhill) ski
+    const carve=(S.carving?1.8:1)*Math.abs(S.lean)*speed*0.25*FEEL.carveSpray, skid=Math.min(8,S.skid||0);
+    // 1. carve: a fan of crystals and a few puffs off the outside ski's tail, thrown out of the turn and back
+    let n=sprayCount(0,(carve*28+(S.carving?speed*2:0))*amt*(1+1.2*pw),dt);
+    for(let q=0;q<n;q++){const j=Math.random()<0.75?out:1-out, T=SPR.tail[j], o=(1.5+Math.random()*3)*(0.5+0.06*speed), k=Math.random()<0.8?0:1;
+      sprayEmit(k,T.x,T.y+0.03,T.z,vx*0.45+ox*o+rnd()*1.2,(1+Math.random()*2.2)*(k?0.8:1),vz*0.45+oz*o+rnd()*1.2,k?0.7+Math.random()*0.4:0.35+Math.random()*0.35,k?0.12:0.035,k?0.45:0.05,T.y-0.05);}
+    // 2. skid or hockey stop: a wall of snow thrown the way the skis slide, from along the whole edge
+    n=sprayCount(1,skid*skid*14*amt*(1+1.5*pw),dt); const sv=Math.sign(vs||1), wx=s.x*sv, wz=s.z*sv;
+    for(let q=0;q<n;q++){const j=Math.random()<0.6?out:1-out, f2=Math.random(), T=SPR.tail[j], P=SPR.tip[j], x=T.x+(P.x-T.x)*f2, y=T.y+(P.y-T.y)*f2, z=T.z+(P.z-T.z)*f2, o=(0.6+Math.random()*0.9)*Math.min(9,Math.abs(vs)), k=Math.random()<0.65?0:1;
+      sprayEmit(k,x,y+0.03,z,vx*0.25+wx*o+rnd(),0.8+Math.random()*1.8+0.12*Math.abs(vs),vz*0.25+wz*o+rnd(),k?0.8+Math.random()*0.5:0.4+Math.random()*0.35,k?0.15:0.035,k?0.6:0.05,y-0.05);}
+    // 3. powder: a plume off both skis, clouds that hang behind you, and face shots up to the chest when it is deep and you are moving
+    n=sprayCount(2,pw>0.05?pw*speed*(9+5*FEEL.powSpray)*amt:0,dt);
+    for(let q=0;q<n;q++){const j=q&1, T=SPR.tail[j], P=SPR.tip[j], f2=Math.random()*0.7, x=T.x+(P.x-T.x)*f2, z=T.z+(P.z-T.z)*f2, y=Math.max(T.y,P.y)+0.15*pw, sd=(j===out?1:-0.6)*(0.5+Math.random()*2.5)*FEEL.powSpray, k=Math.random()<0.45?0:1;
+      sprayEmit(k,x,y,z,vx*0.3+ox*sd+rnd()*1.4,(1.5+Math.random()*2.8)*(0.8+0.5*pw),vz*0.3+oz*sd+rnd()*1.4,k?1+Math.random()*0.8:0.5+Math.random()*0.4,k?0.18:0.04,k?0.7+0.5*pw:0.06,y-0.15);}
+    n=sprayCount(3,pw>0.05?pw*pw*speed*1.6*amt:0,dt,12);
+    for(let q=0;q<n;q++){const T=SPR.tail[q&1]; sprayEmit(2,T.x-ux*0.5,T.y+0.3+Math.random()*0.5,T.z-uz*0.5,vx*0.18+rnd()*0.8,0.5+Math.random()*1.2,vz*0.18+rnd()*0.8,2+Math.random()*1.5,0.5,1.6+1.2*pw,T.y);}
+    n=sprayCount(4,pw>0.6&&speed>7?(pw-0.6)*speed*6*SPRAY.face*amt:0,dt,16);
+    for(let q=0;q<n;q++){const x=S.pos.x+ux*(0.6+Math.random()*0.8)+rnd()*0.6, z=S.pos.z+uz*(0.6+Math.random()*0.8)+rnd()*0.6, y=S.pos.y+0.2;
+      sprayEmit(1,x,y,z,vx*0.75,2.5+Math.random()*2.5,vz*0.75,0.7+Math.random()*0.5,0.25,0.9,y-0.2);}
+    // 4. just gliding fast on firm snow: a light trickle of crystals off the tails
+    n=sprayCount(5,speed>9&&pw<0.05?(speed-9)*1.6*SPRAY.glide*amt:0,dt);
+    for(let q=0;q<n;q++){const T=SPR.tail[q&1]; sprayEmit(0,T.x,T.y+0.02,T.z,vx*0.6+rnd()*0.8,0.4+Math.random()*0.9,vz*0.6+rnd()*0.8,0.3+Math.random()*0.25,0.03,0.04,T.y-0.05);}
+  } else for(let q=0;q<6;q++)SPR.acc[q]=0;
+  // 5. landing burst (39_air_landing sets S.puff from how hard you landed and how deep the snow is)
+  if(S.puff>0){const p=S.puff; S.puff=0; sprayBurst(S.pos.x,S.pos.y-(S.sink||0)*0.5,S.pos.z,p,pw,S.vel.x,S.vel.z);}
+  // 6. a crash: the body ploughs snow as it slides (each hit bursts too, see 'crash-hit' below)
+  if(typeof CB!=='undefined'&&CB.on&&SPRAY.crash>0){const v=CB.v.length(), gy=H(CB.p.x,CB.p.z), pc=Math.min(1,POW(CB.p.x,CB.p.z));
+    const n=sprayCount(6,v>1.5&&CB.p.y-gy<1?v*(10+30*pc)*SPRAY.crash*amt:0,dt);
+    for(let q=0;q<n;q++){const k=Math.random()<0.5?0:Math.random()<0.85?1:2, x=CB.p.x+rnd()*1.2, z=CB.p.z+rnd()*1.2;
+      sprayEmit(k,x,gy+0.1,z,CB.v.x*0.4+rnd()*2,1+Math.random()*2.5*(0.5+pc),CB.v.z*0.4+rnd()*2,k===2?1.8+Math.random():k?0.9+Math.random()*0.5:0.45,k===2?0.5:k?0.2:0.04,k===2?1.5+pc:k?0.8+0.5*pc:0.06,gy);}}
+  else SPR.acc[6]=0;
+  SPR.emitted+=pI-e0;
+  // move every particle: crystals fly and fall, puffs slow and sink, clouds hang and drift on the wind
+  const W=SPR.wind; let live=0; SPR.floorK=(SPR.floorK+1)&15; sprayMat.uniforms.t.value+=dt;
+  for(let i=0;i<PN;i++){let L=pLife[i]; if(L<=0)continue; const j=i*3, k=pA[i*4+2]; L-=dt;
+    if(L<=0){pLife[i]=0; pPos[j+1]=-1e5; pA[i*4]=1; continue;} pLife[i]=L; live++;
+    const g=k===0?7:k===1?3.2:0.35, drag=k===0?0.9:k===1?2.2:1.6, dk=Math.max(0,1-drag*dt), ww=k===0?0.15:k===1?0.5:1;
+    pVel[j]=pVel[j]*dk+W.x*ww*drag*dt; pVel[j+1]=(pVel[j+1]-g*dt)*(k===0?1:dk); pVel[j+2]=pVel[j+2]*dk+W.y*ww*drag*dt;
+    pPos[j]+=pVel[j]*dt; pPos[j+1]+=pVel[j+1]*dt; pPos[j+2]+=pVel[j+2]*dt;
+    const age=1-L/pMax[i], sz=pS0[i]+(pS1[i]-pS0[i])*(1-(1-age)*(1-age)); pA[i*4]=age; pA[i*4+1]=sz;
+    if(k===2&&(i&15)===SPR.floorK)pFl[i]=H(pPos[j],pPos[j+2]); // clouds drift far, so their floor follows the snow under them
+    const fl=pFl[i]+(k===0?0:sz*0.3);
+    if(pPos[j+1]<fl){pPos[j+1]=fl; if(pVel[j+1]<0)pVel[j+1]*=-0.08; pVel[j]*=0.6; pVel[j+2]*=0.6; if(k===0)pLife[i]=Math.min(pLife[i],0.08);}}
+  SPR.n=live;
+  pGeo.attributes.position.needsUpdate=true; pGeo.attributes.a.needsUpdate=true;
+  sprayLight();
 }
-
+// light the snow like the snow it came from: sun colour and strength, sky fill, the scene's fog
+const _spSz=new THREE.Vector2(), _spC=new THREE.Color();
+function sprayLight(){const u=sprayMat.uniforms, B=SPRAY.bright;
+  if(typeof sun!=='undefined'){u.sunC.value.copy(sun.color).multiplyScalar(sun.intensity/2.6*0.8*B); if(typeof SUNDIR!=='undefined')u.sunD.value.copy(SUNDIR);}
+  if(typeof hemi!=='undefined')u.ambC.value.copy(hemi.color).multiplyScalar(0.7).add(_spC.copy(hemi.groundColor).multiplyScalar(0.3)).multiplyScalar(hemi.intensity*0.45*B);
+  if(scene.fog){u.fogC.value.copy(scene.fog.color); u.fogN.value=scene.fog.near??1e5; u.fogF.value=scene.fog.far??2e5;}
+  u.sparkle.value=SPRAY.sparkle;
+  if(renderer.getDrawingBufferSize&&camera.fov){renderer.getDrawingBufferSize(_spSz); if(_spSz.y>0)u.proj.value=_spSz.y/(2*Math.tan(camera.fov*Math.PI/360));}}
+// the settings and event hookups are in 50b_spray_system.js (system() is defined in 50_systems)
 // camera
 const camPos=new THREE.Vector3(), camLook=new THREE.Vector3(); let camInit=false, camYaw=0, camH=0, camLY=0, camInit2=false;
 function updateCamera(dt){
@@ -4276,6 +4381,24 @@ for(const [id,step,name] of [
   ['boot',12,'Bootpacking'],['music',12,'Music (code soundtrack, swap in your own)'],['keys',12,'Remappable keys'],['comps',13,'Comps + story mode with judges']])
   if(!SYS.has(id))system(id,{step,name});
 
+// ---------- snow spray (42_spray): takeoff kicks, crash bursts, clearing on a drop, and the settings ----------
+system('spray',{step:6,name:'Snow spray and powder clouds',status:'live',live:true,
+  init(){
+    BUS.on('takeoff',d=>{if(!d||d.late||S.rail||!sprayFeet())return; const pw=Math.min(1,(S.sink||0)/0.25), m=Math.floor((10+25*pw)*FEEL.sprayAmt);
+      for(let j=0;j<2;j++){const T=SPR.tail[j]; for(let q=0;q<m;q++){const k=Math.random()<0.7?0:1;
+        sprayEmit(k,T.x,T.y+0.03,T.z,S.vel.x*0.3+rnd()*2,0.8+Math.random()*1.5,S.vel.z*0.3+rnd()*2,k?0.7:0.35+Math.random()*0.25,k?0.12:0.035,k?0.5:0.05,T.y-0.05);}}});
+    BUS.on('crash-hit',d=>{if(!(typeof CB!=='undefined'&&CB.on)||SPRAY.crash<=0)return; const now=sprayMat.uniforms.t.value; if(now-SPR.lastHit<0.06)return; SPR.lastHit=now; SPR.crashN++;
+      const v=Math.min(14,(d&&d.v)||2), gy=H(CB.p.x,CB.p.z), pc=Math.min(1,POW(CB.p.x,CB.p.z)); sprayBurst(CB.p.x,gy+0.05,CB.p.z,Math.min(3,v/5)*SPRAY.crash*(0.6+0.8*pc),pc,CB.v.x,CB.v.z);});
+    BUS.on('drop',()=>{for(let i=0;i<PN;i++){pLife[i]=0; pPos[i*3+1]=-1e5; pA[i*4]=1;} SPR.acc.fill(0);});},
+  settings:[
+    {g:'Snow spray',lab:'Size of the puffs and clouds',mn:0.3,mx:2.5,st:0.05,get:()=>SPRAY.size,set:v=>{SPRAY.size=v;SPRAY.save();},def:SPRAY_DEF.size},
+    {g:'Snow spray',lab:'Powder clouds hang in the air (x)',mn:0.2,mx:3,st:0.05,get:()=>SPRAY.linger,set:v=>{SPRAY.linger=v;SPRAY.save();},def:SPRAY_DEF.linger},
+    {g:'Snow spray',lab:'Crystals glint in the sun',mn:0,mx:3,st:0.05,get:()=>SPRAY.sparkle,set:v=>{SPRAY.sparkle=v;SPRAY.save();},def:SPRAY_DEF.sparkle},
+    {g:'Snow spray',lab:'Snow thrown up in a crash',mn:0,mx:3,st:0.05,get:()=>SPRAY.crash,set:v=>{SPRAY.crash=v;SPRAY.save();},def:SPRAY_DEF.crash},
+    {g:'Snow spray',lab:'Brightness',mn:0.3,mx:2,st:0.05,get:()=>SPRAY.bright,set:v=>{SPRAY.bright=v;SPRAY.save();},def:SPRAY_DEF.bright},
+    {g:'Snow spray',lab:'Wind carries the clouds (x weather wind)',mn:0,mx:3,st:0.05,get:()=>SPRAY.wind,set:v=>{SPRAY.wind=v;SPRAY.save();},def:SPRAY_DEF.wind},
+    {g:'Snow spray',lab:'Face shots: deep powder up to your chest',mn:0,mx:3,st:0.05,get:()=>SPRAY.face,set:v=>{SPRAY.face=v;SPRAY.save();},def:SPRAY_DEF.face},
+    {g:'Snow spray',lab:'Crystals off the tails when gliding fast',mn:0,mx:3,st:0.05,get:()=>SPRAY.glide,set:v=>{SPRAY.glide=v;SPRAY.save();},def:SPRAY_DEF.glide}]});
 // ---------- SKY + WEATHER: the real sun path over Sun Valley from the game clock, sky/fog/light colours, weather, snowfall, night ----------
 // Sun: NOAA-style solar position for 43.7°N 114.35°W on WX.doy (day of year), clock hours in local standard time.
 // Weather presets set how much direct sun gets through, flat light, visibility and snowfall; every number is a setting.
@@ -4379,8 +4502,7 @@ function skyUpdate(dt){
     scene.traverse(o=>{const ms=o.material; if(!ms)return; for(const m of Array.isArray(ms)?ms:[ms]){if(m.envMapIntensity===undefined)continue; if(m.userData.env0===undefined)m.userData.env0=m.envMapIntensity; m.envMapIntensity=m.userData.env0*envK;}});}}
   // exposure: daylight as before; a little lift for moonlight so the night reads blue, not black (twilight is left dim on purpose)
   renderer.toneMappingExposure=0.62*WX.exposure*(1+0.25*C.flat*day)*(1+1.1*night);
-  // snow spray from your skis takes the light of the scene (it glowed white at night)
-  if(typeof pts!=='undefined'&&pts.material)pts.material.color.setRGB(1,1,1).lerp(SKYS.fogCol,0.4*(1-day)).multiplyScalar(0.12+0.88*sstep01(-6,10,alt)).lerp(SKYS.tmpC.setRGB(0.16,0.2,0.32),night*0.8);
+  /* snow spray lights itself from the sun, sky and fog each frame (42_spray sprayLight) */
   // snowfall
   const sn=C.snow*WX.snow, s=SKYS.snow; s.visible=sn>0.02; if(s.visible){const u=s.material.uniforms; _skyT+=dt; u.t.value=_skyT; u.cam.value.copy(camera.position);
     s.geometry.setDrawRange(0,Math.floor(s.geometry.attributes.position.count*Math.min(1,sn/2.4)));
@@ -6545,7 +6667,7 @@ function frame(now){
       sun.position.copy(sp); sun.target.position.copy(st); sun.target.updateMatrixWorld(); if(fe!==null)fishPass.enabled=fe;
       renderer.shadowMap.needsUpdate=true; if(typeof composer!=="undefined"&&composer)composer.render(); else renderer.render(scene,camera);}catch(e){console.warn("precompile",e);} for(const o of hidden)o.visible=false;} // compile every shader (incl. shadow + post) now, not mid-ride
   document.getElementById('loading').textContent='Pick where to drop in'; document.getElementById('b-start').disabled=false;
-  window.__game={Q,H3,HV,setHeliView,RV,rvAt,CT,ctAt,Hb,RES,wt:()=>({nodes:WT.nodes,drawn:WT.drawn,queue:WT.queue.length,built:WT.built,ms:Math.round(WT.ms)}),townCar,WLD,starts,THREE,crash,sky:{solarPos,WX,SKYS,CLOCK,sun,hemi,renderer},jc:{fly:jcFly,lipV:jcLipV,pop:jcPop,JC,sweet:kickSweet},terms:()=>_terms,bootPrints:()=>bootPrints,spray,edRebuildAll,renderer,scene,chunks,patch,patchAt:(x,z)=>updatePatch(x,z,true),treeList:()=>trees,tracks:typeof updateTracks!=="undefined"?updateTracks:null,camReset:()=>{camInit=false;camInit2=false;S.camRel=null;hcInit=false;},setCam:m=>{camMode=m;input.fp=m===2;hcInit=false;},railTry,updateLifts,KICK_:()=>KICK,groundY,NPC,CAR,BOOT,bootToggle,carEnter,carNear,CARF,SYS,BUS,CLOCK,REPLAY,STATS,CAREER,RESORTS,JOBS,HOUSING,careerNextDay,careerHire,careerNew,ED,treeAt:i=>trees[i],GROOM,FOREST,COV,scene:()=>scene,gtao:()=>gtao,drawnAt:drawnSnowY,towerAt:i=>towers[i],camera,park:()=>({PARK,parkDir,KICK,kickDims}),FEEL,setSkiType,SKIS,S,starts,input,start,step,H,heliDrop,openHeli,trees:()=>trees.length,riders:()=>riders.length,towers:()=>towers.length,upd:updateSkier,loopStep:dt=>{physFrame(dt); updateSkier(dt);},CB,CRASH,crashStart,crashGetUp,PHYS,PHYSL,normalAt,GOALS,CHL,GS,chBoard,chNext,rider,skier,updCam:updateCamera,LINES:()=>LINES,startLine,HV:()=>HV,zoomAt:typeof zoomAt!=="undefined"?zoomAt:null};
+  window.__game={Q,H3,HV,setHeliView,RV,rvAt,CT,ctAt,Hb,RES,wt:()=>({nodes:WT.nodes,drawn:WT.drawn,queue:WT.queue.length,built:WT.built,ms:Math.round(WT.ms)}),townCar,WLD,starts,THREE,crash,sky:{solarPos,WX,SKYS,CLOCK,sun,hemi,renderer},jc:{fly:jcFly,lipV:jcLipV,pop:jcPop,JC,sweet:kickSweet},terms:()=>_terms,bootPrints:()=>bootPrints,spray,edRebuildAll,renderer,scene,chunks,patch,patchAt:(x,z)=>updatePatch(x,z,true),treeList:()=>trees,tracks:typeof updateTracks!=="undefined"?updateTracks:null,camReset:()=>{camInit=false;camInit2=false;S.camRel=null;hcInit=false;},setCam:m=>{camMode=m;input.fp=m===2;hcInit=false;},railTry,updateLifts,KICK_:()=>KICK,groundY,NPC,CAR,BOOT,bootToggle,carEnter,carNear,CARF,SYS,BUS,CLOCK,REPLAY,STATS,CAREER,RESORTS,JOBS,HOUSING,careerNextDay,careerHire,careerNew,ED,treeAt:i=>trees[i],GROOM,FOREST,COV,scene:()=>scene,gtao:()=>gtao,drawnAt:drawnSnowY,towerAt:i=>towers[i],camera,park:()=>({PARK,parkDir,KICK,kickDims}),FEEL,setSkiType,SKIS,S,starts,input,start,step,H,heliDrop,openHeli,trees:()=>trees.length,riders:()=>riders.length,towers:()=>towers.length,upd:updateSkier,loopStep:dt=>{physFrame(dt); updateSkier(dt);},CB,CRASH,crashStart,crashGetUp,PHYS,PHYSL,normalAt,GOALS,CHL,GS,chBoard,chNext,SPR,SPRAY,sprayBurst,sprayLive:()=>{let n=0,k=[0,0,0];for(let i=0;i<pLife.length;i++)if(pLife[i]>0){n++;k[pA[i*4+2]]++;}return {n,k};},sprayAt:i=>[pPos[i*3],pPos[i*3+1],pPos[i*3+2],pFl[i],pA[i*4+2],pLife[i],pVel[i*3],pVel[i*3+1],pVel[i*3+2]],sideV:()=>s,sprayN:()=>pLife.length,rider,skier,updCam:updateCamera,LINES:()=>LINES,startLine,HV:()=>HV,zoomAt:typeof zoomAt!=="undefined"?zoomAt:null};
 })();
 requestAnimationFrame(frame);
 // ---------- REPLAY (Y) + PHOTO MODE (O) + crash slow-mo ----------
