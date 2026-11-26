@@ -225,11 +225,11 @@ NPC SKIERS: people skiing the real runs, linking turns, then "riding up" to star
 - saved settings: baldy.npc
 - functions: npcPaths, npcAt, npcGeo, npcMesh, npcSpawn, npcColor, npcPool, npcNear, npcInit, npcStandY, npcUpdate
 
-## 59_lift_ride.js (157 lines)
+## 59_lift_ride.js (170 lines)
 RIDEABLE LIFTS: load a chair (or the gondola) at the bottom, ride it up in real time or skip, unload at the top
 - state/config: LIFT_DEF, LIFTF, LR, LSPOTS, LIFT_JK, LSEATX, LB, LIFT_GROUP, LIFT_STATS
 - saved settings: baldy.lifts
-- functions: liftSideAt, chairDip, liftDips, liftInit, liftNearSpot, liftDistTo, liftStart, liftBoard, liftSeat, liftChairUp, liftSeats, liftPickSeats, liftFillSeats, liftUnseat, liftClear, liftOff, liftPose, liftSeatPose, liftAfter, liftCam, liftLoad, liftUnload, liftTopPath, liftNpcOff, liftNpcEnd, liftNpcQueue, liftHint
+- functions: liftSideAt, chairDip, liftDips, liftInit, liftNearSpot, liftDistTo, liftEta, liftWaitSpot, liftStart, liftBoard, liftSeat, liftChairUp, liftSeats, liftPickSeats, liftFillSeats, liftUnseat, liftClear, liftOff, liftPose, liftSeatPose, liftAfter, liftCam, liftLoad, liftUnload, liftTopPath, liftNpcOff, liftNpcEnd, liftNpcQueue, liftHint
 
 ## 60_editor_types.js (77 lines)
 EDITOR (F4 or menu): place cliffs, kickers, hills, rocks and trees; click any one to change just that one; sculpt the snow

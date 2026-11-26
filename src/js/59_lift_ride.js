@@ -5,9 +5,9 @@
 // line, board, and at the top get off and glide into a run (58_npc calls liftNpcEnd / liftNpcQueue). 24_lifts moves the chairs
 // (one rope loop, half circles round the bullwheels) and calls liftLoad / liftUnload / liftSeat / chairDip / liftChairUp.
 // Chairs dip to seat height near the loading spots because the terminal models carry the rope 6.4 m up.
-const LIFT_DEF={loadDist:35,loadS:17,seatH:0.62,dipFlat:1.2,dipW:9,speed:1,skate:5,seat:1,camDist:6.5,camUp:2.2,lookSpeed:1.6,offSpeed:4,offDeg:50,fill:0.55,npcRide:1,npcWalk:250,npcReal:220,drawFar:3000,riderFar:1500};
+const LIFT_DEF={loadDist:35,loadS:17,seatH:0.62,dipFlat:1.2,dipW:9,speed:1,skate:5,waitOff:2.4,stepAhead:2.2,stepT:1,seat:1,camDist:6.5,camUp:2.2,lookSpeed:1.6,offSpeed:4,offDeg:50,fill:0.55,npcRide:1,npcWalk:250,npcReal:220,drawFar:3000,riderFar:1500};
 const LIFTF=sysStore('baldy.lifts',LIFT_DEF);
-const LR={on:false,wait:false,r:null,L:null,spot:null,near:null,t:0,tg:1,sitT:0,yawOff:0,camInit:false,p0:new THREE.Vector3(),stand:new THREE.Vector3(),standQ:new THREE.Quaternion(),
+const LR={on:false,wait:false,r:null,L:null,spot:null,near:null,t:0,tg:1,sitT:0,yawOff:0,camInit:false,p0:new THREE.Vector3(),wpos:new THREE.Vector3(),ph:0,stand:new THREE.Vector3(),standQ:new THREE.Quaternion(),
   cpos:new THREE.Vector3(),cq:new THREE.Quaternion(),prev:new THREE.Vector3(),hasPrev:false,cam:new THREE.Vector3(),look:new THREE.Vector3(),base:null,el:null};
 const LSPOTS=[]; LSPOTS.v=0;
 const LIFT_JK=[0xc8392b,0x245d96,0xeea93a,0x2f7d4a,0x7a3a8a,0xe8e4d8,0x1b1b1b,0xff7a1a,0x4fa3c7]; // NPC jacket colours, so a seated rider matches the skier who gets off
@@ -38,11 +38,22 @@ function liftNearSpot(){let best=null,bd=LIFTF.loadDist; for(const sp of LSPOTS)
 // distance along the rope from a chair to the bottom loading spot (Infinity if it has already passed it)
 function liftDistTo(r,LS){const sd=r.sd, arcL=Math.PI*sd.gap;
   if(r.arc!=null)return r.s>0?Infinity:arcL-r.arc+LS; if(sd.up)return r.s<=LS?LS-r.s:Infinity; return r.s+arcL+LS;}
-const liftV0=L=>(L.gond?5.5:4.6)*LIFTF.speed, liftSlow=L=>L.gond?1:0.5; // chairs average about half speed through the terminal
-function liftStart(sp){ const L=sp.L, LS=LIFTF.loadS, tg=Math.max(0.6,Math.hypot(sp.x-S.pos.x,sp.z-S.pos.z)/LIFTF.skate);
-  let best=null,bt=Infinity; for(const r of riders){ if(r.sd.L!==L||r.player||r.reserved||r.rider)continue; const t=liftDistTo(r,LS)/liftV0(L); /* at full rope speed, so the chair cannot beat you there */ if(t>=tg+0.4&&t<bt){bt=t;best=r;}}
+const liftV0=L=>(L.gond?5.5:4.6)*LIFTF.speed; // full rope speed (chairs slow in the terminal: liftEta)
+// seconds until a chair reaches the bottom loading spot, at the speed it really moves there (detachable grips slow it in the
+// terminal: the same 0.3-1 factor as updateLifts); Infinity once it has passed
+function liftEta(r){ const LS=LIFTF.loadS, sd=r.sd; if(!isFinite(liftDistTo(r,LS)))return Infinity; const v0=liftV0(sd.L);
+  if(r.gond)return liftDistTo(r,LS)/v0;
+  const det=d=>0.3+0.7*THREE.MathUtils.smoothstep(d,4,22), seg=(a,b)=>{ let t=0; const e=Math.min(b,22); for(let d=a;d<e;d+=0.5)t+=Math.min(0.5,e-d)/(v0*det(d+0.25)); return t+Math.max(0,b-Math.max(a,22))/v0;}; // a..b m from the terminal
+  const arcT=a=>(Math.PI*sd.gap-a)/(v0*0.3), up=seg(0,LS);
+  if(r.arc!=null)return arcT(r.arc)+up; if(sd.up)return seg(r.s,LS);
+  const n=sd.len-r.s; return seg(0,Math.min(r.s,sd.len/2))+(r.s>sd.len/2?seg(Math.min(n,sd.len/2),sd.len/2):0)+arcT(0)+up;} // down side: far half from the top, then the near half
+// where you wait for your chair: beside the line (LIFTF.waitOff m out, the NPC line's side), clear of the chairs going past,
+// then you step onto the loading spot LIFTF.stepAhead s before yours arrives, over LIFTF.stepT s (Kyle 11-26: "the first chair goes straight through me")
+function liftWaitSpot(sp,out){const s=sp.sd.side, o=LIFTF.waitOff; return out.set(sp.x-sp.fz*s*o,0,sp.z+sp.fx*s*o);}
+function liftStart(sp){ const L=sp.L, LS=LIFTF.loadS, W=liftWaitSpot(sp,LR.wpos), tg=Math.max(0.6,Math.hypot(W.x-S.pos.x,W.z-S.pos.z)/LIFTF.skate);
+  let best=null,bt=Infinity; for(const r of riders){ if(r.sd.L!==L||r.player||r.reserved||r.rider)continue; const t=liftDistTo(r,LS)/liftV0(L); /* at full rope speed, so the chair cannot beat you there */ if(t>=tg+LIFTF.stepAhead+0.4&&t<bt){bt=t;best=r;}}
   if(!best)return flash('No free chair yet','Try again in a moment',1400);
-  Object.assign(LR,{on:true,wait:true,r:best,L,spot:sp,t:0,tg,yawOff:0,camInit:false,hasPrev:false}); best.reserved=true; LR.p0.copy(S.pos); S.vel.set(0,0,0); S.crashed=0;
+  Object.assign(LR,{on:true,wait:true,r:best,L,spot:sp,t:0,tg,ph:0,yawOff:0,camInit:false,hasPrev:false}); best.reserved=true; LR.p0.copy(S.pos); S.vel.set(0,0,0); S.crashed=0;
   flash('In line for '+sp.name,liftKey('KeyL')+' leave the line · '+liftKey('KeyT')+' skip to the top',2000);}
 function liftBoard(){ const r=LR.r; LR.wait=false; r.player=true; r.reserved=false; liftSeats(r,[]); LR.sitT=0; LR.stand.copy(skier.position); LR.standQ.copy(skier.quaternion);
   if(r.gond)skier.visible=false; const left=(r.sd.len-2*LIFTF.loadS)/liftV0(LR.L);
@@ -84,9 +95,11 @@ function liftSeatPose(R,k,t,dt,seat){ LB.ar=-0.4*k;
   driveMix(R); clothStep(R,dt); _lsr.set(sx,ry,rz);}
 // runs every frame after updateLifts while you're in line or on a chair
 function liftAfter(dt){ if(!LR.on)return;
-  if(LR.wait){ const sp=LR.spot; LR.t+=dt; const u=Math.min(1,LR.t/LR.tg), k=u*u*(3-2*u), x=LR.p0.x+(sp.x-LR.p0.x)*k, z=LR.p0.z+(sp.z-LR.p0.z)*k;
-    const go=Math.atan2(sp.x-LR.p0.x,sp.z-LR.p0.z), face=Math.atan2(sp.fx,sp.fz); let d=face-go; d=Math.atan2(Math.sin(d),Math.cos(d)); const yaw=Math.hypot(sp.x-LR.p0.x,sp.z-LR.p0.z)<1?face:go+d*THREE.MathUtils.smoothstep(u,0.55,1);
-    S.vel.set(Math.sin(go)*(u<1?LIFTF.skate:0),0,Math.cos(go)*(u<1?LIFTF.skate:0)); S.pos.set(x,H(x,z),z); S.psi=yaw; S.ground=true; S.lean=S.fore=0;
+  if(LR.wait){ const sp=LR.spot; LR.t+=dt; // ph 0: skate to the wait spot beside the line · 1: wait there · 2: step onto the loading spot
+    if(LR.ph===0&&LR.t>=LR.tg){LR.ph=1; LR.p0.copy(LR.wpos);} if(LR.ph===1&&liftEta(LR.r)<=LIFTF.stepAhead){LR.ph=2; LR.t=0; LR.p0.copy(LR.wpos);}
+    const A=LR.p0, T=LR.ph===2?sp:LR.wpos, dur=LR.ph===0?LR.tg:LIFTF.stepT, u=LR.ph===1?1:Math.min(1,LR.t/dur), k=u*u*(3-2*u), x=A.x+(T.x-A.x)*k, z=A.z+(T.z-A.z)*k;
+    const go=Math.atan2(T.x-A.x,T.z-A.z), face=Math.atan2(sp.fx,sp.fz); let d=face-go; d=Math.atan2(Math.sin(d),Math.cos(d)); const far=Math.hypot(T.x-A.x,T.z-A.z)>=1&&LR.ph===0, yaw=far?go+d*THREE.MathUtils.smoothstep(u,0.55,1):face;
+    const sv=u<1&&LR.ph!==1?Math.hypot(T.x-A.x,T.z-A.z)/dur*6*u*(1-u):0; S.vel.set(Math.sin(go)*sv,0,Math.cos(go)*sv); S.pos.set(x,H(x,z),z); S.psi=yaw; S.ground=true; S.lean=S.fore=0;
     skier.position.set(x,snowY(x,z),z); normalAt(x,z,_ln); _lq.setFromUnitVectors(_lu,_ln); skier.quaternion.copy(_lq).multiply(_lq2.setFromAxisAngle(_lu,yaw));
     LB.ar=0; poseRider(rider,0.3,0,0,performance.now()/1000,null,LB); driveMix(rider); clothStep(rider,dt); updateCamera(dt); return;}
   LR.sitT=Math.min(1,LR.sitT+dt/0.6); const k=LR.k=LR.sitT*LR.sitT*(3-2*LR.sitT); if(!LR.r.gond)liftPose(dt,k); else {skier.position.copy(LR.cpos); skier.position.y-=4.3;}
@@ -128,16 +141,16 @@ function liftNpcEnd(n){ if(!LIFTF.npcRide||!LSPOTS.length)return false; const P=
   const sp=P._lift; if(!sp||sp.L.queue.length>=6)return false; const x0=n.m.visible?n.m.position.x:e[0], z0=n.m.visible?n.m.position.z:e[1];
   n.lq={sp,x0,z0,x:x0,z:z0,t:0,d:Math.max(1,Math.hypot(sp.x-x0,sp.z-z0)),wait:false,wt:0}; return true;}
 function liftNpcQueue(n,dt,pv,cx,cz){ const q=n.lq, sp=q.sp, s=sp.sd.side, ox=-sp.fz*s, oz=sp.fx*s; let tx,tz,yaw;
-  if(!q.wait){ q.t+=LIFTF.skate*NPCF.speed*pv; const u=Math.min(1,q.t/q.d); tx=q.x0+(sp.x+ox*1.6-q.x0)*u; tz=q.z0+(sp.z+oz*1.6-q.z0)*u; q.x=tx; q.z=tz; yaw=Math.atan2(sp.x-q.x0,sp.z-q.z0);
+  if(!q.wait){ q.t+=LIFTF.skate*NPCF.speed*pv; const u=Math.min(1,q.t/q.d); tx=q.x0+(sp.x+ox*LIFTF.waitOff-q.x0)*u; tz=q.z0+(sp.z+oz*LIFTF.waitOff-q.z0)*u; q.x=tx; q.z=tz; yaw=Math.atan2(sp.x-q.x0,sp.z-q.z0);
     if(u>=1){q.wait=true; sp.L.queue.push(n);}}
-  else { q.wt+=pv; const i=Math.max(0,sp.L.queue.indexOf(n)); if(q.wt>120){sp.L.queue.splice(sp.L.queue.indexOf(n),1); npcSpawn(n,n.R); return;} // gave up waiting
-    tx=sp.x+ox*(1.6+1.1*i)-sp.fx*0.8*i; tz=sp.z+oz*(1.6+1.1*i)-sp.fz*0.8*i; const k=1-Math.exp(-pv*3); q.x+=(tx-q.x)*k; q.z+=(tz-q.z)*k; yaw=Math.atan2(sp.fx,sp.fz);}
+  else { q.wt+=pv; const i=Math.max(0,sp.L.queue.indexOf(n))+(LR.on&&LR.wait&&LR.L===sp.L?1:0); /* you hold the front spot */ if(q.wt>120){sp.L.queue.splice(sp.L.queue.indexOf(n),1); npcSpawn(n,n.R); return;} // gave up waiting
+    tx=sp.x+ox*(LIFTF.waitOff+1.1*i)-sp.fx*0.8*i; tz=sp.z+oz*(LIFTF.waitOff+1.1*i)-sp.fz*0.8*i; const k=1-Math.exp(-pv*3); q.x+=(tx-q.x)*k; q.z+=(tz-q.z)*k; yaw=Math.atan2(sp.fx,sp.fz);}
   const vis=Math.hypot(q.x-cx,q.z-cz)<NPCF.show; n.m.visible=vis; if(!vis)return;
   n.m.position.set(q.x,H(q.x,q.z)+fineSnow(q.x,q.z)*0.85-0.02,q.z); n.yaw=yaw; n.lean*=0.9; n.m.rotation.set(0,yaw,0); n.m.children[0].rotation.x=0.35;}
 // the hint at the bottom of the screen
 function liftHint(){ const el=LR.el; if(!el)return; let txt='';
   if(running&&!paused&&!CAR.in&&!ED.on&&!(typeof RP!=='undefined'&&(RP.on||PH.on))){
-    if(LR.on&&LR.wait){const eta=liftDistTo(LR.r,LIFTF.loadS)/(liftV0(LR.L)*liftSlow(LR.L)); txt=(eta<1.5?'Chair coming':'Next chair in '+Math.ceil(eta)+' s')+' · '+liftKey('KeyL')+' leave the line · '+liftKey('KeyT')+' skip to the top';}
+    if(LR.on&&LR.wait){const eta=liftEta(LR.r); txt=(LR.ph===2?'Step up, chair coming':'Next chair in '+Math.ceil(eta)+' s')+' · '+liftKey('KeyL')+' leave the line · '+liftKey('KeyT')+' skip to the top';}
     else if(LR.on){const r=LR.r, left=Math.max(0,(r.sd.len-LIFTF.loadS-r.s)/liftV0(LR.L)); txt=LR.spot.name+' · '+(left>90?Math.round(left/60)+' min':Math.round(left)+' s')+' to the top · '+liftKey('KeyT')+' skip · A/D look around';}
     else {LR.near=liftNearSpot(); if(LR.near)txt=BOOT.on?LR.near.name+' · '+liftKey('KeyB')+' skis on to ride':liftKey('KeyL')+' ride '+LR.near.name;}}
   if(el.textContent!==txt)el.textContent=txt; el.hidden=!txt;}
@@ -150,7 +163,7 @@ addEventListener('keydown',e=>{ if(e.repeat||!running||paused||ED.on||(typeof RP
 system('lifts',{step:8,name:'Ridable lifts (real time or skip)',status:'live: ride any chair or the gondola (L), skip with T; skiers ride too',live:true,init(){liftInit();},update(){liftHint();},
   settings:[['speed','Lift speed (1 = real time)',0.25,4,0.05],['loadDist','Board within (m of the loading spot)',10,80,1],['loadS','Loading spot (m from the bullwheel)',12,30,0.5,1],
     ['seatH','Chair seat height at the loading spot (m)',0.3,1.2,0.01,1],['dipFlat','Chair dip: level stretch (m)',0,4,0.1],['dipW','Chair dip: length of the drop (m)',2,15,0.5],
-    ['skate','Skate speed to the loading spot (m/s)',2,10,0.5],['seat','Your seat on the chair (0 left to 3 right)',0,3,1],['camDist','Camera distance on the chair (m)',3,15,0.5],
+    ['skate','Skate speed to the loading spot (m/s)',2,10,0.5],['waitOff','Wait beside the line (m out from the rope)',1.6,5,0.1],['stepAhead','Step onto the loading spot (s before your chair)',1,5,0.1],['stepT','Time to step onto the spot (s)',0.4,2.5,0.1],['seat','Your seat on the chair (0 left to 3 right)',0,3,1],['camDist','Camera distance on the chair (m)',3,15,0.5],
     ['camUp','Camera height on the chair (m)',0.5,6,0.1],['lookSpeed','Look-around speed (A/D)',0.3,4,0.1],['offSpeed','Get-off speed (m/s)',0,10,0.5],['offDeg','Get-off angle away from the line (°)',0,90,1],
     ['fill','Chairs with riders, out of sight (0 to 1)',0,1,0.05],['drawFar','Draw chairs up to (m away)',500,12000,100],['riderFar','Draw chair riders up to (m away)',200,6000,50],['npcRide','Skiers ride the lifts (0 off · 1 on)',0,1,1],['npcWalk','Skiers ski to a lift within (m)',50,600,10,1],
     ['npcReal','Near you, only real skiers board (within m)',0,1000,10]]
