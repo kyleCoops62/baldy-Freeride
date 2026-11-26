@@ -63,7 +63,8 @@ function GROOM(x,z){const g=WLD.on&&!inB(x,z)?regGroom(x,z):samp4(groomA,x,z), p
 // forest canopy 0..1 from the aerial photo; falls back to ESA WorldCover cover if forest.png is missing
 function FOREST(x,z){return WLD.on&&!inB(x,z)?worldForest(x,z):forA?samp4(forA,x,z):COV(x,z);}
 // rock: steep lidar faces plus bare ground from ESA WorldCover
-function ROCKM(x,z){return WLD.on&&!inB(x,z)?regRock(x,z):Math.max(samp4(rockA,x,z),samp4(srA,x,z));}
+function ROCKM(x,z){const r=ROCKM0(x,z); return RLF.n?reliefRock(x,z,r):r;} // a lidar cliff moved in the F4 editor takes its rock with it
+function ROCKM0(x,z){return WLD.on&&!inB(x,z)?regRock(x,z):Math.max(samp4(rockA,x,z),samp4(srA,x,z));}
 // powder depth (m). Built on the 15 m grid from real terrain: snow piles up on north and east faces, in gullies,
 // in lee hollows and among sparse trees, gets scoured off convex ridges, sun-baked into crust on south faces,
 // and sluffs off anything steeper than ~40°. Groomers and bump runs are packed, so they get none.

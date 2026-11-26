@@ -90,15 +90,28 @@ function makeTreeAssets(){
         { float up=gl_FrontFacing?vUpN:-vUpN; float sn=smoothstep(-0.05,0.55,up)*(0.55+0.45*sin(vSnN*5.0))*smoothstep(0.15,0.5,diffuseColor.g+0.25);
           diffuseColor.rgb=mix(diffuseColor.rgb,vec3(0.86,0.9,0.97),clamp(sn,0.0,1.0)*0.8); }`);};
   TREEMAT=[[trunk,needles],[snag,snag]];}
+// one tree's instance matrix at each LOD. ox/oz/b3 are where and how big the map put it; dx/dz/dyaw/s/del are F4 editor
+// overrides (69_editor_entities), so a moved tree keeps its own shape and tilt
+const _trq=new THREE.Quaternion(), _tre=new THREE.Euler(), _trS=new THREE.Vector3(), _trP=new THREE.Vector3(), _trY=new THREE.Vector3(0,1,0);
+function treeHiMat(t,M){const r=t[6]??0.5; _tre.set((r-0.5)*0.09,(t.ox??t[0])*7.1+(t.dyaw||0),(Math.sin(t.oz??t[2])*0.5)*0.08); _trq.setFromEuler(_tre);
+  const sc=t.del?0:(0.75+(t.b3??t[3])*0.35)*(t.s??1); _trS.set(sc,sc*(0.92+0.16*r),sc); _trP.set(t[0],groundY(t[0],t[2])-0.2,t[2]); return M.compose(_trP,_trq,_trS);}
+function treeMidMat(t,M){_trq.setFromAxisAngle(_trY,(t.ox??t[0])*7.1+(t.dyaw||0)); const b=t.del?0:(t.b3??t[3])*(t.s??1); _trS.set(b,b*(0.9+0.3*Math.sin(t.oz??t[2])),b); _trP.set(t[0],groundY(t[0],t[2])-0.25,t[2]); return M.compose(_trP,_trq,_trS);}
+function treeCwMat(t,M){_trq.setFromAxisAngle(_trY,(t.ox??t[0])*5.3+(t.dyaw||0)); const s=t.del?0:(t.b3??t[3])*(t.s??1)*1.6; _trS.set(s,s*(0.9+0.25*Math.sin(t.oz??t[2])),s); _trP.set(t[0],groundY(t[0],t[2])-0.2,t[2]); return M.compose(_trP,_trq,_trS);}
+// rewrite one tree in every LOD it is drawn in (after the editor moves, turns, resizes or deletes it)
+const _twM=new THREE.Matrix4();
+function treeWrite(t,defer){const c=t.ch; if(!c)return; const B=defer||new Set();
+  if(t[5]===CWV){if(c.cw){c.cw.setMatrixAt(t.ci,treeCwMat(t,_twM)); c.cw.instanceMatrix.needsUpdate=true; B.add(c.cw);}}
+  else{ if(c.m){c.m.setMatrixAt(t.ci,treeMidMat(t,_twM)); c.m.instanceMatrix.needsUpdate=true; for(const m of [c.m,c.lo,c.vlo])if(m)B.add(m);}
+    if(t.hm){t.hm.setMatrixAt(t.hix,treeHiMat(t,_twM)); t.hm.instanceMatrix.needsUpdate=true; B.add(t.hm);}}
+  if(!defer)B.forEach(m=>m.computeBoundingSphere());} // defer: a Set the caller fills and bounds once (many trees at a time)
 function buildHiChunk(c){
   if(!TREEGEO)makeTreeAssets();
   const byV=new Map(); for(const t of c.list){const v=t[5]??0;(byV.get(v)||byV.set(v,[]).get(v)).push(t);}
   const M=new THREE.Matrix4(),q=new THREE.Quaternion(),e=new THREE.Euler(),S2=new THREE.Vector3(),Pv=new THREE.Vector3(),col=new THREE.Color();
   c.hi=[];
   for(const [v,list] of byV){const m=new THREE.InstancedMesh(TREEGEO[v],v>=9?TREEMAT[1]:TREEMAT[0],list.length);
-    list.forEach((t,i)=>{const r=t[6]??0.5; e.set((r-0.5)*0.09,t[0]*7.1,(Math.sin(t[2])*0.5)*0.08); q.setFromEuler(e);
-      const sc=0.75+t[3]*0.35; S2.set(sc,sc*(0.92+0.16*r),sc); Pv.set(t[0],groundY(t[0],t[2])-0.2,t[2]); M.compose(Pv,q,S2); m.setMatrixAt(i,M);
-      col.setRGB(0.85+0.25*r,0.9+0.18*((r*7)%1),0.85+0.2*((r*13)%1)); m.setColorAt(i,col);});
+    list.forEach((t,i)=>{const r=t[6]??0.5; treeHiMat(t,M); m.setMatrixAt(i,M); t.hm=m; t.hix=i;
+      col.setRGB(0.85+0.25*r,0.9+0.18*((r*7)%1),0.85+0.2*((r*13)%1)); m.setColorAt(i,col);}); m.userData.list=list;
     m.castShadow=true; m.receiveShadow=true; m.computeBoundingSphere(); scene.add(m); c.hi.push(m);}
 }
 // mid/far forest LOD: layered drooping skirts (lathe rings with clumped, scalloped edges) instead of stacked cones.
@@ -138,7 +151,7 @@ function buildTrees(avoid){
     const yy=H(px,pz), low=WLD.on&&yy+BASE<1850&&(roadMask(px,pz)||rvAt(px,pz)>0||rvNear(px,pz,70)); // Ketchum's streets and the river: bare cottonwoods
     trees.push([px,yy,pz,(0.7+R()*0.7)*TER.treeSize*(low?1.25:1),null,low&&R()<0.9?CWV:pickVariant(yy+BASE,R),R()]);
   }
-  trees.forEach((t,i)=>{const key=Math.floor(t[0]/TG)+','+Math.floor(t[2]/TG);(treeGrid.get(key)||treeGrid.set(key,[]).get(key)).push(i);});
+  trees.forEach((t,i)=>{const key=Math.floor(t[0]/TG)+','+Math.floor(t[2]/TG);(treeGrid.get(key)||treeGrid.set(key,[]).get(key)).push(i); t.ti=i; t.ox=t[0]; t.oz=t[2]; t.b3=t[3];}); // ox/oz/b3: where the map put it (the editor's overrides are relative to this)
   const tg=treeMidGeo(), tgLo=treeFarGeo(), tgV=treeVFarGeo();
   const mat=new THREE.MeshStandardMaterial({vertexColors:true,roughness:0.95,envMapIntensity:0.25}); mat.name='TreeLOD';
   // needle clumps: world-space noise darkens/lightens the skirts so they read as foliage, not plastic
@@ -156,16 +169,16 @@ function buildTrees(avoid){
   const byChunk=new Map();
   const cwBy=new Map(); trees.forEach(t=>{const k=Math.floor((t[0]+W/2)/CH)+','+Math.floor((t[2]+Hd/2)/CH); const m=t[5]===CWV?cwBy:byChunk; (m.get(k)||m.set(k,[]).get(k)).push(t);});
   if(cwBy.size){ if(!TREEGEO)makeTreeAssets(); const M=new THREE.Matrix4(),q=new THREE.Quaternion(),S=new THREE.Vector3(),Pv=new THREE.Vector3(),Y=new THREE.Vector3(0,1,0);
-    for(const [k,l] of cwBy){const im=new THREE.InstancedMesh(TREEGEO[CWV],TREEMAT[0][0],l.length); l.forEach((t,i)=>{q.setFromAxisAngle(Y,t[0]*5.3); const s=t[3]*1.6; S.set(s,s*(0.9+0.25*Math.sin(t[2])),s); Pv.set(t[0],groundY(t[0],t[2])-0.2,t[2]); M.compose(Pv,q,S); im.setMatrixAt(i,M);});
-      im.castShadow=true; im.receiveShadow=true; im.computeBoundingSphere(); im.visible=false; scene.add(im); const [ci,cj]=k.split(',').map(Number); chunks.push({cw:im,list:[],hi:null,m:null,x:(ci+0.5)*CH-W/2,z:(cj+0.5)*CH-Hd/2});}}
+    for(const [k,l] of cwBy){const im=new THREE.InstancedMesh(TREEGEO[CWV],TREEMAT[0][0],l.length), [ci,cj]=k.split(',').map(Number), c={cw:im,cwl:l,list:[],hi:null,m:null,x:(ci+0.5)*CH-W/2,z:(cj+0.5)*CH-Hd/2}; l.forEach((t,i)=>{im.setMatrixAt(i,treeCwMat(t,M)); t.ch=c; t.ci=i;});
+      im.castShadow=true; im.receiveShadow=true; im.computeBoundingSphere(); im.visible=false; scene.add(im); chunks.push(c);}}
   const M=new THREE.Matrix4(),q=new THREE.Quaternion(),S=new THREE.Vector3(),Pv=new THREE.Vector3(),Y=new THREE.Vector3(0,1,0);
   for(const [k,list] of byChunk){
     const tm=new THREE.InstancedMesh(tg,mat,list.length);
-    list.forEach((t,i)=>{q.setFromAxisAngle(Y,t[0]*7.1);S.set(t[3],t[3]*(0.9+0.3*Math.sin(t[2])),t[3]);Pv.set(t[0],groundY(t[0],t[2])-0.25,t[2]);M.compose(Pv,q,S);tm.setMatrixAt(i,M);});
+    list.forEach((t,i)=>{tm.setMatrixAt(i,treeMidMat(t,M)); t.ci=i;});
     tm.castShadow=true; tm.computeBoundingSphere(); tm.visible=false; scene.add(tm);
     const lo=new THREE.InstancedMesh(tgLo,mat,list.length); lo.instanceMatrix=tm.instanceMatrix; lo.castShadow=false; lo.computeBoundingSphere(); lo.visible=false; scene.add(lo);
     const vlo=new THREE.InstancedMesh(tgV,mat,list.length); vlo.instanceMatrix=tm.instanceMatrix; vlo.castShadow=false; vlo.computeBoundingSphere(); vlo.visible=false; scene.add(vlo);
-    const [ci,cj]=k.split(',').map(Number); chunks.push({m:tm,lo,vlo,list,hi:null,x:(ci+0.5)*CH-W/2,z:(cj+0.5)*CH-Hd/2});
+    const [ci,cj]=k.split(',').map(Number), c={m:tm,lo,vlo,list,hi:null,x:(ci+0.5)*CH-W/2,z:(cj+0.5)*CH-Hd/2}; for(const t of list)t.ch=c; chunks.push(c);
   }
   TREELOD={tg,tgLo,tgV,mat};
 }
@@ -187,7 +200,7 @@ function worldTreeChunk(ci,cj){ const key=ci+','+cj, x0=ci*CH-W/2, z0=cj*CH-Hd/2
   [...list,...c.cwl].forEach(t=>{const k=Math.floor(t[0]/TG)+','+Math.floor(t[2]/TG);(grid.get(k)||grid.set(k,[]).get(k)).push(t);});
   if(list.length&&TREELOD){const {tg,tgLo,tgV,mat}=TREELOD, M=new THREE.Matrix4(),q=new THREE.Quaternion(),S=new THREE.Vector3(),Pv=new THREE.Vector3(),Y=new THREE.Vector3(0,1,0);
     const tm=new THREE.InstancedMesh(tg,mat,list.length);
-    list.forEach((t,i)=>{q.setFromAxisAngle(Y,t[0]*7.1);S.set(t[3],t[3]*(0.9+0.3*Math.sin(t[2])),t[3]);Pv.set(t[0],groundY(t[0],t[2])-0.25,t[2]);M.compose(Pv,q,S);tm.setMatrixAt(i,M);});
+    list.forEach((t,i)=>{tm.setMatrixAt(i,treeMidMat(t,M)); t.ci=i;});
     tm.castShadow=true; tm.computeBoundingSphere(); tm.visible=false; scene.add(tm);
     const lo=new THREE.InstancedMesh(tgLo,mat,list.length); lo.instanceMatrix=tm.instanceMatrix; lo.castShadow=false; lo.boundingSphere=tm.boundingSphere; lo.visible=false; scene.add(lo);
     const vlo=new THREE.InstancedMesh(tgV,mat,list.length); vlo.instanceMatrix=tm.instanceMatrix; vlo.castShadow=false; vlo.boundingSphere=tm.boundingSphere; vlo.visible=false; scene.add(vlo);

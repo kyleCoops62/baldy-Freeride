@@ -664,7 +664,8 @@ function GROOM(x,z){const g=WLD.on&&!inB(x,z)?regGroom(x,z):samp4(groomA,x,z), p
 // forest canopy 0..1 from the aerial photo; falls back to ESA WorldCover cover if forest.png is missing
 function FOREST(x,z){return WLD.on&&!inB(x,z)?worldForest(x,z):forA?samp4(forA,x,z):COV(x,z);}
 // rock: steep lidar faces plus bare ground from ESA WorldCover
-function ROCKM(x,z){return WLD.on&&!inB(x,z)?regRock(x,z):Math.max(samp4(rockA,x,z),samp4(srA,x,z));}
+function ROCKM(x,z){const r=ROCKM0(x,z); return RLF.n?reliefRock(x,z,r):r;} // a lidar cliff moved in the F4 editor takes its rock with it
+function ROCKM0(x,z){return WLD.on&&!inB(x,z)?regRock(x,z):Math.max(samp4(rockA,x,z),samp4(srA,x,z));}
 // powder depth (m). Built on the 15 m grid from real terrain: snow piles up on north and east faces, in gullies,
 // in lee hollows and among sparse trees, gets scoured off convex ridges, sun-baked into crust on south faces,
 // and sluffs off anything steeper than ~40°. Groomers and bump runs are packed, so they get none.
@@ -842,7 +843,9 @@ function H(x,z){
 }
 // fine wind ripples: drawn but too small to steer the skier
 function fineSnow(x,z){const gr=GROOM(x,z), k=gr>0.6?0.15:0.5+1.3*(1-Math.min(1,gr*2));return TER.ripples*k*(0.05*vnoise(x/2.6,z/2.6)+0.025*vnoise(x/1.1+7.1,z/0.8-3.3));}
-function Hb(x,z){
+const RLF={n:0,src:[],dst:[],grid:new Map(),sig:'',cache:new Map()}; // lidar cliffs the editor moved: filled by reliefSync (69_editor_entities)
+function Hb(x,z){const h=Hb0(x,z); return RLF.n?h+reliefH(x,z):h;} // + lidar cliffs moved in the F4 editor (69_editor_entities)
+function Hb0(x,z){
   if(WLD.on){const wb=inB(x,z)?edgeW(x,z,-W/2,-Hd/2,W/2,Hd/2):0; if(wb>=1)return HbB(x,z); const h=regHb(x,z); return wb>0?h+(HbB(x,z)-h)*wb:h;}
   return HbB(x,z);}
 function HbB(x,z){
@@ -1806,15 +1809,28 @@ function makeTreeAssets(){
         { float up=gl_FrontFacing?vUpN:-vUpN; float sn=smoothstep(-0.05,0.55,up)*(0.55+0.45*sin(vSnN*5.0))*smoothstep(0.15,0.5,diffuseColor.g+0.25);
           diffuseColor.rgb=mix(diffuseColor.rgb,vec3(0.86,0.9,0.97),clamp(sn,0.0,1.0)*0.8); }`);};
   TREEMAT=[[trunk,needles],[snag,snag]];}
+// one tree's instance matrix at each LOD. ox/oz/b3 are where and how big the map put it; dx/dz/dyaw/s/del are F4 editor
+// overrides (69_editor_entities), so a moved tree keeps its own shape and tilt
+const _trq=new THREE.Quaternion(), _tre=new THREE.Euler(), _trS=new THREE.Vector3(), _trP=new THREE.Vector3(), _trY=new THREE.Vector3(0,1,0);
+function treeHiMat(t,M){const r=t[6]??0.5; _tre.set((r-0.5)*0.09,(t.ox??t[0])*7.1+(t.dyaw||0),(Math.sin(t.oz??t[2])*0.5)*0.08); _trq.setFromEuler(_tre);
+  const sc=t.del?0:(0.75+(t.b3??t[3])*0.35)*(t.s??1); _trS.set(sc,sc*(0.92+0.16*r),sc); _trP.set(t[0],groundY(t[0],t[2])-0.2,t[2]); return M.compose(_trP,_trq,_trS);}
+function treeMidMat(t,M){_trq.setFromAxisAngle(_trY,(t.ox??t[0])*7.1+(t.dyaw||0)); const b=t.del?0:(t.b3??t[3])*(t.s??1); _trS.set(b,b*(0.9+0.3*Math.sin(t.oz??t[2])),b); _trP.set(t[0],groundY(t[0],t[2])-0.25,t[2]); return M.compose(_trP,_trq,_trS);}
+function treeCwMat(t,M){_trq.setFromAxisAngle(_trY,(t.ox??t[0])*5.3+(t.dyaw||0)); const s=t.del?0:(t.b3??t[3])*(t.s??1)*1.6; _trS.set(s,s*(0.9+0.25*Math.sin(t.oz??t[2])),s); _trP.set(t[0],groundY(t[0],t[2])-0.2,t[2]); return M.compose(_trP,_trq,_trS);}
+// rewrite one tree in every LOD it is drawn in (after the editor moves, turns, resizes or deletes it)
+const _twM=new THREE.Matrix4();
+function treeWrite(t,defer){const c=t.ch; if(!c)return; const B=defer||new Set();
+  if(t[5]===CWV){if(c.cw){c.cw.setMatrixAt(t.ci,treeCwMat(t,_twM)); c.cw.instanceMatrix.needsUpdate=true; B.add(c.cw);}}
+  else{ if(c.m){c.m.setMatrixAt(t.ci,treeMidMat(t,_twM)); c.m.instanceMatrix.needsUpdate=true; for(const m of [c.m,c.lo,c.vlo])if(m)B.add(m);}
+    if(t.hm){t.hm.setMatrixAt(t.hix,treeHiMat(t,_twM)); t.hm.instanceMatrix.needsUpdate=true; B.add(t.hm);}}
+  if(!defer)B.forEach(m=>m.computeBoundingSphere());} // defer: a Set the caller fills and bounds once (many trees at a time)
 function buildHiChunk(c){
   if(!TREEGEO)makeTreeAssets();
   const byV=new Map(); for(const t of c.list){const v=t[5]??0;(byV.get(v)||byV.set(v,[]).get(v)).push(t);}
   const M=new THREE.Matrix4(),q=new THREE.Quaternion(),e=new THREE.Euler(),S2=new THREE.Vector3(),Pv=new THREE.Vector3(),col=new THREE.Color();
   c.hi=[];
   for(const [v,list] of byV){const m=new THREE.InstancedMesh(TREEGEO[v],v>=9?TREEMAT[1]:TREEMAT[0],list.length);
-    list.forEach((t,i)=>{const r=t[6]??0.5; e.set((r-0.5)*0.09,t[0]*7.1,(Math.sin(t[2])*0.5)*0.08); q.setFromEuler(e);
-      const sc=0.75+t[3]*0.35; S2.set(sc,sc*(0.92+0.16*r),sc); Pv.set(t[0],groundY(t[0],t[2])-0.2,t[2]); M.compose(Pv,q,S2); m.setMatrixAt(i,M);
-      col.setRGB(0.85+0.25*r,0.9+0.18*((r*7)%1),0.85+0.2*((r*13)%1)); m.setColorAt(i,col);});
+    list.forEach((t,i)=>{const r=t[6]??0.5; treeHiMat(t,M); m.setMatrixAt(i,M); t.hm=m; t.hix=i;
+      col.setRGB(0.85+0.25*r,0.9+0.18*((r*7)%1),0.85+0.2*((r*13)%1)); m.setColorAt(i,col);}); m.userData.list=list;
     m.castShadow=true; m.receiveShadow=true; m.computeBoundingSphere(); scene.add(m); c.hi.push(m);}
 }
 // mid/far forest LOD: layered drooping skirts (lathe rings with clumped, scalloped edges) instead of stacked cones.
@@ -1854,7 +1870,7 @@ function buildTrees(avoid){
     const yy=H(px,pz), low=WLD.on&&yy+BASE<1850&&(roadMask(px,pz)||rvAt(px,pz)>0||rvNear(px,pz,70)); // Ketchum's streets and the river: bare cottonwoods
     trees.push([px,yy,pz,(0.7+R()*0.7)*TER.treeSize*(low?1.25:1),null,low&&R()<0.9?CWV:pickVariant(yy+BASE,R),R()]);
   }
-  trees.forEach((t,i)=>{const key=Math.floor(t[0]/TG)+','+Math.floor(t[2]/TG);(treeGrid.get(key)||treeGrid.set(key,[]).get(key)).push(i);});
+  trees.forEach((t,i)=>{const key=Math.floor(t[0]/TG)+','+Math.floor(t[2]/TG);(treeGrid.get(key)||treeGrid.set(key,[]).get(key)).push(i); t.ti=i; t.ox=t[0]; t.oz=t[2]; t.b3=t[3];}); // ox/oz/b3: where the map put it (the editor's overrides are relative to this)
   const tg=treeMidGeo(), tgLo=treeFarGeo(), tgV=treeVFarGeo();
   const mat=new THREE.MeshStandardMaterial({vertexColors:true,roughness:0.95,envMapIntensity:0.25}); mat.name='TreeLOD';
   // needle clumps: world-space noise darkens/lightens the skirts so they read as foliage, not plastic
@@ -1872,16 +1888,16 @@ function buildTrees(avoid){
   const byChunk=new Map();
   const cwBy=new Map(); trees.forEach(t=>{const k=Math.floor((t[0]+W/2)/CH)+','+Math.floor((t[2]+Hd/2)/CH); const m=t[5]===CWV?cwBy:byChunk; (m.get(k)||m.set(k,[]).get(k)).push(t);});
   if(cwBy.size){ if(!TREEGEO)makeTreeAssets(); const M=new THREE.Matrix4(),q=new THREE.Quaternion(),S=new THREE.Vector3(),Pv=new THREE.Vector3(),Y=new THREE.Vector3(0,1,0);
-    for(const [k,l] of cwBy){const im=new THREE.InstancedMesh(TREEGEO[CWV],TREEMAT[0][0],l.length); l.forEach((t,i)=>{q.setFromAxisAngle(Y,t[0]*5.3); const s=t[3]*1.6; S.set(s,s*(0.9+0.25*Math.sin(t[2])),s); Pv.set(t[0],groundY(t[0],t[2])-0.2,t[2]); M.compose(Pv,q,S); im.setMatrixAt(i,M);});
-      im.castShadow=true; im.receiveShadow=true; im.computeBoundingSphere(); im.visible=false; scene.add(im); const [ci,cj]=k.split(',').map(Number); chunks.push({cw:im,list:[],hi:null,m:null,x:(ci+0.5)*CH-W/2,z:(cj+0.5)*CH-Hd/2});}}
+    for(const [k,l] of cwBy){const im=new THREE.InstancedMesh(TREEGEO[CWV],TREEMAT[0][0],l.length), [ci,cj]=k.split(',').map(Number), c={cw:im,cwl:l,list:[],hi:null,m:null,x:(ci+0.5)*CH-W/2,z:(cj+0.5)*CH-Hd/2}; l.forEach((t,i)=>{im.setMatrixAt(i,treeCwMat(t,M)); t.ch=c; t.ci=i;});
+      im.castShadow=true; im.receiveShadow=true; im.computeBoundingSphere(); im.visible=false; scene.add(im); chunks.push(c);}}
   const M=new THREE.Matrix4(),q=new THREE.Quaternion(),S=new THREE.Vector3(),Pv=new THREE.Vector3(),Y=new THREE.Vector3(0,1,0);
   for(const [k,list] of byChunk){
     const tm=new THREE.InstancedMesh(tg,mat,list.length);
-    list.forEach((t,i)=>{q.setFromAxisAngle(Y,t[0]*7.1);S.set(t[3],t[3]*(0.9+0.3*Math.sin(t[2])),t[3]);Pv.set(t[0],groundY(t[0],t[2])-0.25,t[2]);M.compose(Pv,q,S);tm.setMatrixAt(i,M);});
+    list.forEach((t,i)=>{tm.setMatrixAt(i,treeMidMat(t,M)); t.ci=i;});
     tm.castShadow=true; tm.computeBoundingSphere(); tm.visible=false; scene.add(tm);
     const lo=new THREE.InstancedMesh(tgLo,mat,list.length); lo.instanceMatrix=tm.instanceMatrix; lo.castShadow=false; lo.computeBoundingSphere(); lo.visible=false; scene.add(lo);
     const vlo=new THREE.InstancedMesh(tgV,mat,list.length); vlo.instanceMatrix=tm.instanceMatrix; vlo.castShadow=false; vlo.computeBoundingSphere(); vlo.visible=false; scene.add(vlo);
-    const [ci,cj]=k.split(',').map(Number); chunks.push({m:tm,lo,vlo,list,hi:null,x:(ci+0.5)*CH-W/2,z:(cj+0.5)*CH-Hd/2});
+    const [ci,cj]=k.split(',').map(Number), c={m:tm,lo,vlo,list,hi:null,x:(ci+0.5)*CH-W/2,z:(cj+0.5)*CH-Hd/2}; for(const t of list)t.ch=c; chunks.push(c);
   }
   TREELOD={tg,tgLo,tgV,mat};
 }
@@ -1903,7 +1919,7 @@ function worldTreeChunk(ci,cj){ const key=ci+','+cj, x0=ci*CH-W/2, z0=cj*CH-Hd/2
   [...list,...c.cwl].forEach(t=>{const k=Math.floor(t[0]/TG)+','+Math.floor(t[2]/TG);(grid.get(k)||grid.set(k,[]).get(k)).push(t);});
   if(list.length&&TREELOD){const {tg,tgLo,tgV,mat}=TREELOD, M=new THREE.Matrix4(),q=new THREE.Quaternion(),S=new THREE.Vector3(),Pv=new THREE.Vector3(),Y=new THREE.Vector3(0,1,0);
     const tm=new THREE.InstancedMesh(tg,mat,list.length);
-    list.forEach((t,i)=>{q.setFromAxisAngle(Y,t[0]*7.1);S.set(t[3],t[3]*(0.9+0.3*Math.sin(t[2])),t[3]);Pv.set(t[0],groundY(t[0],t[2])-0.25,t[2]);M.compose(Pv,q,S);tm.setMatrixAt(i,M);});
+    list.forEach((t,i)=>{tm.setMatrixAt(i,treeMidMat(t,M)); t.ci=i;});
     tm.castShadow=true; tm.computeBoundingSphere(); tm.visible=false; scene.add(tm);
     const lo=new THREE.InstancedMesh(tgLo,mat,list.length); lo.instanceMatrix=tm.instanceMatrix; lo.castShadow=false; lo.boundingSphere=tm.boundingSphere; lo.visible=false; scene.add(lo);
     const vlo=new THREE.InstancedMesh(tgV,mat,list.length); vlo.instanceMatrix=tm.instanceMatrix; vlo.castShadow=false; vlo.boundingSphere=tm.boundingSphere; vlo.visible=false; scene.add(vlo);
@@ -1992,16 +2008,21 @@ async function rockModels(){ const A=rockAssets(), hi=[], lo=[], mats=[];
   for(const ch of ROCKCH){ch.hi.forEach(m=>{const v=A.geos.indexOf(m.geometry); m.geometry=hi[v]; m.material=mats[v];}); ch.lo.forEach(m=>{const v=A.lo.indexOf(m.geometry); m.geometry=lo[v]; m.material=mats[v];});}
   try{for(const g of ED.meshes.values())g.traverse(m=>{if(m.isMesh&&old.has(m.geometry)){const v=Math.max(0,A.geos.indexOf(m.geometry)); m.geometry=hi[v]; m.material=mats[v];}});}catch(e){}
   A.geos=hi; A.lo=lo; A.mats=mats; old.forEach(g=>g.dispose());}
+// one boulder's instance matrix; dx/dz/dyaw/s/del are F4 editor overrides (69_editor_entities)
+const _rkq=new THREE.Quaternion(), _rke=new THREE.Euler(), _rkS=new THREE.Vector3(), _rkP=new THREE.Vector3(), _rkwM=new THREE.Matrix4(), ROCKG=new Map();
+function rockMat(rk,M){const x=rk[0], z=rk[1], s=rk.del?0:rk[2], r=rk[3]; _rkq.setFromEuler(_rke.set((r-0.5)*0.5,r*9+(rk.dyaw||0),(r*3%1-0.5)*0.4)); _rkS.set(s,s*(0.85+0.3*(r*7%1)),s*(0.85+0.3*(r*5%1))); return M.compose(_rkP.set(x,groundY(x,z,1.5)-s*0.22,z),_rkq,_rkS);}
+function rockWrite(rk,defer){if(!rk.mh)return; const B=defer||new Set(); rockMat(rk,_rkwM); for(const m of [rk.mh,rk.ml]){m.setMatrixAt(rk.ix,_rkwM); m.instanceMatrix.needsUpdate=true; B.add(m);} B.add(rk.ml2); if(!defer)B.forEach(m=>m.computeBoundingSphere());}
 function buildRocks(){
   const R=rng(5), list=[], step=7;
   for(let z=-Hd/2+30;z<Hd/2-30;z+=step)for(let x=-W/2+30;x<W/2-30;x+=step){
     const px=x+(R()-0.5)*step, pz=z+(R()-0.5)*step, r=ROCKM(px,pz); if(r<0.45||R()>r*0.8)continue; list.push([px,pz,0.8+R()*2.6*r,R()]);}
   // 256 m chunks: full-detail rocks (~5k tris) near you, the same shapes at ~300 tris further out
+  list.forEach(rk=>{rk.ox=rk[0]; rk.oz=rk[1]; rk.b=rk[2]; const k=Math.floor(rk[0]/32)+','+Math.floor(rk[1]/32); (ROCKG.get(k)||ROCKG.set(k,[]).get(k)).push(rk);}); // ox/oz/b: where the map put it (editor overrides are relative)
   const A=rockAssets(), byC=new Map(); list.forEach(t=>{const k=Math.floor((t[0]+W/2)/CH)+','+Math.floor((t[1]+Hd/2)/CH);(byC.get(k)||byC.set(k,[]).get(k)).push(t);});
   const M=new THREE.Matrix4(), q=new THREE.Quaternion(), e=new THREE.Euler(), sc=new THREE.Vector3(), pv=new THREE.Vector3();
   for(const [k,L] of byC){const byV=A.geos.map(()=>[]); L.forEach(t=>byV[Math.floor(t[3]*977)%A.geos.length].push(t)); const ch={hi:[],lo:[],lo2:[]};
     byV.forEach((VL,v)=>{if(!VL.length)return; const hi=new THREE.InstancedMesh(A.geos[v],A.mat,VL.length), lo=new THREE.InstancedMesh(A.lo[v],A.mat,VL.length), lo2=new THREE.InstancedMesh(A.lo2[v],A.mat,VL.length); lo2.instanceMatrix=lo.instanceMatrix;
-      VL.forEach(([x,z,s,r],i)=>{q.setFromEuler(e.set((r-0.5)*0.5,r*9,(r*3%1-0.5)*0.4)); sc.set(s,s*(0.85+0.3*(r*7%1)),s*(0.85+0.3*(r*5%1))); M.compose(pv.set(x,groundY(x,z,1.5)-s*0.22,z),q,sc); hi.setMatrixAt(i,M); lo.setMatrixAt(i,M);});
+      VL.forEach((rk,i)=>{rockMat(rk,M); hi.setMatrixAt(i,M); lo.setMatrixAt(i,M); rk.mh=hi; rk.ml=lo; rk.ml2=lo2; rk.ix=i;}); hi.userData.list=lo.userData.list=lo2.userData.list=VL;
       for(const m of [hi,lo]){m.castShadow=m.receiveShadow=true; m.computeBoundingSphere(); m.visible=false; scene.add(m);} lo2.castShadow=false; lo2.receiveShadow=true; lo2.computeBoundingSphere(); lo2.visible=false; scene.add(lo2); ch.hi.push(hi); ch.lo.push(lo); ch.lo2.push(lo2);});
     const [ci,cj]=k.split(',').map(Number); ch.x=(ci+0.5)*CH-W/2; ch.z=(cj+0.5)*CH-Hd/2; ROCKCH.push(ch);}
   window._rocks=list; rockModels(); return list.length;
@@ -5091,6 +5112,7 @@ const ED_TYPES={
   rock:{n:'Rock',p:{size:[2,0.4,12,0.1,'Size (m)'],tall:[0.8,0.3,2.5,0.05,'Height ratio'],seed:[1,1,99,1,'Shape']}},
   tree:{n:'Tree',p:{size:[1,0.4,2.6,0.05,'Size'],kind:[0,0,2,1,'Kind (fir, pine, snowy)']}},
   pipe:{n:'Superpipe',p:{len:[150,40,240,1,'Length (m)'],wall:[6.7,2,8,0.1,'Wall height (m, 6.7 = 22 ft)'],trans:[6.2,2,9,0.1,'Transition radius (m)'],vert:[90,60,90,1,'Vert at the top of the wall (°, 90 = true vert)'],lip:[0.15,0,0.4,0.01,'Coping lip overhang (m)'],flat:[8,3,20,0.5,'Flat bottom width (m)'],deck:[4,1.5,10,0.5,'Deck width (m)'],pitch:[0,0,24,0.5,'Pitch (°, 0 = follow the slope)'],dig:[3,0,6,0.1,'Floor dug into the slope (m)'],entry:[22,10,40,1,'Drop-in ramp length (m)'],berm:[34,20,60,1,'Outer berm steepness (°)']}},
+  relief:{n:'Lidar cliff',grab:true,hint:'Click a real cliff on the mountain to pick it up, then drag it',p:{r:[40,12,120,1,'Size of the piece you picked up (m)'],lift:[1,0.2,2,0.05,'Height (× the real cliff)'],keep:[0,0,1,1,'Leave the original in place (1 = copy, 0 = move)']}},
   rail:{n:'Rail / box',p:{kind:[0,0,6,1,'Model: 0 flat rail · 1 down rail · 2 kink · 3 rainbow · 4 flat box · 5 rainbow box · 6 wide down box'],lift:[0,-0.6,1.5,0.05,'Raise (m)'],follow:[1,0,1,1,'Follow the slope (1 on, 0 level)']}}
 };
 const ED={on:false,objs:[],nextId:1,sel:null,tool:'select',mode:'raise',brushR:12,brushS:0.6,sculpt:new Map(),grid:new Map(),meshes:new Map(),undo:[],redo:[],
@@ -5109,6 +5131,7 @@ function edDims(o){const p=o.p;
   else if(o.t==='hill'){o.R=p.r*Math.max(1,p.stretch)+2;}
   else if(o.t==='rock'){o.R=p.size*1.6+1;}
   else if(o.t==='rail'){o.R=14; railWorld(o);}
+  else if(o.t==='relief'){o.R=o.p.r+2;}
   else if(o.t==='pipe')pipeDims(o);
   else o.R=3;}
 function edObjH(o,x,z){const p=o.p; const [u,v]=edLocal(o,x,z);
@@ -5120,8 +5143,8 @@ function edObjH(o,x,z){const p=o.p; const [u,v]=edLocal(o,x,z);
   if(o.t==='hill'){const d=Math.hypot(u/p.stretch,v)/p.r; if(d>=1)return 0; return p.h*Math.pow(1-d*d,1+p.sharp);}
   if(o.t==='rock'){const d=Math.hypot(u,v)/(p.size*1.05); if(d>=1)return 0; return p.size*p.tall*0.55*Math.pow(1-d*d,1.5);}
   return 0;}
-function edRegrid(){ED.grid.clear(); PIPE.list=ED.objs.filter(o=>o.t==='pipe'); for(const o of ED.objs){edDims(o); const r=o.R, i0=Math.floor((o.x-r)/32), i1=Math.floor((o.x+r)/32), j0=Math.floor((o.z-r)/32), j1=Math.floor((o.z+r)/32);
-  for(let i=i0;i<=i1;i++)for(let j=j0;j<=j1;j++){const k=EDK(i,j);(ED.grid.get(k)||ED.grid.set(k,[]).get(k)).push(o);}} pipeTerrainSync();}
+function edRegrid(){ED.grid.clear(); PIPE.list=ED.objs.filter(o=>o.t==='pipe'); for(const o of ED.objs){edDims(o); if(o.t==='relief')continue; const r=o.R, i0=Math.floor((o.x-r)/32), i1=Math.floor((o.x+r)/32), j0=Math.floor((o.z-r)/32), j1=Math.floor((o.z+r)/32);
+  for(let i=i0;i<=i1;i++)for(let j=j0;j<=j1;j++){const k=EDK(i,j);(ED.grid.get(k)||ED.grid.set(k,[]).get(k)).push(o);}} pipeTerrainSync(); reliefSync();}
 function edSculptAt(x,z){ if(!ED.sculpt.size)return 0; const gx=x/2, gz=z/2, i=Math.floor(gx), j=Math.floor(gz), fx=gx-i, fz=gz-j, S2=ED.sculpt;
   const a=S2.get(EDK(i,j))||0,b=S2.get(EDK(i+1,j))||0,c=S2.get(EDK(i,j+1))||0,d=S2.get(EDK(i+1,j+1))||0; return (a*(1-fx)+b*fx)*(1-fz)+(c*(1-fx)+d*fx)*fz;}
 function editH(x,z){ let h=edSculptAt(x,z); if(!ED.grid.size)return h; const l=ED.grid.get(EDK(Math.floor(x/32),Math.floor(z/32))); if(l)for(const o of l)h+=edObjH(o,x,z); return h;}
@@ -5497,15 +5520,15 @@ function jcOpenAhead(){if(!hgt||!ED.objs)return; let best=null,bd=1e9; const fx=
   edEnter(); ED.sel=best; ED.tool='select'; const K=best.K, mid=K.Lt+K.Lw+K.gap*0.5, s=Math.sin(best.rot), c=Math.cos(best.rot), px=best.x+s*mid+c*(K.hw+26), pz=best.z+c*mid-s*(K.hw+26);
   ED.cam.x=px; ED.cam.z=pz; ED.cam.y=H(px,pz)+9; ED.cam.yaw=Math.atan2(best.x+s*mid-px,best.z+c*mid-pz); ED.cam.pitch=-0.18; edSelBox(); edPanel();}
 // an object's height change reaches its neighbours' meshes too, so rebuild everything it overlaps
-function edRefresh(o){edRegrid(); const hit=new Set([o]); for(const q of ED.objs)if(q!==o&&Math.hypot(q.x-o.x,q.z-o.z)<q.R+o.R)hit.add(q); for(const q of hit)if(ED.objs.includes(q))edBuildMesh(q); edPatchSoon(); edSave(); edSelBox();}
+function edRefresh(o){if(o.t==='scat'){scatUpdate(o); edSave(); edSelBox(); return;} edRegrid(); const hit=new Set([o]); for(const q of ED.objs)if(q!==o&&Math.hypot(q.x-o.x,q.z-o.z)<q.R+o.R)hit.add(q); for(const q of hit)if(ED.objs.includes(q))edBuildMesh(q); edPatchSoon(); edSave(); edSelBox();}
 function edRebuildAll(){edRegrid(); for(const o of ED.objs)edBuildMesh(o); edPatchSoon(); edSelBox();}
 function edPatchSoon(){ED.patchT=0.12;}
 
 // ---- save, undo, export ----
-function edState(){return JSON.stringify({v:2,park:ED.parkSeeded?1:0,rails:ED.railSeeded?1:0,dol:ED.dollarSeeded||0,objs:ED.objs.map(o=>({id:o.id,t:o.t,x:+o.x.toFixed(2),z:+o.z.toFixed(2),rot:+o.rot.toFixed(4),name:o.name,p:o.p})),sculpt:[...ED.sculpt].filter(e=>Math.abs(e[1])>0.005).map(([k,v])=>[k,+v.toFixed(3)])});}
+function edState(){return JSON.stringify({v:2,park:ED.parkSeeded?1:0,rails:ED.railSeeded?1:0,dol:ED.dollarSeeded||0,objs:ED.objs.map(o=>({id:o.id,t:o.t,x:+o.x.toFixed(2),z:+o.z.toFixed(2),rot:+o.rot.toFixed(4),name:o.name,p:o.p})),scat:scatState(),sculpt:[...ED.sculpt].filter(e=>Math.abs(e[1])>0.005).map(([k,v])=>[k,+v.toFixed(3)])});}
 function edApply(str){let d; try{d=JSON.parse(str);}catch(e){return false;} if(!d||!Array.isArray(d.objs))return false;
   for(const o of ED.objs)edDisposeMesh(o); ED.objs=d.objs.filter(o=>ED_TYPES[o.t]).map(o=>({id:o.id,t:o.t,x:+o.x,z:+o.z,rot:+o.rot||0,name:o.name,p:Object.assign(edDefaults(o.t),o.p||{})})); if(d.park!==undefined)ED.parkSeeded=!!d.park; if(d.dol!==undefined)ED.dollarSeeded=+d.dol||0; if(d.rails!==undefined)ED.railSeeded=!!d.rails;
-  ED.nextId=Math.max(1,...ED.objs.map(o=>o.id+1)); ED.sculpt=new Map(d.sculpt||[]); ED.sel=null; edRebuildAll(); edPanel(); return true;}
+  ED.nextId=Math.max(1,...ED.objs.map(o=>o.id+1)); ED.sculpt=new Map(d.sculpt||[]); ED.sel=null; edRebuildAll(); scatLoad(d.scat||[]); edPanel(); return true;}
 function edDefaults(t){const r={}; for(const [k,a] of Object.entries(ED_TYPES[t].p))r[k]=a[0]; return r;}
 let edSaveT=0; function edSave(){clearTimeout(edSaveT); edSaveT=setTimeout(()=>{try{localStorage.setItem((TESTMAP?'baldy.edits.test'+TM.ver:'baldy.edits'),edState());}catch(e){}},400);}
 function edPush(){ED.undo.push(edState()); if(ED.undo.length>80)ED.undo.shift(); ED.redo.length=0;}
@@ -5521,7 +5544,7 @@ function edEnter(){ if(!hgt)return; ED.on=true; ED.wasRunning=running; menu.hidd
   const sp0=starts.park||starts.summit, p=running?S.pos:new THREE.Vector3(sp0[0],H(sp0[0],sp0[1]),sp0[1]); const nn=normalAt(p.x,p.z,new THREE.Vector3()), fx=running?Math.sin(S.psi):nn.x/Math.hypot(nn.x,nn.z||1e-6), fz=running?Math.cos(S.psi):nn.z/Math.hypot(nn.x,nn.z||1e-6);
   ED.cam.x=p.x-fx*30; ED.cam.z=p.z-fz*30; ED.cam.y=Math.max(p.y,H(ED.cam.x,ED.cam.z))+22; ED.cam.yaw=Math.atan2(fx,fz); ED.cam.pitch=-0.42;
   camera.fov=TER.fov; camera.near=0.1; camera.layers.enable(3); camera.updateProjectionMatrix(); if(fishPass)fishPass.enabled=false; head.visible=goggles.visible=true;
-  edPanel(); edToast('Editor: WASD fly · Q/E down/up · right-drag look · click to place or select');}
+  edPanel(); edToast('Editor: WASD fly · Q/E down/up · right-drag look · click any tree, boulder or object to move it');}
 function edExit(play){ED.on=false; jcClear(); if(edGhostM)edGhostM.visible=false; if(fishPass)fishPass.enabled=camMode===1; hcInit=false; for(const k in ED.keys)ED.keys[k]=false; keys.clear(); document.body.classList.remove('editing'); document.getElementById('edui').hidden=true; edSelBox(true); if(edBrushM)edBrushM.visible=false;
   if(play){const t=edPick(innerWidth/2,innerHeight/2)||{x:ED.cam.x,z:ED.cam.z}; placeAt(t.x,t.z); S.psi=ED.cam.yaw; S.vert=0; camInit=false; running=true; setPaused(false);}
   else if(ED.wasRunning){setPaused(false);} else {setPaused(true);}
@@ -5530,9 +5553,10 @@ function edExit(play){ED.on=false; jcClear(); if(edGhostM)edGhostM.visible=false
 const edRay=new THREE.Raycaster(), edV=new THREE.Vector2();
 function edPick(mx,my){edV.set(mx/innerWidth*2-1,-(my/innerHeight)*2+1); edRay.setFromCamera(edV,camera); const o=edRay.ray.origin, d=edRay.ray.direction;
   let t=0, prev=0; for(let i=0;i<900;i++){t+=2+t*0.01; const x=o.x+d.x*t,y=o.y+d.y*t,z=o.z+d.z*t; if(y<H(x,z)){let a=prev,b=t; for(let k=0;k<14;k++){const m=(a+b)/2;(o.y+d.y*m<H(o.x+d.x*m,o.z+d.z*m))?b=m:a=m;} return {x:o.x+d.x*b,y:o.y+d.y*b,z:o.z+d.z*b};} prev=t;} return null;}
-function edPickObj(mx,my){edV.set(mx/innerWidth*2-1,-(my/innerHeight)*2+1); edRay.setFromCamera(edV,camera); const list=[...ED.meshes.values()]; const h=edRay.intersectObjects(list,true)[0];
-  if(h){let n=h.object; while(n&&n.userData.edId===undefined)n=n.parent; if(n)return ED.objs.find(o=>o.id===n.userData.edId)||null;}
-  const p=edPick(mx,my); if(!p)return null; let best=null,bd=1e9; for(const o of ED.objs){if(!ED_TYPES[o.t].crisp&&o.t!=='hill')continue; const [u,v]=edLocal(o,p.x,p.z); const b=o.box; const inside=b?(u>b[0]&&u<b[1]&&v>b[2]&&v<b[3]):Math.hypot(u,v)<o.p.r; if(inside){const d=Math.hypot(o.x-p.x,o.z-p.z); if(d<bd){bd=d;best=o;}}} return best;}
+function edPickObj(mx,my){edV.set(mx/innerWidth*2-1,-(my/innerHeight)*2+1); edRay.setFromCamera(edV,camera); const list=[...ED.meshes.values()]; const h=edRay.intersectObjects(list,true)[0], sc=scatPick(edRay);
+  if(h&&(!sc||h.distance<=sc.dist)){let n=h.object; while(n&&n.userData.edId===undefined)n=n.parent; if(n)return ED.objs.find(o=>o.id===n.userData.edId)||null;}
+  if(sc)return sc; // a tree or boulder the map placed
+  const p=edPick(mx,my); if(!p)return null; let best=null,bd=1e9; for(const o of ED.objs){if(!ED_TYPES[o.t].crisp&&o.t!=='hill'&&o.t!=='relief')continue; const [u,v]=edLocal(o,p.x,p.z); const b=o.box; const inside=b?(u>b[0]&&u<b[1]&&v>b[2]&&v<b[3]):Math.hypot(u,v)<o.p.r; if(inside){const d=Math.hypot(o.x-p.x,o.z-p.z); if(d<bd){bd=d;best=o;}}} return best;}
 // ---- selection outline + brush ring ----
 let edSelM=null, edBrushM=null;
 function edSelBox(hide){if(edSelM){scene.remove(edSelM);edSelM.geometry.dispose();edSelM=null;} const o=ED.sel; if(hide||!o||!ED.on)return;
@@ -5569,26 +5593,27 @@ function edFrame(dt){ edGhostUpdate();const C=ED.cam, k=ED.keys, sp=(k.ShiftLeft
 let edToastT=0; function edToast(t){const el=document.getElementById('edtoast'); el.textContent=t; el.classList.add('on'); clearTimeout(edToastT); edToastT=setTimeout(()=>el.classList.remove('on'),2600);}
 function edPanel(){const tb=document.getElementById('edtools'); if(!tb.childElementCount){
     const tools=[['select','Select / move'],...Object.entries(ED_TYPES).map(([k,v])=>[k,v.n]),['sculpt','Sculpt snow']];
-    for(const [k,n] of tools){const b=document.createElement('button');b.className='ghost';b.dataset.tool=k;b.textContent=n;b.onclick=()=>{ED.tool=k;edPanel();};tb.appendChild(b);}}
+    for(const [k,n] of tools){const b=document.createElement('button');b.className='ghost';b.dataset.tool=k;b.textContent=n;b.onclick=()=>{ED.tool=k;edPanel(); if(ED_TYPES[k]&&ED_TYPES[k].hint)edToast(ED_TYPES[k].hint);};tb.appendChild(b);}}
   for(const b of tb.children)b.setAttribute('aria-pressed',b.dataset.tool===ED.tool);
   const sc=document.getElementById('edsculpt'); sc.hidden=ED.tool!=='sculpt'; for(const b of sc.querySelectorAll('[data-mode]'))b.setAttribute('aria-pressed',b.dataset.mode===ED.mode);
   document.getElementById('edbr').value=ED.brushR; document.getElementById('edbs').value=ED.brushS;
   const pr=document.getElementById('edprops'), o=ED.sel; pr.innerHTML=''; pr.hidden=!o; jcClear(); if(!o)return;
-  const h=document.createElement('header'); h.innerHTML=`<h3></h3><span class="eyebrow">#${o.id}</span>`; h.querySelector('h3').textContent=o.name||ED_TYPES[o.t].n; pr.appendChild(h);
+  const h=document.createElement('header'); h.innerHTML=`<h3></h3><span class="eyebrow"></span>`; h.querySelector('h3').textContent=o.name||ED_TYPES[o.t].n; h.querySelector('.eyebrow').textContent=o.t==='scat'?o.tag:'#'+o.id; pr.appendChild(h);
   const row=(lab,val,mn,mx,st,set)=>{const r=document.createElement('div');r.className='srow';r.innerHTML=`<label><span></span><input type="range" min="${mn}" max="${mx}" step="${st}" value="${val}"></label><input type="number" min="${mn}" max="${mx}" step="${st}" value="${+(+val).toFixed(3)}"><span></span>`;
     r.querySelector('label span').textContent=lab; const [rg,nb]=r.querySelectorAll('input'); let pushed=false;
     const up=v=>{v=Math.min(mx,Math.max(mn,+v)); if(!isFinite(v))return; if(!pushed){edPush();pushed=true;} rg.value=v; nb.value=+v.toFixed(3); set(v); edRefresh(o); if(o.t==='kicker')jcUpdate(o);};
     rg.oninput=()=>up(rg.value); rg.onchange=()=>{pushed=false;}; nb.onchange=()=>{up(nb.value);pushed=false;}; pr.appendChild(r);};
+  if(o.t==='scat'){scatPanel(o,pr,row); return;}
   if(o.t==='kicker'){const P=ED_TYPES.kicker.p, done=new Set(); for(const [gn,ks] of JC.groups){const gh=document.createElement('p'); gh.className='eyebrow jcgrp'; gh.textContent=gn; pr.appendChild(gh); for(const k of ks)if(P[k]){row(P[k][4],o.p[k],P[k][1],P[k][2],P[k][3],v=>{o.p[k]=v;}); done.add(k);}}
     for(const [k,a] of Object.entries(P))if(!done.has(k))row(a[4],o.p[k],a[1],a[2],a[3],v=>{o.p[k]=v;});}
   else for(const [k,a] of Object.entries(ED_TYPES[o.t].p))row(a[4],o.p[k],a[1],a[2],a[3],v=>{o.p[k]=v;});
   row('Facing (°)',Math.round(((o.rot*180/Math.PI)%360+360)%360),0,359,1,v=>{o.rot=v*Math.PI/180;});
   const f=document.createElement('div');f.className='edrow'; f.innerHTML='<button class="ghost" data-a="dup">Duplicate</button><button class="ghost" data-a="def">Reset shape</button><button class="ghost go" data-a="del">Delete</button>'; pr.appendChild(f);
   f.querySelector('[data-a=dup]').onclick=()=>{edPush(); const n={id:ED.nextId++,t:o.t,x:o.x+(o.R||6)*0.8,z:o.z,rot:o.rot,p:{...o.p},name:o.name?o.name+' copy':undefined}; ED.objs.push(n); ED.sel=n; edRefresh(n); edPanel();};
-  f.querySelector('[data-a=def]').onclick=()=>{edPush(); o.p=edDefaults(o.t); edRefresh(o); edPanel();};
+  f.querySelector('[data-a=def]').onclick=()=>{edPush(); o.p=o.t==='relief'?Object.assign(edDefaults(o.t),{sx:o.p.sx,sz:o.p.sz,r0:o.p.r0,r:o.p.r0||o.p.r}):edDefaults(o.t); edRefresh(o); edPanel();};
   f.querySelector('[data-a=del]').onclick=()=>edDelete(o);
   if(o.t==='kicker')jcPanel(o,pr);}
-function edDelete(o){edPush(); edDisposeMesh(o); ED.objs=ED.objs.filter(q=>q!==o); ED.sel=null; edRegrid(); for(const q of ED.objs)if(Math.hypot(q.x-o.x,q.z-o.z)<q.R+o.R)edBuildMesh(q); edPatchSoon(); edSave(); edSelBox(); edPanel();}
+function edDelete(o){if(o.t==='scat'){edPush(); o.del=1; scatUpdate(o); ED.sel=null; edSave(); edSelBox(); edPanel(); return;} edPush(); edDisposeMesh(o); ED.objs=ED.objs.filter(q=>q!==o); ED.sel=null; edRegrid(); for(const q of ED.objs)if(Math.hypot(q.x-o.x,q.z-o.z)<q.R+o.R)edBuildMesh(q); edPatchSoon(); edSave(); edSelBox(); edPanel();}
 (function edWire(){const cv=renderer.domElement;
   addEventListener('keydown',e=>{ if(e.code==='F4'){e.preventDefault(); if(ED.on)edExit(false); else edEnter(); return;}
     if(!ED.on)return; if(/INPUT|SELECT|TEXTAREA/.test((document.activeElement||{}).tagName||''))return; e.stopImmediatePropagation(); if(e.code==='Space')e.preventDefault(); ED.keys[e.code]=true;
@@ -5607,11 +5632,12 @@ function edDelete(o){edPush(); edDisposeMesh(o); ED.objs=ED.objs.filter(q=>q!==o
     if(ED.tool==='sculpt'){const p=edPick(e.clientX,e.clientY); if(p){edPush(); ED.drag={kind:'sculpt'}; edSculpt(p,1/60,true);} return;}
     if(ED.tool==='select'){const o=edPickObj(e.clientX,e.clientY); ED.sel=o; edSelBox(); edPanel(); if(o){const p=edPick(e.clientX,e.clientY); ED.drag={kind:'move',o,ox:p?o.x-p.x:0,oz:p?o.z-p.z:0,pushed:false};} return;}
     const p=edPick(e.clientX,e.clientY); if(!p)return; edPush(); const n={id:ED.nextId++,t:ED.tool,x:p.x,z:p.z,rot:ED.cam.yaw+ED.ghostRot,p:edDefaults(ED.tool)};
+    if(ED_TYPES[n.t].grab){if(!reliefGrab(n,p)){ED.undo.pop(); return;} ED.objs.push(n); ED.sel=n; edRefresh(n); ED.tool='select'; edPanel(); ED.drag={kind:'move',o:n,ox:n.x-p.x,oz:n.z-p.z,pushed:true}; edToast('Picked up. Drag it, R to turn it'); return;}
     if(n.t==='tree'||n.t==='rock')n.rot=Math.random()*Math.PI*2; ED.objs.push(n); ED.sel=n; edRefresh(n); edPanel();
     if(!e.shiftKey&&n.t!=='tree'&&n.t!=='rock'){ED.tool='select'; edPanel();} });
   cv.addEventListener('pointermove',e=>{ if(!ED.on)return; const d=ED.drag; ED.mouse=[e.clientX,e.clientY]; if(!d)return;
     if(d.kind==='look'){ED.cam.yaw-=(e.clientX-d.x)*0.004; ED.cam.pitch=Math.max(-1.5,Math.min(1.2,ED.cam.pitch-(e.clientY-d.y)*0.004)); d.x=e.clientX; d.y=e.clientY;}
-    else if(d.kind==='move'){const p=edPick(e.clientX,e.clientY); if(!p)return; if(!d.pushed){edPush();d.pushed=true;} d.o.x=p.x+d.ox; d.o.z=p.z+d.oz; edRegrid(); edBuildMesh(d.o); edSelBox(); edPatchSoon();} });
+    else if(d.kind==='move'){const p=edPick(e.clientX,e.clientY); if(!p)return; if(!d.pushed){edPush();d.pushed=true;} d.o.x=p.x+d.ox; d.o.z=p.z+d.oz; if(d.o.t==='scat')scatUpdate(d.o); else{edRegrid(); edBuildMesh(d.o);} edSelBox(); edPatchSoon();} });
   cv.addEventListener('pointerup',e=>{ if(!ED.on)return; const d=ED.drag; ED.drag=null; if(d&&d.kind==='move'&&d.pushed)edRefresh(d.o); if(d&&d.kind==='sculpt')edSave(); });
   cv.addEventListener('wheel',e=>{ if(!ED.on)return; e.preventDefault(); if(ED.tool==='sculpt'&&e.altKey){ED.brushR=Math.max(2,Math.min(80,ED.brushR*(e.deltaY>0?0.9:1.1)));edPanel();return;}
     const C=ED.cam, s=-e.deltaY*0.05*Math.max(1,(C.y-H(C.x,C.z))/30), q=new THREE.Vector3(0,0,-1).applyQuaternion(camera.quaternion); C.x+=q.x*s; C.y+=q.y*s; C.z+=q.z*s;},{passive:false});
@@ -5629,7 +5655,7 @@ function edDelete(o){edPush(); edDisposeMesh(o); ED.objs=ED.objs.filter(q=>q!==o
 const edGhostMat=new THREE.MeshStandardMaterial({color:0xf2d39a,emissive:0x6a4a10,emissiveIntensity:0.35,roughness:0.85}); // solid preview: you see the jump's real shape before you drop it
 let edGhostM=null, edGhostKey='';
 ED.ghostRot=0;
-function edGhostUpdate(){const placing=ED.on&&ED_TYPES[ED.tool]&&ED.mouse&&!ED.drag;
+function edGhostUpdate(){const placing=ED.on&&ED_TYPES[ED.tool]&&!ED_TYPES[ED.tool].grab&&ED.mouse&&!ED.drag;
   if(!placing){if(edGhostM)edGhostM.visible=false; return;}
   const p=edPick(ED.mouse[0],ED.mouse[1]); if(!p){if(edGhostM)edGhostM.visible=false; return;}
   const rnd=ED.tool==='tree'||ED.tool==='rock';
@@ -5871,6 +5897,121 @@ system('challenges',{step:13,name:'Challenges: medals and bests',status:'live',l
     GS.drawT-=dt; if(GS.dirty&&GS.drawT<=0){GS.dirty=false; GS.drawT=0.25; chHud(); chBoardDraw();}},
   settings:[{g:'Challenges',lab:'Show the next medal on the HUD (0 off)',mn:0,mx:1,st:1,get:()=>GOALS.hud,set:v=>{GOALS.hud=v;GOALS.save();chHud();},def:1},
     {g:'Challenges',lab:'Pop up a medal when you win one (0 off)',mn:0,mx:1,st:1,get:()=>GOALS.toast,set:v=>{GOALS.toast=v;GOALS.save();},def:1}]});
+// ---------- editor entities: every tree and boulder the map placed, and every real lidar cliff, can be picked up in F4 and moved ----------
+// Trees and boulders stay instanced (one draw per chunk); clicking one makes a stand-in selection {t:'scat'} and its changes are an
+// override on that instance (dx, dz, dyaw, s, del), keyed by where the map put it, so they survive reloads and ride along in exports.
+// Lidar cliffs are "relief stamps": the cliff's relief (the lidar minus a smooth membrane fill of the slope around it) is lifted out
+// of the bare DEM and added back wherever you drop it. It lives in Hb() (13_height) so physics, the near patch, the far terrain and the
+// rock texture (ROCKM, 12_terrain_data) all see the cliff in its new place.
+
+// ---- trees and boulders ----
+const SCAT={live:new Map(), pending:null};
+function scatKey(r){return (r.ti!==undefined?'t':'r')+Math.round(r.ox*10)+'_'+Math.round(r.oz*10);}
+function scatModded(r){return !!(r.dx||r.dz||r.dyaw||(r.s!=null&&r.s!==1)||r.del);}
+function treeName(t){return t[5]===CWV?'Cottonwood':t[5]>=9?'Dead snag':['Subalpine fir','Douglas fir','Lodgepole pine'][Math.floor(t[5]/3)]||'Tree';}
+function treeGridMove(t,fn){const l0=treeGrid.get(Math.floor(t[0]/TG)+','+Math.floor(t[2]/TG)); if(l0){const i=l0.indexOf(t.ti); if(i>=0)l0.splice(i,1);}
+  fn(); if(!t.del){const k=Math.floor(t[0]/TG)+','+Math.floor(t[2]/TG); (treeGrid.get(k)||treeGrid.set(k,[]).get(k)).push(t.ti);}} // a deleted tree is no longer something to hit
+function rockGridMove(r,fn){const l0=ROCKG.get(Math.floor(r[0]/32)+','+Math.floor(r[1]/32)); if(l0){const i=l0.indexOf(r); if(i>=0)l0.splice(i,1);}
+  fn(); const k=Math.floor(r[0]/32)+','+Math.floor(r[1]/32); (ROCKG.get(k)||ROCKG.set(k,[]).get(k)).push(r);}
+function scatApply(r){
+  if(r.ti!==undefined){treeGridMove(r,()=>{r[0]=r.ox+(r.dx||0); r[2]=r.oz+(r.dz||0); r[3]=r.b3*(r.s??1); r[1]=H(r[0],r[2]);}); treeWrite(r);}
+  else{rockGridMove(r,()=>{r[0]=r.ox+(r.dx||0); r[1]=r.oz+(r.dz||0); r[2]=r.b*(r.s??1);}); rockWrite(r);}
+  const k=scatKey(r); if(scatModded(r))SCAT.live.set(k,r); else SCAT.live.delete(k);}
+function scatState(){if(SCAT.pending&&!SCAT.live.size)return SCAT.pending; return [...SCAT.live].map(([k,r])=>[k,+(r.dx||0).toFixed(2),+(r.dz||0).toFixed(2),+(r.dyaw||0).toFixed(4),+(r.s??1).toFixed(3),r.del?1:0]);}
+function scatFind(k){const ox=+k.slice(1).split('_')[0]/10, oz=+k.split('_')[1]/10; if(!isFinite(ox)||!isFinite(oz))return null;
+  if(k[0]==='t'){const gx=Math.floor(ox/TG), gz=Math.floor(oz/TG); for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++){const l=treeGrid.get((gx+a)+','+(gz+b)); if(l)for(const i of l){const t=trees[i]; if(t&&t.ti===i&&Math.abs(t.ox-ox)<0.06&&Math.abs(t.oz-oz)<0.06)return t;}}}
+  else{const gx=Math.floor(ox/32), gz=Math.floor(oz/32); for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++){const l=ROCKG.get((gx+a)+','+(gz+b)); if(l)for(const r of l)if(Math.abs(r.ox-ox)<0.06&&Math.abs(r.oz-oz)<0.06)return r;}}
+  return null;}
+// a saved state: put every changed tree/boulder back where the map had it, then apply the saved overrides
+function scatLoad(arr){ if(!trees.length&&!ROCKG.size){SCAT.pending=arr; return;}
+  for(const r of [...SCAT.live.values()]){r.dx=r.dz=r.dyaw=0; r.s=1; r.del=0; scatApply(r);}
+  let miss=0; for(const e of arr){const r=scatFind(e[0]); if(!r){miss++; continue;} r.dx=+e[1]||0; r.dz=+e[2]||0; r.dyaw=+e[3]||0; r.s=e[4]==null?1:+e[4]; r.del=e[5]?1:0; scatApply(r);}
+  if(miss)console.warn('editor: '+miss+' saved tree/boulder changes no longer match the map');}
+function scatProxy(r,dist){const tree=r.ti!==undefined, s=r.s??1;
+  return {t:'scat',ref:r,dist,x:r[0],z:tree?r[2]:r[1],rot:r.dyaw||0,s,del:0,name:tree?treeName(r):'Boulder',tag:tree?'tree on the map':'boulder on the map',
+    R:tree?2.6*r.b3*s+1:r.b*s*1.3+1};}
+function scatUpdate(o){const r=o.ref; r.dx=o.x-r.ox; r.dz=o.z-r.oz; r.dyaw=o.rot; r.s=o.s; r.del=o.del?1:0; scatApply(r); o.R=r.ti!==undefined?2.6*r.b3*o.s+1:r.b*o.s*1.3+1;}
+// click: the nearest tree or boulder instance under the cursor (only what is drawn near the camera)
+function scatPick(ray){const cp=camera.position, cand=[], near=c=>Math.hypot(c.x-cp.x,c.z-cp.z)<700;
+  for(const c of chunks){if(!near(c))continue; if(c.hi)for(const m of c.hi)if(m.visible)cand.push(m); if(c.m&&c.m.visible){c.m.userData.list=c.list; cand.push(c.m);} if(c.cw&&c.cw.visible){c.cw.userData.list=c.cwl||[]; cand.push(c.cw);}}
+  for(const ch of ROCKCH){if(!near(ch))continue; for(const m of [...ch.hi,...ch.lo,...ch.lo2])if(m.visible)cand.push(m);}
+  if(!cand.length)return null;
+  for(const h of ray.intersectObjects(cand,false)){const l=h.object.userData.list, r=l&&h.instanceId!=null?l[h.instanceId]:null; if(r&&r.ox!==undefined&&!r.del)return scatProxy(r,h.distance);}
+  return null;}
+function scatPanel(o,pr,row){
+  row('Size (× as the map had it)',o.s,0.3,2.5,0.05,v=>{o.s=v;});
+  row('Turn (°)',Math.round(((o.rot*180/Math.PI)%360+360)%360),0,359,1,v=>{o.rot=v*Math.PI/180;});
+  const f=document.createElement('div'); f.className='edrow'; f.innerHTML='<button class="ghost" data-a="back">Put it back</button><button class="ghost go" data-a="del">Delete</button>'; pr.appendChild(f);
+  f.querySelector('[data-a=back]').onclick=()=>{edPush(); o.x=o.ref.ox; o.z=o.ref.oz; o.rot=0; o.s=1; o.del=0; scatUpdate(o); edSave(); edSelBox(); edPanel();};
+  f.querySelector('[data-a=del]').onclick=()=>edDelete(o);}
+
+// ---- lidar cliffs ----
+const RLF_ST=2;
+function relT(x,z){return Hb0(x,z)+RES(x,z);} // the real surface: DEM + 1 m lidar relief, before any editor change
+// click on a cliff: grow the connected steep/rocky area around the click (2 m cells, small gaps bridged) and take a circle around it
+function reliefGrab(o,p){const R0=130, st=RLF_ST, n=Math.round(R0*2/st)+1, x0=p.x-R0, z0=p.z-R0, T=new Float32Array(n*n), steep=new Uint8Array(n*n);
+  for(let j=0;j<n;j++)for(let i=0;i<n;i++)T[j*n+i]=relT(x0+i*st,z0+j*st);
+  for(let j=1;j<n-1;j++)for(let i=1;i<n-1;i++){const k=j*n+i, sl=Math.hypot(T[k+1]-T[k-1],T[k+n]-T[k-n])/(2*st); if(sl>0.7||(sl>0.45&&ROCKM0(x0+i*st,z0+j*st)>0.5))steep[k]=1;} // 35°, or 24° on mapped rock
+  const c0=(n-1)/2; let seed=-1, bd=1e9; for(let j=c0-10;j<=c0+10;j++)for(let i=c0-10;i<=c0+10;i++){const d=Math.hypot(i-c0,j-c0); if(steep[j*n+i]&&d<bd){bd=d;seed=j*n+i;}}
+  if(seed<0){edToast("That spot isn't a cliff. Click on the rock face itself"); return false;}
+  const seen=new Uint8Array(n*n), q=[seed], cells=[]; seen[seed]=1; const si=seed%n, sj=(seed/n)|0;
+  while(q.length){const k=q.pop(), i=k%n, j=(k/n)|0; cells.push(k);
+    for(let b=-2;b<=2;b++)for(let a=-2;a<=2;a++){const ii=i+a, jj=j+b; if(ii<1||jj<1||ii>=n-1||jj>=n-1)continue; const kk=jj*n+ii; if(seen[kk]||!steep[kk]||Math.hypot(ii-si,jj-sj)*st>60)continue; seen[kk]=1; q.push(kk);}}
+  if(cells.length<8){edToast("That's only a small steep patch, not a cliff"); return false;}
+  let cx=0, cz=0; for(const k of cells){cx+=x0+(k%n)*st; cz+=z0+((k/n)|0)*st;} cx/=cells.length; cz/=cells.length;
+  let r=0; for(const k of cells)r=Math.max(r,Math.hypot(x0+(k%n)*st-cx,z0+((k/n)|0)*st-cz)); r=Math.round(Math.min(80,Math.max(12,r/0.85+6))); // a cliff band longer than this is cut into pieces: grab it again further along
+  cx=Math.round(cx*10)/10; cz=Math.round(cz*10)/10; o.x=cx; o.z=cz; o.rot=0; o.name='Lidar cliff'; Object.assign(o.p,{sx:cx,sz:cz,r,r0:r}); return true;}
+// the cliff's own relief inside its circle: the real surface minus a membrane (Laplace) fill pinned to the ring at 0.85 r, i.e. the
+// slope as it would run without the cliff. The ring keeps zero relief, so lifting it out or dropping it in leaves no step.
+function reliefData(sx,sz,r){const key=sx.toFixed(1)+','+sz.toFixed(1)+','+r, c=RLF.cache.get(key); if(c)return c;
+  const st=RLF_ST, n=Math.ceil(2*r/st)+1, x0=sx-r, z0=sz-r, N=n*n, T=new Float32Array(N), L=new Float32Array(N), fix=new Uint8Array(N), Rk=new Float32Array(N), rin=r*0.85;
+  let s=[0,0,0,0,0,0,0,0,0,0]; // plane fit on the ring (sums for least squares), the membrane's starting guess
+  for(let j=0;j<n;j++)for(let i=0;i<n;i++){const k=j*n+i, x=x0+i*st, z=z0+j*st, d=Math.hypot(x-sx,z-sz); T[k]=relT(x,z); fix[k]=d>=rin?1:0; Rk[k]=fix[k]?0:ROCKM0(x,z);
+    if(fix[k]&&d<r){const u=x-sx, v=z-sz; s[0]++; s[1]+=u; s[2]+=v; s[3]+=u*u; s[4]+=u*v; s[5]+=v*v; s[6]+=T[k]; s[7]+=u*T[k]; s[8]+=v*T[k];}}
+  // solve [n Σu Σv; Σu Σuu Σuv; Σv Σuv Σvv][a b c] = [Σh Σuh Σvh]
+  const A=[[s[0],s[1],s[2]],[s[1],s[3],s[4]],[s[2],s[4],s[5]]], B=[s[6],s[7],s[8]], det=m=>m[0][0]*(m[1][1]*m[2][2]-m[1][2]*m[2][1])-m[0][1]*(m[1][0]*m[2][2]-m[1][2]*m[2][0])+m[0][2]*(m[1][0]*m[2][1]-m[1][1]*m[2][0]);
+  const D0=det(A), col=(c)=>A.map((row,ri)=>row.map((v,ci)=>ci===c?B[ri]:v)), pa=Math.abs(D0)>1e-6?[det(col(0))/D0,det(col(1))/D0,det(col(2))/D0]:[s[0]?s[6]/s[0]:T[0],0,0];
+  for(let j=0;j<n;j++)for(let i=0;i<n;i++){const k=j*n+i; L[k]=fix[k]?T[k]:pa[0]+pa[1]*(x0+i*st-sx)+pa[2]*(z0+j*st-sz);}
+  for(let it=0;it<500;it++){let ch=0; for(let j=1;j<n-1;j++)for(let i=1;i<n-1;i++){const k=j*n+i; if(fix[k])continue; const dl=1.9*((L[k-1]+L[k+1]+L[k-n]+L[k+n])*0.25-L[k]); L[k]+=dl; if(Math.abs(dl)>ch)ch=Math.abs(dl);} if(ch<0.002)break;}
+  const D=new Float32Array(N); for(let k=0;k<N;k++)D[k]=fix[k]?0:T[k]-L[k];
+  const dat={key,sx,sz,r,n,x0,z0,st,D,Rk}; RLF.cache.set(key,dat); if(RLF.cache.size>24)RLF.cache.delete(RLF.cache.keys().next().value); return dat;}
+function relSamp(A,d,x,z){const gx=(x-d.x0)/d.st, gz=(z-d.z0)/d.st, i=Math.floor(gx), j=Math.floor(gz); if(i<0||j<0||i>=d.n-1||j>=d.n-1)return 0;
+  const fx=gx-i, fz=gz-j, k=j*d.n+i; return (A[k]*(1-fx)+A[k+1]*fx)*(1-fz)+(A[k+d.n]*(1-fx)+A[k+d.n+1]*fx)*fz;}
+const RLFK=(x,z)=>EDK(Math.floor(x/64),Math.floor(z/64));
+// where a dropped cliff's point (x,z) comes from in the original
+function relSrc(e,x,z){const dx=x-e.x, dz=z-e.z; return [e.dat.sx+dx*e.c+dz*e.s, e.dat.sz-dx*e.s+dz*e.c];}
+function reliefH(x,z){const l=RLF.grid.get(RLFK(x,z)); if(!l)return 0; let h=0;
+  for(const e of l){if(e.cut)h-=relSamp(e.dat.D,e.dat,x,z); else{const [u,v]=relSrc(e,x,z); h+=e.lift*relSamp(e.dat.D,e.dat,u,v);}} return h;}
+function reliefRock(x,z,r){const l=RLF.grid.get(RLFK(x,z)); if(!l)return r; let keep=1, add=0;
+  for(const e of l){if(e.cut){const d=Math.hypot(x-e.dat.sx,z-e.dat.sz); keep=Math.min(keep,Math.min(1,Math.max(0,(d-e.dat.r*0.85)/4+1)));} else{const [u,v]=relSrc(e,x,z); add=Math.max(add,relSamp(e.dat.Rk,e.dat,u,v));}}
+  return Math.max(r*keep,add);}
+// rebuild the stamp list from the editor's relief objects (called from edRegrid); far terrain and the trees/boulders on top follow shortly after
+function reliefSync(){const objs=ED.objs.filter(o=>o.t==='relief'&&o.p.sx!=null);
+  const sig=objs.map(o=>[o.p.sx,o.p.sz,Math.round(o.p.r),o.x.toFixed(2),o.z.toFixed(2),o.rot.toFixed(4),o.p.lift,o.p.keep].join()).join('|'); if(sig===RLF.sig)return;
+  const old=RLF.boxes||[], src=new Map(), dst=[];
+  for(const o of objs){const dat=reliefData(o.p.sx,o.p.sz,Math.round(o.p.r)); if(!src.has(dat.key))src.set(dat.key,{dat,cut:true,on:false}); if(!o.p.keep)src.get(dat.key).on=true; // two copies of one cliff cut the original once
+    dst.push({dat,cut:false,x:o.x,z:o.z,c:Math.cos(o.rot),s:Math.sin(o.rot),lift:o.p.lift});}
+  RLF.src=[...src.values()].filter(e=>e.on); RLF.dst=dst; RLF.grid.clear();
+  const add=(e,cx,cz,r)=>{for(let i=Math.floor((cx-r)/64);i<=Math.floor((cx+r)/64);i++)for(let j=Math.floor((cz-r)/64);j<=Math.floor((cz+r)/64);j++){const k=EDK(i,j);(RLF.grid.get(k)||RLF.grid.set(k,[]).get(k)).push(e);}};
+  for(const e of RLF.src)add(e,e.dat.sx,e.dat.sz,e.dat.r); for(const e of dst)add(e,e.x,e.z,e.dat.r);
+  RLF.n=RLF.src.length+dst.length; RLF.sig=sig; RLF.boxes=[...RLF.src.map(e=>[e.dat.sx,e.dat.sz,e.dat.r]),...dst.map(e=>[e.x,e.z,e.dat.r])];
+  reliefFarSoon([...old,...RLF.boxes]);}
+let relFarT=0, relFarB=[];
+function reliefFarSoon(b){relFarB.push(...b); clearTimeout(relFarT); relFarT=setTimeout(()=>{const B=relFarB; relFarB=[]; reliefFar(B);},350);}
+function reliefFar(B){ if(!B.length)return; const hit=(x0,z0,x1,z1,m)=>B.some(([x,z,r])=>x+r+m>x0&&x-r-m<x1&&z+r+m>z0&&z-r-m<z1);
+  // open-world terrain nodes over the old and new spots
+  if(typeof WT!=='undefined'&&WT.root){const walk=nd=>{if(!hit(nd.x0,nd.z0,nd.x0+nd.size,nd.z0+nd.size,nd.size/WT.cells*2))return;
+      if(nd.mesh){const vis=nd.mesh.visible; scene.remove(nd.mesh); nd.mesh.geometry.dispose(); nd.mesh=null; WT.nodes--; wtBuild(nd); nd.mesh.visible=vis;} if(nd.kids)nd.kids.forEach(walk);}; walk(WT.root);}
+  if(typeof farMesh!=='undefined'&&farMesh){const a=farMesh.geometry.attributes.position, rl=farMesh.userData.rl||(farMesh.userData.rl=new Float32Array(a.count)), y0=farMesh.userData.y0; let ch=false;
+    for(let k=0;k<a.count;k++){const x=a.getX(k), z=a.getZ(k); if(!hit(x,z,x,z,2))continue; const v=RLF.n?reliefH(x,z):0, d=v-rl[k]; if(d){a.setY(k,a.getY(k)+d); if(y0)y0[k]+=d; rl[k]=v; ch=true;}}
+    if(ch){a.needsUpdate=true; farMesh.geometry.computeBoundingSphere();}}
+  // trees, boulders and editor objects standing on the changed ground sit back down on it
+  const bound=new Set(); for(const [x,z,r] of B){
+    for(let gx=Math.floor((x-r)/TG);gx<=Math.floor((x+r)/TG);gx++)for(let gz=Math.floor((z-r)/TG);gz<=Math.floor((z+r)/TG);gz++){const l=treeGrid.get(gx+','+gz); if(l)for(const i of l){const t=trees[i]; if(t&&t.ch){t[1]=H(t[0],t[2]); treeWrite(t,bound);}}}
+    for(let gx=Math.floor((x-r)/32);gx<=Math.floor((x+r)/32);gx++)for(let gz=Math.floor((z-r)/32);gz<=Math.floor((z+r)/32);gz++){const l=ROCKG.get(gx+','+gz); if(l)for(const rk of l)rockWrite(rk,bound);}}
+  bound.forEach(m=>m.computeBoundingSphere());
+  for(const o of ED.objs)if(o.t!=='relief'&&B.some(([x,z,r])=>Math.hypot(o.x-x,o.z-z)<r+(o.R||4)))edBuildMesh(o);
+  if(ED.on)edPatchSoon(); else updatePatch(camera.position.x,camera.position.z,true);}
 // ---------- helicopter map ----------
 const heliEl=document.getElementById('heli'), hm=document.getElementById('helimap'), hcx=hm.getContext('2d'), heliPt=document.getElementById('helipt');
 let heliWasPaused=false, heliHover=null;
