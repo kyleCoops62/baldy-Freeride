@@ -133,7 +133,7 @@ const LIFT_STATS={off:0,stay:0}; // test hook: riders who got off vs. rode down 
 function liftTopPath(L,x,z){ if(!L.topPaths){const y=H(x,z); L.topPaths=NPC.paths.map(P=>[P,Math.hypot(P.pts[0][0]-x,P.pts[0][1]-z)]).filter(([P,d])=>d<LIFTF.npcWalk&&H(P.pts[0][0],P.pts[0][1])<y+15).sort((a,b)=>a[1]-b[1]).slice(0,4).map(a=>a[0]);}
   return L.topPaths.length?L.topPaths[Math.floor(Math.random()*L.topPaths.length)]:null;}
 // off the chair: start a run near the top, gliding from where the chair let them off into the run's line
-function liftNpcOff(n,L,x,z){ npcSpawn(n,n.R); const P=liftTopPath(L,x,z); if(!P)return; n.P=P; n.s=0;
+function liftNpcOff(n,L,x,z){ npcSpawn(n,n.R); const P=liftTopPath(L,x,z); if(!P)return; n.P=P; n.s=0; if(typeof npcLifeReset==='function')npcLifeReset(n,n.R);
   npcAt(P,0,n.p); const off=Math.sin(n.ph)*n.amp*NPCF.turns; n.ox=x-(n.p[0]+n.p[3]*off); n.oz=z-(n.p[1]-n.p[2]*off); n.oL=Math.max(30,Math.hypot(n.ox,n.oz)*1.6);}
 // bottom of a run: skate to the nearest lift's loading spot and get in line (false = no lift close enough, start another run)
 function liftNpcEnd(n){ if(!LIFTF.npcRide||!LSPOTS.length)return false; const P=n.P, e=P.pts[P.pts.length-1];

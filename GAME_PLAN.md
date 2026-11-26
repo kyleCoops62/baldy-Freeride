@@ -259,6 +259,14 @@ v12: no edge catch, easier flips (flipUp 5.4), cliff zones red fill on maps. M1 
 - Pop forgiveness: let go of Space up to 0.15 s before a kicker and the pop still fires at its lip.
 - Settings group Ski feel · Tricks and style: style weight, double corks on/off, pop forgiveness.
 
+## v38 (2026-11-26) life on the hill (audit item 10)
+- Ravens circle above the high ground near you, mostly soaring with a few wingbeats, banking into their turns, with a croak now and then when one is close.
+- Small birds burst out of trees as you ski past (about one tree in eight), fly off away from you and climb, with a whirr of wings.
+- Mule deer herds graze in the low open timber off the runs. They look up when you come within 75 m and the whole herd bounds away, stotting, when you get within 40 m.
+- People walk the street shoulders in Ketchum, Sun Valley Village, Hailey and Bellevue (fewer at night), stopping now and then as if at a shop window.
+- Skiers stop for a breather at the side of the run, others pull up beside them into little groups, then they push off; on the easier runs they hop rollers.
+- Settings > Wildlife and town (ravens, flushing, deer herds, walkers, sound) and People on the mountain (stops, hops). About 0.06 to 0.16 ms a frame.
+
 ## Weak list (fix as we go; each ship clears some)
 - (improved v33c) heli map close-up: whole screen gets map in ~0.5 s, fully sharp ~1.5 s with the bake worker (~2.7 s without; now bound by heights + layers on the main thread, which need the world data). Unknown whether the live page allows a Blob worker (falls back to the main thread). Not seen in a real browser; dissolve and depth-bias swaps untested on a GPU; 90 cached tiles is ~170 MB of GPU memory
 - v29: the landing assist's own tuck/open (S.shS/S.shF) changes the rotation rate but the drawn body doesn't show it yet (pose work, air trick animation thread). Rates not felt in a browser yet. v31: a tucked backflip that can't make the double stops on the single and floats open for the rest of the air (M kicker: done at 58% of the air); an M tucked 1080 held to touchdown is still 44° short 0.12 s out (at the physical limit).

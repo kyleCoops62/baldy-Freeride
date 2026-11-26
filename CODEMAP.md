@@ -254,11 +254,17 @@ music: an original generative soundtrack, played by the Web Audio synth (no samp
 - saved settings: baldy.music
 - functions: musChord, musPadInit, musPadSet, musNote, musKick, musHat, musSnare, musStep, musFrame
 
-## 58_npc.js (84 lines)
+## 58_npc.js (104 lines)
 NPC SKIERS: people skiing the real runs, linking turns, then "riding up" to start another run
 - state/config: NPC_DEF, NPCF, NPC, NPC_US
 - saved settings: baldy.npc
-- functions: npcPaths, npcAt, npcGeo, npcMesh, npcSpawn, npcColor, npcPool, npcNear, npcInit, npcStandY, npcUpdate
+- functions: npcPaths, npcAt, npcGeo, npcMesh, npcSpawn, npcGap, npcLifeReset, npcStop, npcLife, npcColor, npcPool, npcNear, npcInit, npcStandY, npcUpdate
+
+## 58b_wildlife.js (178 lines)
+life on the hill (v38, audit item 10): ravens soaring over the ridges, little birds bursting out of the trees as you ski past,
+- state/config: WILD_DEF, WILDF, WILD, DEER_NECK, WALK_HIP
+- saved settings: baldy.wild
+- functions: wildGeoFrom, birdBodyGeo, birdWingGeo, deerBodyGeo, deerHeadGeo, walkTopGeo, walkHeadGeo, walkLegGeo, wildMeshes, wildRavenNest, wildRavens, wildRavenStep, wildFlush, wildSongStep, wildFlushCheck, wildRunDist, wildHerdSpot, wildHerd, wildHerds, wildDeerStep, wildTownSegs, wildWalkers, wildWalkStep, wildDraw, wildCaw, wildFlutter, wildSound, wildUpdate
 
 ## 59_lift_ride.js (170 lines)
 RIDEABLE LIFTS: load a chair (or the gondola) at the bottom, ride it up in real time or skip, unload at the top
