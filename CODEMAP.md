@@ -162,10 +162,10 @@ spray particles (soft round snow puffs)
 camera
 - functions: updateCamera, helmetCam
 
-## 46_sound.js (17 lines)
-sound: wind that rises with speed (muffled under the helmet in helmet cam) + snow hiss under the skis
-- state/config: AUD_DEF, AC
-- functions: initAudio, updAudio
+## 46_sound.js (67 lines)
+sound: every surface, landing, rail, crash, lift and the world is synthesized here (no samples, all original)
+- state/config: AUD_DEF, AUD, AC
+- functions: audSave, audNoise, audSrc, audLayer, initAudio, updAudio
 
 ## 48_recording.js (14 lines)
 clip recording (V): the game canvas + game sound, saved as a .webm
@@ -201,11 +201,23 @@ CARS: your beat-up ski-bum wagon (G to get in or out). More cars, roads and town
 - saved settings: baldy.car
 - functions: buildCar, carSpawn, carLoadModel, carPose, carNear, carEnter, carLeave, carStep, carCam, carPrompt
 
+## 55_sound_fx.js (88 lines)
+sound one-shots + world: landings, pops, pole plants, rails, crashes, trick stings, lifts, birds (v30)
+- state/config: SFX_DEF, SFX, SFXS, STING
+- saved settings: baldy.sfx
+- functions: sfxOk, sfxEnd, sfxThump, sfxBurst, sfxMetal, sfxPluck, sfxLand, sfxTakeoff, sfxCrash, sfxTumble, sfxTrick, sfxRailOn, sfxRailOff, sfxPole, sfxSheaves, sfxLiftWorld, sfxBirds, sfxFrame
+
 ## 56_bootpack.js (43 lines)
 BOOTPACK: B takes your skis off (they go on your back), walk or hike anywhere, B again to click back in
 - state/config: BOOT_DEF, BOOTF, BOOT
 - saved settings: baldy.boot
 - functions: bootBackSkis, bootGear, bootWalkPose, bootToggle, bootStep
+
+## 57_music.js (57 lines)
+music: an original generative soundtrack, played by the Web Audio synth (no samples, no recordings)
+- state/config: MUS_DEF, MUS, MUSS, MUS_PROG, MUS_SCALE
+- saved settings: baldy.music
+- functions: musChord, musPadInit, musPadSet, musNote, musKick, musHat, musSnare, musStep, musFrame
 
 ## 58_npc.js (84 lines)
 NPC SKIERS: people skiing the real runs, linking turns, then "riding up" to start another run
@@ -274,7 +286,7 @@ input
 menu
 - functions: showScreen
 
-## 78_settings.js (113 lines)
+## 78_settings.js (111 lines)
 settings: every tuned number is a player setting (search, per-row + per-group reset, presets)
 - state/config: FEEL_GROUPS, PRESETS
 - functions: settingsList, saveWorld, savePark, buildSettings, flashSet, fillReport, setPaused, lineEntry, startLine, buildLineList, signSpot, buildSigns, start

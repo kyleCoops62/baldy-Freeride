@@ -3741,7 +3741,7 @@ function airFollowStep(){if(S.pipeAir){pipeAirStep();return;} const vh=Math.hypo
   const tgt=S.ap0+(lp-S.ap0)*s, d=(tgt-S.apC)*Math.min(1.5,FEEL.airFollow); S.apC=tgt; airPitch(d,dx,dz);}
 function endButter(){const r=Math.abs(S.butterRot);S.butterRot=0;
   if(r>2.5){const deg=Math.round(r/Math.PI)*180;awardTrick(`${S.butterNose?'Nose':'Tail'} butter ${deg}`,deg*0.8+150,false);}}
-function takeoff(kind){
+function takeoff(kind){ BUS.emit('takeoff',{kind,late:!S.ground}); // 55_sound_fx
   S.toLean=input.lean; S.toFore=input.fore; S.airArm=kind==='pop'; // air control is armed by a pop, or by pressing a key in the air (a lean held off a roller is not a spin)
   const fwd=S.pipeZ&&S.ground?skiFwd(tmp2,normalAt(S.pos.x,S.pos.z,tmp3,0.1)):tmp2.set(Math.sin(S.psi),0,Math.cos(S.psi));
   S.switchTO=S.vel.dot(fwd)<-1;
@@ -3792,7 +3792,7 @@ function land(){ S.shS=1; S.shF=1;
   const vn=S.vel.dot(n); let impact=-vn; S.vel.addScaledVector(n,-vn);
   // a hop off a crest or roller just rides out: the body follows the snow, no landing judgement or powder stop
   const hop=S.airT<FEEL.hopAir&&Math.abs(S.spin)<0.6&&Math.abs(S.flip)<0.6&&impact<9;
-  S.ground=true; S.flexV-=Math.min(impact,12)*0.6; S.sinceLand=0; S.landImp=(S.landImp||0)+impact;
+  S.ground=true; S.flexV-=Math.min(impact,12)*0.6; S.sinceLand=0; S.landImp=(S.landImp||0)+impact; BUS.emit('land',{impact,air:S.airT}); // 55_sound_fx
   S.squash=Math.max(S.squash||0,Math.min(1,0.25+impact/11)*FEEL.landSquash); S.squashT=0; // hips drop a third to a half of standing height, then come back up
   S.puff=Math.max(S.puff||0,Math.min(1.2,impact/10)*FEEL.landSpray);
   const up=tmp.copy(Y).applyQuaternion(S.qAir);
@@ -4107,23 +4107,73 @@ function helmetCam(dt,sp){
     _hcU.set(Math.sin(Math.atan2(S.vel.x,S.vel.z)),0,Math.cos(Math.atan2(S.vel.x,S.vel.z))); _hcR.addScaledVector(_hcU,0.28).add(_hcF.set(0,0.12,0)); camera.position.lerp(_hcR,Math.min(1,sl*1.4));}}
   {const out=hcAir*CAM.airSteady>0.45; head.visible=goggles.visible=out; if(out)camera.layers.enable(3);} // floated up above you: show your head and pack again
 }
-// ---------- sound: wind that rises with speed (muffled under the helmet in helmet cam) + snow hiss under the skis ----------
-const AUD_DEF={master:0.8,wind:1,snow:1,helmetMuffle:1}; const AUD=Object.assign({},AUD_DEF); try{Object.assign(AUD,JSON.parse(localStorage.getItem('baldy.audio')||'{}'));}catch(e){}
-let AC=null, aW=null, aS=null, aB=null;
+// ---------- sound: every surface, landing, rail, crash, lift and the world is synthesized here (no samples, all original) ----------
+// v30 (Kyle "do all of them": sound was wind + one snow hiss). Continuous layers below follow the physics state each frame (updAudio);
+// one-shots (landings, pops, pole plants, crashes, trick stings) live in 55_sound_fx, the soundtrack in 57_music. All levels are settings (Settings > Sound).
+const AUD_DEF={master:0.8,wind:1,snow:1,helmetMuffle:1,carve:1,skid:1,powder:1,rail:1,fx:1,world:1,music:0.45,ui:0.7};
+const AUD=Object.assign({},AUD_DEF); try{Object.assign(AUD,JSON.parse(localStorage.getItem('baldy.audio')||'{}'));}catch(e){}
+function audSave(){try{localStorage.setItem('baldy.audio',JSON.stringify(AUD));}catch(e){}}
+let AC=null, aW=null, aS=null, aB=null, aC=null, aK=null, aP=null, aR=null, AN=null;
+// shared noise buffers: white-ish (bright surfaces) and brown (rumble). Built once; every voice reads them from a random offset
+function audNoise(sec,brown){const n=AC.createBuffer(1,Math.round(AC.sampleRate*sec),AC.sampleRate), d=n.getChannelData(0); let b=0;
+  for(let i=0;i<d.length;i++){const w=Math.random()*2-1; if(brown){b=0.985*b+0.015*w; d[i]=b*7;} else {b=0.97*b+0.03*w; d[i]=w*0.35+b*2.2;}} return n;}
+function audSrc(buf){const s=AC.createBufferSource(); s.buffer=buf; s.loop=true; s.start(0,Math.random()*buf.duration*0.9); return s;}
+// a filtered noise layer: src -> filters... -> gain -> bus
+function audLayer(buf,filters,bus){const L={g:AC.createGain(),f:[]}; L.g.gain.value=0; let n=audSrc(buf);
+  for(const [type,freq,Q] of filters){const f=AC.createBiquadFilter(); f.type=type; f.frequency.value=freq; if(Q!=null)f.Q.value=Q; n.connect(f); n=f; L.f.push(f);}
+  n.connect(L.g); L.g.connect(bus); return L;}
 function initAudio(){ if(AC)return; try{AC=new (window.AudioContext||window.webkitAudioContext)();}catch(e){return;}
-  const n=AC.createBuffer(1,AC.sampleRate*2,AC.sampleRate), d=n.getChannelData(0); let b=0; for(let i=0;i<d.length;i++){const w=Math.random()*2-1; b=0.97*b+0.03*w; d[i]=w*0.35+b*2.2;}
-  const src=()=>{const s=AC.createBufferSource(); s.buffer=n; s.loop=true; s.start(0,Math.random()*2); return s;};
-  AC.out=AC.createGain(); AC.out.connect(AC.destination); AC.rec=AC.createMediaStreamDestination(); AC.out.connect(AC.rec);
-  aW={f:AC.createBiquadFilter(),g:AC.createGain()}; aW.f.type='lowpass'; src().connect(aW.f); aW.f.connect(aW.g); aW.g.connect(AC.out); aW.g.gain.value=0;
-  aB={f:AC.createBiquadFilter(),g:AC.createGain()}; aB.f.type='lowpass'; aB.f.frequency.value=140; src().connect(aB.f); aB.f.connect(aB.g); aB.g.connect(AC.out); aB.g.gain.value=0;
-  aS={f:AC.createBiquadFilter(),g:AC.createGain()}; aS.f.type='bandpass'; aS.f.Q.value=0.7; src().connect(aS.f); aS.f.connect(aS.g); aS.g.connect(AC.out); aS.g.gain.value=0;}
+  AN={w:audNoise(2,false),b:audNoise(3,true)};
+  // master: a gentle compressor so a big landing over loud wind doesn't clip; rec taps the mix for clips (48_recording)
+  AC.comp=AC.createDynamicsCompressor(); AC.comp.threshold.value=-14; AC.comp.knee.value=10; AC.comp.ratio.value=3.5; AC.comp.attack.value=0.004; AC.comp.release.value=0.22;
+  AC.out=AC.createGain(); AC.out.gain.value=1; AC.out.connect(AC.comp); AC.comp.connect(AC.destination); AC.rec=AC.createMediaStreamDestination(); AC.comp.connect(AC.rec);
+  // buses: sfx (muffled by the helmet in helmet cam), world (lifts, birds), music, ui (trick stings; never muffled)
+  AC.sfxF=AC.createBiquadFilter(); AC.sfxF.type='lowpass'; AC.sfxF.frequency.value=20000; AC.sfx=AC.createGain(); AC.sfx.connect(AC.sfxF); AC.sfxF.connect(AC.out);
+  AC.world=AC.createGain(); AC.world.connect(AC.sfx); AC.mus=AC.createGain(); AC.mus.gain.value=0; AC.mus.connect(AC.out); AC.ui=AC.createGain(); AC.ui.connect(AC.out);
+  // a short mountain-air room: a generated decaying impulse, so landings and crashes have a little space round them
+  const ir=AC.createBuffer(2,Math.round(AC.sampleRate*1.4),AC.sampleRate); for(let c=0;c<2;c++){const d=ir.getChannelData(c); for(let i=0;i<d.length;i++){const t=i/AC.sampleRate; d[i]=(Math.random()*2-1)*Math.exp(-t*4.2)*(t<0.012?t/0.012:1);}}
+  AC.verb=AC.createConvolver(); AC.verb.buffer=ir; AC.verbIn=AC.createGain(); AC.verbIn.gain.value=0.16; AC.verbIn.connect(AC.verb); AC.verb.connect(AC.sfx);
+  aW=audLayer(AN.w,[['lowpass',900]],AC.out);                                   // wind past the ears (outside the helmet muffle: it IS the helmet's sound)
+  aB=audLayer(AN.b,[['lowpass',140]],AC.out);                                   // helmet buffeting
+  aS=audLayer(AN.w,[['bandpass',1800,0.7]],AC.sfx);                             // glide hiss: skis running flat on the snow
+  aC=audLayer(AN.w,[['highpass',1400,0.5],['peaking',3200,4]],AC.sfx); aC.f[1].gain.value=9; // carve: the edge cutting a clean line, a bright tearing hiss
+  aC.am=AC.createGain(); aC.am.gain.value=1; aC.g.disconnect(); aC.g.connect(aC.am); aC.am.connect(AC.sfx); // amplitude grain (set per frame): corduroy and crust crunch
+  aK=audLayer(AN.b,[['bandpass',420,0.6]],AC.sfx); aK.hi=audLayer(AN.w,[['bandpass',2400,1.1]],AC.sfx); // skid: low scrape + sideways spray
+  aP=audLayer(AN.b,[['lowpass',520,0.8]],AC.sfx);                               // powder: the deep soft rush round the boots
+  aR=audLayer(AN.w,[['bandpass',1250,14],['peaking',2750,12],['peaking',4300,10]],AC.sfx); aR.f[1].gain.value=14; aR.f[2].gain.value=10; // rail: steel resonances over the slide
+  aR.box=audLayer(AN.w,[['bandpass',760,3],['peaking',1500,4]],AC.sfx); aR.box.f[1].gain.value=6; // box: plastic top, duller
+}
 addEventListener('keydown',()=>{initAudio(); if(AC&&AC.state==='suspended')AC.resume();});
 addEventListener('pointerdown',()=>{initAudio(); if(AC&&AC.state==='suspended')AC.resume();});
-function updAudio(on){ if(!AC||!aW)return; const t=AC.currentTime, sp=on?S.vel.length():0, helm=camMode===1?AUD.helmetMuffle:0, m=AUD.master;
-  const wind=Math.min(1,(sp/32)**2)*AUD.wind*m; aW.g.gain.setTargetAtTime(wind*(0.45-0.15*helm),t,0.1); aW.f.frequency.setTargetAtTime((900+sp*45)*(1-0.6*helm),t,0.1);
+const _aud={grain:0,ph:0};
+function updAudio(on){ if(!AC||!aW)return; const t=AC.currentTime, sp0=on?S.vel.length():0, sp=sp0>=0&&sp0<1e4?sp0:0, helm=camMode===1?AUD.helmetMuffle:0, m=AUD.master;
+  AC.out.gain.setTargetAtTime(m,t,0.05); AC.sfx.gain.setTargetAtTime(AUD.fx,t,0.05); AC.world.gain.setTargetAtTime(AUD.world,t,0.1); AC.ui.gain.setTargetAtTime(AUD.ui,t,0.05);
+  AC.sfxF.frequency.setTargetAtTime(helm>0?20000-17500*helm:20000,t,0.08); // helmet cam: the snow under you is heard through the shell
+  const wind=Math.min(1,(sp/32)**2)*AUD.wind; aW.g.gain.setTargetAtTime(wind*(0.45-0.15*helm),t,0.1); aW.f[0].frequency.setTargetAtTime((900+sp*45)*(1-0.6*helm),t,0.1);
   aB.g.gain.setTargetAtTime(wind*helm*(0.9+0.5*Math.sin(t*7.3)*Math.sin(t*3.1)),t,0.05); // helmet buffeting
-  const snow=on&&S.ground&&!S.crashed?Math.min(1,sp/20)*(0.25+0.6*Math.min(1,(S.skid||0)/3)+(S.carving?0.25:0))*AUD.snow*m:0;
-  aS.g.gain.setTargetAtTime(snow*0.35*(1-0.35*helm),t,0.06); aS.f.frequency.setTargetAtTime(S.sink>0.05?900:S.carving?2600:1800,t,0.1);}
+  const grounded=on&&S.ground&&!S.crashed&&!S.rail&&!(typeof LR!=='undefined'&&LR.on);
+  const v=Math.min(1,sp/20), skid=Math.min(1,(S.skid||0)/3), carve=Math.min(1,S.carveEng||(S.carving?0.7:0)), pow=Math.min(1,Math.max(0,(S.sink||0)-0.03)/0.25);
+  let gr=0.6; try{gr=GROOM(S.pos.x,S.pos.z);}catch(e){} const hard=Math.max(0,(gr-0.5)*2); // groomed corduroy is firm and loud, ungroomed is soft
+  // glide: flat running, quieter while the edge takes over and in powder
+  const glide=grounded?v*(0.3+0.2*hard)*(1-0.6*carve)*(1-0.7*pow)*AUD.snow:0;
+  aS.g.gain.setTargetAtTime(glide*0.32,t,0.06); aS.f[0].frequency.setTargetAtTime(1500+500*hard+sp*12,t,0.1);
+  // carve: rises with edge angle and speed; on firm snow the corduroy gives it a fast grain
+  const edge=Math.min(1,Math.abs(S.carveEdge||S.lean||0)/0.9), cv=grounded?carve*(0.35+0.65*edge)*Math.min(1,sp/14)*(1-0.8*pow)*AUD.carve:0;
+  aC.g.gain.setTargetAtTime(cv*0.3,t,0.04); aC.f[1].frequency.setTargetAtTime(2600+900*edge+sp*20,t,0.08);
+  _aud.ph+=sp*0.9*(1/60); const cord=0.75+0.25*hard*Math.sin(_aud.ph*6.283*1.4)*Math.sin(_aud.ph*6.283*0.37); aC.am.gain.setTargetAtTime(cord,t,0.01);
+  // skid: scrape grows with sideways slide, brighter on hard snow
+  const sk=grounded?skid*Math.min(1,sp/8)*(0.6+0.4*hard)*(1-0.5*pow)*AUD.skid:0;
+  aK.g.gain.setTargetAtTime(sk*0.42,t,0.05); aK.hi.g.gain.setTargetAtTime(sk*0.22*(0.4+hard),t,0.05); aK.hi.f[0].frequency.setTargetAtTime(1800+sp*40,t,0.1);
+  // powder: deep rush, opens up as you plane
+  const pw=on&&S.ground&&!S.crashed?pow*Math.min(1,sp/10)*AUD.powder:0; aP.g.gain.setTargetAtTime(pw*0.5,t,0.08); aP.f[0].frequency.setTargetAtTime(380+sp*18,t,0.1);
+  // rail / box: the slide sings with speed; a wobble shakes it
+  const R=on&&S.rail, rv=R?Math.min(1,Math.abs(R.v||sp)/9):0, box=!!(R&&R.o&&RAILM[(R.o.p&&R.o.p.kind)|0]?.box), wob=Math.min(1,S.wobT||0);
+  aR.g.gain.setTargetAtTime(R&&!box?(0.22+0.2*rv)*(1+0.6*wob*Math.sin(t*41))*AUD.rail:0,t,0.02);
+  aR.box.g.gain.setTargetAtTime(R&&box?(0.25+0.2*rv)*AUD.rail:0,t,0.02);
+  for(const f of aR.f)f.detune.setTargetAtTime(rv*180,t,0.1);
+  if(typeof sfxFrame==='function')sfxFrame(on,sp,helm); // one-shots, world and lift sounds (55_sound_fx)
+  if(typeof musFrame==='function')musFrame(on); // soundtrack (57_music)
+}
 // ---------- clip recording (V): the game canvas + game sound, saved as a .webm ----------
 let recM=null, recC=[];
 function toggleRec(){ if(recM){recM.stop();return;}
@@ -4577,6 +4627,94 @@ system('cars',{step:11,name:'Cars: your wagon now, town traffic and more cars la
     .map(([k,lab,mn,mx,st])=>({g:'Car (G near your car)',lab,mn,mx,st,get:()=>CARF[k],set:v=>{CARF[k]=v;CARF.save();},def:CAR_DEF[k]}))});
 addEventListener('keydown',e=>{if(!(e.code==='KeyG'||e.code==='Enter'||e.code==='NumpadEnter')||e.repeat||!running||paused||ED.on)return; if(BOOT.on&&!CAR.in&&carNear()){BOOT.on=false;bootGear(false);} if(CAR.in)carLeave(); else if(carNear())carEnter(); else if(CAR.obj)flash('Your car is at the River Run lot',Math.round(Math.hypot(S.pos.x-CAR.x,S.pos.z-CAR.z))+' m away',1400);});
 
+// ---------- sound one-shots + world: landings, pops, pole plants, rails, crashes, trick stings, lifts, birds (v30) ----------
+// All synthesized on the fly from 46_sound's buses and noise buffers; nothing is sampled. Each voice is a few nodes that stop and are
+// collected when their envelope ends. SFX.voices caps how many play at once (a tumble down a cliff can't flood the graph).
+const SFX_DEF={landK:1,crashK:1,stingK:1,poleK:1,liftK:1,birds:1,maxVoices:24};
+const SFX=sysStore('baldy.sfx',SFX_DEF);
+const SFXS={live:0,crashNext:0,crashN:0,tp:-1,rail:null,lastTower:-1,towerD:1e9,birdT:3,hum:null,on:true};
+function sfxOk(n){ return AC&&AC.sfx&&AC.state!=='closed'&&SFXS.live+(n||1)<=SFX.maxVoices; } // n = voices the sound will start
+function sfxEnd(node,at){ SFXS.live++; node.onended=()=>{SFXS.live=Math.max(0,SFXS.live-1);}; node.stop(at); }
+// a pitched body hit: a sine that drops (the thump you feel in the boots)
+function sfxThump(g,f0,f1,dur,bus,verb){ if(!sfxOk()||g<0.005)return; const t=AC.currentTime, o=AC.createOscillator(), e=AC.createGain();
+  o.type='sine'; o.frequency.setValueAtTime(f0,t); o.frequency.exponentialRampToValueAtTime(Math.max(20,f1),t+dur);
+  e.gain.setValueAtTime(0.0001,t); e.gain.exponentialRampToValueAtTime(g,t+0.006); e.gain.exponentialRampToValueAtTime(0.0001,t+dur);
+  o.connect(e); e.connect(bus||AC.sfx); if(verb)e.connect(AC.verbIn); o.start(t); sfxEnd(o,t+dur+0.02); }
+// a filtered noise burst: crunch, spray, click
+function sfxBurst(g,type,freq,Q,att,dur,brown,bus,verb,pan){ if(!sfxOk()||g<0.005)return; const t=AC.currentTime, s=AC.createBufferSource(), f=AC.createBiquadFilter(), e=AC.createGain();
+  s.buffer=brown?AN.b:AN.w; f.type=type; f.frequency.value=freq; f.Q.value=Q;
+  e.gain.setValueAtTime(0.0001,t); e.gain.exponentialRampToValueAtTime(g,t+Math.max(0.002,att)); e.gain.exponentialRampToValueAtTime(0.0001,t+att+dur);
+  s.connect(f); f.connect(e); let out=e; if(pan&&AC.createStereoPanner){const p=AC.createStereoPanner(); p.pan.value=pan; e.connect(p); out=p;}
+  out.connect(bus||AC.sfx); if(verb)out.connect(AC.verbIn); s.start(t,Math.random()*1.5); sfxEnd(s,t+att+dur+0.02); }
+// a struck metal tone: a few inharmonic partials decaying at their own rates (rail clank, lift sheaves)
+function sfxMetal(g,base,dur,bus){ if(!sfxOk(4)||g<0.005)return; const t=AC.currentTime;
+  for(const [r,a,d] of [[1,1,1],[2.76,0.55,0.6],[5.4,0.3,0.35],[8.93,0.16,0.22]]){ const o=AC.createOscillator(), e=AC.createGain(); o.type='sine'; o.frequency.value=base*r;
+    e.gain.setValueAtTime(0.0001,t); e.gain.exponentialRampToValueAtTime(g*a,t+0.003); e.gain.exponentialRampToValueAtTime(0.0001,t+dur*d); o.connect(e); e.connect(bus||AC.sfx); o.start(t); sfxEnd(o,t+dur*d+0.02);} }
+// a soft plucked note for the trick sting (ui bus: not muffled by the helmet)
+function sfxPluck(g,freq,dur,delay){ if(!sfxOk(2))return; const t=AC.currentTime+(delay||0), o=AC.createOscillator(), o2=AC.createOscillator(), f=AC.createBiquadFilter(), e=AC.createGain();
+  o.type='triangle'; o2.type='sine'; o.frequency.value=freq; o2.frequency.value=freq*2.005; f.type='lowpass'; f.frequency.setValueAtTime(freq*7,t); f.frequency.exponentialRampToValueAtTime(freq*1.5,t+dur);
+  e.gain.setValueAtTime(0.0001,t); e.gain.exponentialRampToValueAtTime(g,t+0.008); e.gain.exponentialRampToValueAtTime(0.0001,t+dur);
+  o.connect(f); o2.connect(f); f.connect(e); e.connect(AC.ui); o.start(t); o2.start(t); sfxEnd(o,t+dur+0.02); sfxEnd(o2,t+dur+0.02); }
+// ---- events ----
+// landing: impact = speed into the snow (m/s, normal to it). Firm snow thumps and crunches, powder swallows it
+function sfxLand(d){ const imp=d.impact||0, k=SFX.landK, pow=Math.min(1,Math.max(0,(S.sink||0)-0.03)/0.25); if(imp<1.2)return;
+  const a=Math.min(1,(imp-1.2)/9);
+  sfxThump((0.12+0.5*a)*(1-0.7*pow)*k,95+30*a,42,0.16+0.12*a,null,a>0.4);
+  sfxBurst((0.08+0.3*a)*(1-0.5*pow)*k,'bandpass',900+700*(1-pow),0.9,0.003,0.09+0.08*a,false,null,a>0.5); // crunch of the edges biting
+  if(pow>0.05)sfxBurst((0.1+0.35*a)*pow*k,'lowpass',420,0.7,0.02,0.35+0.25*a,true,null,true);    // powder: a deep soft whump
+  if(d.air>0.6)sfxBurst(0.06*a*k,'highpass',3000,0.6,0.004,0.18,false);                             // a little spray hiss off the tails
+}
+// takeoff: the skis leave the snow (the pop's snap is bigger than rolling off a lip)
+function sfxTakeoff(d){ if(d.late)return; const sp=S.vel.length(), k=SFX.landK; sfxBurst((d.kind==='pop'?0.12:0.05)*Math.min(1,sp/12)*k,'bandpass',2200,1.2,0.002,0.06,false); }
+// crash: one big hit, then tumbling hits that thin out while S.crashed counts down, plus gear rattle
+function sfxCrash(){ const sp=S.vel.length(), a=Math.min(1,sp/18), k=SFX.crashK;
+  sfxThump((0.3+0.4*a)*k,110,38,0.32,null,true); sfxBurst((0.25+0.3*a)*k,'lowpass',700,0.7,0.004,0.45,true,null,true); sfxBurst(0.18*a*k,'highpass',2500,0.7,0.005,0.35,false);
+  SFXS.crashN=0; SFXS.crashNext=AC?AC.currentTime+0.18:0; }
+function sfxTumble(sp){ if(!AC||!S.crashed||SFXS.crashN>9||AC.currentTime<SFXS.crashNext)return; const a=Math.min(1,sp/14)*(1-SFXS.crashN/10), k=SFX.crashK;
+  sfxThump((0.08+0.3*a)*k,80+Math.random()*50,40,0.14+Math.random()*0.1,null,true); sfxBurst((0.06+0.2*a)*k,'bandpass',600+Math.random()*900,0.8,0.003,0.12+Math.random()*0.15,Math.random()<0.5,null,false,(Math.random()-0.5)*0.6);
+  if(Math.random()<0.5)sfxMetal(0.03*a*k,700+Math.random()*500,0.18); // a ski or pole knocking
+  SFXS.crashN++; SFXS.crashNext=AC.currentTime+0.12+Math.random()*0.22+SFXS.crashN*0.03; }
+// trick sting: notes from a major pentatonic; bigger tricks play more notes, the combo climbs the scale, a sketchy landing drops it
+const STING=[0,2,4,7,9,12,14,16,19,21,24];
+function sfxTrick(d){ if(!SFX.stingK)return; const big=d.total>=1500?3:d.total>=500?2:1, base=330*Math.pow(2,(d.sketchy?-5:0)/12), c=Math.min(5,S.combo||0);
+  for(let i=0;i<big;i++)sfxPluck(0.16*SFX.stingK*(i===big-1?1:0.8),base*Math.pow(2,STING[Math.min(STING.length-1,c+i*2)]/12),0.5+0.15*i,i*0.075); }
+function sfxRailOn(box,fromAir){ const k=SFX.landK; if(box){sfxThump(0.25*k,180,90,0.12); sfxBurst(0.12*k,'bandpass',700,1.2,0.002,0.08,false);}
+  else {sfxMetal((fromAir?0.16:0.08)*k,520,0.5); sfxBurst(0.08*k,'highpass',2500,1,0.002,0.05,false);} }
+function sfxRailOff(box){ const k=SFX.landK; if(box)sfxThump(0.08*k,160,90,0.08); else sfxMetal(0.05*k,640,0.25); sfxBurst(0.06*k,'bandpass',1100,0.9,0.003,0.08,false); }
+// pole plant: the basket tick into the snow
+function sfxPole(){ sfxBurst(0.09*SFX.poleK,'bandpass',3400,4,0.001,0.025,false); sfxBurst(0.05*SFX.poleK,'bandpass',1200,1,0.002,0.05,false); }
+// lifts: riding, each tower's sheave train clatters as your chair rolls through (5 quick metal knocks); boarding gives the seat's bump
+function sfxSheaves(k){ for(let i=0;i<5;i++)setTimeout(()=>{sfxMetal(0.05*k,240+i*9,0.2,AC.world); sfxThump(0.07*k,90,60,0.07,AC.world);},i*95); }
+function sfxLiftWorld(sp){ if(typeof LR==='undefined'||typeof towers==='undefined'||!AC)return; const k=SFX.liftK;
+  // the bullwheel hum of the nearest terminal (low drone, fades out by ~150 m)
+  if(!SFXS.hum&&AC.world){const o=AC.createOscillator(), o2=AC.createOscillator(), f=AC.createBiquadFilter(), g=AC.createGain(); o.type='sawtooth'; o.frequency.value=49; o2.type='triangle'; o2.frequency.value=98.6;
+    f.type='lowpass'; f.frequency.value=260; g.gain.value=0; o.connect(f); o2.connect(f); f.connect(g); g.connect(AC.world); o.start(); o2.start(); SFXS.hum={g};}
+  let dT=1e9; if(typeof _terms!=='undefined'){const p=camera.position; for(const tt of _terms){const d=Math.hypot(tt[0]-p.x,tt[1]-p.y,tt[2]-p.z); if(d<dT)dT=d;}}
+  if(SFXS.hum)SFXS.hum.g.gain.setTargetAtTime(0.09*k*Math.max(0,1-dT/150)**2,AC.currentTime,0.3);
+  if(!LR.on||!LR.r)return; // on a chair: sheaves at each tower
+  let best=1e9, bi=-1; const p=LR.cpos||skier.position; for(let i=0;i<towers.length;i++){const T=towers[i]; const d=(T[0]-p.x)**2+(T[2]-p.z)**2; if(d<best){best=d;bi=i;}}
+  best=Math.sqrt(best); if(bi===SFXS.lastTower&&best>SFXS.towerD&&SFXS.towerD<6&&!SFXS.fired){SFXS.fired=true; sfxSheaves(k);} // closest approach to a tower just passed
+  if(bi!==SFXS.lastTower){SFXS.lastTower=bi; SFXS.fired=false;} SFXS.towerD=best; }
+// birds: a few chirps now and then in daylight when you're slow among the trees (a quiet mountain is part of it)
+function sfxBirds(dt,sp){ if(!SFX.birds||!AC||typeof SKYS==='undefined'||SKYS.day<0.5||sp>8)return; SFXS.birdT-=dt; if(SFXS.birdT>0)return; SFXS.birdT=5+Math.random()*12;
+  let near=false; try{near=FOREST(S.pos.x,S.pos.z)>0.15;}catch(e){near=true;} if(!near)return;
+  const n=2+Math.floor(Math.random()*4), f0=2800+Math.random()*1800, pan=(Math.random()-0.5)*1.6;
+  for(let i=0;i<n;i++)setTimeout(()=>{ if(!sfxOk())return; const t=AC.currentTime, o=AC.createOscillator(), e=AC.createGain(), pn=AC.createStereoPanner?AC.createStereoPanner():null;
+    o.type='sine'; o.frequency.setValueAtTime(f0*(0.95+Math.random()*0.1),t); o.frequency.exponentialRampToValueAtTime(f0*(1.25+Math.random()*0.3),t+0.07);
+    e.gain.setValueAtTime(0.0001,t); e.gain.exponentialRampToValueAtTime(0.025*SFX.birds,t+0.01); e.gain.exponentialRampToValueAtTime(0.0001,t+0.09);
+    o.connect(e); if(pn){pn.pan.value=pan; e.connect(pn); pn.connect(AC.world);} else e.connect(AC.world); o.start(t); sfxEnd(o,t+0.11);},i*(120+Math.random()*80)); }
+// per frame from updAudio (46): edge-triggered sounds read straight from the physics state
+let _sfxLast=0;
+function sfxFrame(on,sp){ const now=performance.now(), dt=Math.min(0.1,(now-(_sfxLast||now))/1000); _sfxLast=now; if(!on)return;
+  const tp=S.fluid?S.fluid.tp:-1; if(tp>=0&&SFXS.tp<0&&S.ground)sfxPole(); SFXS.tp=tp;
+  const R=S.rail?S.rail.o:null, isBox=o=>!!RAILM[(o.p&&o.p.kind)|0]?.box; if(R&&!SFXS.rail)sfxRailOn(isBox(R),!!S.rail.fromAir); else if(!R&&SFXS.rail)sfxRailOff(isBox(SFXS.rail)); SFXS.rail=R;
+  if(S.crashed)sfxTumble(sp); sfxLiftWorld(sp); sfxBirds(dt,sp); }
+system('sound',{step:7,name:'Sound: snow, edges, landings, rails, crashes, lifts, music',status:'live',live:true,
+  init(){ BUS.on('land',d=>{if(AC)sfxLand(d);}); BUS.on('takeoff',d=>{if(AC)sfxTakeoff(d);}); BUS.on('crash',()=>{if(AC)sfxCrash();}); BUS.on('trick',d=>{if(AC)sfxTrick(d);});
+    BUS.on('lift-on',()=>{if(AC){sfxThump(0.2*SFX.liftK,120,60,0.15,AC.world); sfxMetal(0.05*SFX.liftK,300,0.3,AC.world);}}); },
+  settings:[...[['master','Master volume'],['music','Music'],['fx','Sound effects'],['ui','Trick sounds'],['world','World (lifts, birds)'],['wind','Wind'],['snow','Skis gliding'],['carve','Carving edge'],
+    ['skid','Skid / scrape'],['powder','Powder'],['rail','Rails and boxes'],['helmetMuffle','Helmet muffle in helmet cam']].map(([k,lab])=>({g:'Sound',lab:lab+' (0 off · 1 normal)',mn:0,mx:k==='master'?1:2,st:0.05,get:()=>AUD[k],set:v=>{AUD[k]=v;audSave();},def:AUD_DEF[k]})),
+    ...[['landK','Landing hits'],['crashK','Crash hits'],['stingK','Trick sting'],['poleK','Pole plants'],['liftK','Lift sounds'],['birds','Birds']].map(([k,lab])=>({g:'Sound',lab:lab+' (0 off · 1 normal)',mn:0,mx:2,st:0.05,get:()=>SFX[k],set:v=>{SFX[k]=v;SFX.save();},def:SFX_DEF[k]}))]});
 // ---------- BOOTPACK: B takes your skis off (they go on your back), walk or hike anywhere, B again to click back in ----------
 const BOOT_DEF={walk:1.5,run:2.7,climb:0.55,posthole:1.4,turn:2.4,cadence:1,stride:1,lift:1,arms:1,bob:1};
 const BOOTF=sysStore('baldy.boot',BOOT_DEF);
@@ -4620,6 +4758,63 @@ system('boot',{step:12,name:'Bootpacking',status:'live: B to take skis off and h
     .map(([k,lab,mn,mx,st])=>({g:'Bootpacking (B)',lab,mn,mx,st,get:()=>BOOTF[k],set:v=>{BOOTF[k]=v;BOOTF.save();},def:BOOT_DEF[k]}))});
 addEventListener('keydown',e=>{if(e.code!=='KeyB'||e.repeat||!running||paused||ED.on)return; bootToggle();});
 
+// ---------- music: an original generative soundtrack, played by the Web Audio synth (no samples, no recordings) ----------
+// v30 (Kyle: "make the game look crisp and fun to play"). A laid-back groove in D major / B minor that builds with how you ride:
+// standing still or on a lift it is a soft pad; skiing adds bass and a kick, speed adds hats, air and tricks bring in the arpeggio,
+// a crash pulls it back to the pad. Chords walk through a few progressions picked at random so it never loops the same 8 bars.
+// Volume: Settings > Sound > Music (0 turns it off). Tempo, swing and how fast it builds are settings too.
+const MUS_DEF={bpm:96,swing:0.12,build:1,pad:1,bass:1,drums:1,arp:1};
+const MUS=sysStore('baldy.music',MUS_DEF);
+const MUSS={next:0,step:0,bar:0,prog:0,chord:0,E:0,hype:0,pad:null,started:false};
+// chords as scale-degree roots in D major (0 = D) with a minor/major flag; four 4-chord progressions
+const MUS_PROG=[[[0,0],[5,1],[3,0],[4,0]],[[5,1],[3,0],[0,0],[4,0]],[[0,0],[4,0],[5,1],[3,0]],[[3,0],[0,0],[4,0],[5,1]]];
+const MUS_SCALE=[0,2,4,5,7,9,11];
+const musHz=(semi)=>146.83*Math.pow(2,semi/12); // D3
+function musChord(){const [r,mn]=MUS_PROG[MUSS.prog][MUSS.chord], root=MUS_SCALE[r]; return {root, third:root+(mn?3:4), fifth:root+7, sev:root+(mn?10:11)};}
+// pad: four detuned saws through a slow lowpass, retuned on each chord change
+function musPadInit(){const f=AC.createBiquadFilter(), g=AC.createGain(); f.type='lowpass'; f.frequency.value=700; f.Q.value=0.5; g.gain.value=0; f.connect(g); g.connect(AC.mus);
+  const os=[]; for(let i=0;i<4;i++){const o=AC.createOscillator(); o.type='sawtooth'; o.detune.value=(i-1.5)*7; o.connect(f); o.start(); os.push(o);} MUSS.pad={f,g,os};}
+function musPadSet(t){const c=musChord(), P=MUSS.pad, notes=[c.root-12,c.third,c.fifth,c.sev]; P.os.forEach((o,i)=>o.frequency.setTargetAtTime(musHz(notes[i]),t,0.08));}
+function musNote(t,hz,dur,g,type,cut){if(g<0.003)return; const o=AC.createOscillator(), f=AC.createBiquadFilter(), e=AC.createGain(); o.type=type||'triangle'; o.frequency.value=hz;
+  f.type='lowpass'; f.frequency.setValueAtTime(cut||hz*6,t); f.frequency.exponentialRampToValueAtTime(Math.max(80,hz*1.2),t+dur);
+  e.gain.setValueAtTime(0.0001,t); e.gain.exponentialRampToValueAtTime(g,t+0.01); e.gain.exponentialRampToValueAtTime(0.0001,t+dur);
+  o.connect(f); f.connect(e); e.connect(AC.mus); o.start(t); o.stop(t+dur+0.05);}
+function musKick(t,g){if(g<0.003)return; const o=AC.createOscillator(), e=AC.createGain(); o.frequency.setValueAtTime(120,t); o.frequency.exponentialRampToValueAtTime(42,t+0.14);
+  e.gain.setValueAtTime(g,t); e.gain.exponentialRampToValueAtTime(0.0001,t+0.22); o.connect(e); e.connect(AC.mus); o.start(t); o.stop(t+0.25);}
+function musHat(t,g,open){if(g<0.003||!AN)return; const s=AC.createBufferSource(), f=AC.createBiquadFilter(), e=AC.createGain(); s.buffer=AN.w; f.type='highpass'; f.frequency.value=7000;
+  const d=open?0.18:0.04; e.gain.setValueAtTime(g,t); e.gain.exponentialRampToValueAtTime(0.0001,t+d); s.connect(f); f.connect(e); e.connect(AC.mus); s.start(t,Math.random()); s.stop(t+d+0.02);}
+function musSnare(t,g){if(g<0.003||!AN)return; const s=AC.createBufferSource(), f=AC.createBiquadFilter(), e=AC.createGain(); s.buffer=AN.w; f.type='bandpass'; f.frequency.value=1800; f.Q.value=0.8;
+  e.gain.setValueAtTime(g,t); e.gain.exponentialRampToValueAtTime(0.0001,t+0.16); s.connect(f); f.connect(e); e.connect(AC.mus); s.start(t,Math.random()); s.stop(t+0.2);}
+// one 16th step: what plays depends on the energy E (0 still .. 1 flying) and hype (recent tricks)
+function musStep(t,k){const E=MUSS.E, H=MUSS.hype, c=musChord(), beat=k%4===0, half=k%8===0;
+  if(k===0){musPadSet(t);}
+  // bass: root on 1, fifth on the "and" of 2, octave pickup when riding hard
+  const B=MUS.bass*Math.min(1,E*2.2); if(k===0||k===8)musNote(t,musHz(c.root-12),0.42,0.16*B,'triangle',600); if(k===6)musNote(t,musHz(c.fifth-12),0.2,0.1*B,'triangle',500);
+  if(k===14&&E>0.55)musNote(t,musHz(c.root),0.12,0.08*B,'triangle',700);
+  // drums
+  const D=MUS.drums; if(E>0.18){if(half||(k===10&&E>0.6))musKick(t,0.3*D*Math.min(1,(E-0.18)*3)); if((k===4||k===12)&&E>0.4)musSnare(t,0.07*D*Math.min(1,(E-0.4)*3));}
+  if(E>0.5&&k%2===0)musHat(t,(k%4===2?0.045:0.025)*D*Math.min(1,(E-0.5)*3),false); if(E>0.8&&k===14)musHat(t,0.03*D,true);
+  // arpeggio: chord tones climbing over two octaves, brighter with hype
+  const A=MUS.arp*Math.max(0,Math.min(1,(H-0.15)*1.6)); if(A>0&&k%2===0){const tones=[c.root,c.third,c.fifth,c.sev,c.root+12,c.third+12,c.fifth+12,c.sev+12]; const n=tones[(k/2+MUSS.bar*3)%tones.length];
+    musNote(t,musHz(n+12),0.22,0.05*A,'square',2400+2000*H);}
+  if(beat&&Math.random()<0.04*E)musNote(t+0.02,musHz(c.fifth+24),0.3,0.02,'sine');}
+// per frame from updAudio (46_sound): schedule the next ~0.15 s of 16ths
+function musFrame(on){if(!AC||!AC.mus)return; const t=AC.currentTime, vol=AUD.music;
+  AC.mus.gain.setTargetAtTime(vol*0.55,t,0.4); if(vol<=0.001){MUSS.started=false; if(MUSS.pad)MUSS.pad.g.gain.setTargetAtTime(0,t,0.2); return;}
+  if(!MUSS.pad)musPadInit();
+  // energy: speed, air and tricks (smoothed so it breathes with the run, not every bump)
+  const sp0=on&&S.vel?S.vel.length():0, sp=sp0>=0&&sp0<1e4?sp0:0, lift=typeof LR!=='undefined'&&LR.on, air=on&&!S.ground&&!S.crashed;
+  let eT=lift||!on?0.05:Math.min(1,sp/26)*0.85+(air?0.2:0); if(S.crashed)eT=0.05; const r=eT>MUSS.E?0.25:0.08;
+  MUSS.E+=(eT-MUSS.E)*Math.min(1,r*MUS.build*(1/60)*4); MUSS.hype=Math.max(0,MUSS.hype-(1/60)*0.06)+(air&&S.airT>0.5?0.004:0);
+  MUSS.pad.g.gain.setTargetAtTime(0.03*MUS.pad*(0.6+0.4*(1-MUSS.E)),t,0.5); MUSS.pad.f.frequency.setTargetAtTime(500+1400*MUSS.E+600*MUSS.hype,t,0.4);
+  const sixteenth=60/MUS.bpm/4; if(!MUSS.started||MUSS.next<t-0.2){MUSS.started=true; MUSS.next=t+0.05; MUSS.step=0;}
+  while(MUSS.next<t+0.15){const k=MUSS.step%16, sw=k%2?MUS.swing*sixteenth:0; musStep(MUSS.next+sw,k);
+    MUSS.next+=sixteenth; MUSS.step++; if(MUSS.step%16===0){MUSS.bar++; MUSS.chord=(MUSS.chord+1)%4; if(MUSS.chord===0&&MUSS.bar%8===0)MUSS.prog=Math.floor(Math.random()*MUS_PROG.length);}}}
+system('music',{step:7,name:'Music: original generative soundtrack that builds with how you ride',status:'live',live:true,
+  init(){BUS.on('trick',d=>{MUSS.hype=Math.min(1,MUSS.hype+0.15+Math.min(0.4,(d.total||0)/3000));}); BUS.on('crash',()=>{MUSS.hype*=0.3; MUSS.E*=0.4;});},
+  settings:[['bpm','Music tempo (beats a minute)',70,140,1],['swing','Music swing (0 straight)',0,0.4,0.01],['build','How fast the music builds with speed and tricks',0.2,3,0.1],
+    ['pad','Music pad level',0,2,0.05],['bass','Music bass level',0,2,0.05],['drums','Music drums level',0,2,0.05],['arp','Music arpeggio level (comes in with tricks)',0,2,0.05]]
+   .map(([k,lab,mn,mx,st])=>({g:'Sound',lab,mn,mx,st,get:()=>MUS[k],set:v=>{MUS[k]=v;MUS.save();},def:MUS_DEF[k]}))});
 // ---------- NPC SKIERS: people skiing the real runs, linking turns, then "riding up" to start another run ----------
 const NPC_DEF={count:60,speed:1,turns:1,show:900,near:6,nearDist:160};
 const NPCF=sysStore('baldy.npc',NPC_DEF);
@@ -5725,8 +5920,6 @@ function settingsList(){const L=[], fu=Object.fromEntries(FEEL_UI.map(r=>[r[0],r
   C2('fov','Lens width (°)',60,150,1); C2('fisheye','Fisheye bend',0,1,0.05); C2('pitch','Mount tilt down (°)',-10,70,1); C2('roll','Horizon tilts with body',0,1,0.05);
   C2('shake','Shake',0,3,0.05); C2('stiff','Mount stiffness',4,80,1); C2('near','Hide body closer than (m)',0.01,0.8,0.01); C2('airSteady','Steady view in the air',0,1,0.05); C2('airPitch','Air view tilt down (°)',0,80,1); C2('steepUp','Tilt up on steep slopes (°)',0,40,1); C2('switchLook','Riding switch: look over your shoulder where you are going',0,1,0.05); C2('crouchUp','Tilt up in a deep crouch or landing (°)',0,50,1);
   C2('chestOut','Mount distance in front of chest (m)',0.05,0.5,0.01); C2('up','Mount height (m)',-0.6,0.4,0.01); C2('fwd','Mount forward (m)',-0.5,0.5,0.01);
-  const A2=(k,lab,mn,mx,st)=>L.push({g:'Sound',lab,mn,mx,st,get:()=>AUD[k],set:v=>{AUD[k]=v;try{localStorage.setItem('baldy.audio',JSON.stringify(AUD));}catch(e){}},def:AUD_DEF[k]});
-  A2('master','Master volume',0,1.5,0.05); A2('wind','Wind',0,2,0.05); A2('snow','Snow under skis',0,2,0.05); A2('helmetMuffle','Helmet cam muffle',0,1,0.05);
   for(const [k,lab,mn,mx,st] of [['res','3D map terrain detail',0.4,2,0.1],['trees','3D map trees shown',0,1,0.05],['overlay','3D map run/cliff sharpness',0.5,2,0.25],['relief','3D map relief shading',0,2,0.05]])
     L.push({g:'Heli map (reopen to apply)',lab,mn,mx,st,get:()=>MAP3D[k],set:v=>{MAP3D[k]=v;MAP3D.save();H3.built=false;if(h3S){h3S.traverse(o=>{if(o.geometry)o.geometry.dispose();});h3l.innerHTML='';h3Labels=[];}},def:MAP3D_DEF[k]});
   const TW=(k,lab,mn,mx,st,geo)=>L.push({g:'Towns',lab,mn,mx,st,get:()=>TOWN[k],set:v=>{TOWN[k]=v;saveTown(); geo?townRebuild():townLive();},def:TOWN_DEF[k]});
