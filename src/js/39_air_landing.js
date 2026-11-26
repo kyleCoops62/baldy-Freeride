@@ -48,15 +48,27 @@ function rotCap(flip){const k=Math.pow(Math.max(0.3,flip?0.6+0.4*SK.spin:SK.spin
 function rotCapTO(){S.spinV=softCap(S.spinV,rotCap(0)); S.flipV=softCap(S.flipV,rotCap(1)); S.shS=1; S.shF=1;}
 // landing assist the way a real rider times a spin: pick the next clean finish (a 180 for spins, a full turn for flips) that tucking or
 // opening up can reach, ease the body shape (sh: <1 tucked, >1 open) toward it, and only nudge the momentum itself for what the body can't make
-function rotPace(ang,L,I0,sh,tl,step,lo,dt,Lmax){const out=_rotP; out.sh=sh; out.L=L; const base=Math.abs(L)/I0, s=Math.sign(L)||Math.sign(ang)||1, a=ang*s, hi=1+FEEL.openUp;
-  const proj=a+base/sh*tl, n0=Math.max(0,Math.floor(proj/step)); let bt=0, bc=1e9, bsh=1;
-  for(let n=n0;n<=n0+1;n++){const tgt=n*step; if(tgt<=a+0.01)continue; const need=(tgt-a)/tl, shN=base/need, ok=shN>=lo&&shN<=hi, Lreq=need*I0*Math.min(hi,Math.max(lo,shN));
-    const c=(ok?0:10)+(Lreq>Math.max(Lmax,Math.abs(L))*1.02?20:0)+Math.abs(Math.log(shN))-(n>n0?0.05:0); if(c<bc){bc=c;bt=need;bsh=shN;}}
-  if(bc>=1e9)return out;
-  const shT=Math.min(hi,Math.max(lo,bsh)), ka=Math.min(1,FEEL.assist/0.45); out.sh=sh+(shT-sh)*Math.min(1,dt/FEEL.bodyTime*ka);
+// tl = time to finish in; tp = the time the trick was thrown for (the whole air): it picks how many turns you go for, so finishing early means pulling in tighter, not a smaller trick
+function rotPace(ang,L,I0,sh,tl,step,lo,dt,Lmax,tp){const out=_rotP; out.sh=sh; out.L=L; const base=Math.abs(L)/I0, s=Math.sign(L)||Math.sign(ang)||1, a=ang*s, hi=1+FEEL.openUp;
+  const proj=a+base/sh*(tp||tl), n0=Math.max(0,Math.floor(proj/step)); let bt=0, bc=1e9, bsh=1;
+  for(let n=n0;n<=n0+1;n++){const tgt=n*step; if(tgt<=a+0.01)continue; const T=tp||tl, need=(tgt-a)/T, shN=base/need, ok=shN>=lo&&shN<=hi, Lreq=need*I0*Math.min(hi,Math.max(lo,shN));
+    const late=tp&&base/((tgt-a)/tl)<lo&&Math.max(Lmax,Math.abs(L))<(tgt-a)/tl*I0*lo?3:0; // needs more than a full tuck to be round early: a smaller clean trick beats a late one
+    const c=(ok?0:10)+late+(Lreq>Math.max(Lmax,Math.abs(L))*1.02?20:0)+Math.abs(Math.log(shN))-(n>n0?0.05:0); if(c<bc){bc=c;bt=(tgt-a)/tl;bsh=base/bt;}} // pick with the whole air, time it to finish early
+  out.ok=bc<10; if(bc>=1e9)return out;
+  const shT=Math.min(hi,Math.max(lo,bsh)), ka=Math.min(1,FEEL.assist/0.45); out.sh=sh+(shT-sh)*Math.min(1,dt/FEEL.bodyTime*ka*(tl<0.3?3:1)); // quicker near the end: the body holds the shape the finish needs
   if(bsh<lo||bsh>hi){const k=Math.min(1,FEEL.assist*2.2*dt), Lt=Math.min(bt*I0*out.sh,Math.max(Lmax,Math.abs(L))); out.L=L+(s*Lt-L)*k;} // never more momentum than a real pop gives
   return out;}
-const _rotP={sh:1,L:0};
+const _rotP={sh:1,L:0,ok:true};
+// near a clean finish (just short of it or just past it) and the one after is out of reach even tucked all the way: settle on this one instead of going for it and landing short
+function rotShort(ang,L,I0,step,tl,lo){const a=ang*(Math.sign(L)||1), up=Math.ceil(a/step-1e-3)*step, dn=up-step, before=up-a<0.3*step, after=a-dn<0.3*step&&a>0.5*step;
+  return (before||after)&&a+Math.abs(L)/(I0*lo)*Math.max(0,tl-0.03)<(before?up+step:up);}
+// last beat before touchdown: finish on the clean multiple (step) and open right up, so the rider spots the landing still, not mid-turn.
+// If you are short, stay tucked (down to lo) until it is round; once it is, open up (hi) and FEEL.settle bleeds off what is left so you don't over-turn.
+function rotSettle(ang,L,I0,sh,step,dt,tl,Lmax,lo){const out=_rotP, hi=1+FEEL.openUp, s=Math.sign(L)||1, a=ang*s, k=FEEL.settle*Math.min(1,FEEL.assist/0.45), aL=Math.abs(L), t=Math.max(0.04,tl-0.03);
+  // the finish ahead if pulling in still gets you there by touchdown, else the one just passed (stop and land a touch over)
+  const up=Math.ceil(a/step-1e-3)*step, dn=up-step, reach=a+aL/(I0*lo)*t, tgt=(reach>=up||up-reach<a-dn)?up:dn, rem=tgt-a, need=rem/t;
+  const shT=need>1e-3?Math.min(hi,Math.max(lo,aL/(I0*need*1.05))):hi; out.sh=sh+(shT-sh)*Math.min(1,4*dt/FEEL.bodyTime);
+  const rate=aL/(I0*out.sh), top=Math.min(Math.max(rate,need*1.05),Math.max(Lmax,aL)/(I0*out.sh)), want=rem>0?Math.min(top,rem*k):rate*Math.max(0,1-k*dt); out.L=s*want*I0*out.sh; return out;} // a touch over: bleed it off smoothly, no sudden stop
 function land(){ S.shS=1; S.shF=1;
   S.pipeLast=S.pipeAir; S.pipeAir=null; S.pipeZ=pipeKeep(pipeAt(S.pos.x,S.pos.z));
   normalAt(S.pos.x,S.pos.z,n,Math.max(FEEL.foot,1.2));

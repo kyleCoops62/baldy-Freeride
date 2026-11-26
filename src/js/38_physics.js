@@ -203,9 +203,14 @@ function step(dt){
       if((S.tLandK-=dt)<=0){S.tLandK=0.05; S.tLand=predictLand();}
       else S.tLand-=dt;
       const tl=S.tLand;
-      if(tl>0.12&&tl<4){
-        if(Math.abs(spinR)>1.2||Math.abs(S.spin)>1){const r=rotPace(S.spin,S.spinV,I0s,S.shS||1,tl,Math.PI,(1-FEEL.tuckSpin)/I0s,dt,LsM); S.shS=r.sh; S.spinV=r.L;}
-        if(Math.abs(flipR)>1.2||Math.abs(S.flip)>1.2){const r=rotPace(S.flip,S.flipV,I0f,S.shF||1,tl,2*Math.PI,(1-FEEL.tuckFlip)/I0f,dt,LfM); S.shF=r.sh; S.flipV=r.L;}
+      // a real rider finishes the rotation a beat early (FEEL.spotLead), opens up and spots the landing, instead of still turning at touchdown
+      const tf=tl-FEEL.spotLead;
+      if(tf>0.06&&tl<4){
+        if(Math.abs(spinR)>1.2||Math.abs(S.spin)>1){let r=rotPace(S.spin,S.spinV,I0s,S.shS||1,tf,Math.PI,(1-FEEL.tuckSpin)/I0s,dt,LsM,tl); if(!r.ok&&rotShort(S.spin,S.spinV,I0s,Math.PI,tl,(1-FEEL.tuckSpin)/I0s))r=rotSettle(S.spin,S.spinV,I0s,S.shS||1,Math.PI,dt,tf,LsM,(1-FEEL.tuckSpin)/I0s); S.shS=r.sh; S.spinV=r.L;}
+        if(Math.abs(flipR)>1.2||Math.abs(S.flip)>1.2){let r=rotPace(S.flip,S.flipV,I0f,S.shF||1,tf,2*Math.PI,(1-FEEL.tuckFlip)/I0f,dt,LfM,tl); if(!r.ok&&rotShort(S.flip,S.flipV,I0f,2*Math.PI,tl,(1-FEEL.tuckFlip)/I0f))r=rotSettle(S.flip,S.flipV,I0f,S.shF||1,2*Math.PI,dt,tf,LfM,(1-FEEL.tuckFlip)/I0f); S.shF=r.sh; S.flipV=r.L;} // no clean finish by pacing: settle on the nearest one you can make
+      } else if(tl>0&&tf<=0.06){
+        if(Math.abs(S.spin)>1){const r=rotSettle(S.spin,S.spinV,I0s,S.shS||1,Math.PI,dt,tl,LsM,(1-FEEL.tuckSpin)/I0s); S.shS=r.sh; S.spinV=r.L;}
+        if(Math.abs(S.flip)>1.2){const r=rotSettle(S.flip,S.flipV,I0f,S.shF||1,2*Math.PI,dt,tl,LfM,(1-FEEL.tuckFlip)/I0f); S.shF=r.sh; S.flipV=r.L;}
       }
       airFollowStep();
       // spotting: in the last moment you see the landing and your body pulls into line with the slope
