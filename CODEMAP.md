@@ -99,10 +99,17 @@ lifts (OpenStreetMap aerialway lines via Overture Maps)
 - state/config: STEEL, LIFTR, TERM
 - functions: nearLiftBox, mergeColored, towerGeo, terminalGeo, chairGeo, cabinGeo, lowSki, seatedGeo, seatedGeoLo, buildLifts, gltfParts, instParts, termModels, updateTerms, liftModels, updateLifts
 
+<<<<<<< HEAD
 ## 25_towns.js (257 lines)
 TOWNS: Ketchum, Sun Valley Village, Hailey, Bellevue (OpenStreetMap streets + buildings, streamed with distance LOD)
 - state/config: TOWNS, MAINROADS, TT, RD, LANDMARK, TPAL, BERM
 - functions: roadNear, townStarts, townCar, ttKey, ttDrop, townsInit, rdBuild, rdAt, townMats, ttFlip, rectDecomp, bGround, bOBB, townGeo, ttRoadMask, ttOnRoad, roadGeo, riverGeo, ttBuild, ttFree, updateTowns, roadMask, nearBuilding, worldForce
+=======
+## 25_towns.js (392 lines)
+TOWNS: Ketchum, Sun Valley Village, Hailey, Bellevue (OpenStreetMap streets + buildings, streamed with distance LOD)
+- state/config: TOWNS, MAINROADS, TT, RD, TOWN_DEF, TOWN, WALLMAT, WL, RES_T, COM_T, TCORE, LANDMARK, BERM
+- functions: roadNear, townStarts, townCar, ttKey, ttDrop, townsInit, rdBuild, rdAt, saveTown, townRebuild, townRebuildNow, townPlanIdle, townLive, townCore, wallLook, wallArray, wallArrayLoad, townMats, ttFlip, bGround, bOBB, roofPlan, ttRun, townGeo, ttRoadMask, ttOnRoad, roadGeo, riverGeo, ttCommit, ttBuild, ttStep, ttFree, updateTowns, roadMask, nearBuilding, worldForce
+>>>>>>> origin/main
 
 ## 26_helicopter.js (13 lines)
 helicopter
