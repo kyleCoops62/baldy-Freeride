@@ -184,14 +184,18 @@ function step(dt){
     const sp=S.vel.length(); S.vel.addScaledVector(S.vel,-dragK()*sp*dt);
     // angular momentum: tucking or grabbing pulls you in and spins you faster, opening up slows you
     // tucking pulls your mass in and speeds the rotation; a grab adds style but costs a little rotation
-    const I=1-0.25*(S.airTuck?S.crouch:0)-0.08*S.crouch, gk=1; // a real tuck pulls you in; the crouch left over from the pop barely counts // grabbing no longer slows the spin
+    // v29: spins and flips have their own inertia (a tuck pulls knees and arms in: ~1.3x faster twisting, ~1.55x faster flipping);
+    // S.shS/S.shF = the landing assist's own body shape (<1 tucked, >1 opened up) to time the rotation, like a real rider spotting the landing
+    const tk=S.airTuck?S.crouch:0.3*S.crouch, I0s=1-FEEL.tuckSpin*tk, I0f=1-FEEL.tuckFlip*tk, Is=I0s*(S.shS||1), If=I0f*(S.shF||1);
     // air control (Kyle 11-26: "sometimes I spin fine, sometimes I barely move"): a spin or flip started in the air now gets
     // you round (~360° on a 1.2 s air); a wind-up on the snow still spins faster and further
     const capS=FEEL.airSpinCap*FEEL.airCtl, capF=FEEL.airFlipCap*FEEL.airCtl;
     if(!S.airArm&&(Math.abs(input.lean-(S.toLean||0))>0.3||Math.abs(input.fore-(S.toFore||0))>0.3))S.airArm=true;
-    const arm=S.airArm?1:0.15, ds=-S.lean*arm*FEEL.airSpinRate*FEEL.airCtl*SK.spin*dt; if(Math.abs(S.airAdd+ds)<capS){S.spinV+=ds;S.airAdd+=ds;}
-    const df=(S.cork?0:1)*S.fore*arm*FEEL.airFlipRate*FEEL.airCtl*(0.6+0.4*SK.spin)*dt; if(Math.abs(S.airAddF+df)<capF){S.flipV+=df;S.airAddF+=df;}
-    const spinR=S.spinV/I*gk, flipR=S.flipV/I*gk;
+    // you can't make new rotation out of nothing in the air: what you add swinging your arms stays under FEEL.airOver x the take-off top rate
+    const LsM=rotCap(0)*FEEL.airOver, LfM=rotCap(1)*FEEL.airOver, under=(v,d,m)=>Math.abs(v+d)<m||Math.abs(v+d)<Math.abs(v);
+    const arm=(S.airArm?1:0.15)*Math.max(0,Math.min(1,(FEEL.airAddT-S.airT)/0.15)), ds=-S.lean*arm*FEEL.airSpinRate*FEEL.airCtl*SK.spin*dt; if(Math.abs(S.airAdd+ds)<capS&&under(S.spinV,ds,LsM)){S.spinV+=ds;S.airAdd+=ds;}
+    const df=(S.cork?0:1)*S.fore*arm*Math.min(1,S.airT/0.3)*FEEL.airFlipRate*FEEL.airCtl*(0.6+0.4*SK.spin)*dt; if(Math.abs(S.airAddF+df)<capF&&under(S.flipV,df,LfM)){S.flipV+=df;S.airAddF+=df;}
+    const spinR=S.spinV/Is, flipR=S.flipV/If;
     if(S.cork){const pr=Math.max(0,Math.min(1,S.airT/Math.max(0.2,S.airT+Math.max(0.05,S.tLand||0.5)))), t=FEEL.corkTilt*Math.PI/180*Math.sin(Math.PI*pr)*S.cork; // axis leans over mid-air, upright for take-off and landing
       _corkAx.set(0,Math.cos(t),-Math.sin(t)); qa.setFromAxisAngle(_corkAx,spinR*dt); S.qAir.multiply(qa);}
     else {qa.setFromAxisAngle(Y,spinR*dt); S.qAir.multiply(qa);
@@ -204,10 +208,8 @@ function step(dt){
       else S.tLand-=dt;
       const tl=S.tLand;
       if(tl>0.12&&tl<4){
-        if(Math.abs(spinR)>1.2||Math.abs(S.spin)>1){const proj=S.spin+spinR*tl, tgt=Math.round(proj/Math.PI+0.18*Math.sign(spinR))*Math.PI, need=(tgt-S.spin)/tl;
-          const k=Math.min(1,FEEL.assist*2.2*dt); S.spinV+=(need*I/gk-S.spinV)*k;}
-        if(Math.abs(flipR)>1.2||Math.abs(S.flip)>1.2){const proj=S.flip+flipR*tl, tgt=Math.round(proj/(2*Math.PI)+0.12*Math.sign(flipR))*2*Math.PI, need=(tgt-S.flip)/tl;
-          const k=Math.min(1,FEEL.assist*2.2*dt); S.flipV+=(need*I/gk-S.flipV)*k;}
+        if(Math.abs(spinR)>1.2||Math.abs(S.spin)>1){const r=rotPace(S.spin,S.spinV,I0s,S.shS||1,tl,Math.PI,(1-FEEL.tuckSpin)/I0s,dt,LsM); S.shS=r.sh; S.spinV=r.L;}
+        if(Math.abs(flipR)>1.2||Math.abs(S.flip)>1.2){const r=rotPace(S.flip,S.flipV,I0f,S.shF||1,tl,2*Math.PI,(1-FEEL.tuckFlip)/I0f,dt,LfM); S.shF=r.sh; S.flipV=r.L;}
       }
       airFollowStep();
       // spotting: in the last moment you see the landing and your body pulls into line with the slope
