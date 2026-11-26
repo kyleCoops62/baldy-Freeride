@@ -1,5 +1,5 @@
 // pipe (no browser): superpipe ride harness. node tests/pipe.mjs [scenario] from a dir with npm/package (three 0.160).
-// Loads the real 13_height, 14_superpipe, 36_state_feel, 38_physics, 39_air_landing and 63_superpipe_ride on a synthetic
+// Loads the real 13_height, 14_superpipe, 36_state_feel, 38_physics, 38b_speed_check, 39_air_landing and 63_superpipe_ride on a synthetic
 // 17° slope with one pipe on it, then rides it with a simple bot and prints every wall hit: height out of the coping, air time,
 // landing result + trick name, speed, and how the body is lined up at touchdown. Env FJ / PJ = JSON overrides for FEEL / PIPEF.
 import fs from 'fs'; import path from 'path'; import os from 'os'; import {pathToFileURL} from 'url';
@@ -24,6 +24,7 @@ const terrainColor=(x,z,n,c)=>c.setRGB(1,1,1), snowMat=null;
 ${rd('14_superpipe.js')}
 ${rd('36_state_feel.js')}
 ${rd('38_physics.js')}
+${rd('38b_speed_check.js')}
 ${rd('39_air_landing.js')}
 ${rd('53_air_tricks.js')}
 ${rd('63_superpipe_ride.js')}

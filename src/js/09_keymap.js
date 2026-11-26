@@ -2,7 +2,7 @@
 // Works as a translation layer in front of the whole game: a press of your chosen key is handed on as the action's default key,
 // so every system keeps listening for its usual code. Saved in this browser (baldy.keys). Gamepad and touch are unchanged.
 const KEYACTS=[['Carve / spin left','KeyA'],['Carve / spin right','KeyD'],['Fore (tuck, front flip, bio)','KeyW'],['Aft (brake, backflip, cork)','KeyS'],
-  ['Pop · tuck in the air','Space'],['Grab','ShiftLeft'],['Pole push','KeyE'],['Butter 180','KeyQ'],['Slow time','KeyF'],['Camera','KeyC'],['Helicopter map','KeyH'],
+  ['Pop · tuck in the air','Space'],['Grab','ShiftLeft'],['Pole push','KeyE'],['Butter 180','KeyQ'],['Speed check','KeyX'],['Slow time','KeyF'],['Camera','KeyC'],['Helicopter map','KeyH'],
   ['Reset','KeyR'],['Skis off (hike)','KeyB'],['Car','KeyG'],['Record clip','KeyV'],['Replay','KeyY'],['Photo mode','KeyO'],['Jump customizer','KeyJ'],['Speedometer','KeyU'],['Keys help','KeyK'],['Challenges','KeyN']];
 const KMAP=(()=>{try{return JSON.parse(localStorage.getItem('baldy.keys')||'{}')||{};}catch(e){return {};}})(); // default code -> your code
 let KM_T=null, kmListen=null;

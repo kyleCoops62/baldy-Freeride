@@ -2,13 +2,19 @@
 // Inspired by body-driven ski sims: no trick buttons for rotation. Spins and flips come from how you
 // wind up and pop at takeoff; in the air you can only tuck (spin faster) or open up (slow down).
 const smooth01=(a,b,x)=>{const t=Math.min(1,Math.max(0,(x-a)/(b-a)));return t*t*(3-2*t);};
+// slow-speed feel (Kyle 11-26: "when you're going too slow, you can't turn and lean too far forward, and it messes with your skiing"): holding W or S
+// while steering slow used to drop you into a butter, so the skis spun on the spot (275° in 2 s) while you kept sliding straight, flipped you
+// to switch and reversed A/D. Now butters only start once you are moving (FEEL.butterMin m/s); below that W/S + A/D is a plain pivot turn,
+// and a butter in progress no longer flips you to switch mid-spin. FEEL.slowStance keeps the drawn body over the feet when slow (40_body_pose).
+FEEL_DEF.butterMin=5; if(FEEL.butterMin==null)FEEL.butterMin=5; FEEL_DEF.slowStance=1; if(FEEL.slowStance==null)FEEL.slowStance=1;
+FEEL_UI.push(['butterMin','Butters (W or S + A/D) start above this speed; slower, that is a normal pivot turn (m/s)',0,10,0.5],['slowStance','Slow: stay centred over your feet instead of leaning the whole way forward or back (0 = lean fully)',0,1,0.05]);
 function pickGrab(){const l=S.lean,f=S.fore;
   if(f>0.5)return 'Mute'; if(f<-0.5)return 'Tail'; if(l<-0.5)return 'Japan'; if(l>0.5)return 'Blunt'; return 'Safety';}
 function step(dt){
   // lean eases in and out (exponential approach) so linked turns flow instead of snapping edge to edge
   // lean follows a critically damped spring: no snap at the start of an edge change, no lag at the end
   // riding switch: A/D steer where you are GOING (screen left/right behind you), so on the snow the lean flips into the rider's own frame
-  if(S.ground){const vfw=S.pipeZ?S.vel.dot(skiFwd(tmp2,normalAt(S.pos.x,S.pos.z,n,0.1))):S.vel.x*Math.sin(S.psi)+S.vel.z*Math.cos(S.psi); if(vfw<-1.5)S.swRide=true; else if(vfw>1.5)S.swRide=false;} else if(!S.ground&&S.airT>0.05)S.swRide=false;
+  if(S.ground&&!(Math.abs(S.butterRot||0)>0.01)){const vfw=S.pipeZ?S.vel.dot(skiFwd(tmp2,normalAt(S.pos.x,S.pos.z,n,0.1))):S.vel.x*Math.sin(S.psi)+S.vel.z*Math.cos(S.psi); if(vfw<-1.5)S.swRide=true; else if(vfw>1.5)S.swRide=false;} else if(!S.ground&&S.airT>0.05)S.swRide=false;
   const inLean=input.lean*(S.swRide&&S.ground&&FEEL.switchSteer?-1:1);
   {const rel=Math.abs(inLean)<Math.abs(S.lean)-0.05&&Math.sign(inLean||S.lean)===Math.sign(S.lean); const w=FEEL.leanEase*(input.analog?1.8:1)*1.55/Math.max(0.35,FEEL.inSmooth)*(rel?0.62:1)*(Math.abs(inLean)>0.3&&Math.sign(inLean)!==Math.sign(S.lean)&&Math.abs(S.lean)>0.05?FEEL.edgeSnap:1); // edge-to-edge crossovers are quicker than small corrections
    if(FEEL.inSmooth<0.05){const ek=1-Math.exp(-dt*FEEL.leanEase*(input.analog?1.8:1));S.lean+=(inLean-S.lean)*ek;S.fore+=(input.fore-S.fore)*ek;S.leanV=S.foreV=0;}
@@ -42,6 +48,7 @@ function step(dt){
   if(input.grab&&!S.ground&&!S.crashed){ if(!S.grab)S.grab=pickGrab(); S.grabAmt=Math.min(1,S.grabAmt+dt*(S.airTuck||S.crouch>0.85?14:3)); if(S.grabAmt>0.85){S.airGrab=S.grab;S.grabT+=dt;}}
   else {S.grabAmt=Math.max(0,S.grabAmt-dt*7); if(!input.grab)S.grab=null;}
 
+  chkStep(dt); // speed check: a little hip turn that scrubs speed (38b_speed_check)
   if(S.crashed){crashStep(dt); return;} // a wipeout is a real rigid body now (61_crash_ragdoll)
   S.comboT+=dt;
   if(S.rail){railStep(dt);return;}
@@ -50,7 +57,7 @@ function step(dt){
   if(S.ground){
     const PZ=S.pipeZ=pipeKeep(pipeAt(S.pos.x,S.pos.z)); // inside a superpipe's walls (63_superpipe_ride)
     normalAt(S.pos.x,S.pos.z,n,rampFoot(S.pos.x,S.pos.z,FEEL.foot)); // the snow under the skis, not a 6 m average: kickers launch at their real lip angle
-    if(PZ)skiFwd(f,n); else {f.set(Math.sin(S.psi),0,Math.cos(S.psi)); f.addScaledVector(n,-f.dot(n)).normalize();} // on a pipe wall the heading lives in the wall's own plane
+    if(PZ)skiFwd(f,n); else {const hp=S.psi-(S.chkOff||0); f.set(Math.sin(hp),0,Math.cos(hp)); f.addScaledVector(n,-f.dot(n)).normalize();} /* during a speed check the skis brush across (38b): they steer and grip as if still pointing where you go */ // on a pipe wall the heading lives in the wall's own plane
     s.crossVectors(f,n).normalize();
     const speed=S.vel.length(), N0=g*n.y+pipeLoad(PZ,S.vel); // the transition presses you into the wall: v²/r on top of gravity
     // snow surface: groomed corduroy, marked bump runs, or ungroomed off-piste
@@ -64,13 +71,13 @@ function step(dt){
     S.surface=groomed>0.5?'groomed':gr>0.3?'bumps':pd>0.12?'powder':crustK>0.45?'crust':stp===1?'windpack':stp===2?'sastrugi':'off-piste';
     const floaty=(SK===SKIS.powder?0.5:1)*(1-Math.min(1,pd/0.35)); // deep snow is smooth, so chop fades out
     // tips dive when you drive your shins hard in deep snow at low speed (the classic over-the-bars faceplant)
-    if(pd>0.3&&S.fore>0.85&&speed<vPlane*0.85)S.diveT+=dt*(S.sink/0.3)*FEEL.powDive;else S.diveT=Math.max(0,S.diveT-dt*2);
+    if(pd>0.3&&S.fore>0.85&&speed>2&&speed<vPlane*0.85)S.diveT+=dt*(S.sink/0.3)*FEEL.powDive;else S.diveT=Math.max(0,S.diveT-dt*2);
     if(S.diveT>1.2){crash('Tips dove in the deep snow. Sit back a little in powder.');return;}
     const edge=S.lean*MAXEDGE, ae=Math.abs(edge);
     let vf=S.vel.dot(f);
     tmp.set(0,-g,0); tmp.addScaledVector(n,g*n.y); S.vel.addScaledVector(tmp,dt);
     // carving: a tipped ski bends to its sidecut and runs on an arc of radius R·cos(edge angle)
-    const butter=Math.abs(S.fore)>0.75&&Math.abs(S.lean)>0.45&&speed<16;
+    const butter=Math.abs(S.fore)>0.75&&Math.abs(S.lean)>0.45&&speed<16&&speed>=FEEL.butterMin*(Math.abs(S.butterRot||0)>0.01?0.6:1); // slower than butterMin: a plain pivot turn
     // double pole: plant both poles ahead and push; it works best slow, and fades out once you're faster than your arms
     if(input.pole&&S.poleT<=0&&S.revT<=0){S.poleT=0.72;}
     if(S.poleT>0){const ph=1-S.poleT/0.72; S.poleT-=dt;
@@ -109,7 +116,7 @@ function step(dt){
     const dvs=THREE.MathUtils.clamp(-vs,-muLat*N0*cLoad*dt,muLat*N0*cLoad*dt); S.vel.addScaledVector(s,dvs);
     // a carved edge redirects your momentum along the new arc instead of scrubbing it off
     {const sp1=S.vel.length(); if(kc>0.2&&sp1>0.5&&!butter){const tgt=sp1+(sp0-sp1)*Math.min(0.92,kc*0.95); S.vel.multiplyScalar(tgt/sp1);}}
-    S.skid=Math.abs(vs); S.carving=kc>0.6&&S.skid<1.2&&speed>6;
+    S.skid=Math.abs(vs); if(S.chkOff)S.skid=Math.max(S.skid,speed*Math.abs(Math.sin(S.chkOff))); S.carving=kc>0.6&&S.skid<1.2&&speed>6&&!(S.chk>0.2);
     // no edge catches: sliding sideways on the downhill edge just scrubs speed
     // friction: wax on snow, scraping when skidding, plowing through deep untracked snow
     vf=S.vel.dot(f);
