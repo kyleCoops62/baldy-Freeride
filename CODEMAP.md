@@ -139,6 +139,12 @@ SYSTEMS: the frame every roadmap step plugs into
 - saved settings: baldy.clock, baldy.replay, baldy.best
 - functions: system, sysInit, sysUpdate, sysSettings, sysStore
 
+## 51_sky_weather.js (141 lines)
+SKY + WEATHER: the real sun path over Sun Valley from the game clock, sky/fog/light colours, weather, snowfall, night
+- state/config: WX_DEF, WX, WXP, SKYS, SKYDEG
+- saved settings: baldy.weather
+- functions: solarPos, dirFromAltAz, skyBuild, skyLamps, skyGlowTex, skyUpdate
+
 ## 52_world_career.js (39 lines)
 WORLD + CAREER skeleton: many resorts, you roll into town broke and work your way up
 - state/config: RESORTS, JOBS, HOUSING, CAREER_DEF, CAREER, CAREER_TUNE

@@ -27,7 +27,7 @@ Status keys: D=done P=partial T=todo. Update after each milestone; don't reread 
 - D v12 park: KICK S/M/L/XL tabletops (kickerProfile), crisp 20cm kicker meshes (buildKickers; patch subtracts parkH), speed-check run-ins (parkCheck, K.vIn) so pop lands sweet spot; corridor trees cleared. P rework (Kyle 11-23): mix of sizes S..XL, real kickers (shaped ramp, sharp lip, flat deck/knuckle, steep landing), never bumps; same rule for Dollar. T rails/boxes
 - T bootpack: B toggles skis off/on, walk/hike, skis animate onto back, poles+legs hiking anim
 ## World
-- T day/night real sun, night groomer lights + lights on lift towers (Kyle 11-23), weather menu pick + auto toggle (M3)
+- D v26a day/night real sun (51_sky_weather: solar path for Sun Valley, twilight dome, moon, stars), night groomer lamps + lift tower lamps + headlamp, weather presets + snowfall + auto weather (Settings: Time of day / Weather / Night)
 - P tracks (patch); T persist all day, storms refill + fresh snow
 - T NPC skiers, light lift lines (M5); P lifts drawn/animated, T ride every lift real-time w/ scenic view + key to skip to top; teleport stays (heli drop D)
 ## Camera/UI
@@ -116,6 +116,10 @@ v12: no edge catch, easier flips (flipUp 5.4), cliff zones red fill on maps. M1 
 - Switch (Kyle: "switch skiing like carving is all messed up"): A/D were reversed riding backwards and the skid fought the carve; now A/D turn where you go (switchSteer), shoulders + head turn to look over the shoulder, helmet cam looks where you go (switchLook), chase cam + minimap follow travel. tests/switch.js: switch = forward (90° arc, 12.3 m/s, 5 clean edge changes).
 - Rails/boxes: nose press (W) and tail press (S) with the pressed ski end on the rail (pressTilt, pressPts), lean forward on down features, sliding off a press no longer flips you; slide lines sampled along mesh edges (boxes had ±60° steps and riders sank through). tests/press.js: 21/21 slides land the right trick.
 - Jump customizer arcs fitted to the game (K.vLip from the speed check, JC.spring 1.25): landing spot within ~0.5 m and hardness within ~0.2 m of 18 real test jumps.
+## v26a (2026-11-26) time of day, weather, night skiing
+- Sun follows the real path over Sun Valley from the game clock (mid-Feb: rise ~7:30, set ~17:55, noon 33.7°; June noon 69°), sky, fog and light colour follow it; the daylight sky image dims with the sun; twilight dome + stars + moonlight at night; exposure lift for moonlit snow.
+- Weather: clear, high cloud, overcast flat light, snowing, storm (visibility 10-100%), GPU snowfall around the camera, optional auto weather; night: headlamp, lamps on every lift tower, night-skiing lamp posts along the groomers (4 nearest real lights). Snow spray takes the scene light.
+- Ultra on the Mac: 56-60 fps capped in every case; in-page A/B shows snowfall and night lights cost nothing measurable.
 ## Weak list (fix as we go; each ship clears some)
 - (measured 11-25, Mac) the models cost ~4-6 fps at the lift base; cut with rock far LOD (4.0M -> 1.25M tris), rock shadows only near, a very-far tree band (30 tris), lighter mid trees; remaining models cost ~2-3 fps (tools/mac-test/ab_models.mjs). The lift base itself is ~45-50 fps on Ultra in BOTH v24 and this branch on a warm Air: near branch-card trees (to 520 m) are ~1/3 of the frame
 - (fixed 11-25) terminal hood glass band now four framed windows; wagon nose rounded with swept projector headlights and a real grille
@@ -128,6 +132,7 @@ v12: no edge catch, easier flips (flipUp 5.4), cliff zones red fill on maps. M1 
 - (fixed 11-25, Mac) Ultra steady 60: carving 60/56.5, helmet cam 60/56.4, park jump 59.9/46 (AO 4x cheaper, teleport shader stall gone); re-verify once the Mac is on power
 - groomer ski sink ~0.15 m; small spine snaps linking turns (Mac test)
 - snow sticking on rider not built
+- weather: no falling-snow accumulation or wind-blown ground snow; lamp posts are plain poles; flakes nearly invisible against white snow in daylight (true to life, but subtle)
 - headless capture can't measure Ultra fps (Mac run pending)
 - helmet cam: ground view on steeps shows little horizon; skis disappear under deep powder (hands only)
 - rollers lane pops 1 s airs at 20+ m/s (physically right; absorb with Space) - check against refs
