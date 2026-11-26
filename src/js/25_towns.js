@@ -121,6 +121,19 @@ const LANDMARK={'Sun Valley Resort':{h:15.5,wall:0xa88a63,win:3,roof:'hip'}, 'Op
 // a few real mountain-town palettes: dark stained wood, cedar, grey stone, cream stucco, barn red
 const TPAL=[0x4a3a2e,0x5d4632,0x6e5a44,0x8a8278,0x6f6a62,0xcfc3ad,0xb8ad97,0x7b2f26,0x3f4a44,0x56504a];
 function ttFlip(a,b,c,n){const ux=b[0]-a[0],uy=b[1]-a[1],uz=b[2]-a[2],vx=c[0]-a[0],vy=c[1]-a[1],vz=c[2]-a[2]; return (uy*vz-uz*vy)*n[0]+(uz*vx-ux*vz)*n[1]+(ux*vy-uy*vx)*n[2]<0;}
+// split a roughly right-angled footprint into rectangles along its main axes (sweep across u, merge equal slabs);
+// null if it isn't rectilinear or would need too many pieces
+function rectDecomp(p,O){ const ux=O.ux,uz=O.uz, L=p.map(([x,z])=>[x*ux+z*uz,-x*uz+z*ux]);
+  for(let i=0;i<L.length;i++){const a=L[i],b=L[(i+1)%L.length],du=Math.abs(b[0]-a[0]),dv=Math.abs(b[1]-a[1]); if(Math.min(du,dv)>0.22*Math.max(du,dv)&&Math.hypot(du,dv)>1.5)return null;} // an edge off both axes
+  const us=[...new Set(L.map(q=>Math.round(q[0]*3)/3))].sort((a,b)=>a-b), slabs=[];
+  for(let k=0;k<us.length-1;k++){const u0=us[k],u1=us[k+1]; if(u1-u0<0.4)continue; const um=(u0+u1)/2, xs=[];
+    for(let i=0;i<L.length;i++){const a=L[i],b=L[(i+1)%L.length]; if((a[0]>um)!==(b[0]>um))xs.push(a[1]+(b[1]-a[1])*(um-a[0])/(b[0]-a[0]));}
+    xs.sort((a,b)=>a-b); const iv=[]; for(let q=0;q+1<xs.length;q+=2)iv.push([xs[q],xs[q+1]]); slabs.push({u0,u1,iv});}
+  const out=[]; let cur=null; const same=(a,b)=>a.length===b.length&&a.every((v,i)=>Math.abs(v[0]-b[i][0])<0.5&&Math.abs(v[1]-b[i][1])<0.5);
+  for(const sl of slabs){ if(cur&&same(cur.iv,sl.iv)&&Math.abs(cur.u1-sl.u0)<0.5){cur.u1=sl.u1;continue;} if(cur)out.push(cur); cur={u0:sl.u0,u1:sl.u1,iv:sl.iv};} if(cur)out.push(cur);
+  const R=[]; for(const c of out)for(const [v0,v1] of c.iv){ const hu=(c.u1-c.u0)/2, hv=(v1-v0)/2; if(hu<1.2||hv<1.2)continue; const cu=(c.u0+c.u1)/2, cv=(v0+v1)/2;
+    const r={cx:cu*ux-cv*uz,cz:cu*uz+cv*ux,ux,uz,hu,hv}; if(hu<hv){[r.ux,r.uz]=[-uz,ux]; [r.hu,r.hv]=[hv,hu];} R.push(r);}
+  return R.length&&R.length<=8?R:null;}
 function bGround(B){let lo=1e9,hi=-1e9; for(const [x,z] of B.p){const h=Hb(x,z)+RES(x,z); lo=Math.min(lo,h); hi=Math.max(hi,h);} return [lo,hi];}
 // minimum-area rectangle around the footprint (rotating calipers over its edges): centre, axes, half sizes
 function bOBB(p){let best=null; for(let i=0;i<p.length;i++){const a=p[i], b=p[(i+1)%p.length], l=Math.hypot(b[0]-a[0],b[1]-a[1]); if(l<0.5)continue; const ux=(b[0]-a[0])/l, uz=(b[1]-a[1])/l;
@@ -146,16 +159,21 @@ function townGeo(list,lod){ const P=[],N=[],C=[],Wv=[],RP=[],RN=[],RC=[], col=ne
     // roof colours: the real material from the photo at the eaves, snow building up toward the ridge (metal roofs shed more)
     const rc=B.roof?new THREE.Color().setRGB(B.roof[0]/255,B.roof[1]/255,B.roof[2]/255,THREE.SRGBColorSpace):null, metal=rc&&Math.max(rc.r,rc.g,rc.b)-Math.min(rc.r,rc.g,rc.b)<0.06&&(rc.r+rc.g+rc.b)<0.5;
     const eaveSnow=rc?(metal?0.25:0.55):1, ridgeSnow=rc?(metal?0.7:0.92):1, cE=rc?snowC.clone().lerp(rc,1-eaveSnow):snowC, cR=rc?snowC.clone().lerp(rc,1-ridgeSnow):snowC;
-    if(pitched){ const pitch=B.a>300?0.5:0.62, ov=lod===0?0.6:0.2, hu=O.hu+ov, hv=O.hv+ov, rise=O.hv*Math.tan(pitch), ux=O.ux, uz=O.uz, vx=-uz, vz=ux;
-      const at=(u,v,y)=>[O.cx+ux*u+vx*v,y,O.cz+uz*u+vz*v], ridgeU=B.r===2?Math.max(0,hu-hv):hu, ey=top-ov*Math.tan(pitch);
+    // one pitched roof over a rectangle O (centre, long axis u, half sizes): gable (kind 1, wall-coloured gable ends) or hip (kind 2)
+    const roofRect=(O,kind,gables)=>{ const pitch=(B.a>300?0.5:0.62)*(B.lm?0.85:1), ov=lod===0?0.6:0.2, hu=O.hu+ov, hv=O.hv+ov, rise=O.hv*Math.tan(pitch), ux=O.ux, uz=O.uz, vx=-uz, vz=ux;
+      const at=(u,v,y)=>[O.cx+ux*u+vx*v,y,O.cz+uz*u+vz*v], ridgeU=kind===2?Math.max(0,hu-hv):hu, ey=top-ov*Math.tan(pitch);
       // two sloped planes (gable) or four (hip), snow on top; gable ends filled with wall colour
       const nL=[vx*-Math.sin(pitch),Math.cos(pitch),vz*-Math.sin(pitch)], nR=[vx*Math.sin(pitch),Math.cos(pitch),vz*Math.sin(pitch)];
       const r0=at(-ridgeU,0,top+rise), r1=at(ridgeU,0,top+rise);
       quadC(Ra,[at(-hu,-hv,ey),cE],[at(hu,-hv,ey),cE],[r1,cR],[r0,cR],nL); quadC(Ra,[at(hu,hv,ey),cE],[at(-hu,hv,ey),cE],[r0,cR],[r1,cR],nR);
-      if(B.r===2){triC(Ra,[at(hu,-hv,ey),cE],[at(hu,hv,ey),cE],[r1,cR],[ux*Math.sin(pitch),Math.cos(pitch),uz*Math.sin(pitch)]); triC(Ra,[at(-hu,hv,ey),cE],[at(-hu,-hv,ey),cE],[r0,cR],[-ux*Math.sin(pitch),Math.cos(pitch),-uz*Math.sin(pitch)]);}
-      else for(const s of [-1,1]){const e=at(s*O.hu,-O.hv,top), f=at(s*O.hu,O.hv,top), g=at(s*O.hu,0,top+rise); tri(Wa,e,f,g,[ux*s,0,uz*s],col,[0,0],[0,0],[0,0],0);}
+      if(kind===2){triC(Ra,[at(hu,-hv,ey),cE],[at(hu,hv,ey),cE],[r1,cR],[ux*Math.sin(pitch),Math.cos(pitch),uz*Math.sin(pitch)]); triC(Ra,[at(-hu,hv,ey),cE],[at(-hu,-hv,ey),cE],[r0,cR],[-ux*Math.sin(pitch),Math.cos(pitch),-uz*Math.sin(pitch)]);}
+      else if(gables)for(const s of [-1,1]){const e=at(s*O.hu,-O.hv,top), f=at(s*O.hu,O.hv,top), g=at(s*O.hu,0,top+rise); tri(Wa,e,f,g,[ux*s,0,uz*s],col,[0,0],[0,0],[0,0],0);}
       if(lod===0){ // dark fascia under the eaves so the roof edge reads
         quad(Ra,at(-hu,-hv,ey-0.25),at(hu,-hv,ey-0.25),at(hu,-hv,ey),at(-hu,-hv,ey),[-vx,0,-vz],eaveC); quad(Ra,at(hu,hv,ey-0.25),at(-hu,hv,ey-0.25),at(-hu,hv,ey),at(hu,hv,ey),[vx,0,vz],eaveC);}
+};
+    const rects=(!pitched&&B.r>0&&O&&B.a>60)?rectDecomp(B.p,O):null;
+    if(pitched){ roofRect(O,B.r,true);
+    } else if(rects){ for(const R of rects)roofRect(R,2,false); // L/T/U footprints: a hip roof on each wing; walls follow the real footprint
     } else { // flat roof: snow cap on the footprint + a dark parapet edge
       const tris=THREE.ShapeUtils.triangulateShape(B.p.map(q=>new THREE.Vector2(q[0],q[1])),[]);
       for(const [a,b,c] of tris){const A=B.p[a],Bq=B.p[b],Cq=B.p[c]; tri(Ra,[A[0],top+0.35,A[1]],[Cq[0],top+0.35,Cq[1]],[Bq[0],top+0.35,Bq[1]],[0,1,0],rc?snowC.clone().lerp(rc,0.22):snowC);}
