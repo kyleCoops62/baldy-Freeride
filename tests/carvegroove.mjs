@@ -94,6 +94,8 @@ ride(G);
  const M=R(THREE,S,skier,{crouch:false}); M.defs.replay.init(); for(let i=0;i<40;i++){S.fluid.skiRoll=0.21+0.001*i; M.defs.replay.update(1/30+1e-4,true);}
  const o=M.rpSample(0,{pos:new THREE.Vector3(),q:new THREE.Quaternion()});
  P(M.REPLAY.stride>=18&&Math.abs(o.skiRoll-0.249)<0.002&&Math.abs(o.vlean-0.7)<1e-5&&Math.abs(o.dy-0.035)<1e-4,`replay keeps the ski roll (${o.skiRoll?.toFixed(3)} rad), visual lean (${o.vlean?.toFixed(2)}) and snow height offset (${((o.dy||0)*100).toFixed(1)} cm)`);
+ {S.fluid.pst=0.8; S.fluid.hdr=0.9; S.fluid.hdS=-1; S.fluid.hdP=new THREE.Vector3(-0.5,0.2,0.1); for(let i=0;i<3;i++)M.defs.replay.update(1/30+1e-4,true); const h=M.rpSample(0,{pos:new THREE.Vector3(),q:new THREE.Quaternion()});
+  P(Math.abs(h.pst-0.8)<1e-5&&Math.abs(h.hdr-0.9)<1e-5&&h.hdS===-1&&h.hdP&&h.hdP.distanceTo(S.fluid.hdP)<1e-5&&/pst:s\.pst,hdr:s\.hdr,hdS:s\.hdS,hdP:s\.hdP/.test(s84),`replay keeps the superpipe stance (${h.pst?.toFixed(2)}) and hand drag (${h.hdr?.toFixed(2)}, hand ${h.hdS}, glove point ${h.hdP?.toArray().map(v=>v.toFixed(2))}) and poses with them`);}
  P(/skiRoll:s\.skiRoll/.test(s84)&&/vlean:s\.vlean/.test(s84)&&/skier\.position\.y\+=s\.dy/.test(s84),'replay viewer poses the rider with them');}
 // NPC skiers: run the 58_npc edge block through edgeRoll + poseRider, measure ski edge vs body tilt through linked turns
 {const s40=rd(SRC,'40_body_pose.js'), s58=rd(SRC,'58_npc.js'); const er=s40.slice(s40.indexOf('function edgeRoll'),s40.indexOf('// tipped on edge'));
