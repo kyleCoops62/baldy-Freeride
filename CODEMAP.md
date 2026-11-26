@@ -350,7 +350,7 @@ input
 menu
 - functions: showScreen
 
-## 78_settings.js (120 lines)
+## 78_settings.js (121 lines)
 settings: every tuned number is a player setting (search, per-row + per-group reset, presets)
 - state/config: FEEL_GROUPS, PRESETS
 - functions: settingsList, saveWorld, savePark, buildSettings, flashSet, fillReport, setPaused, lineEntry, startLine, buildLineList, signSpot, buildSigns, start
