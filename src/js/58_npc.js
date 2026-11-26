@@ -37,7 +37,7 @@ function npcMesh(R){const g=new THREE.Group();
   g.add(new THREE.Object3D()); // children[0]: legacy torso pivot (pose code tilts it); the lean is baked into the merged mesh
   const m=new THREE.Mesh(NPC.geo.cache[key]||(NPC.geo.cache[key]=npcGeo(jc,pc,hc,kc)),NPC.geo.mat); m.castShadow=true; g.add(m);
   scene.add(g); return g;}
-function npcSpawn(n,R){const P=NPC.paths[Math.floor(R()*NPC.paths.length)]; n.P=P; n.s=R()*P.len*0.9; n.ph=R()*6.28; n.amp=(P.hard?4:7)*(0.6+R()*0.8); n.v=(P.hard?8:11)*(0.7+R()*0.6); n.wav=(P.hard?14:22)*(0.7+R()*0.6); n.y=0;}
+function npcSpawn(n,R){const P=NPC.paths[Math.floor(R()*NPC.paths.length)]; n.P=P; n.s=R()*P.len*0.9; n.ph=R()*6.28; n.amp=(P.hard?4:7)*(0.6+R()*0.8); n.v=(P.hard?8:11)*(0.7+R()*0.6); n.wav=(P.hard?14:22)*(0.7+R()*0.6); n.y=0; n.ox=n.oz=0; n.lq=null; n.onChair=null;}
 // the skiers nearest you swap their stand-in figure for a full rider (same body, outfit cloth and pose system as yours, in their own colours)
 function npcColor(R){const M=R.mix; if(!M)return; M.mat.jacket.color.setHex(R.npcCol[0]); M.mat.puff.color.setHex(R.npcCol[0]); M.mat.pants.color.setHex(R.npcCol[1]);}
 function npcPool(){NPC.pool=[]; for(let i=0;i<NPCF.near;i++){const R=buildRider(); R.root.visible=false; R.root.traverse(o=>{if(o.isMesh)o.castShadow=true;}); scene.add(R.root); R.npcCol=[0,0]; if(MIX)attachMix(R); NPC.pool.push(R);}}
@@ -51,11 +51,14 @@ function npcNear(dt){ if(!NPC.pool)return; const cx=S.pos.x, cz=S.pos.z; const c
   for(const R of NPC.pool)if(!used.has(R))R.root.visible=false; for(const n of NPC.list)if(n.full&&!used.has(n.full))n.full=null;}
 function npcInit(){ npcPaths(); if(!NPC.paths.length)return; npcPool(); const R=rng(4242); for(let i=0;i<NPCF.count;i++){const n={m:npcMesh(R),lean:0,yaw:0,p:[0,0,0,0],R}; n.col=n.m.userData.col; npcSpawn(n,R); NPC.list.push(n);}}
 function npcUpdate(dt,playing){ if(!NPC.list.length)return; const cx=camera.position.x, cz=camera.position.z, pv=dt*(playing||!running?1:0);
-  for(const n of NPC.list){ const P=n.P; n.s+=n.v*NPCF.speed*pv; if(n.s>=P.len-2){npcSpawn(n,n.R); n.s=0;} // bottom of the run: back up the lift
+  for(const n of NPC.list){ if(n.onChair){n.m.visible=false; continue;} if(n.lq){liftNpcQueue(n,dt,pv,cx,cz); continue;} // riding a chair, or skating to one / waiting in its line (59_lift_ride)
+    const P=n.P; n.s+=n.v*NPCF.speed*pv; if(n.s>=P.len-2){ if(liftNpcEnd(n))continue; npcSpawn(n,n.R); n.s=0;} // bottom of the run: ski to the nearest lift and ride it, else start another run
     npcAt(P,n.s,n.p); const [px,pz,dx,dz]=n.p; const ph=n.s/n.wav*Math.PI+n.ph, off=Math.sin(ph)*n.amp*NPCF.turns, rx=dz, rz=-dx;
-    const x=px+rx*off, z=pz+rz*off, d=Math.hypot(x-cx,z-cz), vis=d<NPCF.show; n.m.visible=vis; if(!vis)continue;
+    let x=px+rx*off, z=pz+rz*off, gx=0, gz=0;
+    if(n.ox||n.oz){const t=Math.min(1,n.s/n.oL), f=1-t*t*(3-2*t), df=6*t*(1-t)/n.oL; if(t>=1)n.ox=n.oz=0; else {x+=n.ox*f; z+=n.oz*f; gx=-n.ox*df; gz=-n.oz*df;}} // just off a chair: glide from the unloading spot into the run
+    const d=Math.hypot(x-cx,z-cz), vis=d<NPCF.show; n.m.visible=vis; if(!vis)continue;
     const slope=Math.cos(ph)*n.amp*NPCF.turns*Math.PI/n.wav; // sideways drift per meter along the run
-    const yaw=Math.atan2(dx+rx*slope,dz+rz*slope); n.lean+=(-Math.sin(ph)*0.5*NPCF.turns-n.lean)*Math.min(1,dt*6);
+    const yaw=Math.atan2(dx+rx*slope+gx,dz+rz*slope+gz); n.lean+=(-Math.sin(ph)*0.5*NPCF.turns-n.lean)*Math.min(1,dt*6);
     n.m.position.set(x,H(x,z)+fineSnow(x,z)*0.85-0.02,z); n.yaw=yaw; n.m.rotation.set(0,yaw,0); n.m.rotateZ(n.lean); n.m.children[0].rotation.x=0.35;}
   npcNear(dt);}
 system('npc',{step:8,name:'NPC skiers on the runs',status:'live: skiers ski the real runs',live:true,init(){npcInit();},update(dt,playing){npcUpdate(dt,playing);},

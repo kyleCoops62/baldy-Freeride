@@ -88,10 +88,10 @@ rocks: fractured granite boulders (shared by the mountain scatter and the F4 edi
 - state/config: ROCK_DEF, ROCKGEO
 - functions: weldGeo, rockGeo, rockAssets, rockSnow, rockModels, buildRocks, updateRocks
 
-## 24_lifts.js (177 lines)
+## 24_lifts.js (192 lines)
 lifts (OpenStreetMap aerialway lines via Overture Maps)
 - state/config: STEEL, LIFTR, TERM
-- functions: nearLiftBox, mergeColored, towerGeo, terminalGeo, chairGeo, cabinGeo, lowSki, seatedGeo, seatedGeoLo, buildLifts, gltfParts, instParts, termModels, updateTerms, liftModels, updateLifts
+- functions: nearLiftBox, mergeColored, towerGeo, terminalGeo, chairGeo, cabinGeo, lowSki, seatedGeo, seatedGeoLo, buildLifts, gltfParts, instParts, termModels, updateTerms, liftModels, liftArcPose, updateLifts
 
 ## 25_towns.js (257 lines)
 TOWNS: Ketchum, Sun Valley Village, Hailey, Bellevue (OpenStreetMap streets + buildings, streamed with distance LOD)
@@ -193,11 +193,17 @@ BOOTPACK: B takes your skis off (they go on your back), walk or hike anywhere, B
 - saved settings: baldy.boot
 - functions: bootBackSkis, bootGear, bootWalkPose, bootToggle, bootStep
 
-## 58_npc.js (64 lines)
+## 58_npc.js (67 lines)
 NPC SKIERS: people skiing the real runs, linking turns, then "riding up" to start another run
 - state/config: NPC_DEF, NPCF, NPC
 - saved settings: baldy.npc
 - functions: npcPaths, npcAt, npcGeo, npcMesh, npcSpawn, npcColor, npcPool, npcNear, npcInit, npcUpdate
+
+## 59_lift_ride.js (144 lines)
+RIDEABLE LIFTS: load a chair (or the gondola) at the bottom, ride it up in real time or skip, unload at the top
+- state/config: LIFT_DEF, LIFTF, LR, LSPOTS, LIFT_JK, LSEATX, LB
+- saved settings: baldy.lifts
+- functions: liftSideAt, chairDip, liftDips, liftInit, liftNearSpot, liftDistTo, liftStart, liftBoard, liftSeat, liftChairUp, liftUnseat, liftClear, liftOff, liftPose, liftAfter, liftCam, liftLoad, liftUnload, liftTopPath, liftNpcOff, liftNpcEnd, liftNpcQueue, liftHint
 
 ## 60_editor_types.js (69 lines)
 EDITOR (F4 or menu): place cliffs, kickers, hills, rocks and trees; click any one to change just that one; sculpt the snow
@@ -259,7 +265,7 @@ menu tabs, customizer, ski picker, 3D preview
 - state/config: TABS, STATLAB
 - functions: showTab, buildSwatches, buildSkiList, buildStyles, setSpeedo, saveFeel, buildTune, toggleTune, renderPreview
 
-## 82_loop_init.js (78 lines)
+## 82_loop_init.js (79 lines)
 loop
 - state/config: DYNRES, DR
 - saved settings: baldy.dynres2

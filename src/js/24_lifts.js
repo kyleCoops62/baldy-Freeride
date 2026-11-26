@@ -89,6 +89,7 @@ function buildLifts(){
   const cableSteel=new THREE.MeshStandardMaterial({color:0x2a2f35,roughness:0.35,metalness:0.9});
   const tParts=[], cParts=[], termParts=[]; window._chairTw=[]; window._terms=[];
   for(const L of liftW){ if(L.c==='carpet')continue; // carpets/tows get no towers or chairs
+    {const a=L.p[0],b=L.p[L.p.length-1]; if(H(a[0],a[1])>H(b[0],b[1]))L.p.reverse();} // bottom terminal first, so the up side climbs (rideable lifts need it)
     const gond=L.c==='gondola', TH=gond?17:11.5, gap=gond?2.8:2.4, cab=TH-0.95, termH=6.4;
     const xs=L.p.map(p=>p[0]), zs=L.p.map(p=>p[1]);
     liftBoxes.push([Math.min(...xs)-15,Math.max(...xs)+15,Math.min(...zs)-15,Math.max(...zs)+15]);
@@ -110,8 +111,9 @@ function buildLifts(){
       const last=tops[tops.length-1].clone();const d0=tops[tops.length-1].clone().sub(tops[tops.length-2]);last.add(new THREE.Vector3(-d0.z,0,d0.x).normalize().multiplyScalar(gap*side));pts.push(last);
       {const cv=new THREE.CatmullRomCurve3(pts,false,'centripetal');const cm=new THREE.Mesh(new THREE.TubeGeometry(cv,pts.length*3,gond?0.032:0.026,6,false),cableSteel);cm.castShadow=false;scene.add(cm);}
       const cum=[0];for(let i=1;i<pts.length;i++)cum.push(cum[i-1]+pts[i].distanceTo(pts[i-1]));
-      sides.push({pts,cum,len:cum[cum.length-1],dirSign:side<0?1:-1,up:side<0});
+      sides.push({pts,cum,len:cum[cum.length-1],dirSign:side<0?1:-1,up:side<0,side,L,gap});
     }
+    sides[0].other=sides[1]; sides[1].other=sides[0]; L.sides=sides; L.gond=gond; // one haul-rope loop: up one side, round the bullwheel, down the other
     const spacing=gond?60:28, speed=gond?5.5:4.6, R=rng(L.n.length*31);
     for(const sd of sides){const n=Math.floor(sd.len/spacing);for(let k=0;k<n;k++)riders.push({sd,s:k*spacing,speed:speed*sd.dirSign,gond,rider:!gond&&sd.up&&R()<0.55,col:[0xff7a1a,0xe23b3b,0x2f7de1,0x1fa37a,0xf2c230,0x8e44ad,0xf4f4f4,0x1d1f24][Math.floor(R()*8)]});}
   }
@@ -162,16 +164,29 @@ async function liftModels(){ termModels().catch(e=>console.warn('terminal models
     ims.forEach(m=>m.instanceMatrix.needsUpdate=true); if(window._chairTwProc)_chairTwProc.visible=false;}catch(e){console.warn('lift tower model not loaded',e);}
   try{const C=await gltfParts('lift/lift_chair.json'); _chairModel=instParts(C,_chairs.count); _chairs.visible=false;}catch(e){console.warn('lift chair model not loaded',e);}
 }
+// the haul rope is one loop: a chair climbs the up side, swings round the top bullwheel (a half circle of radius gap) onto the
+// down side, and round the bottom one back again. Near each loading spot the chair dips to seat height (chairDip, 59_lift_ride).
+const _ra=new THREE.Vector3(), _rf=new THREE.Vector3();
+function liftArcPose(r,out){ // position on the half circle round a bullwheel; returns the travel direction in _rf
+  const sd=r.sd, top=r.s>0, n=sd.pts.length, E=top?sd.pts[n-1]:sd.pts[0], F=top?sd.pts[n-2]:sd.pts[1], O=top?sd.other.pts[sd.other.pts.length-1]:sd.other.pts[0];
+  _ra.addVectors(E,O).multiplyScalar(0.5); const ux=E.x-_ra.x, uz=E.z-_ra.z, fl=Math.hypot(E.x-F.x,E.z-F.z)||1, fx=(E.x-F.x)/fl, fz=(E.z-F.z)/fl, g=Math.hypot(ux,uz)||1;
+  const th=Math.min(Math.PI,r.arc/g), c=Math.cos(th), sn=Math.sin(th);
+  out.set(_ra.x+ux*c+fx*g*sn,E.y+(O.y-E.y)*th/Math.PI,_ra.z+uz*c+fz*g*sn); _rf.set(-ux*sn+fx*g*c,0,-uz*sn+fz*g*c).normalize(); return g*Math.PI;}
 function updateLifts(dt){ updateTerms(dt);
-  let ic=0,ig=0,ir=0,irF=0;
-  riders.forEach(r=>{const sd=r.sd; const de=Math.min(r.s,sd.len-r.s), det=r.gond?1:0.3+0.7*THREE.MathUtils.smoothstep(de,4,22); // detachable grips slow the chair to walking pace at the terminals
-    r.s=(r.s+r.speed*det*dt+sd.len)%sd.len;
-    let k=1;while(k<sd.cum.length-1&&sd.cum[k]<r.s)k++;
-    const A=sd.pts[k-1],B=sd.pts[k],u=(r.s-sd.cum[k-1])/Math.max(1e-6,sd.cum[k]-sd.cum[k-1]);
-    _rp.copy(A).lerp(B,u); const fwd=r.speed>0?1:-1; _rq.setFromAxisAngle(Y,Math.atan2((B.x-A.x)*fwd,(B.z-A.z)*fwd)); _rm.compose(_rp,_rq,_rs);
+  let ic=0,ig=0,ir=0,irF=0; const spK=LIFTF.speed, LS=LIFTF.loadS;
+  riders.forEach(r=>{let sd=r.sd; const de=r.arc!=null?0:Math.min(r.s,sd.len-r.s), det=r.gond?1:0.3+0.7*THREE.MathUtils.smoothstep(de,4,22); // detachable grips slow the chair to walking pace at the terminals
+    const v=Math.abs(r.speed)*spK*det*dt;
+    if(r.arc!=null){ r.arc+=v; const L=liftArcPose(r,_rp); if(r.arc>=L){const over=r.arc-L, top=r.s>0, to=sd.other; r.arc=null; r.sd=sd=to; r.speed=-r.speed; r.s=top?to.len-over:over; if(!top)liftChairUp(r);}}
+    else { const s0=r.s; r.s+=r.speed>0?v:-v;
+      if(sd.up){ if(s0<LS&&r.s>=LS)liftLoad(r); if(s0<sd.len-LS&&r.s>=sd.len-LS)liftUnload(r); }
+      if(sd.other&&(r.s>sd.len||r.s<0)){ r.arc=r.s>sd.len?r.s-sd.len:-r.s; r.s=r.s>sd.len?sd.len:0; } else if(!sd.other)r.s=(r.s+sd.len)%sd.len; }
+    if(r.arc!=null){ liftArcPose(r,_rp); _rq.setFromAxisAngle(Y,Math.atan2(_rf.x,_rf.z)); }
+    else { let k=1;while(k<sd.cum.length-1&&sd.cum[k]<r.s)k++;
+      const A=sd.pts[k-1],B=sd.pts[k],u=(r.s-sd.cum[k-1])/Math.max(1e-6,sd.cum[k]-sd.cum[k-1]);
+      _rp.copy(A).lerp(B,u); _rp.y-=chairDip(r); const fwd=r.speed>0?1:-1; _rq.setFromAxisAngle(Y,Math.atan2((B.x-A.x)*fwd,(B.z-A.z)*fwd)); }
+    _rm.compose(_rp,_rq,_rs); if(r.player)liftSeat(r,_rp,_rq);
     if(r.gond)_cabs.setMatrixAt(ig++,_rm); else {if(_chairModel)for(const m of _chairModel)m.setMatrixAt(ic,_rm); _chairs.setMatrixAt(ic++,_rm); if(r.rider){const near=_rp.distanceToSquared(camera.position)<LIFTR.near*LIFTR.near, T=near?_rtop:_rtopF, L=near?_rlow:_rlowF, k=near?ir++:irF++; T.setMatrixAt(k,_rm); L.setMatrixAt(k,_rm); if(T.instanceColor&&T.userData.c?.[k]!==r.col){T.setColorAt(k,_rcol.setHex(r.col)); (T.userData.c||(T.userData.c=[]))[k]=r.col; T.instanceColor.needsUpdate=true;}}}});
   if(_chairModel)for(const m of _chairModel)m.instanceMatrix.needsUpdate=true;
   _chairs.instanceMatrix.needsUpdate=_cabs.instanceMatrix.needsUpdate=true; _rtop.count=_rlow.count=ir; _rtopF.count=_rlowF.count=irF;
   for(const m of [_rtop,_rlow,_rtopF,_rlowF])m.instanceMatrix.needsUpdate=true;
 }
-

@@ -21,7 +21,7 @@ Status keys: D=done P=partial T=todo. Update after each milestone; don't reread 
 ## Terrain
 - D DEM 512² (baldy.png), detail.png 4m, features.png (sat rock, feature height, snow type), sat.jpg Sentinel-2, lines.json (101 OSM runs, 13 classic lines), run signs, cornices/pillows/spines/lips, windpack/sastrugi
 - P every run as accurate as possible (OSM+DEM; no true lidar access, USGS TNM blocked)
-- P Dollar Mtn (D v25: 3DEP DEM map, 3 big jumps, small line, rails, jump customizer; T: lifts, lodge, Half Dollar features, superpipe)
+- P Dollar Mtn (D v25: 3DEP DEM map, 3 big jumps, small line, rails, jump customizer; D v28: lifts ridable; T: lodge, Half Dollar features, superpipe)
 - D (v27) far scenery M2 (Kyle 11-23, 11-25 "one big map"): extend map to whole Wood River Valley (topo DEM + Sentinel-2): Ketchum, Sun Valley, Hailey, Bellevue towns; lodges (River Run, Warm Springs, Roundhouse, Seattle Ridge, Lookout) modeled from satellite footprints
 - T valley scope (Kyle 11-23): towns walkable up close w/ lots of detail + enterable shops (gear/clothing tied to customizer), NPC townspeople, things to do; lodges walkable interiors (Roundhouse, Seattle Ridge, Warm Springs, River Run, Lookout); backcountry hills around valley skiable
 - D v12 park: KICK S/M/L/XL tabletops (kickerProfile), crisp 20cm kicker meshes (buildKickers; patch subtracts parkH), speed-check run-ins (parkCheck, K.vIn) so pop lands sweet spot; corridor trees cleared. P rework (Kyle 11-23): mix of sizes S..XL, real kickers (shaped ramp, sharp lip, flat deck/knuckle, steep landing), never bumps; same rule for Dollar. T rails/boxes
@@ -29,7 +29,7 @@ Status keys: D=done P=partial T=todo. Update after each milestone; don't reread 
 ## World
 - D v26a day/night real sun (51_sky_weather: solar path for Sun Valley, twilight dome, moon, stars), night groomer lamps + lift tower lamps + headlamp, weather presets + snowfall + auto weather (Settings: Time of day / Weather / Night)
 - P tracks (patch); T persist all day, storms refill + fresh snow
-- T NPC skiers, light lift lines (M5); P lifts drawn/animated, T ride every lift real-time w/ scenic view + key to skip to top; teleport stays (heli drop D)
+- D v28 ride every lift real-time (L at the loading spot, A/D look around, seat view in helmet/first person, T skips to the top, ski off at the top); NPC skiers queue, ride and get off (light lift lines); teleport stays (heli drop D)
 ## Camera/UI
 - D v13 UI skin 'lift ticket + trail sign': Alfa Slab One/Archivo/DM Mono, navy+gold+red on cream paper, hard ink shadows, topo bg, original drawn sun (#sunsvg; player can swap own image, localStorage baldy.sun; never publish resort logo), ticket home left + snow report board right, trail-sign icons (k-dd/d/b/g/p/h), key hint chips bottom-left (K toggles, auto-hide 20s)
 - D v13 Settings screen (settingsList registry: FEEL groups, WORLD powDepth/crust/friction/gravity live, TER terrain build params apply on Rebuild=reload, View fov/view dist live, Park per-kicker lip/ang/gap/vIn live via rebuildPark); search, per-row + group reset, presets. Add every new constant here.
@@ -176,7 +176,9 @@ v12: no edge catch, easier flips (flipUp 5.4), cliff zones red fill on maps. M1 
 - (fixed v25) small kicker late pop + spin landing in the rounded bottom
 - presses are W/S on the rail; no butter-press spins onto/off features yet
 - (fixed v27) Dollar: real runs, names, chairs, lodge, wall-to-wall grooming, big line where the real one is
-- Dollar: lifts can't be ridden yet (all lifts); no superpipe (the real pipe sits at -114.34805, 43.68492); big tables spaced ~45 m+run-in instead of the real 58 m pile spacing so the game's full landings fit
+- (fixed v28) lifts can't be ridden yet (all lifts)
+- v28 lifts: chairs dip to seat height at the stations (terminal models carry the rope at 6.4 m; real fix is a low-rail Blender terminal on the Mac); a chair draws 2 riders but 1-2 NPCs get off; replay shows a standing pose during a ride; not yet play-tested in a browser or fps-checked on the Mac
+- Dollar: no superpipe (the real pipe sits at -114.34805, 43.68492); big tables spaced ~45 m+run-in instead of the real 58 m pile spacing so the game's full landings fit
 - (fixed v25.3) jump customizer preview now within ~0.2 m of the game; too-fast overshoots read as very hard (true, no in-game warning yet)
 - Dollar big 1 spun pop lands at 1.6 m drop (rest <=1.5)
 - (fixed v27) lift base fps: branch-card trees to 280 m + shared streaming budget: 60 at River Run lot / SV Village in same-page A/B

@@ -48,6 +48,7 @@ Status: PASS / FAIL / PART / TODO (roadmap step not reached yet). How checked: A
 | W5 | Bootpacking: B takes skis off, walk anywhere, skis on back | toggle, walk uphill 10 m | N+A | PASS |
 | W6 | 3D heli map detailed: zoom, run names, lifts, lines, cliffs; fullscreen, opaque, only 3D/2D + Cancel | capture | A | PASS |
 | W7 | Background scenery as good as foreground | distant capture | A | PART (valley is roadmap 10) |
+| W8 | Ride every lift in real time, skip to top, NPCs ride (roadmap 4) | seat 0.62 m at all loading spots, chairs loop without jumps (kink <2 cm), ride time matches rope speed, ski-off outward, NPC queue/board/unload (tests/lift_ride.mjs) | N | PASS (numbers; browser + Mac fps check pending) |
 
 ## 6. UI
 | U1 | Unique UI (navy and gold Sun Valley look), keybind bar fits any screen | capture at 1280 and 800 wide | A | PASS |
@@ -59,7 +60,7 @@ Status: PASS / FAIL / PART / TODO (roadmap step not reached yet). How checked: A
 | X1 | 60 fps at max quality on Kyle's Mac | fps + 1% low on the test course | M | PENDING Mac run |
 
 ## Later roadmap steps (TODO, not failures yet)
-Lidar Baldy + Dollar jumps (3), time of day/weather/night (6), replay/ragdoll/photo/MP4 (7), ridable lifts (8), Blender rider rebuild (9), valley/towns (10), town life (11), music + remappable keys (12), comps/story (13).
+Lidar Baldy + Dollar jumps (3), time of day/weather/night (6), replay/ragdoll/photo/MP4 (7), Blender rider rebuild (9), valley/towns (10), town life (11), music + remappable keys (12), comps/story (13).
 
 ## Results log
 
