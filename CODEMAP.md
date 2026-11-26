@@ -124,16 +124,16 @@ rider pose: poseRider (2-bone IK for legs and arms, grabs GRABT, walk cycle from
 - state/config: GRABT
 - functions: poseRider
 
-## 32_rider_mixamo.js (168 lines)
-your character: a rigged glTF (converted from the uploaded FBX), dressed in fitted ski gear and driven by the physics body
+## 32_rider_mixamo.js (178 lines)
+your character: a rigged glTF dressed in ski gear and driven by the physics body
 - state/config: MIX
 - functions: loadMixamo, srcData, analyzeMix, buildShell, mixOutfit, attachMix, dressMix
 
-## 34_cloth.js (91 lines)
+## 34_cloth.js (180 lines)
 cloth: garments react to the physics
-- state/config: CLOTH_DEF, CLOTH
+- state/config: CLOTH_DEF, CLOTH, TAILD
 - saved settings: baldy.cloth
-- functions: clothState, clothShader, clothStep, aimBone, setWQ, jointPos, driveMix, setSkiType
+- functions: clothState, clothShader, clothStep, aimBone, setWQ, jointPos, driveMix, tailInit, tailPush, tailStep, setSkiType
 
 ## 36_state_feel.js (54 lines)
 state

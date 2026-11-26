@@ -1,15 +1,20 @@
-// ---------- your character: a rigged glTF (converted from the uploaded FBX), dressed in fitted ski gear and driven by the physics body ----------
+// ---------- your character: a rigged glTF dressed in ski gear and driven by the physics body ----------
 // The procedural rider still computes the pose (springs, IK targets, grabs, pole plants); this retargets it onto the real skeleton.
-let MIX=null; window.__mix=()=>MIX; const MIXSRC='rider/rider.json';
+// Default model: rider/bf_rider.json, built in Blender by tools/blender/make_rider.py (body, rig, and a jacket and pants draped
+// with Blender cloth; the jacket tail hangs from 8 bone chains that 34_cloth swings). Settings > Rider · outfit movement > Rider model
+// switches back to the uploaded character (rider/rider.json). Same bone names either way.
+let MIX=null; window.__mix=()=>MIX; const MIXSRCS=['rider/rider.json','rider/bf_rider.json'];
 const _mA=new THREE.Matrix4(),_mB=new THREE.Matrix4(),_va=new THREE.Vector3(),_vb=new THREE.Vector3(),_vc=new THREE.Vector3(),_mq=new THREE.Quaternion(),_mq2=new THREE.Quaternion();
 const _jp=new THREE.Vector3(),_jk=new THREE.Vector3(),_jt=new THREE.Vector3(),_jh=new THREE.Vector3(),_jm=new THREE.Vector3();
 async function loadMixamo(){
   try{
     const {GLTFLoader}=await import('three/addons/loaders/GLTFLoader.js');
     const SU=await import('three/addons/utils/SkeletonUtils.js');
-    const g=await new GLTFLoader().loadAsync(MIXSRC);
-    MIX={scene:g.scene,SU,shells:{}};
-    let body=null; g.scene.traverse(o=>{if(o.isSkinnedMesh&&o.name==='Body')body=o;});
+    const want=CLOTH.model>=0.5?1:0; let g;
+    try{g=await new GLTFLoader().loadAsync(MIXSRCS[want]);}catch(e){if(!want)throw e; console.warn('Blender rider not loaded, trying the uploaded one',e); g=await new GLTFLoader().loadAsync(MIXSRCS[0]);}
+    MIX={scene:g.scene,SU,shells:{},drape:{}};
+    let body=null; g.scene.traverse(o=>{if(o.isSkinnedMesh&&o.name==='Body')body=o; if(o.isSkinnedMesh&&o.name==='BFJacket')MIX.drape.jacket=o; if(o.isSkinnedMesh&&o.name==='BFPants')MIX.drape.pants=o;});
+    MIX.bf=!!MIX.drape.jacket; // the Blender rider: skin all over, draped garments, its own skin tone follows the customizer
     if(!body)throw new Error('no Body mesh');
     analyzeMix(body);
     for(const R of [rider,pvRider,...((typeof NPC!=='undefined'&&NPC.pool)||[])])if(R&&!R.mix){attachMix(R); if(R.npcCol)npcColor(R);}
@@ -94,10 +99,12 @@ function mixOutfit(){
       return 1;};
   const pTint=(x,y,z,c,r)=>(r<=1&&(y<bootTop+0.05||y>waist-0.03))?(r===0?0.6:0.78):(Math.abs(x)<0.006&&z>0&&y>H-0.2?0.5:(Math.abs(z)<0.005&&y<H-0.1?0.82:1));
   const out={jacket:[],pants:[],gloves:[]};
+  // Blender-draped garments: the long jacket (with its swinging tail) and the loose pants; other styles and the slim fit grow shells
+  out.drapeJ=prefs.jstyle==='tall'&&!!M.drape.jacket; out.drapeP=prefs.fit!=='slim'&&!!M.drape.pants;
   const bJ=mk(B,(x,y,z,i)=>B.wHand[i]<=0.12&&y>=hem&&y<collar&&B.wHead[i]<0.5);
   const bP=mk(B,(x,y,z,i)=>y<waist&&y>bootTop-0.03&&B.wHand[i]<=0.12&&!isArm(x,y));
   const bG=mk(B,(x,y,z,i)=>B.wHand[i]>0.02);
-  out.jacket.push(buildShell(B,bJ,jThick,jTint)); out.pants.push(buildShell(B,bP,(x,y,z)=>pantsT(y,x,z),pTint)); out.gloves.push(buildShell(B,bG,(x,y,z,c)=>0.006+0.016*Math.max(0,1-B.wHand[c]/0.6),(x,y,z,c,r)=>r<=1?0.6:1)); // gauntlet cuff over the sleeve
+  if(!out.drapeJ)out.jacket.push(buildShell(B,bJ,jThick,jTint)); if(!out.drapeP)out.pants.push(buildShell(B,bP,(x,y,z)=>pantsT(y,x,z),pTint)); out.gloves.push(buildShell(B,bG,(x,y,z,c)=>0.006+0.016*Math.max(0,1-B.wHand[c]/0.6),(x,y,z,c,r)=>r<=1?0.6:1)); // gauntlet cuff over the sleeve
   // face mask: a fleece gaiter grown from the lower face and neck, under the goggles
   const eyeY=M.eye.y; out.mask=[buildShell(B,mk(B,(x,y,z,i)=>B.wHand[i]<0.1&&y>collar-0.07&&y<eyeY-0.028&&!isArm(x,y)),(x,y,z)=>0.007+(z<0?0.004:0),(x,y,z,c,r)=>r===0?0.7:1)];
   if(T)out.jacket.push(buildShell(T,mk(T,(x,y)=>y>=hem&&y<collar),(x,y,z)=>jThick(x,y,z)-0.004,jTint));
@@ -111,10 +118,11 @@ function mixOutfit(){
 }
 function attachMix(R){
   const inst=MIX.SU.clone(MIX.scene); const bones={}; let body=null,hair=null; const meshes=[];
-  inst.traverse(o=>{if(o.isBone)bones[o.name]=o; if(o.isSkinnedMesh){meshes.push(o);if(o.name==='Body')body=o;if(o.name==='Hair')hair=o;} if(o.isMesh){o.castShadow=true;o.receiveShadow=true;o.frustumCulled=false;}});
+  const drape={}; inst.traverse(o=>{if(o.isBone)bones[o.name]=o; if(o.isSkinnedMesh){meshes.push(o);if(o.name==='Body')body=o;if(o.name==='Hair')hair=o;if(o.name==='BFJacket')drape.jacket=o;if(o.name==='BFPants')drape.pants=o;} if(o.isMesh){o.castShadow=true;o.receiveShadow=true;o.frustumCulled=false;}});
   inst.updateMatrixWorld(true);
   const bindWQ={},bindPos={}; for(const [k,b] of Object.entries(bones)){bindWQ[k]=b.getWorldQuaternion(new THREE.Quaternion());bindPos[k]=b.getWorldPosition(new THREE.Vector3());}
-  const M={root:inst,b:bones,bindWQ,bindPos,body,hair,WQ:{},P:{},shellMeshes:[],key:''};
+  const M={root:inst,b:bones,bindWQ,bindPos,body,hair,drape,WQ:{},P:{},shellMeshes:[],key:''};
+  if(MIX.bf)body.material=MAT.skin; // the Blender body has no texture: its tone follows the customizer's skin colour
   // aim frames: primary = toward the child joint, secondary = which way the joint bends at bind
   M.aim={}; const mk=(bn,child,hint)=>{const a=bones[child].position.clone().normalize(); const s=hint.clone().applyQuaternion(bindWQ[bn].clone().invert()); s.addScaledVector(a,-s.dot(a)).normalize(); const c=new THREE.Vector3().crossVectors(a,s);
     M.aim[bn]=new THREE.Matrix4().makeBasis(a,s,c).transpose();};
@@ -150,17 +158,19 @@ function attachMix(R){
   // the built-in body parts are now hidden; skis, bindings, boots and poles stay
   R.pelvis.visible=false; R.torso.visible=false; R.legs.forEach(L=>L.mesh.visible=false); R.arms.forEach(A=>{A.mesh.visible=false;A.glove.visible=false;});
   // per-instance materials (vertex colours carry the zips, cuffs and seams; colours follow the customizer)
-  M.mat={jacket:MAT.jacketBody.clone(),puff:MAT.puffBody.clone(),pants:MAT.pants.clone(),gloves:MAT.gloves.clone(),mask:MAT.fleece.clone()}; M.mat.mask.vertexColors=true;
+  M.mat={jacket:MAT.jacketBody.clone(),jacketD:MAT.jacketBody.clone(),puff:MAT.puffBody.clone(),pants:MAT.pants.clone(),gloves:MAT.gloves.clone(),mask:MAT.fleece.clone()}; M.mat.mask.vertexColors=true;
   // the old cylinder gaiter is replaced by the fitted mask
   for(const c of M.headGroup.children)if(c.material===MAT.fleece)c.visible=false; R.headParts=R.headParts.filter(m=>m.material!==MAT.fleece);
-  for(const m of [M.mat.jacket,M.mat.puff,M.mat.pants])m.vertexColors=true;
-  M.cloth=clothState(); clothShader(M.mat.jacket,M.cloth,0); clothShader(M.mat.puff,M.cloth,0); clothShader(M.mat.pants,M.cloth,1);
+  for(const m of [M.mat.jacket,M.mat.jacketD,M.mat.puff,M.mat.pants])m.vertexColors=true;
+  M.cloth=clothState(); clothShader(M.mat.jacket,M.cloth,0); clothShader(M.mat.jacketD,M.cloth,2); clothShader(M.mat.puff,M.cloth,0); clothShader(M.mat.pants,M.cloth,1);
+  if(drape.jacket)drape.jacket.material=M.mat.jacketD; if(drape.pants)drape.pants.material=M.mat.pants;
   dressMix(R);
 }
 function dressMix(R){const M=R.mix; if(!M)return; const k=prefs.jstyle+'|'+prefs.fit; if(M.key===k)return; M.key=k;
   const O=mixOutfit(); for(const m of M.shellMeshes)m.parent.remove(m); M.shellMeshes=[];
   M.root.traverse(o=>{if(o.isMesh&&(o.name==='Tops'||o.name==='Bottoms'))o.visible=false;});
   const add=(geo,mat,name)=>{const m=new THREE.SkinnedMesh(geo,mat);m.name=name;m.castShadow=true;m.receiveShadow=true;m.frustumCulled=false;M.body.parent.add(m);m.bind(M.body.skeleton,M.body.bindMatrix);M.shellMeshes.push(m);return m;};
+  if(M.drape.jacket)M.drape.jacket.visible=!!O.drapeJ; if(M.drape.pants)M.drape.pants.visible=!!O.drapeP;
   O.jacket.forEach(g=>add(g,prefs.jstyle==='puffer'?M.mat.puff:M.mat.jacket,'Jacket')); O.pants.forEach(g=>add(g,M.mat.pants,'Pants')); O.gloves.forEach(g=>add(g,M.mat.gloves,'Gloves')); if(prefs.hat!=='hood'||true)O.mask.forEach(g=>add(g,M.mat.mask,'Mask'));
   // the body keeps only what shows; the face is split off so first-person view can hide it
   const g=MIX.src.body.geo.clone(); g.setIndex(new THREE.BufferAttribute(O.rest,1)); M.body.geometry=g;
