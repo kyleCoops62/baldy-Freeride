@@ -18,6 +18,10 @@ function settingsList(){const L=[], fu=Object.fromEntries(FEEL_UI.map(r=>[r[0],r
   A2('master','Master volume',0,1.5,0.05); A2('wind','Wind',0,2,0.05); A2('snow','Snow under skis',0,2,0.05); A2('helmetMuffle','Helmet cam muffle',0,1,0.05);
   for(const [k,lab,mn,mx,st] of [['res','3D map terrain detail',0.4,2,0.1],['trees','3D map trees shown',0,1,0.05],['overlay','3D map run/cliff sharpness',0.5,2,0.25],['relief','3D map relief shading',0,2,0.05]])
     L.push({g:'Heli map (reopen to apply)',lab,mn,mx,st,get:()=>MAP3D[k],set:v=>{MAP3D[k]=v;MAP3D.save();H3.built=false;if(h3S){h3S.traverse(o=>{if(o.geometry)o.geometry.dispose();});h3l.innerHTML='';h3Labels=[];}},def:MAP3D_DEF[k]});
+  const TW=(k,lab,mn,mx,st,geo)=>L.push({g:'Towns',lab,mn,mx,st,get:()=>TOWN[k],set:v=>{TOWN[k]=v;saveTown(); geo?townRebuild():townLive();},def:TOWN_DEF[k]});
+  TW('wallTex','Photo walls (0 = plain colour)',0,1,0.05); TW('wallBump','Wall relief (siding, brick, stone)',0,2,0.05); TW('texScale','Wall texture size',0.5,2,0.05);
+  TW('stoneBase','Houses with a stone base (share)',0,1,0.05,true); TW('housePitched','Houses always pitched (1 on, 0 trust photo)',0,1,1,true);
+  TW('pitchMin','Roof pitch, lowest (degrees)',10,45,1,true); TW('pitchMax','Roof pitch, steepest (degrees)',10,50,1,true); TW('maxRise','Tallest roof rise (m)',2,10,0.25,true); TW('eave','Eave overhang (m)',0,1.5,0.05,true);
   sysSettings(L);
   return L;}
 function saveWorld(){try{localStorage.setItem('baldy.world',JSON.stringify(WORLD));}catch(e){}}
@@ -41,7 +45,7 @@ function buildSettings(){const host=document.getElementById('setgroups'), q=(doc
 function flashSet(t){const h=document.querySelector('#s-set h2');h.dataset.t=t;h.classList.remove('pinged');void h.offsetWidth;h.classList.add('pinged');}
 document.getElementById('setq').oninput=()=>buildSettings();
 document.getElementById('setrebuild').onclick=()=>location.reload();
-document.getElementById('setall').onclick=()=>{Object.assign(FEEL,FEEL_DEF);saveFeel();Object.assign(WORLD,WORLD_DEF);saveWorld();g=9.81;Object.assign(TER,TER_DEF);Object.assign(CAM,CAM_DEF);try{localStorage.removeItem('baldy.cam');}catch(e){}try{localStorage.removeItem('baldy.terrain');}catch(e){}KICK.forEach((K,i)=>Object.assign(K,KICK_DEF[i]));savePark();rebuildPark();buildSettings();};
+document.getElementById('setall').onclick=()=>{Object.assign(FEEL,FEEL_DEF);saveFeel();Object.assign(WORLD,WORLD_DEF);saveWorld();g=9.81;Object.assign(TER,TER_DEF);Object.assign(CAM,CAM_DEF);try{localStorage.removeItem('baldy.cam');}catch(e){}try{localStorage.removeItem('baldy.terrain');}catch(e){}KICK.forEach((K,i)=>Object.assign(K,KICK_DEF[i]));savePark();rebuildPark();Object.assign(TOWN,TOWN_DEF);saveTown();townRebuild();townLive();buildSettings();};
 fillReport&&setTimeout(()=>fillReport(),0);
 function fillReport(){const sn=WORLD.powDepth>1.3?'Fresh powder':WORLD.crust>1.3?'Wind crust':WORLD.friction>1.3?'Spring slush':WORLD.powDepth<0.6?'Packed':'Packed powder';
   const rows=[['Surface',sn],['Powder',Math.round(WORLD.powDepth*100)+'%'],['Park',ED.objs.filter(o=>o.t==='kicker').length+' jumps open'],['Lifts',LIFTS.length+' running'],['Summit','9,150 ft'],...careerSummary().map(([a,b],i)=>[(i?'':'<i class="rsep"></i>')+a,b])];

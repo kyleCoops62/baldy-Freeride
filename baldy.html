@@ -2164,36 +2164,101 @@ function rdBuild(roads){ RD.grid.clear(); RD.segs.length=0;
 function rdAt(x,z){ if(!RD.segs.length)return 0; const l=RD.grid.get(Math.floor(x/RD.gs)*100003+Math.floor(z/RD.gs)); if(!l)return 0;
   let best=1e9, bh=0; for(const S of l){const dx=S.bx-S.ax,dz=S.bz-S.az,L=dx*dx+dz*dz||1,t=Math.max(0,Math.min(1,((x-S.ax)*dx+(z-S.az)*dz)/L)),e=Math.hypot(S.ax+dx*t-x,S.az+dz*t-z)-S.hw; if(e<best){best=e; bh=S.ha+(S.hb-S.ha)*t;}}
   if(best>=RD.edge)return 0; RD.h=bh; if(best<=0)return 1; const u=1-best/RD.edge; return u*u*(3-2*u);}
+// ----- town look: every number is a setting (Settings > Towns); roof changes rebuild the town tiles, wall look changes are live -----
+const TOWN_DEF={pitchMin:27,pitchMax:38,maxRise:5.5,eave:0.6,housePitched:1,wallTex:1,wallBump:1,texScale:1,stoneBase:0.45};
+const TOWN=Object.assign({},TOWN_DEF); try{Object.assign(TOWN,JSON.parse(localStorage.getItem('baldy.town')||'{}'));}catch(e){}
+function saveTown(){try{localStorage.setItem('baldy.town',JSON.stringify(TOWN));}catch(e){}}
+function townRebuild(){ TT.rbT=performance.now()+400;} // settings slider: rebuild once it stops moving
+function townRebuildNow(){ if(!TT.ready)return; for(const B of TT.bld)B.rp=B.wl=null; TT.rpo=null; for(const t of TT.tiles.values())t.stale=1;} // old meshes stay up until each tile's new one streams in, nearest first
+function ttPlan(t){ for(const B of t.bld)if(!B.rp){ if(streamLeft()<=0)return false; roofPlan(B);} return true;} // plan a tile's roofs across frames before building it
+// roof plans cost ~0.15 ms a building, so spare frame time works through them nearest first; a tile only plans what's still missing
+function townPlanIdle(cx,cz){ if(!TT.rpo){TT.rpo=TT.bld.slice().sort((a,b)=>Math.hypot(a.cx-cx,a.cz-cz)-Math.hypot(b.cx-cx,b.cz-cz)); TT.rpi=0;}
+  while(TT.rpi<TT.rpo.length&&streamLeft()>0)roofPlan(TT.rpo[TT.rpi++]);}
+function townLive(){ const U=TT.wallU; if(!U)return; U.wTex.value=TOWN.wallTex; U.wBump.value=TOWN.wallBump; U.wScl.value=TOWN.texScale;}
+// wall materials: CC0 photo scans from ambientCG (tools/world/make_walltex.py packs them into tex/town_wall_*.webp, one layer each).
+// s = tile size in metres [along the wall, up]; m = mean colour of the photo (sRGB, used before the texture arrives and with photo
+// walls switched off); t = stain/paint tints, multipliers on the photo (the stucco layer is neutral, its tints are paint colours)
+const WALLMAT=[
+  {n:'dark stained lap siding',s:[2.4,2.4],m:[0.3,0.24,0.2],t:[[1,1,1],[0.82,0.8,0.84],[1.18,1.08,0.96],[0.7,0.72,0.78]]},
+  {n:'cedar lap siding',s:[2.2,2.2],m:[0.26,0.21,0.15],t:[[1,1,1],[1.3,1.12,0.92],[0.85,0.84,0.86]]},
+  {n:'weathered grey boards',s:[2.0,2.0],m:[0.39,0.35,0.3],t:[[1,1,1],[0.82,0.82,0.86],[1.1,1.0,0.88]]},
+  {n:'vertical barnwood',s:[1.8,1.38],m:[0.6,0.56,0.53],t:[[0.72,0.62,0.52],[0.5,0.44,0.4],[0.88,0.88,0.9],[0.62,0.36,0.26]]},
+  {n:'stucco',s:[3,1.5],m:[0.86,0.86,0.86],t:[[1.02,0.94,0.78],[0.8,0.68,0.52],[0.76,0.74,0.7],[1.12,1.1,1.06],[0.7,0.76,0.62],[0.86,0.6,0.44]]},
+  {n:'brick',s:[1.4,1.4],m:[0.57,0.4,0.33],t:[[1,1,1],[0.86,0.88,0.92]]},
+  {n:'fieldstone',s:[1.8,1.8],m:[0.46,0.41,0.33],t:[[1,1,1],[0.84,0.86,0.92]]},
+  {n:'corrugated metal',s:[1.2,1.2],m:[0.52,0.53,0.54],t:[[1,1,1],[0.7,0.7,0.74],[0.62,0.38,0.24]]}];
+const WL={dark:0,cedar:1,grey:2,barn:3,stucco:4,brick:5,stone:6,metal:7};
+const RES_T=new Set(['house','detached','semidetached_house','residential','garage','garages','shed','barn','church','apartments','townhouse','condominium','dormitory','static_caravan','farm_auxiliary','ger','cabin','hut','bungalow','terrace']);
+const COM_T=new Set(['commercial','retail','hotel','office','industrial','school','hangar','hospital','service','grandstand','greenhouse','roof','warehouse','supermarket','civic','public']);
+// downtown cores (main-street blocks, metres from each town's start point): unlabelled buildings there keep flat roofs unless the photo sees a pitch
+const TCORE={ketchum:430,hailey:330,bellevue:170}; // Sun Valley Village is Tyrolean pitched roofs throughout, so it has no flat core
+function townCore(x,z){ for(const [k,r] of Object.entries(TCORE)){const T=TOWNS[k]; if(!T.c)T.c=lonlat(T.ll[0],T.ll[1]); if(Math.hypot(x-T.c[0],z-T.c[1])<r)return true;} return false;}
+const hashU=(id,s)=>(((id*2654435761)^(s*40503))>>>0)/4294967296;
+// one building's walls: photo material, stain/paint, stone base height, window style
+function wallLook(B){ if(B.wl)return B.wl; const h=k=>hashU(B.id,k), LM=B.lm, t=B.t||'';
+  const shop=t==='commercial'||t==='retail'||t==='hotel'||(B.n&&B.a>250), shed=t==='garage'||t==='garages'||t==='shed'||t==='barn'||t==='hangar'||t==='industrial'||t==='greenhouse'||B.a<30;
+  let L, tint=null, base=0;
+  if(LM&&LM.m!==undefined){ L=LM.m; const c=new THREE.Color(LM.wall), m=new THREE.Color().setRGB(...WALLMAT[L].m,THREE.SRGBColorSpace); // tint toward the landmark's photo colour, kept within reach of the texture
+    tint=[c.r/m.r,c.g/m.g,c.b/m.b].map(v=>Math.min(2.2,Math.max(0.35,v))); base=LM.base||0;}
+  else { const r=h(1), pick=(W)=>{let s=0; for(const [l,w] of W){s+=w; if(r<s)return l;} return W[W.length-1][0];};
+    L= shed?pick([[WL.barn,0.4],[WL.metal,0.35],[WL.grey,0.25]])
+      : shop?pick([[WL.dark,0.24],[WL.stucco,0.24],[WL.brick,0.16],[WL.cedar,0.14],[WL.stone,0.08],[WL.metal,0.06],[WL.barn,0.08]])
+      : pick([[WL.dark,0.3],[WL.cedar,0.2],[WL.grey,0.14],[WL.barn,0.12],[WL.stucco,0.18],[WL.metal,0.03],[WL.stone,0.03]]);
+    if(!shed&&L!==WL.stone&&L!==WL.brick&&L!==WL.metal&&h(2)<TOWN.stoneBase)base=0.7+0.9*h(3); } // mountain-town fieldstone base
+  if(!tint){const T=WALLMAT[L].t; tint=T[Math.floor(h(4)*T.length)];}
+  const win=LM?LM.win:shed?0:shop?7+Math.floor(h(5)*2):1+Math.floor(h(6)*6);
+  return B.wl={L,tint,base,win};}
+// placeholder texture arrays (each layer its mean colour) until the photos load
+function wallArray(data,w,L,srgb){ const t=new THREE.DataArrayTexture(data,w,w,L); t.format=THREE.RGBAFormat; t.wrapS=t.wrapT=THREE.RepeatWrapping;
+  t.magFilter=THREE.LinearFilter; t.minFilter=w>1?THREE.LinearMipmapLinearFilter:THREE.LinearFilter; t.generateMipmaps=w>1; t.anisotropy=w>1?8:1; t.colorSpace=srgb?THREE.SRGBColorSpace:THREE.NoColorSpace; t.needsUpdate=true; return t;}
+function wallArrayLoad(url,srgb,U){ const img=new Image(); img.onload=()=>{ const w=img.width, L=Math.round(img.height/w), c=document.createElement('canvas'); c.width=w; c.height=img.height;
+    const x=c.getContext('2d',{willReadFrequently:true}); x.drawImage(img,0,0); U.value=wallArray(new Uint8Array(x.getImageData(0,0,w,img.height).data.buffer),w,L,srgb);};
+  img.onerror=()=>console.warn('town wall texture missing',url); img.src=url;}
 function townMats(){
-  // walls: vertex colour + procedural windows from the wall coordinate (u = metres along the wall, v = metres up, w = 1 if windowed)
+  // walls: photo material per building (texture array layer) tinted by its stain/paint (vertex colour), real-size tiling from the
+  // wall coordinate (u = metres along the wall, v = metres up), photo normal + roughness, procedural windows on top (w = style)
+  const L=WALLMAT.length, mA=new Uint8Array(L*4), mN=new Uint8Array(L*4);
+  WALLMAT.forEach((M,i)=>{for(let c=0;c<3;c++)mA[i*4+c]=Math.round(M.m[c]*255); mA[i*4+3]=255; mN.set([128,128,170,255],i*4);});
+  const U={wAlb:{value:wallArray(mA,1,L,true)}, wNrm:{value:wallArray(mN,1,L,false)}, wSz:{value:WALLMAT.map(M=>new THREE.Vector2(...M.s))},
+    wMean:{value:WALLMAT.map(M=>new THREE.Color().setRGB(...M.m,THREE.SRGBColorSpace))}, wTex:{value:TOWN.wallTex}, wBump:{value:TOWN.wallBump}, wScl:{value:TOWN.texScale}};
+  TT.wallU=U; wallArrayLoad('tex/town_wall_albedo.webp',true,U.wAlb); wallArrayLoad('tex/town_wall_nrm.webp',false,U.wNrm);
   const wall=new THREE.MeshStandardMaterial({vertexColors:true,roughness:0.85,metalness:0,envMapIntensity:0.5});
-  wall.onBeforeCompile=sh=>{sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute vec3 wuv; varying vec3 vWuv;').replace('#include <begin_vertex>','#include <begin_vertex>\nvWuv=wuv;');
-    sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vWuv;')
+  wall.onBeforeCompile=sh=>{ Object.assign(sh.uniforms,U);
+    sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute vec3 wuv; attribute vec2 wmt; varying vec3 vWuv; varying vec2 vWmt; varying vec3 vTw;')
+      .replace('#include <begin_vertex>','#include <begin_vertex>\nvWuv=wuv; vWmt=wmt; vTw=vec3(-objectNormal.z,0.0,objectNormal.x);');
+    sh.fragmentShader=sh.fragmentShader.replace('#include <common>',`#include <common>
+uniform highp sampler2DArray wAlb; uniform highp sampler2DArray wNrm; uniform vec2 wSz[${L}]; uniform vec3 wMean[${L}]; uniform float wTex, wBump, wScl;
+varying vec3 vWuv; varying vec2 vWmt; varying vec3 vTw;`)
       .replace('#include <color_fragment>',`#include <color_fragment>
-        // vWuv.z = window style (0 none, 1..8): bay width, window size, floor height, siding direction and a stone base all vary by style
+        // photo material: the stone base band (vWmt.y m tall) switches to fieldstone; vertex colour = stain/paint tint
+        float isBase=step(vWuv.y,vWmt.y); float lay=mix(vWmt.x,6.0,isBase); int li=int(lay+0.5);
+        vec2 wsz=wSz[li]*wScl; vec2 wt=vec2(vWuv.x/wsz.x,-vWuv.y/wsz.y);
+        vec3 alb=texture(wAlb,vec3(wt,lay)).rgb; vec4 wnr=texture(wNrm,vec3(wt,lay));
+        vec3 wNt=vec3(wnr.xy*2.0-1.0,0.0); wNt.z=sqrt(max(0.05,1.0-dot(wNt.xy,wNt.xy))); float wRgh=wnr.z;
+        diffuseColor.rgb=mix(vec3(1.0),diffuseColor.rgb,1.0-isBase)*mix(wMean[li],alb,wTex);
+        // vWuv.z = window style (0 none, 1..8): bay width, window size, floor height vary by style; 7-8 storefronts
         float winM=0.0; float st=floor(vWuv.z+0.5);
         if(st>0.5){ float h1=fract(sin(st*12.9898)*43758.5), h2=fract(sin(st*78.233)*12345.6), h3=fract(sin(st*39.17)*24680.1);
           float bay=2.4+1.4*h1, fh=2.9+0.5*h2, ww=0.38+0.3*h3, wh=0.42+0.22*h1, sill=0.25+0.1*h2;
-          // chalet styles: windows start above the stone base
-          vec2 c=vec2(vWuv.x/bay,(vWuv.y-(st<4.5?1.0:0.4))/fh); vec2 f=fract(c); float fl=floor(c.y);
-          float shop=step(fl,0.5)*step(6.5,st); // styles 7-8: storefront glass on the ground floor
+          vec2 c=vec2(vWuv.x/bay,(vWuv.y-max(vWmt.y,0.4))/fh); vec2 f=fract(c); float fl=floor(c.y);
+          float shop=step(fl,0.5)*step(6.5,st);
           float hx=mix(ww,0.86,shop)*0.5, y0=mix(sill,0.12,shop), y1=mix(sill+wh,0.82,shop);
           float inWin=step(0.5-hx,f.x)*step(f.x,0.5+hx)*step(y0,f.y)*step(f.y,y1)*step(0.0,c.y);
           float fr=0.035; float inner=step(0.5-hx+fr,f.x)*step(f.x,0.5+hx-fr)*step(y0+fr*1.4,f.y)*step(f.y,y1-fr*1.4);
           float mull=step(abs(f.x-0.5),0.012)*(1.0-shop);
           float frame=inWin*(1.0-inner)+inner*mull; float hh=fract(sin(dot(floor(c),vec2(12.9898,78.233)))*43758.5453);
           winM=inner*(1.0-mull);
-          diffuseColor.rgb=mix(diffuseColor.rgb,vec3(0.9,0.89,0.85)*mix(1.0,0.45,step(0.5,h3)),frame);
-          diffuseColor.rgb=mix(diffuseColor.rgb,mix(vec3(0.04,0.06,0.08),vec3(0.18,0.22,0.27),hh),winM);
-          // stone base band on chalet styles, siding lines (horizontal or vertical boards) elsewhere
-          float base=step(vWuv.y,0.9)*step(st,4.5)*(1.0-winM);
-          diffuseColor.rgb=mix(diffuseColor.rgb,vec3(0.42,0.4,0.37)*(0.85+0.3*fract(sin(dot(floor(vec2(vWuv.x*2.2,vWuv.y*4.0)),vec2(7.1,3.3)))*999.0)),base);
-          float boards=h2>0.5?step(0.88,fract(vWuv.y*3.3)):step(0.9,fract(vWuv.x*4.0));
-          diffuseColor.rgb*=1.0-0.07*boards*(1.0-winM)*(1.0-base)*(1.0-frame); }
-        diffuseColor.rgb*=0.82+0.18*smoothstep(0.0,1.6,vWuv.y); // splash-dark near the snow
+          // trim: white or dark bronze frames, a sill shadow under each window
+          diffuseColor.rgb=mix(diffuseColor.rgb,vec3(0.86,0.85,0.81)*mix(1.0,0.28,step(0.5,h3)),frame);
+          diffuseColor.rgb=mix(diffuseColor.rgb,mix(vec3(0.035,0.05,0.065),vec3(0.16,0.2,0.25),hh),winM);
+          }
+        diffuseColor.rgb*=0.78+0.22*smoothstep(0.0,1.4,vWuv.y); // splash-dark near the snow
 `)
-      .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\n roughnessFactor=mix(roughnessFactor,0.08,winM);');};
-  wall.customProgramCacheKey=()=>'townWall';
+      .replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
+        { vec3 tV=normalize((viewMatrix*vec4(vTw,0.0)).xyz), bV=normalize((viewMatrix*vec4(0.0,1.0,0.0,0.0)).xyz); float k=wBump*wTex*(1.0-winM);
+          normal=normalize(tV*(wNt.x*k)+bV*(wNt.y*k)+normal*wNt.z); }`)
+      .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\n roughnessFactor=mix(roughnessFactor,wRgh,wTex); roughnessFactor=mix(roughnessFactor,0.08,winM);');};
+  wall.customProgramCacheKey=()=>'townWall2';
   const roof=new THREE.MeshStandardMaterial({vertexColors:true,roughness:0.9,envMapIntensity:0.6});
   const road=new THREE.MeshStandardMaterial({vertexColors:true,roughness:0.75,envMapIntensity:0.4,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});
   // plowed road: packed snow at the edges, darker wet asphalt in the two wheel tracks of each lane
@@ -2214,69 +2279,104 @@ function townMats(){
   water.customProgramCacheKey=()=>'riverWater';
   return {wall,roof,road,bank,water};}
 // landmarks: OSM has their footprints but not their height or look; these are set from public photos of the real buildings
-// (h = wall height m, wall = colour, win = window style 1-8, roof = 'gable'|'hip'|'flat')
-const LANDMARK={'Sun Valley Resort':{h:15.5,wall:0xa88a63,win:3,roof:'hip'}, 'Opera House':{h:9,wall:0x7a5a40,win:2}, 'Knob Hill Inn':{h:12.5,wall:0xe6dccb,win:4},
-  'Limelight Hotel':{h:15,wall:0x4a443e,win:7,roof:'flat'}, 'Sun Valley Pavilion':{h:12,wall:0xb9a98f,win:0,roof:'flat'}, 'Warm Springs Day Lodge':{h:10,wall:0x5d4632,win:3},
-  'River Run Plaza':{h:11,wall:0x5d4632,win:3}, 'Dollar Mountain Lodge':{h:9.5,wall:0x6e5a44,win:3}, 'The Sun Valley Club':{h:9,wall:0x6e5a44,win:3},
-  'Pioneer Saloon':{h:6,wall:0x7b5a3a,win:8,roof:'flat'}, 'Our Lady of the Snows Catholic Church':{h:9,wall:0x8a8278,win:1,roof:'gable'}, 'Sun Valley Indoor Ice Rink':{h:11,wall:0x6f6a62,win:0},
-  'The Observatory Sun Valley, A Viceroy Resort':{h:13,wall:0x3f4a44,win:7,roof:'flat'}, 'Tamarack Lodge':{h:12,wall:0x5d4632,win:2}, 'Village Market':{h:7,wall:0x7a5a40,win:8},
-  'Hailey Air Traffic Control Tower':{h:30,wall:0xb8ad97,win:1,roof:'flat'}, 'Zenergy Health Club & Spa':{h:9,wall:0x56504a,win:7}};
-// a few real mountain-town palettes: dark stained wood, cedar, grey stone, cream stucco, barn red
-const TPAL=[0x4a3a2e,0x5d4632,0x6e5a44,0x8a8278,0x6f6a62,0xcfc3ad,0xb8ad97,0x7b2f26,0x3f4a44,0x56504a];
+// (h = wall height m, wall = colour, m = wall material layer (WALLMAT), base = stone base m, win = window style 1-8, roof = 'gable'|'hip'|'flat')
+const LANDMARK={'Sun Valley Resort':{h:15.5,wall:0xa88a63,m:4,win:3,roof:'hip'}, 'Opera House':{h:9,wall:0x7a5a40,m:1,win:2,roof:'gable'}, 'Knob Hill Inn':{h:12.5,wall:0xe6dccb,m:4,base:1.2,win:4},
+  'Limelight Hotel':{h:15,wall:0x4a443e,m:0,base:1.5,win:7,roof:'flat'}, 'Sun Valley Pavilion':{h:12,wall:0xb9a98f,m:4,win:0,roof:'flat'}, 'Warm Springs Day Lodge':{h:10,wall:0x5d4632,m:0,base:1.4,win:3},
+  'River Run Plaza':{h:11,wall:0x5d4632,m:0,base:1.4,win:3}, 'Dollar Mountain Lodge':{h:9.5,wall:0x6e5a44,m:1,base:1.2,win:3}, 'The Sun Valley Club':{h:9,wall:0x6e5a44,m:1,base:1.2,win:3},
+  'Pioneer Saloon':{h:6,wall:0x7b5a3a,m:3,win:8,roof:'flat'}, 'Our Lady of the Snows Catholic Church':{h:9,wall:0x8a8278,m:6,win:1,roof:'gable'}, 'Sun Valley Indoor Ice Rink':{h:11,wall:0x6f6a62,m:4,win:0},
+  'The Observatory Sun Valley, A Viceroy Resort':{h:13,wall:0x3f4a44,m:0,base:1.2,win:7,roof:'flat'}, 'Tamarack Lodge':{h:12,wall:0x5d4632,m:1,win:2}, 'Village Market':{h:7,wall:0x7a5a40,m:1,win:8},
+  'Hailey Air Traffic Control Tower':{h:30,wall:0xb8ad97,m:4,win:1,roof:'flat'}, 'Zenergy Health Club & Spa':{h:9,wall:0x56504a,m:0,base:1.2,win:7}};
 function ttFlip(a,b,c,n){const ux=b[0]-a[0],uy=b[1]-a[1],uz=b[2]-a[2],vx=c[0]-a[0],vy=c[1]-a[1],vz=c[2]-a[2]; return (uy*vz-uz*vy)*n[0]+(uz*vx-ux*vz)*n[1]+(ux*vy-uy*vx)*n[2]<0;}
-// split a roughly right-angled footprint into rectangles along its main axes (sweep across u, merge equal slabs);
-// null if it isn't rectilinear or would need too many pieces
-function rectDecomp(p,O){ const ux=O.ux,uz=O.uz, L=p.map(([x,z])=>[x*ux+z*uz,-x*uz+z*ux]);
-  for(let i=0;i<L.length;i++){const a=L[i],b=L[(i+1)%L.length],du=Math.abs(b[0]-a[0]),dv=Math.abs(b[1]-a[1]); if(Math.min(du,dv)>0.22*Math.max(du,dv)&&Math.hypot(du,dv)>1.5)return null;} // an edge off both axes
-  const us=[...new Set(L.map(q=>Math.round(q[0]*3)/3))].sort((a,b)=>a-b), slabs=[];
-  for(let k=0;k<us.length-1;k++){const u0=us[k],u1=us[k+1]; if(u1-u0<0.4)continue; const um=(u0+u1)/2, xs=[];
-    for(let i=0;i<L.length;i++){const a=L[i],b=L[(i+1)%L.length]; if((a[0]>um)!==(b[0]>um))xs.push(a[1]+(b[1]-a[1])*(um-a[0])/(b[0]-a[0]));}
-    xs.sort((a,b)=>a-b); const iv=[]; for(let q=0;q+1<xs.length;q+=2)iv.push([xs[q],xs[q+1]]); slabs.push({u0,u1,iv});}
-  const out=[]; let cur=null; const same=(a,b)=>a.length===b.length&&a.every((v,i)=>Math.abs(v[0]-b[i][0])<0.5&&Math.abs(v[1]-b[i][1])<0.5);
-  for(const sl of slabs){ if(cur&&same(cur.iv,sl.iv)&&Math.abs(cur.u1-sl.u0)<0.5){cur.u1=sl.u1;continue;} if(cur)out.push(cur); cur={u0:sl.u0,u1:sl.u1,iv:sl.iv};} if(cur)out.push(cur);
-  const R=[]; for(const c of out)for(const [v0,v1] of c.iv){ const hu=(c.u1-c.u0)/2, hv=(v1-v0)/2; if(hu<1.2||hv<1.2)continue; const cu=(c.u0+c.u1)/2, cv=(v0+v1)/2;
-    const r={cx:cu*ux-cv*uz,cz:cu*uz+cv*ux,ux,uz,hu,hv}; if(hu<hv){[r.ux,r.uz]=[-uz,ux]; [r.hu,r.hv]=[hv,hu];} R.push(r);}
-  return R.length&&R.length<=8?R:null;}
 function bGround(B){let lo=1e9,hi=-1e9; for(const [x,z] of B.p){const h=Hb(x,z)+RES(x,z); lo=Math.min(lo,h); hi=Math.max(hi,h);} return [lo,hi];}
 // minimum-area rectangle around the footprint (rotating calipers over its edges): centre, axes, half sizes
 function bOBB(p){let best=null; for(let i=0;i<p.length;i++){const a=p[i], b=p[(i+1)%p.length], l=Math.hypot(b[0]-a[0],b[1]-a[1]); if(l<0.5)continue; const ux=(b[0]-a[0])/l, uz=(b[1]-a[1])/l;
     let u0=1e9,u1=-1e9,v0=1e9,v1=-1e9; for(const q of p){const u=q[0]*ux+q[1]*uz, v=-q[0]*uz+q[1]*ux; u0=Math.min(u0,u); u1=Math.max(u1,u); v0=Math.min(v0,v); v1=Math.max(v1,v);}
     const A=(u1-u0)*(v1-v0); if(!best||A<best.A){const cu=(u0+u1)/2, cv=(v0+v1)/2; best={A,cx:cu*ux-cv*uz,cz:cu*uz+cv*ux,ux,uz,hu:(u1-u0)/2,hv:(v1-v0)/2};}}
   if(best&&best.hu<best.hv){const b=best; [b.ux,b.uz]=[-b.uz,b.ux]; [b.hu,b.hv]=[b.hv,b.hu];} return best;} // u = long axis
+// roof plan, decided once per building (cleared by townRebuild): flat, or a main roof plus up to 4 wings, one pitch for the building.
+// The 0.6 m summer photo can't see complex roofs (their planes cancel out), so it only gets the last word where it can be trusted:
+// houses and small buildings are always pitched like the real valley, flat roofs stay on commercial blocks downtown and big boxes.
+// Pieces: the footprint is rasterised in its own frame and covered greedily by the biggest rectangles (edges snapped back to the
+// real walls), so a house reads as one main roof with lower wings instead of a row of slices; a wing that butts into a bigger roof
+// runs its ridge into it (hidden gable end). Ridges run along each piece's long side (near-square main roofs follow the photo),
+// rises are capped (wide gables become hips), and whatever the pieces don't cover gets a flat snow cap so there are never holes.
+function roofPlan(B){ if(B.rp)return B.rp; const rp=B.rp={flat:true}, O=bOBB(B.p); if(!O||B.a<6)return rp;
+  const ph=B.roof?B.roof[3]:B.r, LM=B.lm, res=RES_T.has(B.t), com=COM_T.has(B.t), core=townCore(B.cx,B.cz);
+  const pitched = LM&&LM.roof ? LM.roof!=='flat' : ph>0 ? !(com&&B.a>2500) : TOWN.housePitched>0.5&&(res||(!com&&!core&&B.a<12000));
+  if(!pitched)return rp;
+  // footprint in the box frame: u along the long side, v across
+  const ux=O.ux,uz=O.uz, L=B.p.map(([x,z])=>[(x-O.cx)*ux+(z-O.cz)*uz,-(x-O.cx)*uz+(z-O.cz)*ux]);
+  const inside=(u,v)=>{let c=false; for(let i=0,j=L.length-1;i<L.length;j=i++){const a=L[i],b=L[j]; if((a[1]>v)!==(b[1]>v)&&u<(b[0]-a[0])*(v-a[1])/(b[1]-a[1])+a[0])c=!c;} return c;};
+  const cs=Math.max(0.6,Math.min(Math.sqrt(4*O.hu*O.hv)/24,Math.sqrt(B.a)/32)), nu=Math.max(1,Math.round(2*O.hu/cs)), nv=Math.max(1,Math.round(2*O.hv/cs)), du=2*O.hu/nu, dv=2*O.hv/nv;
+  const G=new Uint8Array(nu*nv), X=[]; let tot=0; // scanline fill at cell centres
+  for(let j=0;j<nv;j++){ const v=-O.hv+(j+0.5)*dv; X.length=0; for(let i=0,k=L.length-1;i<L.length;k=i++){const a=L[i],b=L[k]; if((a[1]>v)!==(b[1]>v))X.push(a[0]+(b[0]-a[0])*(v-a[1])/(b[1]-a[1]));}
+    X.sort((a,b)=>a-b); for(let q=0;q+1<X.length;q+=2){const i0=Math.max(0,Math.ceil((X[q]+O.hu)/du-0.5)), i1=Math.min(nu-1,Math.floor((X[q+1]+O.hu)/du-0.5)); for(let i=i0;i<=i1;i++){G[j*nu+i]=1; tot++;}}}
+  const bu=[...new Set(L.map(q=>q[0]))], bv=[...new Set(L.map(q=>q[1]))], snap=(x,arr,d)=>{let b=x,bd=d; for(const y of arr){const e=Math.abs(y-x); if(e<bd){bd=e;b=y;}} return b;};
+  const pieces=[], hgt=new Int32Array(nu), SI=new Int32Array(nu+1), SH=new Int32Array(nu+1); let left=tot;
+  const big=B.a>1500, maxP=big?10:6; for(let it=0;it<maxP&&left>(big?0.015:0.05)*tot;it++){ // biggest all-uncovered rectangle (histogram method, row by row)
+    let best=null; hgt.fill(0);
+    for(let j=0;j<nv;j++){ for(let i=0;i<nu;i++)hgt[i]=G[j*nu+i]===1?hgt[i]+1:0;
+      let n=0; for(let i=0;i<=nu;i++){const h=i<nu?hgt[i]:0; let s=i; while(n&&SH[n-1]>=h){n--; const si=SI[n], sh=SH[n], A=sh*(i-si)*du*dv; if(sh>0&&(!best||A>best.A))best={A,i0:si,i1:i,j0:j-sh+1,j1:j+1}; s=si;} SI[n]=s; SH[n++]=h;}}
+    if(!best)break; const u0=snap(-O.hu+best.i0*du,bu,0.8*du), u1=snap(-O.hu+best.i1*du,bu,0.8*du), v0=snap(-O.hv+best.j0*dv,bv,0.8*dv), v1=snap(-O.hv+best.j1*dv,bv,0.8*dv);
+    const hu=(u1-u0)/2, hv=(v1-v0)/2; if(Math.min(hu,hv)<1.6||4*hu*hv<Math.max(12,0.025*B.a))break;
+    for(let j=best.j0;j<best.j1;j++)for(let i=best.i0;i<best.i1;i++)G[j*nu+i]=2; left-=(best.i1-best.i0)*(best.j1-best.j0);
+    const cu=(u0+u1)/2, cv=(v0+v1)/2, R={cx:O.cx+cu*ux-cv*uz,cz:O.cz+cu*uz+cv*ux,ux,uz,hu,hv,lu:cu,lv:cv}; if(hu<hv){[R.ux,R.uz]=[-uz,ux]; [R.hu,R.hv]=[hv,hu]; R.rot=1;} pieces.push(R);}
+  if(!pieces.length||(pieces[0].hu*pieces[0].hv*4<0.3*B.a&&tot-left<0.65*tot))return rp; // no clear body (curved or jagged): flat snow roof with a parapet
+  const deg=TOWN.pitchMin+(TOWN.pitchMax-TOWN.pitchMin)*hashU(B.id,7), tp=Math.tan(deg*Math.PI/180*(com||B.a>600?0.82:1));
+  const M=pieces[0], asp=M.hu/M.hv;
+  if(pieces.length===1&&asp<1.3&&B.roof&&B.roof[4]&&!(LM&&LM.roof)){[M.ux,M.uz]=[-M.uz,M.ux]; [M.hu,M.hv]=[M.hv,M.hu];} // near-square: the photo picks the ridge
+  let kind = LM&&LM.roof ? (LM.roof==='hip'?2:1) : ph>0&&pieces.length===1 ? ph : (M.hu/M.hv>1.35?1:2); if(kind===1&&M.hv>10)kind=2;
+  const mainRise=Math.min(M.hv*tp,TOWN.maxRise), inPiece=(R,x,z)=>{const dx=x-R.cx, dz=z-R.cz; return Math.abs(dx*R.ux+dz*R.uz)<R.hu+0.05&&Math.abs(-dx*R.uz+dz*R.ux)<R.hv+0.05;};
+  pieces.forEach((R,k)=>{ R.rise=Math.min(R.hv*tp,TOWN.maxRise,k?mainRise*0.98:1e9); R.e=[0,0]; R.gab=[kind===1,kind===1]; R.wall=[false,false];
+    if(k)R.gab=R.hu/R.hv>1.35&&R.hv<=10?[true,true]:[false,false];
+    for(const s of [0,1]){ const sg=s?1:-1, ex=R.cx+R.ux*sg*(R.hu+0.4), ez=R.cz+R.uz*sg*(R.hu+0.4);
+      if(k&&pieces.slice(0,k).some(Q=>inPiece(Q,ex,ez))){R.e[s]=Math.min(R.rise/tp,R.hv*1.5); R.gab[s]=true;} // runs into a bigger roof: ridge dives into it
+      else if(R.gab[s]){ const wx=R.cx+R.ux*sg*(R.hu-0.3), wz=R.cz+R.uz*sg*(R.hu-0.3); R.wall[s]=!insideW(ex,ez)&&insideW(wx,wz); if(!R.wall[s])R.gab[s]=false;}}}); // gable only over a real end wall, else hip
+  function insideW(x,z){return inside((x-O.cx)*ux+(z-O.cz)*uz,-(x-O.cx)*uz+(z-O.cz)*ux);}
+  rp.flat=false; rp.rects=pieces; rp.cap=!(pieces.length===1&&left<0.02*tot); return rp;}
 // geometry builder: walls (+windows), roof; lod 0 = near, 1 = far
-function townGeo(list,lod){ const P=[],N=[],C=[],Wv=[],RP=[],RN=[],RC=[], col=new THREE.Color(), snowC=new THREE.Color(0xf4f7fb), eaveC=new THREE.Color(0x3a2e26);
+function townGeo(list,lod){ const P=[],N=[],C=[],Wv=[],Wm=[],RP=[],RN=[],RC=[], col=new THREE.Color(), snowC=new THREE.Color(0xf4f7fb), eaveC=new THREE.Color(0x2e241d), soffC=new THREE.Color(0x4a3b2f);
+  let wm=[0,0];
   // every triangle is wound to face its given normal (front faces only), whatever order the corners come in
   const tri=(A,a,b,c,n,cl,wa,wb,wc,wz)=>{ if(ttFlip(a,b,c,n)){[b,c]=[c,b];[wb,wc]=[wc,wb];}
-    for(const [v,w] of [[a,wa],[b,wb],[c,wc]]){A[0].push(v[0],v[1],v[2]); A[1].push(n[0],n[1],n[2]); A[2].push(cl.r,cl.g,cl.b); if(A[3]&&wz!==undefined)A[3].push(w[0],w[1],wz);}};
+    for(const [v,w] of [[a,wa],[b,wb],[c,wc]]){A[0].push(v[0],v[1],v[2]); A[1].push(n[0],n[1],n[2]); A[2].push(cl.r,cl.g,cl.b); if(A[3]&&wz!==undefined){A[3].push(w[0],w[1],wz); A[4].push(wm[0],wm[1]);}}};
   const triC=(A,a,b,c,n)=>{ if(ttFlip(a[0],b[0],c[0],n)){[b,c]=[c,b];} for(const [v,cl] of [a,b,c]){A[0].push(v[0],v[1],v[2]); A[1].push(n[0],n[1],n[2]); A[2].push(cl.r,cl.g,cl.b);}};
   const quadC=(A,a,b,c,d,n)=>{triC(A,a,b,c,n); triC(A,a,c,d,n);};
-  const quad=(A,a,b,c,d,n,cl,arr,w)=>{ if(w){tri(A,a,b,c,n,cl,w[0],w[1],w[2],w[4]); tri(A,a,c,d,n,cl,w[0],w[2],w[3],w[4]);} else {tri(A,a,b,c,n,cl); tri(A,a,c,d,n,cl); if(A[3]&&A===Wa)for(let i=0;i<6;i++)A[3].push(0,0,0);}};
-  var Wa=[P,N,C,Wv]; const Ra=[RP,RN,RC];
-  for(const B of list){ const [g0,g1]=bGround(B), base=g0-0.6, top=g1+B.h, h=((B.id*2654435761)>>>0)/4294967296; col.setHex(B.lm?B.lm.wall:TPAL[Math.floor(h*TPAL.length)]);
-    const shop=B.t==='commercial'||B.t==='retail'||B.t==='hotel'||(B.n&&B.a>250), win=B.lm?B.lm.win:(B.t==='garage'||B.t==='shed'||B.t==='barn'||B.a<30)?0:shop?7+Math.floor(h*7%2):1+Math.floor(h*13%6);
+  const quad=(A,a,b,c,d,n,cl,arr,w)=>{ if(w){tri(A,a,b,c,n,cl,w[0],w[1],w[2],w[4]); tri(A,a,c,d,n,cl,w[0],w[2],w[3],w[4]);} else {tri(A,a,b,c,n,cl); tri(A,a,c,d,n,cl); if(A[3]&&A===Wa)for(let i=0;i<6;i++){A[3].push(0,0,0); A[4].push(0,0);}}};
+  var Wa=[P,N,C,Wv,Wm]; const Ra=[RP,RN,RC];
+  for(const B of list){ const [g0,g1]=bGround(B), base=g0-0.6, top=g1+B.h, W=wallLook(B); col.setRGB(W.tint[0],W.tint[1],W.tint[2]); wm=[W.L,W.base>0?W.base+(g1-g0):-9.0];
     let u=0; for(let i=0;i<B.p.length;i++){const a=B.p[i], b=B.p[(i+1)%B.p.length], l=Math.hypot(b[0]-a[0],b[1]-a[1]); if(l<0.05)continue;
       const n=[(b[1]-a[1])/l,0,-(b[0]-a[0])/l]; // outward for clockwise-on-map rings
-      quad(Wa,[a[0],base,a[1]],[b[0],base,b[1]],[b[0],top,b[1]],[a[0],top,a[1]],n,col,null,[[u,base-g0],[u+l,base-g0],[u+l,top-g0],[u,top-g0],win]); u+=l;}
-    const O=bOBB(B.p), fill=O?B.a/(4*O.hu*O.hv):0, pitched=B.r>0&&O&&fill>(B.roof?0.6:0.72)&&O.hv<(B.roof?18:14);
-    if(pitched&&B.roof&&B.roof[4]){[O.ux,O.uz]=[-O.uz,O.ux]; [O.hu,O.hv]=[O.hv,O.hu];} // the photo says the ridge runs across the short way
+      quad(Wa,[a[0],base,a[1]],[b[0],base,b[1]],[b[0],top,b[1]],[a[0],top,a[1]],n,col,null,[[u,base-g0],[u+l,base-g0],[u+l,top-g0],[u,top-g0],W.win]); u+=l;}
+    const rp=roofPlan(B);
     // roof colours: the real material from the photo at the eaves, snow building up toward the ridge (metal roofs shed more)
     const rc=B.roof?new THREE.Color().setRGB(B.roof[0]/255,B.roof[1]/255,B.roof[2]/255,THREE.SRGBColorSpace):null, metal=rc&&Math.max(rc.r,rc.g,rc.b)-Math.min(rc.r,rc.g,rc.b)<0.06&&(rc.r+rc.g+rc.b)<0.5;
     const eaveSnow=rc?(metal?0.25:0.55):1, ridgeSnow=rc?(metal?0.7:0.92):1, cE=rc?snowC.clone().lerp(rc,1-eaveSnow):snowC, cR=rc?snowC.clone().lerp(rc,1-ridgeSnow):snowC;
-    // one pitched roof over a rectangle O (centre, long axis u, half sizes): gable (kind 1, wall-coloured gable ends) or hip (kind 2)
-    const roofRect=(O,kind,gables)=>{ const pitch=(B.a>300?0.5:0.62)*(B.lm?0.85:1), ov=lod===0?0.6:0.2, hu=O.hu+ov, hv=O.hv+ov, rise=O.hv*Math.tan(pitch), ux=O.ux, uz=O.uz, vx=-uz, vz=ux;
-      const at=(u,v,y)=>[O.cx+ux*u+vx*v,y,O.cz+uz*u+vz*v], ridgeU=kind===2?Math.max(0,hu-hv):hu, ey=top-ov*Math.tan(pitch);
-      // two sloped planes (gable) or four (hip), snow on top; gable ends filled with wall colour
-      const nL=[vx*-Math.sin(pitch),Math.cos(pitch),vz*-Math.sin(pitch)], nR=[vx*Math.sin(pitch),Math.cos(pitch),vz*Math.sin(pitch)];
-      const r0=at(-ridgeU,0,top+rise), r1=at(ridgeU,0,top+rise);
-      quadC(Ra,[at(-hu,-hv,ey),cE],[at(hu,-hv,ey),cE],[r1,cR],[r0,cR],nL); quadC(Ra,[at(hu,hv,ey),cE],[at(-hu,hv,ey),cE],[r0,cR],[r1,cR],nR);
-      if(kind===2){triC(Ra,[at(hu,-hv,ey),cE],[at(hu,hv,ey),cE],[r1,cR],[ux*Math.sin(pitch),Math.cos(pitch),uz*Math.sin(pitch)]); triC(Ra,[at(-hu,hv,ey),cE],[at(-hu,-hv,ey),cE],[r0,cR],[-ux*Math.sin(pitch),Math.cos(pitch),-uz*Math.sin(pitch)]);}
-      else if(gables)for(const s of [-1,1]){const e=at(s*O.hu,-O.hv,top), f=at(s*O.hu,O.hv,top), g=at(s*O.hu,0,top+rise); tri(Wa,e,f,g,[ux*s,0,uz*s],col,[0,0],[0,0],[0,0],0);}
-      if(lod===0){ // dark fascia under the eaves so the roof edge reads
-        quad(Ra,at(-hu,-hv,ey-0.25),at(hu,-hv,ey-0.25),at(hu,-hv,ey),at(-hu,-hv,ey),[-vx,0,-vz],eaveC); quad(Ra,at(hu,hv,ey-0.25),at(-hu,hv,ey-0.25),at(-hu,hv,ey),at(hu,hv,ey),[vx,0,vz],eaveC);}
-};
-    const rects=(!pitched&&B.r>0&&O&&B.a>60)?rectDecomp(B.p,O):null;
-    if(pitched){ roofRect(O,B.r,true);
-    } else if(rects){ for(const R of rects)roofRect(R,2,false); // L/T/U footprints: a hip roof on each wing; walls follow the real footprint
+    // one roof piece R (centre, long axis u, half sizes, rise; per end: gable or hip, extension into a bigger roof, gable wall).
+    // Near: a real slab (snow on top, dark wood soffit under the overhang, fascia round the outer edges) so eaves read from the street.
+    const roofRect=(R)=>{
+      const ov=lod===0?TOWN.eave:0.2, rise=R.rise, tp=rise/R.hv, cs=1/Math.sqrt(1+tp*tp), sn=tp*cs, ux=R.ux, uz=R.uz, vx=-uz, vz=ux;
+      const U0=R.hu+R.e[0]+(R.e[0]?0:ov), U1=R.hu+R.e[1]+(R.e[1]?0:ov), HV=R.hv+ov, ey=top-ov*tp, yr=top+rise;
+      const at=(u,v,y)=>[R.cx+ux*u+vx*v,y,R.cz+uz*u+vz*v];
+      let rs=R.gab[0]?-U0:-U0+HV, re=R.gab[1]?U1:U1-HV; if(rs>re){const m=(rs+re)/2; rs=re=m;}
+      const r0=at(rs,0,yr), r1=at(re,0,yr), a=at(-U0,-HV,ey), b=at(U1,-HV,ey), c=at(U1,HV,ey), d=at(-U0,HV,ey);
+      const nL=[-vx*sn,cs,-vz*sn], nR=[vx*sn,cs,vz*sn], nE=[ux*sn,cs,uz*sn], nW=[-ux*sn,cs,-uz*sn];
+      const planes=[[[a,cE],[b,cE],[r1,cR],[r0,cR],nL],[[c,cE],[d,cE],[r0,cR],[r1,cR],nR]];
+      if(!R.gab[1])planes.push([[b,cE],[c,cE],[r1,cR],nE]); if(!R.gab[0])planes.push([[d,cE],[a,cE],[r0,cR],nW]);
+      for(const pl of planes){const n=pl[pl.length-1]; if(pl.length===5)quadC(Ra,pl[0],pl[1],pl[2],pl[3],n); else triC(Ra,pl[0],pl[1],pl[2],n);}
+      for(const s of [0,1])if(R.wall[s]){const sg=s?1:-1, e=at(sg*R.hu,-R.hv,top), f=at(sg*R.hu,R.hv,top), g=at(sg*R.hu,0,yr); // gable wall triangle, same siding as the walls
+        tri(Wa,e,f,g,[ux*sg,0,uz*sg],col,[0,top-g0],[2*R.hv,top-g0],[R.hv,yr-g0],0);}
+      if(lod===0){ const th=0.2, dn=(p)=>[p[0],p[1]-th/cs,p[2]];
+        for(const pl of planes){const n=pl[pl.length-1], m=[-n[0],-n[1],-n[2]], v=pl.slice(0,-1).map(q=>[dn(q[0]),soffC]); if(v.length===4)quadC(Ra,v[0],v[1],v[2],v[3],m); else triC(Ra,v[0],v[1],v[2],m);}
+        // fascia: a dark board th deep along every outer edge (eaves; rakes at open gable ends); none where the piece runs into a bigger roof
+        const edges=[[a,b,[-vx,0,-vz]],[c,d,[vx,0,vz]]];
+        if(!R.gab[1])edges.push([b,c,[ux,0,uz]]); else if(!R.e[1])edges.push([b,r1,[ux,0,uz]],[r1,c,[ux,0,uz]]);
+        if(!R.gab[0])edges.push([d,a,[-ux,0,-uz]]); else if(!R.e[0])edges.push([d,r0,[-ux,0,-uz]],[r0,a,[-ux,0,-uz]]);
+        for(const [p,q,n] of edges)quadC(Ra,[p,eaveC],[q,eaveC],[dn(q),eaveC],[dn(p),eaveC],n);}
+    };
+    if(!rp.flat){ for(const R of rp.rects)roofRect(R);
+      if(rp.cap){ const tris=THREE.ShapeUtils.triangulateShape(B.p.map(q=>new THREE.Vector2(q[0],q[1])),[]); // flat snow over whatever the pieces leave open
+        for(const [a,b,c] of tris){const A=B.p[a],Bq=B.p[b],Cq=B.p[c]; tri(Ra,[A[0],top-0.05,A[1]],[Cq[0],top-0.05,Cq[1]],[Bq[0],top-0.05,Bq[1]],[0,1,0],cE);}}
     } else { // flat roof: snow cap on the footprint + a dark parapet edge
       const tris=THREE.ShapeUtils.triangulateShape(B.p.map(q=>new THREE.Vector2(q[0],q[1])),[]);
       for(const [a,b,c] of tris){const A=B.p[a],Bq=B.p[b],Cq=B.p[c]; tri(Ra,[A[0],top+0.35,A[1]],[Cq[0],top+0.35,Cq[1]],[Bq[0],top+0.35,Bq[1]],[0,1,0],rc?snowC.clone().lerp(rc,0.22):snowC);}
@@ -2284,7 +2384,7 @@ function townGeo(list,lod){ const P=[],N=[],C=[],Wv=[],RP=[],RN=[],RC=[], col=ne
         quad(Ra,[a[0],top,a[1]],[b[0],top,b[1]],[b[0],top+0.35,b[1]],[a[0],top+0.35,a[1]],n,eaveC);}}
   }
   const mk=(A,mat,w)=>{ if(!A[0].length)return null; const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(A[0],3)); g.setAttribute('normal',new THREE.Float32BufferAttribute(A[1],3));
-    g.setAttribute('color',new THREE.Float32BufferAttribute(A[2],3)); if(w)g.setAttribute('wuv',new THREE.Float32BufferAttribute(A[3].length===A[0].length?A[3]:new Float32Array(A[0].length),3));
+    g.setAttribute('color',new THREE.Float32BufferAttribute(A[2],3)); if(w){g.setAttribute('wuv',new THREE.Float32BufferAttribute(A[3],3)); g.setAttribute('wmt',new THREE.Float32BufferAttribute(A[4],2));}
     g.computeBoundingSphere(); for(const k in g.attributes)g.attributes[k].onUpload(ttDrop); const m=new THREE.Mesh(g,mat); m.castShadow=lod===0; m.receiveShadow=true; m.matrixAutoUpdate=false; return m;};
   return [mk(Wa,TT.mats.wall,true),mk(Ra,TT.mats.roof)].filter(Boolean);}
 // plowed road ribbons draped on the ground (every ≤5 m), snowbanks on both shoulders when near
@@ -2341,13 +2441,14 @@ function updateTowns(dt,cx,cz,force){ if(!TT.ready)return; TT.flow.value+=dt*0.1
   for(const t of TT.tiles.values()){const d=Math.hypot(t.x-cx,t.z-cz)-TT.tile*0.71, lod=d<TT.near?0:d<TT.far?1:2;
     if(lod<2)t.seen=now;
     const have=lod===0?t.near:lod===1?t.far:null;
-    if(lod<2&&!have)want.push([d,t,lod]);
+    if(lod<2&&(!have||t.stale))want.push([d,t,lod]);
     // show the wanted level when built; keep the other level visible until then (no pop-out)
     const nearOn=lod===0&&!!t.near, farOn=lod===1&&!!t.far || (lod===0&&!t.near&&!!t.far);
     const X=window.__townHide; if(t.near)for(const m of t.near)m.visible=nearOn&&!X; if(t.far)for(const m of t.far)m.visible=farOn&&!X;
     if(lod!==0&&t.near&&d>TT.near+600)ttFree(t,0); if(lod===2&&t.far&&d>TT.far+1500)ttFree(t,1);}
-  want.sort((a,b)=>a[0]-b[0]); for(const [d,t,lod] of want){ if(!force&&streamLeft()<=0)break; ttBuild(t,lod);
-    const ms=lod===0?t.near:t.far; for(const m of ms)m.visible=true; if(lod===0&&t.far)for(const m of t.far)m.visible=false;}}
+  want.sort((a,b)=>a[0]-b[0]); for(const [d,t,lod] of want){ if(!force&&(streamLeft()<=0||!ttPlan(t)))break; if(t.stale){ttFree(t,0); ttFree(t,1); t.stale=0;} ttBuild(t,lod);
+    const ms=lod===0?t.near:t.far; for(const m of ms)m.visible=true; if(lod===0&&t.far)for(const m of t.far)m.visible=false;}
+  if(TT.rbT&&now>TT.rbT){TT.rbT=0; townRebuildNow();} townPlanIdle(cx,cz);}
 function roadMask(x,z){ if(!TT.rmask)return 0; const i=Math.floor((x-WLD.x0)/TT.rs), j=Math.floor((z-WLD.z0)/TT.rs); return i>=0&&j>=0&&i<TT.rw&&j<TT.rh?TT.rmask[j*TT.rw+i]:0;}
 // is (x,z) inside a building? returns a tree-like record [cx, y, cz, 1, 'building'] for crash/collision code
 function nearBuilding(x,z){ if(!TT.ready)return null; const l=TT.grid.get(ttKey(Math.floor(x/TT.gs),Math.floor(z/TT.gs))); if(!l)return null;
@@ -4862,6 +4963,10 @@ function settingsList(){const L=[], fu=Object.fromEntries(FEEL_UI.map(r=>[r[0],r
   A2('master','Master volume',0,1.5,0.05); A2('wind','Wind',0,2,0.05); A2('snow','Snow under skis',0,2,0.05); A2('helmetMuffle','Helmet cam muffle',0,1,0.05);
   for(const [k,lab,mn,mx,st] of [['res','3D map terrain detail',0.4,2,0.1],['trees','3D map trees shown',0,1,0.05],['overlay','3D map run/cliff sharpness',0.5,2,0.25],['relief','3D map relief shading',0,2,0.05]])
     L.push({g:'Heli map (reopen to apply)',lab,mn,mx,st,get:()=>MAP3D[k],set:v=>{MAP3D[k]=v;MAP3D.save();H3.built=false;if(h3S){h3S.traverse(o=>{if(o.geometry)o.geometry.dispose();});h3l.innerHTML='';h3Labels=[];}},def:MAP3D_DEF[k]});
+  const TW=(k,lab,mn,mx,st,geo)=>L.push({g:'Towns',lab,mn,mx,st,get:()=>TOWN[k],set:v=>{TOWN[k]=v;saveTown(); geo?townRebuild():townLive();},def:TOWN_DEF[k]});
+  TW('wallTex','Photo walls (0 = plain colour)',0,1,0.05); TW('wallBump','Wall relief (siding, brick, stone)',0,2,0.05); TW('texScale','Wall texture size',0.5,2,0.05);
+  TW('stoneBase','Houses with a stone base (share)',0,1,0.05,true); TW('housePitched','Houses always pitched (1 on, 0 trust photo)',0,1,1,true);
+  TW('pitchMin','Roof pitch, lowest (degrees)',10,45,1,true); TW('pitchMax','Roof pitch, steepest (degrees)',10,50,1,true); TW('maxRise','Tallest roof rise (m)',2,10,0.25,true); TW('eave','Eave overhang (m)',0,1.5,0.05,true);
   sysSettings(L);
   return L;}
 function saveWorld(){try{localStorage.setItem('baldy.world',JSON.stringify(WORLD));}catch(e){}}
@@ -4885,7 +4990,7 @@ function buildSettings(){const host=document.getElementById('setgroups'), q=(doc
 function flashSet(t){const h=document.querySelector('#s-set h2');h.dataset.t=t;h.classList.remove('pinged');void h.offsetWidth;h.classList.add('pinged');}
 document.getElementById('setq').oninput=()=>buildSettings();
 document.getElementById('setrebuild').onclick=()=>location.reload();
-document.getElementById('setall').onclick=()=>{Object.assign(FEEL,FEEL_DEF);saveFeel();Object.assign(WORLD,WORLD_DEF);saveWorld();g=9.81;Object.assign(TER,TER_DEF);Object.assign(CAM,CAM_DEF);try{localStorage.removeItem('baldy.cam');}catch(e){}try{localStorage.removeItem('baldy.terrain');}catch(e){}KICK.forEach((K,i)=>Object.assign(K,KICK_DEF[i]));savePark();rebuildPark();buildSettings();};
+document.getElementById('setall').onclick=()=>{Object.assign(FEEL,FEEL_DEF);saveFeel();Object.assign(WORLD,WORLD_DEF);saveWorld();g=9.81;Object.assign(TER,TER_DEF);Object.assign(CAM,CAM_DEF);try{localStorage.removeItem('baldy.cam');}catch(e){}try{localStorage.removeItem('baldy.terrain');}catch(e){}KICK.forEach((K,i)=>Object.assign(K,KICK_DEF[i]));savePark();rebuildPark();Object.assign(TOWN,TOWN_DEF);saveTown();townRebuild();townLive();buildSettings();};
 fillReport&&setTimeout(()=>fillReport(),0);
 function fillReport(){const sn=WORLD.powDepth>1.3?'Fresh powder':WORLD.crust>1.3?'Wind crust':WORLD.friction>1.3?'Spring slush':WORLD.powDepth<0.6?'Packed':'Packed powder';
   const rows=[['Surface',sn],['Powder',Math.round(WORLD.powDepth*100)+'%'],['Park',ED.objs.filter(o=>o.t==='kicker').length+' jumps open'],['Lifts',LIFTS.length+' running'],['Summit','9,150 ft'],...careerSummary().map(([a,b],i)=>[(i?'':'<i class="rsep"></i>')+a,b])];

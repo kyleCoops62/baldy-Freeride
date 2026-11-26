@@ -56,6 +56,8 @@ Status: PASS / FAIL / PART / TODO (roadmap step not reached yet). How checked: A
 | W5 | Bootpacking: B takes skis off, walk anywhere, skis on back | toggle, walk uphill 10 m | N+A | PASS |
 | W6 | 3D heli map detailed: zoom, run names, lifts, lines, cliffs; fullscreen, opaque, only 3D/2D + Cancel | capture | A | PASS |
 | W7 | Background scenery as good as foreground | distant capture | A | PART (valley is roadmap 10) |
+| W8 | Town walls look like real materials, not flat paint (Kyle 11-26 weak spot) | street-level capture: siding boards, stone base, brick, stucco readable with relief; shaders compile | A+N | PASS cloud (CPU render + glslang); WebGL look pending Mac |
+| W9 | Town roofs clean and believable (Kyle 11-26 weak spot) | houses pitched (≤1% flat), ridges along the long side, rise ≤5.5 m, no holes, wings lower than the main roof | N+A | PASS (res flat 4/2,694, max rise 5.50 m, cap under all pieces) |
 
 ## 6. UI
 | U1 | Unique UI (navy and gold Sun Valley look), keybind bar fits any screen | capture at 1280 and 800 wide | A | PASS |
@@ -73,3 +75,4 @@ Lidar Baldy + Dollar jumps (3), time of day/weather/night (6), replay/ragdoll/ph
 
 - 11-24 v20 cloud pass: see statuses above. Backflip off XL kicker: 2.1 s air, ~175°/s, clean landing scored.
 - 11-24 regression: chest cam in a spin showed torn jacket shards (lens was pulled through the body and offset along the ski heading, not the chest). Fixed: lens follows the chest's real facing and stays strapped on in the air; spray fades near the lens. Raycast check through spins/flips: no jacket within 6 cm except frame-edge sleeves. Powder start now picks the longest deep line (powder held the whole 5 s run, sink 0.31-0.43 m).
+- 11-26 town look: photo walls (8 CC0 ambientCG scans in a texture array) + roof planner (main roof + wings, capped rises, soffits/fascia); W8/W9 checked with the node harness (all 9,713 buildings, both LODs, no NaNs), glslangValidator on the assembled r160 shaders and CPU-rendered views; fps pending Kyle's Mac.
