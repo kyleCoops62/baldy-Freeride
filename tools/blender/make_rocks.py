@@ -1,4 +1,4 @@
-# Five original granite boulders (rock_a .. rock_e) + LOD1s for Baldy Freeride.
+# Five original boulders in Bald Mountain's own rock (argillite / quartzite, Blender node-baked texture) (rock_a .. rock_e) + LOD1s for Baldy Freeride.
 # Run: Blender -b -P tools/blender/make_rocks.py
 # Sculpted from a dense sphere: ellipsoid squash, fractal displacement, planar fracture cuts (flat cleaved faces),
 # fine chipping; decimated to ~3.5-4.5k tris; smooth shaded with area-weighted normals so the big facets read crisp.
@@ -6,6 +6,7 @@
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from bf_common import *
 from mathutils import noise
+import make_textures as MT
 
 SPECS = [  # name, seed, squash (x,y,z), fracture cuts, target tris
     ('rock_a', 101, (1.0, 0.62, 0.85), 7, 4200),
@@ -39,7 +40,7 @@ def rock(name, seed, sq, cuts, target):
         f = noise.fractal(p * 9 + off, 0.6, 2.0, 3)
         v.co += v.normal * (0.025 * c + 0.008 * f) if v.normal.length else Vector()
     bm.normal_update()
-    o = new_obj(name, bm, mat('Granite', (0.5, 0.5, 0.48), 0.8, tex=tex_granite(seed=seed % 97, lichen=0.38), tile=1.6))
+    o = new_obj(name, bm, mat('Granite', (0.5, 0.5, 0.48), 0.8, tex=MT.rock_local(seed % 97), tile=1.6))  # name 'Granite' kept for older saves
     decimate_to(o, target)
     # normalize: bounding radius 1 about the center of the bounds, base sunk 8 cm under the origin
     me = o.data

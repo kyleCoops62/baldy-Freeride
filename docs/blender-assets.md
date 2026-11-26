@@ -26,7 +26,7 @@ south faces.
 - [x] Needle branch cards, one per species (Douglas fir, lodgepole, subalpine fir) - tex/needles.webp
 - [x] River water ripple normal - tex/n_water.webp
 - [x] Sky light (environment) - Blender Nishita sky over snow - tex/sky_rgbe.png
-- [ ] Boulder material (rocks a-e, models/rock_*.json)
+- [x] Boulder material (rocks a-e, models/rock_*.json): argillite, quartzite, quartz veins, iron stain, lichen
 - [ ] Town walls x8: dark lap siding, cedar lap siding, grey boards, vertical barnwood, stucco, brick, fieldstone,
       corrugated metal - tex/town_wall_*.webp (kept as photo scans unless the Blender versions look at least as real)
 - [ ] Town roofs (standing-seam metal, asphalt shingle, cedar shake)
@@ -47,7 +47,7 @@ south faces.
 - [ ] Black cottonwood model (Blender, winter bare)
 - [ ] Dead snag model (Blender)
 - [ ] Sagebrush clump (Blender)
-- [ ] Boulders a-e (rebuilt in the local rock type)
+- [x] Boulders a-e (rebuilt in the local rock type)
 
 ## Kept as data, not remade (real measurements, not textures)
 baldy.png, detail.png, features.png, forest.png, sat.jpg and world/*.png|webp are elevation, tree-cover and satellite
