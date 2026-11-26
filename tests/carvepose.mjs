@@ -10,7 +10,7 @@ const edgeFn=(s40.match(/\/\/@harness-begin[\s\S]*?\/\/@harness-end/)||[''])[0];
 const mod=`import * as THREE from '${pathToFileURL(THREEP).href}';
 globalThis.document={createElement:()=>({getContext:()=>new Proxy({},{get:(t,k)=>k==='createLinearGradient'||k==='createRadialGradient'?()=>({addColorStop(){}}):k==='getImageData'?()=>({data:new Uint8ClampedArray(4)}):()=>{} ,set:()=>true}),width:0,height:0})};
 globalThis.localStorage={getItem:()=>null,setItem(){}};
-const ntex=()=>null; const MAXEDGE=THREE.MathUtils.degToRad(62); ${feelDef} const FEEL=Object.assign({},FEEL_DEF); const BOOTF={arms:1};
+const ntex=()=>null, pipeBody=()=>{}; const MAXEDGE=THREE.MathUtils.degToRad(62); ${feelDef} const FEEL=Object.assign({},FEEL_DEF); const BOOTF={arms:1};
 const S={vel:new THREE.Vector3(),lean:0,leanV:0,fore:0,crouch:0,load:1,flex:0,ground:true,crashed:0,rail:null,squash:0,poleT:0,wobT:0,overT:0,yawRate:0,tLand:1,sinceLand:9,nb:0};
 ${rd('28_skis.js')}
 ${rd('30_rider_model.js')}
