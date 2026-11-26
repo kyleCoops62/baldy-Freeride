@@ -124,6 +124,8 @@ v12: no edge catch, easier flips (flipUp 5.4), cliff zones red fill on maps. M1 
 - Carving (Kyle: more lower body, hip drag at speed, easier carving, no tail drag on any ski): a laid-over carve now loads the edge with g/cos(edge) (FEEL.carveLoad), so every ski holds a full-lean carve: tail skid 7-22° -> 2-3° (tests/carve.js, all 4 skis, 10-22 m/s); hips drop toward the snow and inside the turn at speed (FEEL.hipDrop), knees drive into the turn and the pelvis tips with the legs (FEEL.legDrive).
 - Reverts (Q) are now nose butter 180s: rock up onto the tips (hold S for tails), the skis bow, pivot round on them (FEEL.revTime 0.7 s, nbTilt, nbBend); awarded as Nose/Tail butter 180 (to switch).
 - Run signs and cat tracks are in the valley-map thread (it owns buildSigns and 13_cat_tracks).
+## v26c (2026-11-26) replay, photo mode, crash slow-mo
+- Y = replay of the last seconds with your body pose (recorder now keeps lean, fore, crouch, grab): drone, trackside and chase cameras, pause, scrub, 0.1-2x speed; the run carries on where you left it. O = photo mode: frozen world, fly the camera, zoom, hide hints, Enter saves a PNG. Crashes drop the world to 0.3x for 1.2 s (settings). Real GPU: 60 fps in replay and photo mode (tools/mac-test/replay_look.mjs).
 ## Weak list (fix as we go; each ship clears some)
 - (measured 11-25, Mac) the models cost ~4-6 fps at the lift base; cut with rock far LOD (4.0M -> 1.25M tris), rock shadows only near, a very-far tree band (30 tris), lighter mid trees; remaining models cost ~2-3 fps (tools/mac-test/ab_models.mjs). The lift base itself is ~45-50 fps on Ultra in BOTH v24 and this branch on a warm Air: near branch-card trees (to 520 m) are ~1/3 of the frame
 - (fixed 11-25) terminal hood glass band now four framed windows; wagon nose rounded with swept projector headlights and a real grille
@@ -136,6 +138,7 @@ v12: no edge catch, easier flips (flipUp 5.4), cliff zones red fill on maps. M1 
 - (fixed 11-25, Mac) Ultra steady 60: carving 60/56.5, helmet cam 60/56.4, park jump 59.9/46 (AO 4x cheaper, teleport shader stall gone); re-verify once the Mac is on power
 - groomer ski sink ~0.15 m; small spine snaps linking turns (Mac test)
 - snow sticking on rider not built
+- replay: no ragdoll in crashes yet, no clip export from replay (V records live), drone cam does not avoid trees
 - weather: no falling-snow accumulation or wind-blown ground snow; lamp posts are plain poles; flakes nearly invisible against white snow in daylight (true to life, but subtle)
 - headless capture can't measure Ultra fps (Mac run pending)
 - helmet cam: ground view on steeps shows little horizon; skis disappear under deep powder (hands only)

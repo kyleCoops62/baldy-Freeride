@@ -15,11 +15,12 @@ function frame(now){
   dynRes(Math.max(0.001,(now-last)/1000));
   let dt=Math.min(0.05,(now-last)/1000); last=now;
   if(ED.on){edFrame(dt); if(composer)composer.render(); else renderer.render(scene,camera); return;}
+  if(RP.on||PH.on){if(RP.on)rpFrame(dt); else phFrame(dt); if(composer)composer.render(); else renderer.render(scene,camera); return;} // replay / photo mode: the run is frozen underneath
   if(running&&!paused){
     readInput();
     // slow time: hold F to take the world down to ~60% so you can link turns precisely
     const slowing=input.slow&&S.slowE>0.02&&!(S.slowLock>0); S.slowE=Math.max(0,Math.min(1,S.slowE+(slowing?-dt/FEEL.slowLen:dt/FEEL.slowRecharge))); if(S.slowE<=0.02&&input.slow)S.slowLock=0.6; if(!input.slow)S.slowLock=0; else if(S.slowLock>0&&S.slowE>0.25)S.slowLock=0;
-    timeK+=((slowing?FEEL.slowmo:1)-timeK)*Math.min(1,dt*8); slowK.style.transform=`scaleX(${S.slowE.toFixed(3)})`; slowBar.classList.toggle('empty',S.slowE<0.05); dt*=timeK; document.body.classList.toggle('slowmo',timeK<0.95);
+    if(S.crashSlowT>0)S.crashSlowT-=dt; timeK+=(Math.min(slowing?FEEL.slowmo:1,S.crashSlowT>0?FEEL.crashSlow:1)-timeK)*Math.min(1,dt*(S.crashSlowT>0?14:8)); slowK.style.transform=`scaleX(${S.slowE.toFixed(3)})`; slowBar.classList.toggle('empty',S.slowE<0.05); dt*=timeK; document.body.classList.toggle('slowmo',timeK<0.95);
     if(window.__hold){} else if(CAR.in)carStep(dt); else if(BOOT.on)bootStep(dt); else {const sub=6; for(let i=0;i<sub;i++)step(dt/sub);}
     if(S.pos.y<S.lastY) S.vert+=S.lastY-S.pos.y; S.lastY=S.pos.y;
     if(Math.abs(S.pos.x)>W/2-30||Math.abs(S.pos.z)>Hd/2-30){flash('Out of bounds','Back to your last spot');respawn();}

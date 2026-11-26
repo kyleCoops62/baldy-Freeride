@@ -365,3 +365,5 @@ body.editing .hud,body.editing .touch,body.editing #tune{display:none!important}
 #jcread p{margin:6px 0;font-size:12px;line-height:1.35;color:var(--ink)}
 #jcread .jcsum{font-family:var(--mono);font-size:11px}
 #jcread i{display:inline-block;width:10px;height:10px;margin-right:6px;vertical-align:-1px;border:1px solid var(--ink)}
+/* replay + photo mode: game HUD out of the way */
+body.replaying .hud, body.photo .hud, body.replaying #hint, body.photo #hint{display:none!important}

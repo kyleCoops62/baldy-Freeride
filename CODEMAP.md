@@ -229,8 +229,13 @@ menu tabs, customizer, ski picker, 3D preview
 - state/config: TABS, STATLAB
 - functions: showTab, buildSwatches, buildSkiList, buildStyles, setSpeedo, saveFeel, buildTune, toggleTune, renderPreview
 
-## 82_loop_init.js (77 lines)
+## 82_loop_init.js (78 lines)
 loop
 - state/config: DYNRES, DR
 - saved settings: baldy.dynres2
 - functions: dynRes, frame
+
+## 84_replay_photo.js (68 lines)
+REPLAY (Y) + PHOTO MODE (O) + crash slow-mo
+- state/config: RP, PH, RPF, GRABN
+- functions: rpHud, rpSample, rpOpen, rpClose, rpFrame, phOpen, phClose, phFrame, phSave
