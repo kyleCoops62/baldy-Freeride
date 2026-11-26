@@ -137,6 +137,12 @@ v12: no edge catch, easier flips (flipUp 5.4), cliff zones red fill on maps. M1 
 - Kyle notes: cat tracks (13_cat_tracks: I-80 + Lanes flat across, never climbing, ≥4° where fill allows, faster packed snow); run signs at run entrances, off to the side.
 - Perf: one 4 ms streaming budget per frame; Ultra branch-card trees to 280 m (520 before) fixed the lift-base dip (River Run lot + SV Village 56 → steady 60 in same-page A/B). Memory ~450 MB heap (GPU copies freed from JS).
 - Fixed on the way: negative frame time after menu starts flung the skier (wipeout on drop-in), summer roads drawn across Baldy's runs.
+## v27.1 (2026-11-26) Kyle's map notes
+- Big Wood River + East Fork, Trail, Hyndman, Deer creeks (13_rivers): carved channels from OSM centre lines, water level that only runs downhill, moving water + ragged shore ice (25_towns tiles), bridges, falling in = wipeout, car/walking stop at the bank.
+- Map: whole valley on the 3D heli map (relief, every building, river, town/peak labels), 2D heli map zooms from the valley to street level (drawWorldVectors: streets at true width + names, buildings, river), minimap draws the same crisp layer.
+- Streets: snow lies flat to each street's smoothed profile (RD in 25_towns, bridge decks span the river) -> no snow poking over road edges, flat streets for the car.
+- Towns from the 0.6 m USDA NAIP photo (tools/world/make_roofs.mjs -> world/roofs.json): real roof colour, flat/gable/hip and ridge direction for 9,690 of 9,713 buildings; snow builds toward the ridge, metal roofs shed more. Landmark heights/colours (LANDMARK in 25_towns).
+- Bare winter cottonwoods on the valley floor and along the river (cottonwoodGeometry, CWV) instead of conifers.
 ## Weak list (fix as we go; each ship clears some)
 - (measured 11-25, Mac) the models cost ~4-6 fps at the lift base; cut with rock far LOD (4.0M -> 1.25M tris), rock shadows only near, a very-far tree band (30 tris), lighter mid trees; remaining models cost ~2-3 fps (tools/mac-test/ab_models.mjs). The lift base itself is ~45-50 fps on Ultra in BOTH v24 and this branch on a warm Air: near branch-card trees (to 520 m) are ~1/3 of the frame
 - (fixed 11-25) terminal hood glass band now four framed windows; wagon nose rounded with swept projector headlights and a real grille
@@ -165,8 +171,11 @@ v12: no edge catch, easier flips (flipUp 5.4), cliff zones red fill on maps. M1 
 - (fixed v27) lift base fps: branch-card trees to 280 m + shared streaming budget: 60 at River Run lot / SV Village in same-page A/B
 - open-loop carve audit now clips a tree at 27 s (test path changed with the loose body, not a physics fault; test needs steering)
 - v27 open world: buildings are generic footprint extrusions (no real facades, interiors or shops yet; named lodges look like any building); Hailey/Bellevue have no ski content; valley forest is all conifers (cottonwoods along the river should be bare in winter)
-- v27: heli map (2D + 3D) still shows Baldy only; NPC skiers only on Baldy runs
+- (fixed v27.1) heli maps show the valley; NPC skiers still only on Baldy runs
 - v27: far terrain beyond ~6 km uses 64-128 m cells (silhouettes are smooth); map edge beyond the valley box extends flat
 - v27: fps could not be confirmed at 60 at the end of the session: the Claude app was using the GPU during the final runs and current main (with v26a sky/weather) measured 28-42 fps under the same conditions, v27 within ~10% of it; earlier cool runs had v27 at 60 at summit, Dollar, Ketchum, Village and River Run
 - v27: test controller can't hold Olympic Lane at speed (steering test artefact, not a terrain step); cat-track profiles off far nodes beyond ~1.5 km are not flattened
-- v27: town roads sit 12 cm over the snow; where the ground rises beside a road with no snowbank (junctions, sloped edges) the snow pokes over the road edge (jagged edge); fix by flattening the snow to the road like the cat tracks
+- (fixed v27.1) road edges
+- v27.1: Street View can't be used (Google terms); facades are still generic styles (windows/siding/stone base) picked per building, only roofs come from the photo; walls' real colours unknown
+- v27.1: complex footprints (L/T shapes, big lodges like the Sun Valley Lodge) get flat snow roofs, not their real pitched roofs (needs a straight-skeleton roof)
+- v27.1: ridge direction from the photo is noisy (~half say 'across'); no superpipe on Dollar yet (heightfield can't hold vertical walls cleanly)

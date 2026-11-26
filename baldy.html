@@ -1497,12 +1497,12 @@ function treeGeometry(v){
 let TREEGEO=null, TREEMAT=null;
 // winter cottonwood / aspen (the valley floor and the river): a bare, forking crown of tapered limbs, no needles
 function cottonwoodGeometry(seed){ const R=rng(seed), parts=[];
-  const limb=(p,dir,len,r0,depth)=>{ const r1=r0*0.62, c=new THREE.CylinderGeometry(r1,r0,len,depth>1?6:4,1,true); c.translate(0,len/2,0);
+  const limb=(p,dir,len,r0,depth)=>{ const r1=r0*0.6, c=new THREE.CylinderGeometry(r1,r0,len,depth<2?6:depth<4?4:3,1,true); c.translate(0,len/2,0);
     const q=new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0,1,0),dir.clone().normalize()); c.applyQuaternion(q); c.translate(p.x,p.y,p.z); parts.push(c.toNonIndexed());
-    if(depth>=4||r1<0.025)return; const end=p.clone().addScaledVector(dir.clone().normalize(),len), n=depth<2?3:2;
+    if(depth>=5||r1<0.012)return; const end=p.clone().addScaledVector(dir.clone().normalize(),len), n=depth===0?4:depth<3?3:2;
     for(let k=0;k<n;k++){const a=R()*6.28, tilt=0.35+R()*0.45+depth*0.08, d=new THREE.Vector3(Math.cos(a)*Math.sin(tilt),Math.cos(tilt),Math.sin(a)*Math.sin(tilt)).lerp(dir.clone().normalize(),0.35);
-      limb(end,d,len*(0.62+R()*0.2),r1,depth+1);}};
-  const H0=3.5+R()*2.5; limb(new THREE.Vector3(0,0,0),new THREE.Vector3((R()-0.5)*0.15,1,(R()-0.5)*0.15),H0,0.32+R()*0.1,0);
+      limb(end,d,len*(depth===0?0.75:0.58+R()*0.18),r1*(depth===0?0.8:0.85),depth+1);}};
+  const H0=4+R()*2; limb(new THREE.Vector3(0,0,0),new THREE.Vector3((R()-0.5)*0.12,1,(R()-0.5)*0.12),H0,0.26+R()*0.06,0);
   const g=new THREE.BufferGeometry(), P=[],N=[],U=[]; for(const c of parts){P.push(...c.attributes.position.array); N.push(...c.attributes.normal.array); U.push(...c.attributes.uv.array);}
   g.setAttribute('position',new THREE.Float32BufferAttribute(P,3)); g.setAttribute('normal',new THREE.Float32BufferAttribute(N,3)); g.setAttribute('uv',new THREE.Float32BufferAttribute(U,2)); g.computeBoundingSphere(); g.userData.shared=true; return g;}
 const CWV=11; // tree variant id for cottonwoods
