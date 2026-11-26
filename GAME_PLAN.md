@@ -169,3 +169,4 @@ v12: no edge catch, easier flips (flipUp 5.4), cliff zones red fill on maps. M1 
 - v27: far terrain beyond ~6 km uses 64-128 m cells (silhouettes are smooth); map edge beyond the valley box extends flat
 - v27: fps could not be confirmed at 60 at the end of the session: the Claude app was using the GPU during the final runs and current main (with v26a sky/weather) measured 28-42 fps under the same conditions, v27 within ~10% of it; earlier cool runs had v27 at 60 at summit, Dollar, Ketchum, Village and River Run
 - v27: test controller can't hold Olympic Lane at speed (steering test artefact, not a terrain step); cat-track profiles off far nodes beyond ~1.5 km are not flattened
+- v27: town roads sit 12 cm over the snow; where the ground rises beside a road with no snowbank (junctions, sloped edges) the snow pokes over the road edge (jagged edge); fix by flattening the snow to the road like the cat tracks
