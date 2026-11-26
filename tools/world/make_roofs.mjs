@@ -33,7 +33,7 @@ const worker = async () => { while (k < keys.length) { const key = keys[k++], I 
     const splitV = Math.abs(mean(S.filter(s => s.dv < -0.15)) - mean(S.filter(s => s.dv > 0.15))) / sd; // ridge along u (long axis)
     const splitU = Math.abs(mean(S.filter(s => s.du < -0.15)) - mean(S.filter(s => s.du > 0.15))) / sd; // ridge along v (short axis)
     const ends = Math.abs(mean(S.filter(s => s.du < -0.7)) - mean(S.filter(s => Math.abs(s.du) < 0.4))) / sd; // hip ends shade differently
-    const pitched = Math.max(splitV, splitU) > 0.55, across = splitU > splitV * 1.25 ? 1 : 0, kind = !pitched ? 0 : (!across && ends > 0.6 ? 2 : 1);
+    const pitched = Math.max(splitV, splitU) > (b.a > 400 || ["commercial","retail","hotel","industrial","school"].includes(b.t) ? 1.15 : 0.85), across = splitU > Math.max(1.0, splitV * 2) ? 1 : 0, kind = !pitched ? 0 : (!across && ends > 0.6 ? 2 : 1);
     const L = S.map(s => s.l).sort((a, b) => a - b), cut = L[Math.floor(L.length * 0.4)], bright = S.filter(s => s.l >= cut); // the lit plane / clean flat roof
     const med = c => { const a = bright.map(s => s[c]).sort((x, y) => x - y); return a[a.length >> 1]; };
     out[bi] = [med('r'), med('g'), med('b'), kind, across]; }

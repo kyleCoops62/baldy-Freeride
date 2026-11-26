@@ -189,4 +189,4 @@ v12: no edge catch, easier flips (flipUp 5.4), cliff zones red fill on maps. M1 
 - (fixed v27.1) road edges
 - v27.1: Street View can't be used (Google terms); facades are still generic styles (windows/siding/stone base) picked per building, only roofs come from the photo; walls' real colours unknown
 - v27.1: complex footprints (L/T shapes, big lodges like the Sun Valley Lodge) get flat snow roofs, not their real pitched roofs (needs a straight-skeleton roof)
-- v27.1: ridge direction from the photo is noisy (~half say 'across'); no superpipe on Dollar yet (heightfield can't hold vertical walls cleanly)
+- (improved v27.2) roof ridge direction + flat vs pitched: stricter photo tests (downtown Ketchum now mostly flat roofs like the real one, ridges along the long side unless the photo clearly says otherwise); no superpipe on Dollar yet
