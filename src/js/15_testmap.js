@@ -3,7 +3,7 @@
 // Same height field, snow, editor objects (kickers, rails, cliffs) and physics as Baldy, so whatever is tuned here carries over.
 const TESTMAP=(()=>{try{return new URLSearchParams(location.search).get('map')==='test'||localStorage.getItem('baldy.map')==='test';}catch(e){return false;}})();
 // Lanes sit in pitch order and every lane is the same length, with heights matched at the lane's middle, so neighbours differ by at most ~18 m and meet in a natural ridge.
-const TM={ver:3, top:-500, len:340, mid:300, w:70, x0:-350, blend:30,
+const TM={ver:4, top:-500, len:340, mid:300, w:70, x0:-350, blend:30,
   lanes:[
     {n:'Green groomer 10°',p:10,groom:1},
     {n:'Park 12°: kickers S to XL, rails',p:12,groom:1,park:1},
@@ -45,7 +45,9 @@ function tmStarts(){const s=i=>[TM.x0+(i+0.5)*TM.w,TM.top+12]; starts.summit=s(t
 // the test lanes' features are ordinary editor objects (F4 to move or tweak any of them)
 function tmSeed(){ED.objs.length=0; const add=(t,x,z,p,name)=>{const o={id:ED.nextId++,t,x,z,rot:0,name,p:Object.assign(edDefaults(t),p)}; ED.objs.push(o); return o;};
   const lx=i=>TM.x0+(i+0.5)*TM.w, pz=d=>TM.top+d, pk=tmIdx('Park'), cl=tmIdx('Cliffs');
-  [[1.6,24,5,10.5,'S'],[2.6,27,9,12,'M'],[3.6,30,13,14,'L'],[4.6,32,17,16,'XL']].forEach(([lip,ang,gap,vIn,n],k)=>add('kicker',lx(pk),pz(60+k*68),{lip,ang,gap,width:+(2*(4+lip*0.9)).toFixed(1),landAng:kLandAng(lip),vIn},'Test '+n));
+  // each kicker starts a full run-in (the 26 m speed-check zone) past the point where the one above has climbed back to the slope
+  // (v28: the cut-in landings are longer, and at a fixed 68 m the L runout still climbed under the XL speed check, slowing it ~0.4 m/s)
+  let d=50; [[1.6,24,5,10.5,'S'],[2.6,27,9,12,'M'],[3.6,30,13,14,'L'],[4.6,32,17,16,'XL']].forEach(([lip,ang,gap,vIn,n])=>{const o=add('kicker',lx(pk),pz(d),{lip,ang,gap,width:+(2*(4+lip*0.9)).toFixed(1),landAng:kLandAng(lip),vIn},'Test '+n); edDims(o); d+=Math.max(60,o.K.end-8+26);});
   [0,1,2,3,4,5,6].forEach((kind,k)=>add('rail',lx(pk)+(k%2?7:-7),pz(TM.len+30+k*22),{kind,follow:1},'Test rail '+kind));
   [[3,70],[6,170],[10,270]].forEach(([h,d])=>add('cliff',lx(cl),pz(d),{h,w:30,face:80,top:20},'Test cliff '+h+' m'));
   ED.parkSeeded=true; ED.railSeeded=true;}

@@ -82,7 +82,24 @@ function updateSkier(dt){
     const hl=sk.geometry.userData.len/2, nbB=(S.nb||0)*FEEL.nbBend, tail=S.revTail; // butter: the pressed end flexes flat onto the snow, the ski bows
     for(let i=0;i<a.count;i++){const u=b[i*3+2]/hl, pu=tail?-u:u; a.array[i*3+1]=b[i*3+1]+amp*u*u+(u>0?tipUp*u*u*u:0)+(pu>0?nbB*pu*pu*1.4:-nbB*0.25*(1-pu*pu));}
     a.needsUpdate=true;});
+  skiContact();
 }
+// skis never cut into firm snow: a landing squares up over ~0.2 s (FEEL.landAlign) and a straight ski spans a concave landing bottom,
+// so a tilted or spun landing put tips, tails or the downhill edge 10-15 cm under the snow. Lift the body by the deepest point of
+// either ski base (a few cached points along each edge) so you land on the tails or edges and rock flat instead.
+function skiContact(){
+  if(!(FEEL.skiContact>0)||!S.ground||S.crashed||S.rail||BOOT.on||CAR.in)return;
+  skier.updateMatrixWorld(true); const allow=0.01*FEEL.bite+(S.visSink||0)*FEEL.powSink+0.01*(FEEL.carveDepth||0)*(S.carveEng||0)+0.01; /* powder sink and any deliberate carve cut stay */ let worst=0;
+  for(const sk of skis){const g=sk.geometry, a=g.attributes.position, ud=g.userData;
+    if(!ud.cIdx){const b=ud.base, hl=ud.len/2, pick=[]; let x0=1e9,x1=-1e9; for(let i=0;i<a.count;i++){x0=Math.min(x0,b[i*3]); x1=Math.max(x1,b[i*3]);}
+      for(const u of [-0.95,-0.75,-0.5,-0.25,0,0.25,0.5,0.7,0.88])for(const xs of [x0,x1]){let bi=0,bd=1e9; for(let i=0;i<a.count;i++){const d=Math.abs(b[i*3+2]/hl-u)*4+Math.abs(b[i*3]-xs)/(x1-x0+1e-6)+b[i*3+1]*8; if(d<bd){bd=d;bi=i;}} pick.push(bi);}
+      ud.cIdx=pick;}
+    for(const i of ud.cIdx){_skc.fromBufferAttribute(a,i).applyMatrix4(sk.matrixWorld); const d=H(_skc.x,_skc.z)+fineSnow(_skc.x,_skc.z)+0.02-allow-_skc.y; if(d>worst)worst=d;}}
+  if(worst>0){skier.position.y+=Math.min(0.35,worst)*FEEL.skiContact; skier.updateMatrixWorld(true);}}
+const _skc=new THREE.Vector3();
+// its setting (registered here, not in 36_state_feel / 78_settings, so this merges cleanly with branches that edit those one-line tables)
+FEEL_DEF.skiContact=1; if(FEEL.skiContact==null)FEEL.skiContact=1;
+FEEL_UI.push(['skiContact','Landing: skis ride on top of firm snow while the body squares up (lifts you onto the tails or edges instead of through the snow; 0 = off)',0,1,0.05]);
 
 
 // ---------- wipeout body (Kyle roadmap: ragdoll + crash slow-mo) ----------

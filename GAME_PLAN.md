@@ -146,6 +146,11 @@ v12: no edge catch, easier flips (flipUp 5.4), cliff zones red fill on maps. M1 
 - Kyle notes: cat tracks (13_cat_tracks: I-80 + Lanes flat across, never climbing, ≥4° where fill allows, faster packed snow); run signs at run entrances, off to the side.
 - Perf: one 4 ms streaming budget per frame; Ultra branch-card trees to 280 m (520 before) fixed the lift-base dip (River Run lot + SV Village 56 → steady 60 in same-page A/B). Memory ~450 MB heap (GPU copies freed from JS).
 - Fixed on the way: negative frame time after menu starts flung the skier (wipeout on drop-in), summer roads drawn across Baldy's runs.
+## v28 (2026-11-26) landings cut into the slope (Kyle: popped L/XL airs still land a little hard; S late pop + spin lands 0.1 m into the bottom)
+- Landings: full-steepness straight past the knuckle, then a short smooth bottom, cut as deep into the slope as that needs (S 1.9, M 2.5, L 3.1, XL 3.9 m on the test map); the old wide bottom blend took 4-5° off the spot popped airs land on. Popped airs on the test map: S 0.8, M 1.0, L 1.0-1.1, XL 0.6-0.8 m equivalent drop (were S 0.9, M 1.3-1.4, L 1.2-1.5, XL 0.9-1.1).
+- Skis stay on firm snow after landing (skiContact): 2-3 cm on every kicker x pop x spin (spin landings sank 13-16 cm); groomer carves 3-6 cm peak (were 14-27).
+- Runout climb back to the slope sized to the slope (cutRun -1 auto), so big landings are no longer ~20 m longer than needed on Baldy's 18°; test-map kickers spaced so a runout never climbs under the next speed check.
+- Headless Node harness for the cloud (tests/node) since the cloud box has no browser.
 ## v27.1 (2026-11-26) Kyle's map notes
 - Big Wood River + East Fork, Trail, Hyndman, Deer creeks (13_rivers): carved channels from OSM centre lines, water level that only runs downhill, moving water + ragged shore ice (25_towns tiles), bridges, falling in = wipeout, car/walking stop at the bank.
 - Map: whole valley on the 3D heli map (relief, every building, river, town/peak labels), 2D heli map zooms from the valley to street level (drawWorldVectors: streets at true width + names, buildings, river), minimap draws the same crisp layer.
@@ -172,8 +177,8 @@ v12: no edge catch, easier flips (flipUp 5.4), cliff zones red fill on maps. M1 
 - helmet cam: ground view on steeps shows little horizon; skis disappear under deep powder (hands only)
 - rollers lane pops 1 s airs at 20+ m/s (physically right; absorb with Space) - check against refs
 - deep-landing ~45° roll in helmet cam not reproduced in cloud tests (needs Mac recheck)
-- (fixed v25) popped airs on L/XL kickers landed like a ~2 m drop; now 0.8-1.6 m
-- (fixed v25) small kicker late pop + spin landing in the rounded bottom
+- (fixed v28) popped airs on L/XL kickers landed like a ~1.5 m drop; now 0.6-1.1 m on S-XL
+- (fixed v28) small kicker late pop + spin: skis sank ~0.1-0.15 m into the snow on landing; now 2-3 cm on every kicker
 - presses are W/S on the rail; no butter-press spins onto/off features yet
 - (fixed v27) Dollar: real runs, names, chairs, lodge, wall-to-wall grooming, big line where the real one is
 - Dollar: lifts can't be ridden yet (all lifts); no superpipe (the real pipe sits at -114.34805, 43.68492); big tables spaced ~45 m+run-in instead of the real 58 m pile spacing so the game's full landings fit
@@ -190,3 +195,6 @@ v12: no edge catch, easier flips (flipUp 5.4), cliff zones red fill on maps. M1 
 - v27.1: Street View can't be used (Google terms); facades are still generic styles (windows/siding/stone base) picked per building, only roofs come from the photo; walls' real colours unknown
 - v27.1: complex footprints (L/T shapes, big lodges like the Sun Valley Lodge) get flat snow roofs, not their real pitched roofs (needs a straight-skeleton roof)
 - (improved v27.2) roof ridge direction + flat vs pitched: stricter photo tests (downtown Ketchum now mostly flat roofs like the real one, ridges along the long side unless the photo clearly says otherwise); no superpipe on Dollar yet
+- v28: landings measured on the test map only (headless); Baldy park and Dollar kickers not re-measured, only checked by length vs spacing on their slopes; not yet played in a browser or on the Mac (feel + Ultra fps of skiContact unconfirmed)
+- v28: unpopped straight air on XL lands 1.2-1.6 m past the knuckle at a 1.0-1.5 m drop (was 0.9-1.2); S no-pop with a wind-up spin touches down 1.2 m short of the knuckle (soft, 0.4 m drop)
+- v28: test map save key changed (TM.ver 4): test-map edits made before v28 are not loaded

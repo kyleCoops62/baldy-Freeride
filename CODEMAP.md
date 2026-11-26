@@ -38,12 +38,12 @@ RIVERS (Kyle 11-26: "there's no Big Wood River")
 - state/config: RV
 - functions: rvBuild, rvAt, rvNear, rvCarve
 
-## 14_park_kickers.js (52 lines)
+## 14_park_kickers.js (61 lines)
 terrain park: four real tabletop kickers (S, M, L, XL) on an open 18° fall line
 - state/config: PARK, KICK, KICK_DEF
 - functions: kickDims, initPark, parkUV, parkLip, kickerProfile, kickCut, kickWall, kickRampAt, rampFoot, parkCheck, parkH
 
-## 15_testmap.js (61 lines)
+## 15_testmap.js (63 lines)
 PHYSICS TEST MAP: a compact course built from the game's own pieces, for tuning feel fast (menu: Test map)
 - state/config: TESTMAP, TM
 - functions: tmLane, tmIdx, tmLaneH, tmH, buildTestWorld, tmGo, tmStarts, tmSeed, tmMarkers
@@ -141,9 +141,9 @@ physics
 air and landing: predictLand, takeoff (spin/flip wind-up), land (judging, squash, powder burst), scoreAir, awardTrick
 - functions: predictLand, airPitchNow, airPitch, airFollowStep, endButter, takeoff, land, scoreAir, awardTrick
 
-## 40_body_pose.js (107 lines)
+## 40_body_pose.js (124 lines)
 visuals per frame
-- functions: fluidBody, updateSkier, crashBody
+- functions: fluidBody, updateSkier, skiContact, crashBody
 
 ## 42_spray.js (22 lines)
 spray particles (soft round snow puffs)
@@ -199,10 +199,10 @@ NPC SKIERS: people skiing the real runs, linking turns, then "riding up" to star
 - saved settings: baldy.npc
 - functions: npcPaths, npcAt, npcGeo, npcMesh, npcSpawn, npcColor, npcPool, npcNear, npcInit, npcUpdate
 
-## 60_editor_types.js (69 lines)
+## 60_editor_types.js (74 lines)
 EDITOR (F4 or menu): place cliffs, kickers, hills, rocks and trees; click any one to change just that one; sculpt the snow
 - state/config: ED_TYPES, ED, EDK
-- functions: edLocal, edDims, edObjH, edRegrid, edSculptAt, editH, edCover, edDisposeMesh, edBuildMesh
+- functions: edLocal, kickAutoRun, edDims, edObjH, edRegrid, edSculptAt, editH, edCover, edDisposeMesh, edBuildMesh
 
 ## 62_rails.js (76 lines)
 rails and boxes: Blender models + their slide line, ridden by railStep()

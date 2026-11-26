@@ -1,0 +1,29 @@
+// v28 kicker landing sweep (test map): every kicker x pop timing (none/early/lip/late) x spin (0/wind-up/air), from 30 m above the lip at 18 m/s.
+// Prints takeoff, landing spot past the knuckle, impact as an equivalent fall height (EFH = v_normal^2 / 2g) and how deep the drawn skis go
+// under the snow over 0.8 s after touchdown. Pass: every case lands without a crash, popped airs EFH <= 1.15 m, ski penetration <= 4 cm
+// (a landing the game scores as sideways tumbles the body, so its skis are skipped). env: KICK=S,XL POPS=lip SPINS=0,wind LATE=0.5 TRACE=1
+export default async G=>{const S=G.S,I=G.input,out=[]; G.start('park'); globalThis.__hold=true; let why=''; G.BUS.on('crash',e=>why=e.why);
+ const V=new G.THREE.Vector3(); let skiM=G.rider.skis;
+ const pen=()=>{let worst=-9; G.skier.updateMatrixWorld(true); for(const m of skiM){const a=m.geometry.attributes.position; const step=Math.max(1,Math.floor(a.count/120)); for(let i=0;i<a.count;i+=step){V.fromBufferAttribute(a,i).applyMatrix4(m.matrixWorld); const d=G.H(V.x,V.z)+0.02; worst=Math.max(worst,d-V.y);}} return worst;};
+ const only=(process.env.KICK||'').split(',').filter(Boolean), pops=(process.env.POPS||'none,early,lip,late').split(','), spins=(process.env.SPINS||'0,wind,air').split(',');
+ const ks=G.ED.objs.filter(o=>o.t==='kicker'&&(!only.length||only.some(n=>o.name.endsWith(n))));
+ const res=[]; const prim=v=>v==null||typeof v!=='object'; const S0={}; for(const k of Object.keys(S))if(prim(S[k]))S0[k]=S[k];
+ for(const k of ks)for(const pop of pops)for(const spin of spins){const K=k.K, sx=Math.sin(k.rot), cz=Math.cos(k.rot); const u0=-30;
+   for(const k2 of Object.keys(S))if(prim(S[k2])&&!(k2 in S0))delete S[k2]; Object.assign(S,S0); S.fluid=null; S.pos.set(k.x+sx*u0,0,k.z+cz*u0); S.pos.y=G.H(S.pos.x,S.pos.z); S.psi=k.rot; S.vel.set(sx*18,0,cz*18); S.ground=true; S.crashed=0; S.spin=0;S.flip=0;S.spinV=0;S.flipV=0;S.yawRate=0;S.wind=0; why=''; Object.assign(I,{lean:0,fore:0,crouch:false}); Object.assign(S,{popQ:0,crouch:0,crouchHeld:false,holdT:0,lipTO:false,airT:0,sink:0,squash:0,flexV:0,flex:0,overT:0,wobT:0,sinceLand:5,revT:0,lean:0,fore:0,airTuck:false,spacePrev:false,cork:0,rail:null});
+   const li0=S.landImp||0; let vyTD=0,vhTD=1,ang=[0,0],imp=null,toU=null,toV=0,ldU=null,air=0,t=0,after=-1,pk=-9,phy=9,pkU=0; const dt=1/240;
+   for(let i=0;i<240*8;i++){const u=(S.pos.x-k.x)*sx+(S.pos.z-k.z)*cz, r=u-K.Lt;
+     const lt=+(process.env.LATE||0.5), win=pop==='early'?[-2.2,-1.2]:pop==='lip'?[-6,-0.3]:pop==='late'?[-6,lt]:null; I.crouch=!!win&&(S.ground||pop==='late')&&r>win[0]&&r<win[1]&&toU==null||(!!win&&pop==='late'&&toU!=null&&r<win[1]&&S.crouchHeld);
+     I.lean=spin==='wind'?(S.ground&&r>-6&&toU==null?-1:!S.ground?-1:0):spin==='air'?(!S.ground?-1:0):0;
+     if(ldU!=null){I.lean=0;I.crouch=false;}
+     vyTD=S.vel.y; vhTD=Math.hypot(S.vel.x,S.vel.z); const g0=S.ground, liB=S.landImp||0; G.step(dt); const liA=S.landImp||0; G.upd(dt); t+=dt;
+     if(process.env.TRACE&&toU==null&&(i%12==0||g0!==S.ground))console.log('t',t.toFixed(2),'r',r.toFixed(2),'g',S.ground,'v',S.vel.length().toFixed(2),'vy',S.vel.y.toFixed(2),'cr',I.crouch,S.crouch.toFixed(2),'popQ',(S.popQ||0).toFixed(2),'y-H',(S.pos.y-G.H(S.pos.x,S.pos.z)).toFixed(3),'crash',S.crashed); if(g0&&!S.ground&&toU==null){toU=u;toV=S.vel.length();} if(!S.ground&&toU!=null)air+=dt;
+     if(!g0&&S.ground&&toU!=null&&air>0.2&&ldU==null){imp=liA-liB; ldU=(S.pos.x-k.x)*sx+(S.pos.z-k.z)*cz; after=0; {const e=0.6,x=S.pos.x,z=S.pos.z; const sl=(G.H(x+sx*e,z+cz*e)-G.H(x-sx*e,z-cz*e))/(2*e); ang=[Math.atan(-vyTD/vhTD)*57.3, Math.atan(-sl)*57.3];} imp=Math.max(imp,0);}
+     if(after>=0){after+=dt; const p=pen(); if(process.env.TRACE2&&i%6==0){const up=new G.THREE.Vector3(0,1,0).applyQuaternion(G.skier.quaternion), nn=new G.THREE.Vector3(); const e=1.2,x=S.pos.x,z=S.pos.z; nn.set(-(G.H(x+e,z)-G.H(x-e,z))/(2*e),1,-(G.H(x,z+e)-G.H(x,z-e))/(2*e)).normalize(); const fw=new G.THREE.Vector3(0,0,1).applyQuaternion(G.skier.quaternion); console.log('  t',after.toFixed(3),'u',(u-K.Lt-K.Lw-K.gap).toFixed(2),'pen',(p*100).toFixed(1),'tilt',(Math.acos(Math.min(1,up.dot(nn)))*57.3).toFixed(1),'yaw vs travel',(Math.acos(Math.abs(fw.x*S.vel.x+fw.z*S.vel.z)/Math.hypot(S.vel.x,S.vel.z)/Math.hypot(fw.x,fw.z))*57.3).toFixed(0),'skierY-H',(G.skier.position.y-G.H(x,z)).toFixed(3),'spin',(S.spin*57.3).toFixed(0),'lean',S.lean.toFixed(2),'visLean',(S.visLean||0).toFixed(2),'wob',(S.wobT||0).toFixed(2));} if(p>pk){pk=p;pkU=u;} phy=Math.min(phy,S.pos.y-G.H(S.pos.x,S.pos.z)); if(after>0.8)break;}}
+   const kn=K.Lt+K.Lw+K.gap, le=kn+(K.le!=null?K.le:(K.deck+K.cut)/(K.deck/K.land)+(K.r||2.5)/2);
+   const r={k:k.name,pop,spin,toU,air,ldU,imp,efh:imp==null?null:imp*imp/19.6,pen:pk,pkU:pkU-kn,zone:[kn,le],spinD:Math.round(Math.abs(S.spin)*57.3),crash:S.crashed>0?why||'crash':'',why}; res.push(r);
+   out.push(`${k.name.padEnd(8)} ${pop.padEnd(5)} ${String(spin).padEnd(4)} TO ${toU==null?'-':(toU-K.Lt).toFixed(1).padStart(5)} v ${toV.toFixed(1)} air ${air.toFixed(2)} land ${ldU==null?'-':(ldU-kn).toFixed(1).padStart(5)} (zone 0-${(le-kn).toFixed(1)}) spin ${String(r.spinD).padStart(4)} imp ${imp==null?'-':imp.toFixed(1).padStart(4)} EFH ${r.efh==null?'-':r.efh.toFixed(2)} fly ${ang[0].toFixed(0)}° snow ${ang[1].toFixed(0)}° ski pen ${(pk*100).toFixed(0).padStart(3)} cm @${(pkU-kn).toFixed(1)} ${ldU==null?'NOLAND':ldU<kn?'SHORT':ldU>le?'LONG':'ok'} ${r.crash}`);}
+ console.log(out.join('\n'));
+ const side=r=>/sideways/i.test(r.why||''), bad=res.filter(r=>r.ldU==null||r.crash&&!side(r)||r.pop!=='none'&&r.efh>1.15||!side(r)&&r.pen>0.04);
+ console.log(bad.length?'FAIL '+bad.map(r=>r.k+' '+r.pop+' '+r.spin).join(', '):'PASS '+res.length+' landings'); return !bad.length; if(process.env.JSON)require_json(res);
+ function require_json(x){import('fs').then(fs=>fs.writeFileSync(process.env.JSON,JSON.stringify(x)));}
+};

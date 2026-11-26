@@ -19,14 +19,23 @@ function kickerProfile(K,k){
   const k3=k2-K.Lw; if(k3<K.gap)return K.deck;                           // flat deck
   const k4=k3-K.gap, r=K.r||2.5, sl=K.deck/K.land;                            // rounded knuckle, then a steep landing
   const drop=k4<r?sl*k4*k4/(2*r):sl*(k4-r/2); const h=K.deck-drop;
-  // cut-in landing: the steep line keeps going K.cut below the natural slope, then the floor climbs back to it over K.Lr
-  // (gentle enough to stay downhill), so a long popped air still lands on the steep part instead of the flat bottom
+  // cut-in landing: the steep line runs K.Ls past the knuckle at full steepness, then a parabolic bottom K.Lb long eases it onto a
+  // floor K.cut below the natural slope, which climbs back to the slope over K.Lr (gentle enough to stay downhill). The bottom is a
+  // smooth max of the line and the floor that only touches |d|<K.kq (v28: the old hyperbola blend reached ~3x further up and took
+  // 4-5° off the spot popped airs land on, so they landed like a 1.5 m drop)
   const kb=(K.deck+K.cut)/sl+r/2, f=-K.cut*(1-sstep(kb-0.25*K.Lr,kb+K.Lr,k4));
-  const q=0.3+0.55*K.deck*K.deck, d=h-f, w=Math.sqrt(q); return f+Math.max(d,0)+(Math.sqrt(d*d+q)-Math.abs(d))/2*(1-sstep(1.5*w,3*w,Math.abs(d))); // rounded bottom ~8-12 m long on big jumps (was ~2 m: an overshoot met an abrupt 25° bend); exactly the landing line above it and the runout floor below it
+  const d=h-f, c=K.kq||1; return f+Math.max(d,0)+(Math.abs(d)<c?(c-Math.abs(d))**2/(4*c):0);
 }
-// landing cut-in depth (cut<0: auto 35% of the lip), runout length back up to the slope, side wall width from its steepness
-function kickCut(K,cut,wallAng,run,knuckle){K.cut=cut<0?+(0.45*K.lip).toFixed(2):cut; K.Lr=Math.max(4,K.cut*run); const sl=K.deck/K.land; // run 12: the floor climbs back at ~5-7° relative, still downhill on the park slope
+// landing: knuckle radius, full-steepness straight past the knuckle (Ls), parabolic bottom (Lb), and how deep it is cut into the slope
+// (cut<0: auto = just deep enough that the straight reaches Ls before the bottom starts, never under 45% of the lip), runout back up to the slope (run m per m of cut), side wall width
+function kickCut(K,cut,wallAng,run,knuckle,straight,bottom){const sl=K.deck/K.land;
   K.r=knuckle>0?knuckle:Math.max(2.5,0.8*K.lip); // knuckle radius grows with the jump: a short no-pop air on an XL still meets a rounded edge, not a corner
+  K.Ls=straight>0?straight:5.5+0.7*K.lip; // popped airs at the sweet speed land 5-7.3 m past the knuckle on S..XL: keep them on the full slope with ~1.5 m to spare
+  K.Lb=bottom>0?bottom:4+1.3*K.lip; // bottom 6-10 m long: ~14 m radius, an overshoot rides it out instead of slamming into a bend
+  const kq=c=>K.Lb*(sl+0.8*c/Math.max(4,c*run))/2; // half-height of the bottom blend for that cut (line slope + the floor's climb, spread over Lb)
+  if(cut<0){let c=0.45*K.lip; for(let i=0;i<12;i++)c=Math.max(0.45*K.lip,kq(c)+sl*(K.Ls-K.r/2)-K.deck); K.cut=+c.toFixed(2);} else K.cut=cut;
+  K.Lr=Math.max(4,K.cut*run); K.kq=kq(K.cut);
+  K.le=Math.max(K.r,Math.min(K.Ls,(K.deck+K.cut-K.kq)/sl+K.r/2))+0.4*K.Lb; // landing length past the knuckle: the straight plus the steep first part of the bottom
   K.end=K.Lt+K.Lw+K.gap+(K.deck+K.cut)/sl+K.r/2+K.Lr+8; K.ww=Math.max(0.8,1.5*Math.max(K.lip,K.cut)/Math.tan(wallAng*Math.PI/180));}
 // side wall falloff past the deck edge: rounded shoulder, straight-ish face, soft toe
 function kickWall(K,d){return 1-sstep(0,1,d/K.ww);}
