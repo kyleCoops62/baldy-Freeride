@@ -2278,11 +2278,11 @@ function rdAt(x,z){ if(!RD.segs.length)return 0; const l=RD.grid.get(Math.floor(
   let best=1e9, bh=0; for(const S of l){const dx=S.bx-S.ax,dz=S.bz-S.az,L=dx*dx+dz*dz||1,t=Math.max(0,Math.min(1,((x-S.ax)*dx+(z-S.az)*dz)/L)),e=Math.hypot(S.ax+dx*t-x,S.az+dz*t-z)-S.hw; if(e<best){best=e; bh=S.ha+(S.hb-S.ha)*t;}}
   if(best>=RD.edge)return 0; RD.h=bh; if(best<=0)return 1; const u=1-best/RD.edge; return u*u*(3-2*u);}
 // ----- town look: every number is a setting (Settings > Towns); roof changes rebuild the town tiles, wall look changes are live -----
-const TOWN_DEF={pitchMin:27,pitchMax:38,maxRise:5.5,eave:0.6,housePitched:1,wallTex:1,wallBump:1,texScale:1,stoneBase:0.45,buildMs:0.75}; // buildMs: least time a tile build gets each frame
+const TOWN_DEF={pitchMin:27,pitchMax:38,maxRise:5.5,eave:0.6,housePitched:1,wallTex:1,wallBump:1,texScale:1,stoneBase:0.45,buildMs:0.75,doors:1,signs:1,chimney:0.6,deck:0.45,deckDepth:2.4,deckLen:7,baluster:0.4}; // buildMs: least time a tile build gets each frame
 const TOWN=Object.assign({},TOWN_DEF); try{Object.assign(TOWN,JSON.parse(localStorage.getItem('baldy.town')||'{}'));}catch(e){}
 function saveTown(){try{localStorage.setItem('baldy.town',JSON.stringify(TOWN));}catch(e){}}
 function townRebuild(){ TT.rbT=performance.now()+400;} // settings slider: rebuild once it stops moving
-function townRebuildNow(){ if(!TT.ready)return; for(const B of TT.bld)B.rp=B.wl=null; TT.rpo=null; for(const t of TT.tiles.values())t.stale=1; TT.job=null;} // old meshes stay up until each tile's new one streams in, nearest first
+function townRebuildNow(){ if(!TT.ready)return; for(const B of TT.bld)B.rp=B.wl=B.dp=null; TT.rpo=null; for(const t of TT.tiles.values())t.stale=1; TT.job=null;} // old meshes stay up until each tile's new one streams in, nearest first
 // roof plans cost ~0.15 ms a building, so spare frame time works through them nearest first; a tile only plans what's still missing
 function townPlanIdle(cx,cz){ if(!TT.rpo){const d=new Float64Array(TT.bld.length), ix=new Uint32Array(TT.bld.length); TT.bld.forEach((B,i)=>{d[i]=(B.cx-cx)**2+(B.cz-cz)**2; ix[i]=i;}); ix.sort((a,b)=>d[a]-d[b]); TT.rpo=Array.from(ix,i=>TT.bld[i]); TT.rpi=0;}
   while(TT.rpi<TT.rpo.length&&streamLeft()>0)roofPlan(TT.rpo[TT.rpi++]);}
@@ -2446,6 +2446,62 @@ function roofPlan(B){ if(B.rp)return B.rp; const rp=B.rp={flat:true}, O=bOBB(B.p
       else if(R.gab[s]){ const wx=R.cx+R.ux*sg*(R.hu-0.3), wz=R.cz+R.uz*sg*(R.hu-0.3); R.wall[s]=!insideW(ex,ez)&&insideW(wx,wz); if(!R.wall[s])R.gab[s]=false;}}}); // gable only over a real end wall, else hip
   function insideW(x,z){return inside((x-O.cx)*ux+(z-O.cz)*uz,-(x-O.cx)*uz+(z-O.cz)*ux);}
   rp.flat=false; rp.rects=pieces; rp.cap=!(pieces.length===1&&left<0.02*tot); return rp;}
+// street details, decided once per building (cleared by townRebuild): a door on the wall facing the nearest street (porch roof on houses,
+// a sign board over shop doors), a deck on a house's sunniest long wall, a chimney on some house roofs
+function detailPlan(B){ if(B.dp)return B.dp; const dp=B.dp={door:null,deck:null,chim:null,sign:false}, t=B.t||'', p=B.p, h=k=>hashU(B.id,k);
+  const shed=t==='garage'||t==='garages'||t==='shed'||t==='barn'||t==='hangar'||t==='industrial'||t==='greenhouse'||B.a<30;
+  const house=RES_T.has(t)&&!shed&&t!=='church'&&t!=='apartments'&&t!=='dormitory'&&!B.lm, shop=!house&&(t==='commercial'||t==='retail'||t==='hotel'||(B.n&&B.a>250)||(!RES_T.has(t)&&B.a>80&&townCore(B.cx,B.cz)));
+  if(B.h<2.8||shed)return dp;
+  const E=[]; for(let i=0;i<p.length;i++){const a=p[i], b=p[(i+1)%p.length], l=Math.hypot(b[0]-a[0],b[1]-a[1]); if(l<0.05)continue; E.push({a,l,tx:(b[0]-a[0])/l,tz:(b[1]-a[1])/l,nx:(b[1]-a[1])/l,nz:-(b[0]-a[0])/l});}
+  let best=null; for(const e of E){ if(e.l<(shop?3.4:2.6))continue; const mx=e.a[0]+e.tx*e.l/2, mz=e.a[1]+e.tz*e.l/2; let d=40; for(let s=1;s<40;s+=1.5)if(roadMask(mx+e.nx*s,mz+e.nz*s)){d=s;break;}
+    const sc=d-Math.min(e.l,12)*0.15; if(!best||sc<best.sc)best={e,sc};} // nearest street wins, longer walls break ties
+  if(best&&TOWN.doors>0.5){const e=best.e, w=shop?1.8:1.0, s=e.l/2+(h(11)-0.5)*Math.max(0,e.l-w-2.4); dp.door={e,s,w,shop,porch:house&&e.l>3.4}; dp.sign=shop&&TOWN.signs>0.5;}
+  if(house&&B.a>=60&&B.a<=900&&h(12)<TOWN.deck){ let bd=null; for(const e of E){ if(e.l<4.5||(dp.door&&e===dp.door.e))continue; const sc=e.l*(0.4+0.6*Math.max(0,e.nz)); if(!bd||sc>bd.sc)bd={e,sc};} // z points south
+    if(bd){const e=bd.e, L=Math.min(e.l-1.2,TOWN.deckLen), D=TOWN.deckDepth, s=(e.l-L)/2, m=s+L/2;
+      if(!roadMask(e.a[0]+e.tx*m+e.nx*(D+0.5),e.a[1]+e.tz*m+e.nz*(D+0.5)))dp.deck={e,s,L,D};}}
+  const rp=roofPlan(B); if(house&&!rp.flat&&B.a>=40&&B.a<=700&&h(13)<TOWN.chimney){const R=rp.rects[0], span=R.gab[0]&&R.gab[1]?R.hu*0.7:Math.max(0,R.hu-R.hv)*0.8;
+    dp.chim={R,u:(h(14)*2-1)*span,v:(h(15)<0.5?-1:1)*R.hv*0.35,stone:h(16)<0.6};}
+  return dp;}
+const TDC={door:[0x5a2a1e,0x2d3b2c,0x3b2a1e,0x6b4a2e,0x22303a].map(c=>new THREE.Color(c)), trim:new THREE.Color(0xcfc6b4), glass:new THREE.Color(0x1c2630), step:new THREE.Color(0x6f6a62),
+  stone:new THREE.Color(0x7d776e), brick:new THREE.Color(0x7a3f2e), flue:new THREE.Color(0x2b2622), wood:new THREE.Color(0x6b5038), post:new THREE.Color(0x4a3826),
+  sign:[0x2a3d2f,0x5a1f1f,0x1f2b45,0x3a2a1a].map(c=>new THREE.Color(c)), letter:new THREE.Color(0xe8dcc0), snow:new THREE.Color(0xf4f7fb), soff:new THREE.Color(0x4a3b2f)};
+// near-only geometry for detailPlan, into the roof mesh (vertex colours); top = wall top
+function townDetail(B,top,A,quadC){ const dp=detailPlan(B), h=k=>hashU(B.id,k), gnd=(x,z)=>Hb(x,z)+RES(x,z), C=TDC;
+  // box on axis (tx,tz) with half sizes ht along it, hn across, y0..y1; ct = top colour (null: no top face)
+  // nb: no back face (the -n side, against a wall)
+  const ob=(x,z,tx,tz,ht,hn,y0,y1,cl,ct,nb)=>{ const nx=tz, nz=-tx, c=(s,r,y)=>[x+tx*s*ht+nx*r*hn,y,z+tz*s*ht+nz*r*hn];
+    for(const [s,r,n] of [[0,1,[nx,0,nz]],[0,-1,[-nx,0,-nz]],[1,0,[tx,0,tz]],[-1,0,[-tx,0,-tz]]]){ if(nb&&r<0)continue; const a=s?[s,-1]:[-1,r], b=s?[s,1]:[1,r];
+      quadC(A,[c(a[0],a[1],y0),cl],[c(b[0],b[1],y0),cl],[c(b[0],b[1],y1),cl],[c(a[0],a[1],y1),cl],n);}
+    if(ct)quadC(A,[c(-1,-1,y1),ct],[c(1,-1,y1),ct],[c(1,1,y1),ct],[c(-1,1,y1),ct],[0,1,0]);};
+  const ob2=(x,z,tx,tz,ht,hn,y0,y1,cl)=>{ const nx=tz, nz=-tx, c=(s,r,y)=>[x+tx*s*ht+nx*r*hn,y,z+tz*s*ht+nz*r*hn];
+    quadC(A,[c(-1,1,y0),cl],[c(1,1,y0),cl],[c(1,1,y1),cl],[c(-1,1,y1),cl],[nx,0,nz]);}; // one face, outward (seen from the street)
+  const D0=dp.door; if(D0){ const e=D0.e, px=e.a[0]+e.tx*D0.s, pz=e.a[1]+e.tz*D0.s, at=(o)=>[px+e.nx*o,pz+e.nz*o], [qx,qz]=at(0.9), gd=gnd(qx,qz), yb=gd+0.18, w=D0.w;
+    if(yb+2.6<top){ const [x1,z1]=at(0.045), [x2,z2]=at(0.095), [x3,z3]=at(0.5);
+      ob(x1,z1,e.tx,e.tz,w/2+0.1,0.045,yb-0.02,yb+2.22,C.trim,null,true); const dc=D0.shop?C.glass:C.door[Math.floor(h(17)*C.door.length)], d0=[x2-e.tx*w/2,0,z2-e.tz*w/2], d1=[x2+e.tx*w/2,0,z2+e.tz*w/2];
+      quadC(A,[[d0[0],yb,d0[2]],dc],[[d1[0],yb,d1[2]],dc],[[d1[0],yb+2.1,d1[2]],dc],[[d0[0],yb+2.1,d0[2]],dc],[e.nx,0,e.nz]); // door leaf, proud of the trim
+      ob(x3,z3,e.tx,e.tz,w/2+0.35,0.42,gd-0.4,yb,C.step,C.snow,true); // step, snow on it
+      if(D0.porch&&yb+3.0<top){ const pw=w/2+0.55, dd=1.3, y0=yb+2.6, y1=yb+2.32, c=(s,o,y)=>[px+e.tx*s*pw+e.nx*o,y,pz+e.tz*s*pw+e.nz*o], sl=Math.atan2(y0-y1,dd), n=[e.nx*Math.sin(sl),Math.cos(sl),e.nz*Math.sin(sl)];
+        quadC(A,[c(-1,0,y0),C.snow],[c(1,0,y0),C.snow],[c(1,dd,y1),C.snow],[c(-1,dd,y1),C.snow],n); quadC(A,[c(-1,0,y0-0.14),C.soff],[c(1,0,y0-0.14),C.soff],[c(1,dd,y1-0.14),C.soff],[c(-1,dd,y1-0.14),C.soff],[-n[0],-n[1],-n[2]]);
+        quadC(A,[c(-1,dd,y1),C.post],[c(1,dd,y1),C.post],[c(1,dd,y1-0.14),C.post],[c(-1,dd,y1-0.14),C.post],[e.nx,0,e.nz]);
+        for(const s of [-1,1]){const [x,z]=[px+e.tx*s*(pw-0.12)+e.nx*(dd-0.12),pz+e.tz*s*(pw-0.12)+e.nz*(dd-0.12)]; ob(x,z,e.tx,e.tz,0.07,0.07,gnd(x,z)-0.3,y1-0.14,C.post,null);}} // two porch posts
+      if(dp.sign&&yb+4.0<top){ const k=C.sign[Math.floor(h(18)*C.sign.length)], [x4,z4]=at(0.07), sw=Math.min(e.l/2-0.3,1.6), y0=yb+2.95, y1=y0+0.62; // board between the shop windows and the floor above
+        ob(x4,z4,e.tx,e.tz,sw,0.05,y0,y1,k,C.snow,true); const f=(u0,u1,ya,yc)=>{const p0=[px+e.tx*u0+e.nx*0.125,ya,pz+e.tz*u0+e.nz*0.125], p1=[px+e.tx*u1+e.nx*0.125,ya,pz+e.tz*u1+e.nz*0.125];
+          quadC(A,[p0,C.letter],[p1,C.letter],[[p1[0],yc,p1[2]],C.letter],[[p0[0],yc,p0[2]],C.letter],[e.nx,0,e.nz]);};
+        const nw=2+Math.floor(h(19)*2), wl=[]; let tot=0; for(let i=0;i<nw;i++){const w=0.5+h(20+i); wl.push(w); tot+=w;} // painted words: light blocks with gaps, centred
+        const span=2*sw-0.5, gap=0.18, sc=(span-gap*(nw-1))/tot; let u=-span/2; for(const w of wl){const L=w*sc; f(u,u+L,y0+0.17,y0+0.45); u+=L+gap;}}}}
+  const K=dp.chim; if(K){ const R=K.R, x=R.cx+R.ux*K.u-R.uz*K.v, z=R.cz+R.uz*K.u+R.ux*K.v, end=K.u>0?1:0;
+    const ys=top+R.rise*Math.max(0,Math.min(1-Math.abs(K.v)/R.hv,R.gab[end]?1:(R.hu-Math.abs(K.u))/R.hv)), yr=top+R.rise;
+    ob(x,z,R.ux,R.uz,0.42,0.42,ys-0.6,yr+0.85,K.stone?C.stone:C.brick,null); ob(x,z,R.ux,R.uz,0.5,0.5,yr+0.85,yr+1.0,C.flue,C.snow);}
+  const Dk=dp.deck; if(Dk){ const e=Dk.e, at=(u,o)=>[e.a[0]+e.tx*u+e.nx*o,e.a[1]+e.tz*u+e.nz*o], s0=Dk.s, s1=Dk.s+Dk.L, D=Dk.D;
+    let gm=-1e9; for(const [u,o] of [[s0,0.2],[s1,0.2],[s0,D],[s1,D]])gm=Math.max(gm,gnd(...at(u,o))); const fy=gm+0.55;
+    if(fy+2.4<top){ const [cx,cz]=at((s0+s1)/2,D/2+0.02); ob(cx,cz,e.tx,e.tz,Dk.L/2,D/2,fy-0.22,fy,C.wood,C.snow,true);
+      const np=Math.max(2,Math.ceil(Dk.L/2.5)+1); for(let i=0;i<np;i++){const [x,z]=at(s0+0.06+(Dk.L-0.12)*i/(np-1),D-0.06); ob(x,z,e.tx,e.tz,0.07,0.07,gnd(x,z)-0.3,fy+1.0,C.post,null);} // posts: ground to rail
+      for(const s of [s0+0.06,s1-0.06]){const [x,z]=at(s,0.3); ob(x,z,e.tx,e.tz,0.05,0.05,fy,fy+1.0,C.post,null);}
+      const bg=TOWN.baluster; if(bg>0){ const bal=(u,o,tx,tz)=>{const [x,z]=at(u,o); ob2(x,z,tx,tz,0.03,0.025,fy,fy+0.92,C.post);}; // balusters: thin boards facing out
+        for(let i=1,n=Math.floor(Dk.L/bg);i<n;i++)bal(s0+Dk.L*i/n,D-0.06,e.tx,e.tz);
+        for(const [s,sg] of [[s0+0.06,1],[s1-0.06,-1]])for(let i=1,n=Math.floor((D-0.3)/bg);i<n;i++)bal(s,0.3+(D-0.36)*i/n,e.nx*sg,e.nz*sg);}
+      for(const y of [fy+0.05,fy+0.92]){ const tp=y>fy+0.5?C.snow:C.wood, [ox,oz]=at((s0+s1)/2,D-0.06); ob(ox,oz,e.tx,e.tz,Dk.L/2,0.05,y,y+0.1,C.wood,tp);
+        for(const s of [s0+0.06,s1-0.06]){const [x,z]=at(s,D/2+0.12); ob(x,z,e.nx,e.nz,D/2-0.12,0.05,y,y+0.1,C.wood,tp);}}}}}
 // geometry builder: walls (+windows), roof; lod 0 = near, 1 = far
 // run a builder generator to the end (sync builds: teleports, tools)
 function ttRun(g){ let r; while(!(r=g.next()).done); return r.value;}
@@ -2498,6 +2554,7 @@ function* townGeoG(list,lod){ const P=[],N=[],C=[],Wv=[],Wm=[],RP=[],RN=[],RC=[]
       for(const [a,b,c] of tris){const A=B.p[a],Bq=B.p[b],Cq=B.p[c]; tri(Ra,[A[0],top+0.35,A[1]],[Cq[0],top+0.35,Cq[1]],[Bq[0],top+0.35,Bq[1]],[0,1,0],rc?snowC.clone().lerp(rc,0.22):snowC);}
       for(let i=0;i<B.p.length;i++){const a=B.p[i], b=B.p[(i+1)%B.p.length], l=Math.hypot(b[0]-a[0],b[1]-a[1]); if(l<0.05)continue; const n=[(b[1]-a[1])/l,0,-(b[0]-a[0])/l];
         quad(Ra,[a[0],top,a[1]],[b[0],top,b[1]],[b[0],top+0.35,b[1]],[a[0],top+0.35,a[1]],n,eaveC);}}
+    if(lod===0)townDetail(B,top,Ra,quadC);
     yield;
   }
   const mk=(A,mat,w)=>{ if(!A[0].length)return null; const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(A[0],3)); g.setAttribute('normal',new THREE.Float32BufferAttribute(A[1],3));
@@ -5341,6 +5398,7 @@ function settingsList(){const L=[], fu=Object.fromEntries(FEEL_UI.map(r=>[r[0],r
   const TW=(k,lab,mn,mx,st,geo)=>L.push({g:'Towns',lab,mn,mx,st,get:()=>TOWN[k],set:v=>{TOWN[k]=v;saveTown(); geo?townRebuild():townLive();},def:TOWN_DEF[k]});
   TW('wallTex','Photo walls (0 = plain colour)',0,1,0.05); TW('wallBump','Wall relief (siding, brick, stone)',0,2,0.05); TW('texScale','Wall texture size',0.5,2,0.05);
   TW('stoneBase','Houses with a stone base (share)',0,1,0.05,true); TW('housePitched','Houses always pitched (1 on, 0 trust photo)',0,1,1,true);
+  TW('doors','Doors, porches and steps (1 on)',0,1,1,true); TW('signs','Shop sign boards (1 on)',0,1,1,true); TW('chimney','Houses with a chimney (share)',0,1,0.05,true); TW('deck','Houses with a deck (share)',0,1,0.05,true); TW('deckDepth','Deck depth (m)',1.2,4,0.1,true); TW('deckLen','Deck length, longest (m)',3,12,0.5,true); TW('baluster','Deck baluster gap (m, 0 = none)',0,1,0.05,true);
   TW('buildMs','Town build time a frame, at least (ms)',0.25,4,0.25); TW('pitchMin','Roof pitch, lowest (degrees)',10,45,1,true); TW('pitchMax','Roof pitch, steepest (degrees)',10,50,1,true); TW('maxRise','Tallest roof rise (m)',2,10,0.25,true); TW('eave','Eave overhang (m)',0,1.5,0.05,true);
   sysSettings(L);
   return L;}
