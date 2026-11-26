@@ -140,7 +140,7 @@ state
 - state/config: MASS, FEEL_DEF, FEEL_UI, FEEL, S, Y
 - functions: dragK, placeAt, respawn, flash, crash, groundQuat
 
-## 38_physics.js (232 lines)
+## 38_physics.js (226 lines)
 physics
 - functions: pickGrab, step, legsReach
 
@@ -148,10 +148,10 @@ physics
 air and landing: predictLand, takeoff (spin/flip wind-up), land (judging, squash, powder burst), scoreAir, awardTrick
 - functions: predictLand, airPitchNow, airPitch, airFollowStep, endButter, takeoff, softCap, rotCap, rotCapTO, rotPace, rotShort, rotSettle, land, scoreAir, awardTrick
 
-## 40_body_pose.js (166 lines)
+## 40_body_pose.js (147 lines)
 visuals per frame
 - state/config: SKID
-- functions: fluidBody, edgeRoll, skiDentMat, skiDent, carveLift, updateSkier, skiContact, crashBody
+- functions: fluidBody, edgeRoll, skiDentMat, skiDent, carveLift, updateSkier, skiContact
 
 ## 42_spray.js (22 lines)
 spray particles (soft round snow puffs)
@@ -201,11 +201,11 @@ CARS: your beat-up ski-bum wagon (G to get in or out). More cars, roads and town
 - saved settings: baldy.car
 - functions: buildCar, carSpawn, carLoadModel, carPose, carNear, carEnter, carLeave, carStep, carCam, carPrompt
 
-## 55_sound_fx.js (88 lines)
+## 55_sound_fx.js (93 lines)
 sound one-shots + world: landings, pops, pole plants, rails, crashes, trick stings, lifts, birds (v30)
 - state/config: SFX_DEF, SFX, SFXS, STING
 - saved settings: baldy.sfx
-- functions: sfxOk, sfxEnd, sfxThump, sfxBurst, sfxMetal, sfxPluck, sfxLand, sfxTakeoff, sfxCrash, sfxTumble, sfxTrick, sfxRailOn, sfxRailOff, sfxPole, sfxSheaves, sfxLiftWorld, sfxBirds, sfxFrame
+- functions: sfxOk, sfxEnd, sfxThump, sfxBurst, sfxMetal, sfxPluck, sfxLand, sfxTakeoff, sfxCrash, sfxTumble, sfxHit, sfxTrick, sfxRailOn, sfxRailOff, sfxPole, sfxSheaves, sfxLiftWorld, sfxBirds, sfxFrame
 
 ## 56_bootpack.js (43 lines)
 BOOTPACK: B takes your skis off (they go on your back), walk or hike anywhere, B again to click back in
@@ -235,6 +235,12 @@ RIDEABLE LIFTS: load a chair (or the gondola) at the bottom, ride it up in real 
 EDITOR (F4 or menu): place cliffs, kickers, hills, rocks and trees; click any one to change just that one; sculpt the snow
 - state/config: ED_TYPES, ED, EDK
 - functions: edLocal, kickAutoRun, edDims, edObjH, edRegrid, edSculptAt, editH, edCover, edDisposeMesh, edBuildMesh
+
+## 61_crash_ragdoll.js (133 lines)
+crashes: a real rigid-body wipeout (v31)
+- state/config: CRASH_DEF, CRASH, CB, CB_COM, CB_I, CB_PTS, CB_FOLD
+- saved settings: baldy.crash
+- functions: crashStart, crashStep, crashGetUp, crashBody
 
 ## 62_rails.js (76 lines)
 rails and boxes: Blender models + their slide line, ridden by railStep()
@@ -296,11 +302,11 @@ menu tabs, customizer, ski picker, 3D preview
 - state/config: TABS, STATLAB
 - functions: showTab, buildSwatches, buildSkiList, buildStyles, setSpeedo, saveFeel, buildTune, toggleTune, renderPreview
 
-## 82_loop_init.js (81 lines)
+## 82_loop_init.js (102 lines)
 loop
-- state/config: DYNRES, DR
-- saved settings: baldy.dynres2
-- functions: dynRes, frame
+- state/config: DYNRES, DR, PHYSL_DEF, PHYS
+- saved settings: baldy.dynres2, baldy.physlock
+- functions: dynRes, physFrame, frame
 
 ## 84_replay_photo.js (80 lines)
 REPLAY (Y) + PHOTO MODE (O) + crash slow-mo

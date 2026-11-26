@@ -42,13 +42,7 @@ function step(dt){
   if(input.grab&&!S.ground&&!S.crashed){ if(!S.grab)S.grab=pickGrab(); S.grabAmt=Math.min(1,S.grabAmt+dt*(S.airTuck||S.crouch>0.85?14:3)); if(S.grabAmt>0.85){S.airGrab=S.grab;S.grabT+=dt;}}
   else {S.grabAmt=Math.max(0,S.grabAmt-dt*7); if(!input.grab)S.grab=null;}
 
-  if(S.crashed){
-    S.crashed-=dt;
-    S.vel.y-=g*dt; S.pos.addScaledVector(S.vel,dt);
-    const h=H(S.pos.x,S.pos.z); if(S.pos.y<h){S.pos.y=h;normalAt(S.pos.x,S.pos.z,n);const vn=S.vel.dot(n);if(vn<0)S.vel.addScaledVector(n,-vn);S.vel.multiplyScalar(Math.max(0,1-(2.2+6*POW(S.pos.x,S.pos.z))*dt));}
-    if(S.crashed<=0) respawn();
-    return;
-  }
+  if(S.crashed){crashStep(dt); return;} // a wipeout is a real rigid body now (61_crash_ragdoll)
   S.comboT+=dt;
   if(S.rail){railStep(dt);return;}
   if(railTry()){railStep(dt);return;}
