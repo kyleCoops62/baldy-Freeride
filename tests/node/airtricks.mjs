@@ -49,7 +49,7 @@ export default async G=>{const S=G.S,I=G.input,T=G.THREE;
   const v0=K.vSweet||K.vIn||14, u0=-40; S.pos.set(k.x+sx*u0,0,k.z+cz*u0); S.pos.y=G.H(S.pos.x,S.pos.z); S.psi=k.rot; S.vel.set(sx*v0,0,cz*v0); S.ground=true; S.crashed=0;
   Object.assign(S,{spin:0,flip:0,spinV:0,flipV:0,yawRate:0,wind:0,popQ:0,crouch:0,crouchHeld:false,holdT:0,lipTO:false,airT:0,sink:0,squash:0,flexV:0,flex:0,overT:0,wobT:0,sinceLand:5,revT:0,grab:null,airGrab:null,grabAmt:0,cork:0,lean:0,fore:0});
   why=''; last=''; Object.assign(I,{lean:0,fore:0,crouch:false,grab:false});
-  let to=null, air=0, ld=null, peak=0, peakHead=null, hips=[], frames=[], leadS=0, leadN=0, spotE=[], openC=null, after=-1, pen=-9, tl0=null, minC=9, maxC=0; const dt=1/240;
+  let tdTilt=null, lastRot=0, to=null, air=0, ld=null, peak=0, peakHead=null, hips=[], frames=[], leadS=0, leadN=0, spotE=[], openC=null, after=-1, pen=-9, tl0=null, minC=9, maxC=0; const dt=1/240;
   for(let i=0;i<240*9;i++){const u=(S.pos.x-k.x)*sx+(S.pos.z-k.z)*cz, r=u-K.Lt;
    if(to==null){const run=r>-7&&r<-0.4; I.crouch=!!(tr.wind||tr.lipL||tr.lipF||true)&&run&&S.ground; I.lean=tr.wind&&r>-7&&r<-1.2?tr.wind:r>=-1.2&&r<1?(tr.lipL||0):0; I.fore=r>-1.2&&r<1?(tr.lipF||0):0;}
    else if(ld==null){const tl=S.tLand||1; I.crouch=!!tr.tuck&&air>0.15&&tl>0.35; I.lean=tl>0.3?(tr.airL||0):0; I.fore=tl>0.3&&air<0.6?(tr.airF||0):0; I.grab=!!tr.grab&&air>0.2&&tl>0.25;}
@@ -64,11 +64,12 @@ export default async G=>{const S=G.S,I=G.input,T=G.THREE;
        hf.addScaledVector(ax,-hf.dot(ax)); cf.addScaledVector(ax,-cf.dot(ax)); const a=Math.atan2(V.crossVectors(cf,hf).dot(ax),cf.dot(hf)); leadS+=a*Math.sign(S.spinR); leadN++;}
      // spotting: in the last 0.3 s the face points toward the landing (horizontal angle between the face and the line of travel)
      const tl=S.tLand||1; if(tl<0.3&&tl>0.05){const hf=new T.Vector3(0,0,1).applyQuaternion((R.mix?R.mix.b.Head:R.headG).getWorldQuaternion(new T.Quaternion())); const vh=Math.hypot(S.vel.x,S.vel.z); const a=Math.acos(Math.max(-1,Math.min(1,(hf.x*S.vel.x+hf.z*S.vel.z)/(Math.hypot(hf.x,hf.z)*vh+1e-6))))*57.3; spotE.push(a);}
-     if(tl<0.12&&openC==null){const B=S.fluid||{}; const e=1.2,lx=S.landX,lz=S.landZ, nn=new T.Vector3(-(G.H(lx+e,lz)-G.H(lx-e,lz))/(2*e),1,-(G.H(lx,lz+e)-G.H(lx,lz-e))/(2*e)).normalize(); openC={c:B.c,ar:B.ar,grab:S.grabVis??S.grabAmt,tilt:Math.acos(Math.max(-1,Math.min(1,up.dot(nn))))*57.3};}
-     if(process.env.VERBOSE&&i%24===0)console.log(`  t ${air.toFixed(2)} tl ${(S.tLand||0).toFixed(2)} grab ${(S.grabAmt||0).toFixed(2)} vis ${(S.grabVis||0).toFixed(2)} ${S.grab?S.grab.type||S.grab:''}/${S.airGrab||''} c ${((S.fluid||{}).c||0).toFixed(2)} tk ${((S.fluid||{}).tk||0).toFixed(2)} shT ${((S.fluid||{}).shT||0).toFixed(2)} shO ${((S.fluid||{}).shO||0).toFixed(2)} spinR ${(S.spinR||0).toFixed(1)}`);
+     if(tl<0.12&&openC==null){const B=S.fluid||{}; const e=1.2,lx=S.landX,lz=S.landZ, nn=new T.Vector3(-(G.H(lx+e,lz)-G.H(lx-e,lz))/(2*e),1,-(G.H(lx,lz+e)-G.H(lx,lz-e))/(2*e)).normalize(); openC={c:B.c,ar:B.ar,grab:S.grabVis??S.grabAmt,tilt:Math.acos(Math.max(-1,Math.min(1,up.dot(nn))))*57.3, rem:Math.max(Math.abs(S.flip-2*Math.PI*Math.round(S.flip/(2*Math.PI))),Math.abs(S.spin-Math.PI*Math.round(S.spin/Math.PI)))*57.3};}
+     {const e=1.2,lx=S.landX,lz=S.landZ, nn=new T.Vector3(-(G.H(lx+e,lz)-G.H(lx-e,lz))/(2*e),1,-(G.H(lx,lz+e)-G.H(lx,lz-e))/(2*e)).normalize(); tdTilt=Math.acos(Math.max(-1,Math.min(1,up.dot(nn))))*57.3; const fr=Math.abs(S.flipR||0)+Math.abs(S.spinR||0); if(fr>0.6)lastRot=air;}
+     if(process.env.VERBOSE&&i%24===0)console.log(`  t ${air.toFixed(2)} tl ${(S.tLand||0).toFixed(2)} grab ${(S.grabAmt||0).toFixed(2)} vis ${(S.grabVis||0).toFixed(2)} ${S.grab?S.grab.type||S.grab:''}/${S.airGrab||''} c ${((S.fluid||{}).c||0).toFixed(2)} tk ${((S.fluid||{}).tk||0).toFixed(2)} shT ${((S.fluid||{}).shT||0).toFixed(2)} shO ${((S.fluid||{}).shO||0).toFixed(2)} spinR ${(S.spinR||0).toFixed(1)} spin ${(S.spin*57.3).toFixed(0)} shS ${(S.shS||1).toFixed(2)} cr ${(S.crouch||0).toFixed(2)} tuck ${S.airTuck?1:0}`);
      if(DUMP){const nf=+process.env.FRAMES||8, tot=air+Math.max(0,S.tLand||0), want=frames.length/(nf-1)*tot; if(frames.length<nf&&air>=want-1e-9){frames.push(air);
        dumpPly(path.join(DUMP,`${kn}_${tn}`,String(frames.length).padStart(2,'0')),hipW());}}}
-   if(!g0&&S.ground&&to!=null&&air>0.2&&ld==null){ld={u}; after=0;}
+   if(!g0&&S.ground&&to!=null&&air>0.2&&ld==null){ld={u,spin:S.spin*57.3,flip:S.flip*57.3}; after=0;}
    if(after>=0){after+=dt; if(after<0.6&&!S.crashed){for(const m of G.rider.skis){const a=m.geometry.attributes.position; for(let j=0;j<a.count;j+=Math.max(1,Math.floor(a.count/80))){V.fromBufferAttribute(a,j).applyMatrix4(m.matrixWorld); pen=Math.max(pen,G.H(V.x,V.z)+0.02-V.y);}}} if(after>1.2)break;}
   }
   // hips vs their own smooth arc: fit a parabola to the hip path (x,z linear, y quadratic in t) and take the worst miss
@@ -78,9 +79,9 @@ export default async G=>{const S=G.S,I=G.input,T=G.THREE;
      return y.map((v,a)=>v/M[a][a]);};
    const cx=fit(1,1), cy=fit(2,2), cz2=fit(3,1); const cut=Math.floor(n*0.12); for(let j=cut;j<n-cut;j++){const [t,x,y,z]=hips[j]; arc=Math.max(arc,Math.hypot(x-cx[0]-cx[1]*t,y-cy[0]-cy[1]*t-cy[2]*t*t,z-cz2[0]-cz2[1]*t));}}
   const spot=spotE.length?spotE.reduce((a,b)=>a+b,0)/spotE.length:null;
-  const r={kick:kn,trick:tn,name:last,crash:S.crashed>0?why||'crash':'',air,peak,peakHead,arc,lead:leadN?leadS/leadN*57.3:null,spot,open:openC,pen,minC,maxC};
+  const r={tdTilt,doneAt:lastRot/Math.max(0.01,air),kick:kn,trick:tn,name:last,crash:S.crashed>0?why||'crash':'',air,peak,peakHead,arc,lead:leadN?leadS/leadN*57.3:null,spot,open:openC,pen,minC,maxC};
   res.push(r);
-  out.push(`${('Test '+kn).padEnd(8)} ${tn.padEnd(10)} ${(last||'-').padEnd(24)} ${r.crash?'CRASH '+r.crash.padEnd(22):'landed'.padEnd(28)} air ${air.toFixed(2)} tilt ${peak.toFixed(0).padStart(3)}° head@peak ${peakHead?peakHead.map(v=>v.toFixed(2)).join('/'):'-'} hipArc ${(arc*100).toFixed(0).padStart(3)} cm lead ${r.lead==null?'  -':r.lead.toFixed(0).padStart(3)}° spot ${spot==null?' -':spot.toFixed(0).padStart(3)}° open c ${openC?openC.c.toFixed(2):'-'} ar ${openC?openC.ar.toFixed(2):'-'} grab ${openC?(+openC.grab).toFixed(2):'-'} tilt ${openC?openC.tilt.toFixed(0):'-'}° pen ${(pen*100).toFixed(0)} cm`);
+  out.push(`${('Test '+kn).padEnd(8)} ${tn.padEnd(10)} ${(last||'-').padEnd(24)} ${r.crash?'CRASH '+r.crash.padEnd(22):'landed'.padEnd(28)} air ${air.toFixed(2)} tilt ${peak.toFixed(0).padStart(3)}° head@peak ${peakHead?peakHead.map(v=>v.toFixed(2)).join('/'):'-'} hipArc ${(arc*100).toFixed(0).padStart(3)} cm lead ${r.lead==null?'  -':r.lead.toFixed(0).padStart(3)}° spot ${spot==null?' -':spot.toFixed(0).padStart(3)}° open c ${openC?openC.c.toFixed(2):'-'} ar ${openC?openC.ar.toFixed(2):'-'} grab ${openC?(+openC.grab).toFixed(2):'-'} tilt ${openC?openC.tilt.toFixed(0):'-'}° rem ${openC&&openC.rem!=null?openC.rem.toFixed(0):'-'}° touch ${tdTilt==null?'-':tdTilt.toFixed(0)}° done@${r.doneAt.toFixed(2)} rot ${ld?ld.spin.toFixed(0)+'/'+ld.flip.toFixed(0):'-'} pen ${(pen*100).toFixed(0)} cm`);
  }
  console.log(out.join('\n'));
  if(process.env.JSON)(await import('fs')).writeFileSync(process.env.JSON,JSON.stringify(res,null,1));

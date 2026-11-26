@@ -140,13 +140,13 @@ state
 - state/config: MASS, FEEL_DEF, FEEL_UI, FEEL, S, Y
 - functions: dragK, placeAt, respawn, flash, crash, groundQuat
 
-## 38_physics.js (227 lines)
+## 38_physics.js (232 lines)
 physics
 - functions: pickGrab, step, legsReach
 
-## 39_air_landing.js (122 lines)
+## 39_air_landing.js (134 lines)
 air and landing: predictLand, takeoff (spin/flip wind-up), land (judging, squash, powder burst), scoreAir, awardTrick
-- functions: predictLand, airPitchNow, airPitch, airFollowStep, endButter, takeoff, softCap, rotCap, rotCapTO, rotPace, land, scoreAir, awardTrick
+- functions: predictLand, airPitchNow, airPitch, airFollowStep, endButter, takeoff, softCap, rotCap, rotCapTO, rotPace, rotShort, rotSettle, land, scoreAir, awardTrick
 
 ## 40_body_pose.js (166 lines)
 visuals per frame
