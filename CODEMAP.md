@@ -2,6 +2,11 @@
 
 Each file in src/js is one system. Files are concatenated in name order into the single module inside baldy.html, so they share one scope: a file can use anything defined in an earlier file, and anything later only at run time (inside functions).
 
+## 09_keymap.js (27 lines)
+KEY REMAPPING: every keyboard action can be moved to any key (menu → Controls)
+- state/config: KEYACTS, KMAP, KM_T
+- functions: kmTable, kmSave, kmPanel
+
 ## 10_ui_sun.js (24 lines)
 the sun: original drawn mark; player can swap in their own image (kept only in this browser)
 
