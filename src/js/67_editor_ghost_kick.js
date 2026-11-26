@@ -37,9 +37,13 @@ function edSpeedCheck(x,z){ if(!ED.grid.size)return 0; const l=ED.grid.get(EDK(M
 // sweet-spot run-in speed: flies a rider off this lip (same gravity and air drag as the game) and finds the speed that lands a bit past the knuckle without popping, so a pop still lands in the landing
 // landing steepness that suits a jump's size: bigger jumps fly steeper, so their landings are steeper (relative to the slope they sit on)
 function kLandAng(lip){return Math.round(Math.min(32,Math.max(18,13+4.2*lip))*2)/2;} // v25: big jumps need big-jump landings (M 24°, L 28°, XL 32°): popped 2 s airs come down at ~30°, so the landing matches the flight
+// v28b: the preset is tuned on 12-20° slopes. The landing angle is measured from the slope, so on gentle ground (Dollar's bottom table sits
+// on ~7°) the landing came out ~18° flatter than the flight and popped airs landed like a 1.2-1.4 m drop: add back what the slope lacks under 12° (kickCut also runs the straight longer there)
+function kLandAngAt(o){const K=o.K, s=Math.sin(o.rot), c=Math.cos(o.rot), u=K.Lt+K.Lw+K.gap; let t=NaN; try{t=(Hb(o.x+s*u,o.z+c*u)-Hb(o.x+s*(u+15),o.z+c*(u+15)))/15;}catch(e){}
+  const a=isFinite(t)?Math.atan(t)*57.3:12; return Math.round(Math.min(34,kLandAng(K.lip)+Math.max(0,12-a))*2)/2;}
 function kLandAng24(lip){return Math.round(Math.min(23,Math.max(14,10+2.8*lip))*2)/2;}
 function kickSweet(o){const K=o.K; if(K.vs)return K.vs; const ax=Math.sin(o.rot), az=Math.cos(o.rot), P=u=>[o.x+ax*u,o.z+az*u], hb=u=>{const [x,z]=P(u); return H(x,z)-editH(x,z)-parkH(x,z);}, hf=u=>{const [x,z]=P(u); return H(x,z);};
-  const sl=(hb(K.Lt+0.5)-hb(K.Lt-1.5))/2, m=sl+2*K.lip/K.Lt, c=1/Math.hypot(1,m), y0=hb(K.Lt)+K.lip, kn=K.Lt+K.Lw+K.gap, want=kn+0.3+Math.min(2.5,0.28*K.land)+1.1*Math.max(0,K.lip-1.6); // bigger jumps lose more on the long ramp than the simple flight below models (fitted on both maps) // a straight air with no pop lands just past the rounded knuckle, so a popped one still lands on the steep part
+  const sl=(hb(K.Lt+0.5)-hb(K.Lt-1.5))/2, m=sl+2*K.lip/K.Lt, c=1/Math.hypot(1,m), y0=hb(K.Lt)+K.lip, kn=K.Lt+K.Lw+K.gap, want=kn+0.3+Math.min(2.5,0.28*K.land)+1.1*Math.max(0,K.lip-1.6)+Math.max(0,0.8*(K.r||2.5)-2.2); // bigger jumps lose more on the long ramp than the simple flight below models (fitted on both maps) // a straight air with no pop lands just past the rounded knuckle (v28b: big knuckles (radius over 2.75 m) push it further, to where the big knuckles are steep enough that an XL straight air lands like a 0.7 m drop, not 1.1-1.4), so a popped one still lands on the steep part
   const pv=0;
   const fly=v=>{let u=K.Lt,y=y0,vu=v*c-pv*m*c,vy=v*m*c+pv*c; const h=1/120; for(let t=0;t<6;t+=h){const sp=Math.hypot(vu,vy), d=dragK()*sp*h; vu-=vu*d; vy-=vy*d+g*h; u+=vu*h; y+=vy*h; if(u>K.Lt+K.Lw&&y<=hf(u))return u;} return u;};
   let lo=2,hi=35; for(let i=0;i<30;i++){const mid=(lo+hi)/2; if(fly(mid)<want)lo=mid; else hi=mid;}

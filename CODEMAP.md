@@ -38,10 +38,10 @@ RIVERS (Kyle 11-26: "there's no Big Wood River")
 - state/config: RV
 - functions: rvBuild, rvAt, rvNear, rvCarve
 
-## 14_park_kickers.js (61 lines)
+## 14_park_kickers.js (66 lines)
 terrain park: four real tabletop kickers (S, M, L, XL) on an open 18° fall line
 - state/config: PARK, KICK, KICK_DEF
-- functions: kickDims, initPark, parkUV, parkLip, kickerProfile, kickCut, kickWall, kickRampAt, rampFoot, parkCheck, parkH
+- functions: kickDims, initPark, parkUV, parkLip, kickerProfile, kickCut, kickWall, kickPack, kickRampAt, rampFoot, parkCheck, parkH
 
 ## 15_testmap.js (63 lines)
 PHYSICS TEST MAP: a compact course built from the game's own pieces, for tuning feel fast (menu: Test map)
@@ -53,7 +53,7 @@ three setup
 - state/config: QUALITY, QK, Q, SKY, SUNDIR, FISH
 - functions: loadEnv, fixDepthNormals, halfDepthAO, setupPost, setQuality, resize
 
-## 17_dollar.js (37 lines)
+## 17_dollar.js (38 lines)
 DOLLAR MOUNTAIN: Sun Valley's park hill, part of the open world (real 1 m lidar, real runs, lifts and lodge from OSM)
 - state/config: DL
 - functions: dollarLifts, dlRun, dlDown, dollarStarts, dollarSeed
@@ -222,9 +222,9 @@ JUMP CUSTOMIZER: every kicker number grouped, presets, and a live flight preview
 an object's height change reaches its neighbours' meshes too, so rebuild everything it overlaps
 - functions: edRefresh, edRebuildAll, edPatchSoon, edState, edApply, edDefaults, edPush, edUndo, edRedo, edExport, edEnter, edExit, edPick, edPickObj, edSelBox, edBrushRing, edSculpt, edFrame, edPanel, edDelete
 
-## 67_editor_ghost_kick.js (49 lines)
+## 67_editor_ghost_kick.js (53 lines)
 editor placement ghost, edLoad (Baldy or test-map save), kicker speed checks (kickSweet auto sweet spot) and lip dye
-- functions: edGhostUpdate, edLoad, edSpeedCheck, kLandAng, kLandAng24, kickSweet, edLip
+- functions: edGhostUpdate, edLoad, edSpeedCheck, kLandAng, kLandAngAt, kLandAng24, kickSweet, edLip
 
 ## 68_hud_minimap.js (116 lines)
 HUD + minimap

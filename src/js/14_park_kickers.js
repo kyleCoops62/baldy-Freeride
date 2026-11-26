@@ -30,7 +30,7 @@ function kickerProfile(K,k){
 // (cut<0: auto = just deep enough that the straight reaches Ls before the bottom starts, never under 45% of the lip), runout back up to the slope (run m per m of cut), side wall width
 function kickCut(K,cut,wallAng,run,knuckle,straight,bottom){const sl=K.deck/K.land;
   K.r=knuckle>0?knuckle:Math.max(2.5,0.8*K.lip); // knuckle radius grows with the jump: a short no-pop air on an XL still meets a rounded edge, not a corner
-  K.Ls=straight>0?straight:5.5+0.7*K.lip; // popped airs at the sweet speed land 5-7.3 m past the knuckle on S..XL: keep them on the full slope with ~1.5 m to spare
+  K.Ls=straight>0?straight:5.5+0.7*K.lip+0.35*Math.max(0,12-(K.nat==null?12:K.nat))+0.3*Math.max(0,K.gap-12); // popped airs at the sweet speed land 5-7.3 m past the knuckle on S..XL: keep them on the full slope with ~1.5 m to spare; on gentle ground (K.nat<12°) airs carry further down it, so it runs longer, and long-gap tables (fast) carry further too (v28b)
   K.Lb=bottom>0?bottom:4+1.3*K.lip; // bottom 6-10 m long: ~14 m radius, an overshoot rides it out instead of slamming into a bend
   const kq=c=>K.Lb*(sl+0.8*c/Math.max(4,c*run))/2; // half-height of the bottom blend for that cut (line slope + the floor's climb, spread over Lb)
   if(cut<0){let c=0.45*K.lip; for(let i=0;i<12;i++)c=Math.max(0.45*K.lip,kq(c)+sl*(K.Ls-K.r/2)-K.deck); K.cut=+c.toFixed(2);} else K.cut=cut;
@@ -39,6 +39,11 @@ function kickCut(K,cut,wallAng,run,knuckle,straight,bottom){const sl=K.deck/K.la
   K.end=K.Lt+K.Lw+K.gap+(K.deck+K.cut)/sl+K.r/2+K.Lr+8; K.ww=Math.max(0.8,1.5*Math.max(K.lip,K.cut)/Math.tan(wallAng*Math.PI/180));}
 // side wall falloff past the deck edge: rounded shoulder, straight-ish face, soft toe
 function kickWall(K,d){return 1-sstep(0,1,d/K.ww);}
+// v28b: a built kicker is packed, groomed snow. Baldy's park sits on lidar ground the snow model calls off-piste, so its landings were
+// 0.3-0.6 m of powder (skis sank ~14 cm into the XL landing and the landing ran soft). 1 on the run-in, ramp, deck, landing and runout
+// (plus 3 m past each side wall), easing to 0 over 4 m; GROOM, POW and CRUST use it.
+function kickPack(x,z){ if(typeof ED==='undefined'||!ED.grid||!ED.grid.size)return 0; const l=ED.grid.get(EDK(Math.floor(x/32),Math.floor(z/32))); if(!l)return 0; let p=0;
+  for(const o of l){if(o.t!=='kicker'||!o.K)continue; const K=o.K, [u,v]=edLocal(o,x,z), d=Math.max(-28-u,u-K.end,Math.abs(v)-K.hw-K.ww-3); if(d<4)p=Math.max(p,1-Math.max(0,d)/4);} return p;}
 // which kicker transition you are on: {K,u,ax,az} with u along the kicker and (ax,az) its direction, or null. Used to leave the lip at its real angle.
 const _kr={K:null,u:0,ax:0,az:1};
 function kickRampAt(x,z){

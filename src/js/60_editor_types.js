@@ -16,7 +16,7 @@ function edLocal(o,x,z){const dx=x-o.x,dz=z-o.z,s=Math.sin(o.rot),c=Math.cos(o.r
 // floor climbing back up to the slope still leaves ~3° of fall (v28: a flat 12 made big landings ~20 m longer than they need on 18° Baldy)
 function kickAutoRun(o,K){const s=Math.sin(o.rot||0), c=Math.cos(o.rot||0), u=K.Lt+K.Lw+K.gap; let t=NaN;
   try{t=(Hb(o.x+s*u,o.z+c*u)-Hb(o.x+s*(u+30),o.z+c*(u+30)))/30;}catch(e){}
-  return isFinite(t)?Math.max(5,Math.min(12,1/Math.max(1e-3,t-0.0524))):12;}
+  K.nat=isFinite(t)?Math.atan(t)*57.3:12; return isFinite(t)?Math.max(5,Math.min(12,1/Math.max(1e-3,t-0.0524))):12;} // K.nat: the slope (deg) under the landing, for kickCut's auto straight
 function edDims(o){const p=o.p;
   if(o.t==='kicker'){const K=o.K||(o.K={}); const t=Math.tan(p.ang*Math.PI/180); K.lip=p.lip;K.Lt=2*p.lip/t;K.deck=p.lip*0.9;K.Lw=1.2;K.gap=p.gap;K.land=K.deck/Math.tan(p.landAng*Math.PI/180);K.hw=p.width/2;kickCut(K,p.cut==null?-1:p.cut,p.wallAng||58,p.cutRun>0?p.cutRun:kickAutoRun(o,K),p.knuckle,p.straight,p.bottom);K.vs=0;
     o.box=[-1,K.end-5,-(K.hw+K.ww+0.2),K.hw+K.ww+0.2]; o.R=Math.hypot(K.end,K.hw+K.ww+0.4)+2;}

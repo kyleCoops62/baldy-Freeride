@@ -104,7 +104,7 @@ function updateSkier(dt){
 // so a tilted or spun landing put tips, tails or the downhill edge 10-15 cm under the snow. Lift the body by the deepest point of
 // either ski base (a few cached points along each edge) so you land on the tails or edges and rock flat instead.
 function skiContact(){
-  if(!(FEEL.skiContact>0)||!S.ground||S.crashed||S.rail||BOOT.on||CAR.in)return;
+  if(!(FEEL.skiContact>0)||S.crashed||S.rail||BOOT.on||CAR.in)return; if(!S.ground&&S.pos.y-H(S.pos.x,S.pos.z)>1)return; // also just off the snow: a bounce off a half-sideways landing came back down with a ski 12 cm under (v28b)
   skier.updateMatrixWorld(true); const allow=0.01*FEEL.bite+(S.visSink||0)*FEEL.powSink+0.01*(FEEL.carveDepth||0)*(S.carveEng||0)+0.01; /* powder sink and any deliberate carve cut stay */ let worst=0;
   for(const sk of skis){const g=sk.geometry, a=g.attributes.position, ud=g.userData;
     if(!ud.cIdx){const b=ud.base, hl=ud.len/2, pick=[]; let x0=1e9,x1=-1e9; for(let i=0;i<a.count;i++){x0=Math.min(x0,b[i*3]); x1=Math.max(x1,b[i*3]);}

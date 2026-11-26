@@ -151,6 +151,12 @@ v12: no edge catch, easier flips (flipUp 5.4), cliff zones red fill on maps. M1 
 - Skis stay on firm snow after landing (skiContact): 2-3 cm on every kicker x pop x spin (spin landings sank 13-16 cm); groomer carves 3-6 cm peak (were 14-27).
 - Runout climb back to the slope sized to the slope (cutRun -1 auto), so big landings are no longer ~20 m longer than needed on Baldy's 18°; test-map kickers spaced so a runout never climbs under the next speed check.
 - Headless Node harness for the cloud (tests/node) since the cloud box has no browser.
+- v28b (Kyle: fix the weak spots): headless harness now loads Baldy + Dollar too (real PNG decode), so all 10 real kickers are measured: 120/120 landings pass, plus 48/48 on the test map.
+- Kickers are packed, groomed snow (kickPack): Baldy's park sat on lidar ground the snow model called off-piste, so its landings were 0.3-0.6 m powder (XL skis sank 14 cm).
+- Dollar big line starts 40 m higher and packs tighter: its third table sat on the 2° flat by the lodge, where no run-in reaches its speed, so straight airs hit the knuckle (1.6 m drop); now on ~8°.
+- On gentle slopes (under 12°) landings come out steeper and their straight runs longer, and long-gap tables get a longer straight: Dollar popped airs were 1.15-1.4 m drops, now 0.7-1.1.
+- XL straight air (no pop) aims past its big rounded knuckle: lands like a 0.9 m drop on Baldy and the test map (was 1.1-1.5); popped XL 0.7-0.9.
+- Skis also stay on the snow just after a bounce (a half-sideways landing hopped and came down with a ski 12 cm under).
 ## v27.1 (2026-11-26) Kyle's map notes
 - Big Wood River + East Fork, Trail, Hyndman, Deer creeks (13_rivers): carved channels from OSM centre lines, water level that only runs downhill, moving water + ragged shore ice (25_towns tiles), bridges, falling in = wipeout, car/walking stop at the bank.
 - Map: whole valley on the 3D heli map (relief, every building, river, town/peak labels), 2D heli map zooms from the valley to street level (drawWorldVectors: streets at true width + names, buildings, river), minimap draws the same crisp layer.
@@ -198,6 +204,9 @@ v12: no edge catch, easier flips (flipUp 5.4), cliff zones red fill on maps. M1 
 - v27.1: Street View can't be used (Google terms); facades are still generic styles (windows/siding/stone base) picked per building, only roofs come from the photo; walls' real colours unknown
 - v27.1: complex footprints (L/T shapes, big lodges like the Sun Valley Lodge) get flat snow roofs, not their real pitched roofs (needs a straight-skeleton roof)
 - (improved v27.2) roof ridge direction + flat vs pitched: stricter photo tests (downtown Ketchum now mostly flat roofs like the real one, ridges along the long side unless the photo clearly says otherwise); no superpipe on Dollar yet
-- v28: landings measured on the test map only (headless); Baldy park and Dollar kickers not re-measured, only checked by length vs spacing on their slopes; not yet played in a browser or on the Mac (feel + Ultra fps of skiContact unconfirmed)
-- v28: unpopped straight air on XL lands 1.2-1.6 m past the knuckle at a 1.0-1.5 m drop (was 0.9-1.2); S no-pop with a wind-up spin touches down 1.2 m short of the knuckle (soft, 0.4 m drop)
+- (fixed v28b) landings measured on the test map only; now Baldy park + Dollar measured headless too (120/120). Still not played in a browser or on the Mac: feel + Ultra fps of skiContact unconfirmed (Kyle checks fps)
+- (fixed v28b) unpopped straight air on XL landed at a 1.0-1.5 m drop; now ~0.9
+- v28b: steering on a kicker ramp without popping (leaning on the lip) takes off off-axis and lands short: Baldy M on the deck edge, XL on the knuckle (1.8 m drop); that is steering physics, not the landing, but the ramp could resist turns more
+- v28b: Dollar's big line no longer sits on the real snow piles (starts 40 m above the top one): this game's cut-in tables are longer than the real ones
+- v28b: Dollar layout version 5 reseeds Dollar's jumps (old Dollar jump edits are replaced; your own objects stay)
 - v28: test map save key changed (TM.ver 4): test-map edits made before v28 are not loaded

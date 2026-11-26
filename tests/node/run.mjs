@@ -1,7 +1,7 @@
 // Headless physics harness for clouds with no browser (v28). The game module runs in Node with DOM/WebGL stubbed (env.mjs): physics,
-// editor objects and the drawn skier's pose all work; nothing renders. Test map only (Baldy/Dollar DEMs run out of memory headless).
+// editor objects and the drawn skier's pose all work; nothing renders. Any map (v28b: env.mjs decodes the DEM/detail PNGs for real; Baldy + Dollar need node --max-old-space-size=8000).
 // setup once: npm pack three@0.160.0 && tar xf three-0.160.0.tgz, then link it: mkdir -p tests/node/node_modules && ln -s <abs path>/package tests/node/node_modules/three
-// usage (repo root, after tools/build.py): MAP=test node tests/node/run.mjs tests/node/kicklanding.mjs
+// usage (repo root, after tools/build.py): MAP=test node tests/node/run.mjs tests/node/kicklanding.mjs  (no MAP = Baldy + Dollar)
 import fs from 'fs'; import path from 'path'; import {pathToFileURL,fileURLToPath} from 'url';
 const here=path.dirname(fileURLToPath(import.meta.url)); process.env.ROOT=process.env.ROOT||path.resolve(here,'../..');
 const {mock}=await import('./env.mjs');
