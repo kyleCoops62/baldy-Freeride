@@ -753,6 +753,23 @@ def refit_tail(o, under, y0=0.76, y1=1.18, gap=0.026):
     me.update(); print('refit_tail', o.name, n, 'verts, hem levelled to', round(med, 3))
 
 
+def fill_hollows(o, pred, iters=30, rate=0.8):
+    """fabric bridges the hollows of what's under it: each vertex picked by pred(co) (faded by its value) moves toward the average of its
+    neighbours, but only outward along its normal, so the jacket stops showing the body's muscles (pecs, abs, biceps) without shrinking
+    anywhere it sits on a high point"""
+    me = o.data; n = len(me.vertices); w = [pred(v.co) for v in me.vertices]; nb = [[] for _ in range(n)]
+    for e in me.edges:
+        a, b = e.vertices; nb[a].append(b); nb[b].append(a)
+    moved = 0
+    for it in range(iters):
+        me.update(); co = [v.co.copy() for v in me.vertices]; nr = [v.normal.copy() for v in me.vertices]
+        for i, v in enumerate(me.vertices):
+            if w[i] <= 0 or not nb[i]: continue
+            avg = sum((co[j] for j in nb[i]), V((0, 0, 0))) / len(nb[i]); d = (avg - co[i]).dot(nr[i])
+            if d > 0: v.co = co[i] + nr[i] * d * rate * w[i]; moved += it == 0
+    me.update(); print('fill_hollows', o.name, moved, 'verts lifted on the first pass')
+
+
 def follow_outer(inner, outer, y0, y1):
     """the band of `inner` hidden under `outer` (the pants top under the jacket) takes the jacket's own skinning, blended in from y0 to y1,
     so the two layers bend together at the hips and seat instead of the thigh bones pushing the pants out through the jacket"""
@@ -1224,6 +1241,8 @@ def build(previews=True):
     smooth_region(jk, b, lambda c: min(1.0, max(0.0, (abs(c.x) - 0.19) / 0.06)) * min(1.0, max(0.0, (c.y - 1.22) / 0.06)), 20)
     # the torso above the tail crumples too, worst at the sides under the arms where the pack's hip webbing runs: a lighter pass
     smooth_region(jk, b, lambda c: min(1.0, max(0.0, (c.y - 1.02) / 0.06)) * min(1.0, max(0.0, (0.24 - abs(c.x)) / 0.04)) * min(1.0, max(0.0, (1.50 - c.y) / 0.05)), 8)
+    # the drape hugs the sculpted body, so pecs, abs, shoulder blades and biceps showed through the jacket: let the fabric bridge them
+    fill_hollows(jk, lambda c: min(1.0, max(0.0, (c.y - 1.12) / 0.08)) * min(1.0, max(0.0, (1.58 - c.y) / 0.04)), int(os.environ.get("FH_IT", 250)))
     tuck_under(pa, 0.80, 1.075, 0.016, body=b)   # the pants top is hidden under the jacket: pull it in (to 3 mm off the skin) so hips and seat can't push it through
     refit_tail(jk, [b, pa])
     hem_roll(jk); hem_roll(pa)
