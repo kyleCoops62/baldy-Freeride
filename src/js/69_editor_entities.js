@@ -6,32 +6,43 @@
 // rock texture (ROCKM, 12_terrain_data) all see the cliff in its new place.
 
 // ---- trees and boulders ----
-const SCAT={live:new Map(), pending:null};
-function scatKey(r){return (r.ti!==undefined?'t':'r')+Math.round(r.ox*10)+'_'+Math.round(r.oz*10);}
+const SCAT={live:new Map(), pending:null, world:new Map(), wlive:new Map()}; // world: overrides of trees outside the Baldy box (key -> [dx,dz,dyaw,s,del]); their chunks stream in and out, the overrides stay
+const scatIsTree=r=>r.ti!==undefined||!!r.wc;
+function scatKey(r){return (r.wc?'w':r.ti!==undefined?'t':'r')+Math.round(r.ox*10)+'_'+Math.round(r.oz*10);}
 function scatModded(r){return !!(r.dx||r.dz||r.dyaw||(r.s!=null&&r.s!==1)||r.del);}
 function treeName(t){return t[5]===CWV?'Cottonwood':t[5]>=9?'Dead snag':['Subalpine fir','Douglas fir','Lodgepole pine'][Math.floor(t[5]/3)]||'Tree';}
 function treeGridMove(t,fn){const l0=treeGrid.get(Math.floor(t[0]/TG)+','+Math.floor(t[2]/TG)); if(l0){const i=l0.indexOf(t.ti); if(i>=0)l0.splice(i,1);}
   fn(); if(!t.del){const k=Math.floor(t[0]/TG)+','+Math.floor(t[2]/TG); (treeGrid.get(k)||treeGrid.set(k,[]).get(k)).push(t.ti);}} // a deleted tree is no longer something to hit
 function rockGridMove(r,fn){const l0=ROCKG.get(Math.floor(r[0]/32)+','+Math.floor(r[1]/32)); if(l0){const i=l0.indexOf(r); if(i>=0)l0.splice(i,1);}
   fn(); const k=Math.floor(r[0]/32)+','+Math.floor(r[1]/32); (ROCKG.get(k)||ROCKG.set(k,[]).get(k)).push(r);}
+function wTreeGridMove(t,fn){const g=t.wc.grid, l0=g.get(Math.floor(t[0]/TG)+','+Math.floor(t[2]/TG)); if(l0){const i=l0.indexOf(t); if(i>=0)l0.splice(i,1);}
+  fn(); if(!t.del){const k=Math.floor(t[0]/TG)+','+Math.floor(t[2]/TG); (g.get(k)||g.set(k,[]).get(k)).push(t);}}
+const scatMod=r=>[+(r.dx||0).toFixed(2),+(r.dz||0).toFixed(2),+(r.dyaw||0).toFixed(4),+(r.s??1).toFixed(3),r.del?1:0];
+function scatSet(r,e){r.dx=+e[0]||0; r.dz=+e[1]||0; r.dyaw=+e[2]||0; r.s=e[3]==null?1:+e[3]; r.del=e[4]?1:0;}
 function scatApply(r){
+  if(r.wc){wTreeGridMove(r,()=>{r[0]=r.ox+(r.dx||0); r[2]=r.oz+(r.dz||0); r[3]=r.b3*(r.s??1); r[1]=H(r[0],r[2]);}); treeWrite(r); const k=scatKey(r);
+    if(scatModded(r)){SCAT.world.set(k,scatMod(r)); SCAT.wlive.set(k,r);} else{SCAT.world.delete(k); SCAT.wlive.delete(k);} return;}
   if(r.ti!==undefined){treeGridMove(r,()=>{r[0]=r.ox+(r.dx||0); r[2]=r.oz+(r.dz||0); r[3]=r.b3*(r.s??1); r[1]=H(r[0],r[2]);}); treeWrite(r);}
   else{rockGridMove(r,()=>{r[0]=r.ox+(r.dx||0); r[1]=r.oz+(r.dz||0); r[2]=r.b*(r.s??1);}); rockWrite(r);}
   const k=scatKey(r); if(scatModded(r))SCAT.live.set(k,r); else SCAT.live.delete(k);}
-function scatState(){if(SCAT.pending&&!SCAT.live.size)return SCAT.pending; return [...SCAT.live].map(([k,r])=>[k,+(r.dx||0).toFixed(2),+(r.dz||0).toFixed(2),+(r.dyaw||0).toFixed(4),+(r.s??1).toFixed(3),r.del?1:0]);}
+function scatState(){if(SCAT.pending&&!SCAT.live.size&&!SCAT.world.size)return SCAT.pending; return [...[...SCAT.live].map(([k,r])=>[k,...scatMod(r)]),...[...SCAT.world].map(([k,e])=>[k,...e])];}
+// a tree chunk outside the Baldy box was just generated / is about to be freed
+function scatWorldChunk(c){if(!SCAT.world.size)return; for(const t of [...c.list,...c.cwl]){const k=scatKey(t), e=SCAT.world.get(k); if(e){scatSet(t,e); t[0]=t.ox+t.dx; t[2]=t.oz+t.dz; t[3]=t.b3*t.s; SCAT.wlive.set(k,t);}}}
+function scatWorldFree(c){for(const [k,t] of SCAT.wlive)if(t.wc===c)SCAT.wlive.delete(k);}
 function scatFind(k){const ox=+k.slice(1).split('_')[0]/10, oz=+k.split('_')[1]/10; if(!isFinite(ox)||!isFinite(oz))return null;
+  if(k[0]==='w'){const c=WTREES.get(Math.floor((ox+W/2)/CH)+','+Math.floor((oz+Hd/2)/CH)); if(c)for(const t of [...c.list,...c.cwl])if(Math.abs(t.ox-ox)<0.06&&Math.abs(t.oz-oz)<0.06)return t; return null;}
   if(k[0]==='t'){const gx=Math.floor(ox/TG), gz=Math.floor(oz/TG); for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++){const l=treeGrid.get((gx+a)+','+(gz+b)); if(l)for(const i of l){const t=trees[i]; if(t&&t.ti===i&&Math.abs(t.ox-ox)<0.06&&Math.abs(t.oz-oz)<0.06)return t;}}}
   else{const gx=Math.floor(ox/32), gz=Math.floor(oz/32); for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++){const l=ROCKG.get((gx+a)+','+(gz+b)); if(l)for(const r of l)if(Math.abs(r.ox-ox)<0.06&&Math.abs(r.oz-oz)<0.06)return r;}}
   return null;}
 // a saved state: put every changed tree/boulder back where the map had it, then apply the saved overrides
 function scatLoad(arr){ if(!trees.length&&!ROCKG.size){SCAT.pending=arr; return;}
-  for(const r of [...SCAT.live.values()]){r.dx=r.dz=r.dyaw=0; r.s=1; r.del=0; scatApply(r);}
-  let miss=0; for(const e of arr){const r=scatFind(e[0]); if(!r){miss++; continue;} r.dx=+e[1]||0; r.dz=+e[2]||0; r.dyaw=+e[3]||0; r.s=e[4]==null?1:+e[4]; r.del=e[5]?1:0; scatApply(r);}
+  for(const r of [...SCAT.live.values(),...SCAT.wlive.values()]){scatSet(r,[0,0,0,1,0]); scatApply(r);} SCAT.world.clear();
+  let miss=0; for(const e of arr){if(e[0][0]==='w')SCAT.world.set(e[0],e.slice(1)); const r=scatFind(e[0]); if(!r){if(e[0][0]!=='w')miss++; continue;} scatSet(r,e.slice(1)); scatApply(r);} // a world tree whose chunk isn't loaded gets it when the chunk streams in
   if(miss)console.warn('editor: '+miss+' saved tree/boulder changes no longer match the map');}
-function scatProxy(r,dist){const tree=r.ti!==undefined, s=r.s??1;
+function scatProxy(r,dist){const tree=scatIsTree(r), s=r.s??1;
   return {t:'scat',ref:r,dist,x:r[0],z:tree?r[2]:r[1],rot:r.dyaw||0,s,del:0,name:tree?treeName(r):'Boulder',tag:tree?'tree on the map':'boulder on the map',
     R:tree?2.6*r.b3*s+1:r.b*s*1.3+1};}
-function scatUpdate(o){const r=o.ref; r.dx=o.x-r.ox; r.dz=o.z-r.oz; r.dyaw=o.rot; r.s=o.s; r.del=o.del?1:0; scatApply(r); o.R=r.ti!==undefined?2.6*r.b3*o.s+1:r.b*o.s*1.3+1;}
+function scatUpdate(o){const r=o.ref; r.dx=o.x-r.ox; r.dz=o.z-r.oz; r.dyaw=o.rot; r.s=o.s; r.del=o.del?1:0; scatApply(r); o.R=scatIsTree(r)?2.6*r.b3*o.s+1:r.b*o.s*1.3+1;}
 // click: the nearest tree or boulder instance under the cursor (only what is drawn near the camera)
 function scatPick(ray){const cp=camera.position, cand=[], near=c=>Math.hypot(c.x-cp.x,c.z-cp.z)<700;
   for(const c of chunks){if(!near(c))continue; if(c.hi)for(const m of c.hi)if(m.visible)cand.push(m); if(c.m&&c.m.visible){c.m.userData.list=c.list; cand.push(c.m);} if(c.cw&&c.cw.visible){c.cw.userData.list=c.cwl||[]; cand.push(c.cw);}}
@@ -47,20 +58,21 @@ function scatPanel(o,pr,row){
   f.querySelector('[data-a=del]').onclick=()=>edDelete(o);}
 
 // ---- lidar cliffs ----
+const RLF_WIN=150, RLF_REACH=110; // a click grows the piece along the steep band up to RLF_REACH m (radius ~135 m); the Size slider then goes up to 280 m
 const RLF_ST=2;
 function relT(x,z){return Hb0(x,z)+RES(x,z);} // the real surface: DEM + 1 m lidar relief, before any editor change
 // click on a cliff: grow the connected steep/rocky area around the click (2 m cells, small gaps bridged) and take a circle around it
-function reliefGrab(o,p){const R0=130, st=RLF_ST, n=Math.round(R0*2/st)+1, x0=p.x-R0, z0=p.z-R0, T=new Float32Array(n*n), steep=new Uint8Array(n*n);
+function reliefGrab(o,p){const R0=RLF_WIN, st=RLF_ST, n=Math.round(R0*2/st)+1, x0=p.x-R0, z0=p.z-R0, T=new Float32Array(n*n), steep=new Uint8Array(n*n);
   for(let j=0;j<n;j++)for(let i=0;i<n;i++)T[j*n+i]=relT(x0+i*st,z0+j*st);
   for(let j=1;j<n-1;j++)for(let i=1;i<n-1;i++){const k=j*n+i, sl=Math.hypot(T[k+1]-T[k-1],T[k+n]-T[k-n])/(2*st); if(sl>0.7||(sl>0.45&&ROCKM0(x0+i*st,z0+j*st)>0.5))steep[k]=1;} // 35°, or 24° on mapped rock
   const c0=(n-1)/2; let seed=-1, bd=1e9; for(let j=c0-10;j<=c0+10;j++)for(let i=c0-10;i<=c0+10;i++){const d=Math.hypot(i-c0,j-c0); if(steep[j*n+i]&&d<bd){bd=d;seed=j*n+i;}}
   if(seed<0){edToast("That spot isn't a cliff. Click on the rock face itself"); return false;}
   const seen=new Uint8Array(n*n), q=[seed], cells=[]; seen[seed]=1; const si=seed%n, sj=(seed/n)|0;
   while(q.length){const k=q.pop(), i=k%n, j=(k/n)|0; cells.push(k);
-    for(let b=-2;b<=2;b++)for(let a=-2;a<=2;a++){const ii=i+a, jj=j+b; if(ii<1||jj<1||ii>=n-1||jj>=n-1)continue; const kk=jj*n+ii; if(seen[kk]||!steep[kk]||Math.hypot(ii-si,jj-sj)*st>60)continue; seen[kk]=1; q.push(kk);}}
+    for(let b=-2;b<=2;b++)for(let a=-2;a<=2;a++){const ii=i+a, jj=j+b; if(ii<1||jj<1||ii>=n-1||jj>=n-1)continue; const kk=jj*n+ii; if(seen[kk]||!steep[kk]||Math.hypot(ii-si,jj-sj)*st>RLF_REACH)continue; seen[kk]=1; q.push(kk);}}
   if(cells.length<8){edToast("That's only a small steep patch, not a cliff"); return false;}
   let cx=0, cz=0; for(const k of cells){cx+=x0+(k%n)*st; cz+=z0+((k/n)|0)*st;} cx/=cells.length; cz/=cells.length;
-  let r=0; for(const k of cells)r=Math.max(r,Math.hypot(x0+(k%n)*st-cx,z0+((k/n)|0)*st-cz)); r=Math.round(Math.min(80,Math.max(12,r/0.85+6))); // a cliff band longer than this is cut into pieces: grab it again further along
+  let r=0; for(const k of cells)r=Math.max(r,Math.hypot(x0+(k%n)*st-cx,z0+((k/n)|0)*st-cz)); r=Math.round(Math.max(12,r/0.85+6)); // a longer band: drag Size up, or grab the rest as another piece (a huge piece also flattens the valleys and ridges inside it) along
   cx=Math.round(cx*10)/10; cz=Math.round(cz*10)/10; o.x=cx; o.z=cz; o.rot=0; o.name='Lidar cliff'; Object.assign(o.p,{sx:cx,sz:cz,r,r0:r}); return true;}
 // the cliff's own relief inside its circle: the real surface minus a membrane (Laplace) fill pinned to the ring at 0.85 r, i.e. the
 // slope as it would run without the cliff. The ring keeps zero relief, so lifting it out or dropping it in leaves no step.
@@ -73,7 +85,8 @@ function reliefData(sx,sz,r){const key=sx.toFixed(1)+','+sz.toFixed(1)+','+r, c=
   const A=[[s[0],s[1],s[2]],[s[1],s[3],s[4]],[s[2],s[4],s[5]]], B=[s[6],s[7],s[8]], det=m=>m[0][0]*(m[1][1]*m[2][2]-m[1][2]*m[2][1])-m[0][1]*(m[1][0]*m[2][2]-m[1][2]*m[2][0])+m[0][2]*(m[1][0]*m[2][1]-m[1][1]*m[2][0]);
   const D0=det(A), col=(c)=>A.map((row,ri)=>row.map((v,ci)=>ci===c?B[ri]:v)), pa=Math.abs(D0)>1e-6?[det(col(0))/D0,det(col(1))/D0,det(col(2))/D0]:[s[0]?s[6]/s[0]:T[0],0,0];
   for(let j=0;j<n;j++)for(let i=0;i<n;i++){const k=j*n+i; L[k]=fix[k]?T[k]:pa[0]+pa[1]*(x0+i*st-sx)+pa[2]*(z0+j*st-sz);}
-  for(let it=0;it<500;it++){let ch=0; for(let j=1;j<n-1;j++)for(let i=1;i<n-1;i++){const k=j*n+i; if(fix[k])continue; const dl=1.9*((L[k-1]+L[k+1]+L[k-n]+L[k+n])*0.25-L[k]); L[k]+=dl; if(Math.abs(dl)>ch)ch=Math.abs(dl);} if(ch<0.002)break;}
+  const w=2/(1+Math.sin(Math.PI/n)); // near-optimal over-relaxation for this grid size, so big pieces settle as fast as small ones
+  for(let it=0,itN=Math.max(500,n*4);it<itN;it++){let ch=0; for(let j=1;j<n-1;j++)for(let i=1;i<n-1;i++){const k=j*n+i; if(fix[k])continue; const dl=w*((L[k-1]+L[k+1]+L[k-n]+L[k+n])*0.25-L[k]); L[k]+=dl; if(Math.abs(dl)>ch)ch=Math.abs(dl);} if(ch<0.002)break;}
   const D=new Float32Array(N); for(let k=0;k<N;k++)D[k]=fix[k]?0:T[k]-L[k];
   const dat={key,sx,sz,r,n,x0,z0,st,D,Rk}; RLF.cache.set(key,dat); if(RLF.cache.size>24)RLF.cache.delete(RLF.cache.keys().next().value); return dat;}
 function relSamp(A,d,x,z){const gx=(x-d.x0)/d.st, gz=(z-d.z0)/d.st, i=Math.floor(gx), j=Math.floor(gz); if(i<0||j<0||i>=d.n-1||j>=d.n-1)return 0;

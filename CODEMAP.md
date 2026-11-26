@@ -29,7 +29,7 @@ CAT TRACKS (Kyle 11-25: "make them flatter but still let you gain momentum")
 - state/config: CT
 - functions: ctBuild, ctAt
 
-## 13_height.js (87 lines)
+## 13_height.js (88 lines)
 snow height: H() is the surface you ride (terrain + park + features + editor), Hb() the bare DEM, normals, lat/lon
 - state/config: RLF, PAD
 - functions: groundY, H, fineSnow, Hb, Hb0, HbB, COV, normalAt, lonlat, liftKeep, padBuild, padGround, padCap, padTrim, padAt
@@ -85,7 +85,7 @@ boot prints: alternating left/right prints pressed into the snow while you walk 
 - state/config: BPN
 - functions: updateBootPrints
 
-## 22_trees.js (238 lines)
+## 22_trees.js (240 lines)
 trees
 - state/config: CH, TREEGEO, CWV, TREEVF, TREELOD
 - functions: rng, vnoise, distToLifts, pickVariant, branchTexture, treeGeometry, cottonwoodGeometry, makeTreeAssets, treeHiMat, treeMidMat, treeCwMat, treeWrite, buildHiChunk, skirtTree, treeMidGeo, treeFarGeo, treeVFarGeo, buildTrees, worldTreeChunk, worldTreeFree, updateWorldTrees, nearWorldTree, updateChunks, nearTree
@@ -283,10 +283,10 @@ challenges: goals with bronze, silver and gold medals, and your best at each (v3
 - saved settings: baldy.goals
 - functions: chMark, chToast, chNext, chHud, chBoardDraw, chBoard
 
-## 69_editor_entities.js (115 lines)
+## 69_editor_entities.js (128 lines)
 editor entities: every tree and boulder the map placed, and every real lidar cliff, can be picked up in F4 and moved
-- state/config: SCAT, RLF_ST, RLFK
-- functions: scatKey, scatModded, treeName, treeGridMove, rockGridMove, scatApply, scatState, scatFind, scatLoad, scatProxy, scatUpdate, scatPick, scatPanel, relT, reliefGrab, reliefData, relSamp, relSrc, reliefH, reliefRock, reliefSync, reliefFarSoon, reliefFar
+- state/config: SCAT, RLF_WIN, RLF_ST, RLFK
+- functions: scatKey, scatModded, treeName, treeGridMove, rockGridMove, wTreeGridMove, scatSet, scatApply, scatState, scatWorldChunk, scatWorldFree, scatFind, scatLoad, scatProxy, scatUpdate, scatPick, scatPanel, relT, reliefGrab, reliefData, relSamp, relSrc, reliefH, reliefRock, reliefSync, reliefFarSoon, reliefFar
 
 ## 70_heli_map.js (67 lines)
 helicopter map
