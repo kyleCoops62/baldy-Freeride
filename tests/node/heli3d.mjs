@@ -11,7 +11,7 @@ export default async function(G){
   const X=globalThis.__X, ev=X.ev; let fails=0; const check=(ok,msg)=>{console.log((ok?'PASS ':'FAIL ')+msg); if(!ok)fails++;};
   for(let i=0;i<150&&!G.WLD.on;i++)await new Promise(r=>setTimeout(r,200));
   for(let i=0;i<150&&!ev('typeof mapImg!=="undefined"&&mapImg');i++)await new Promise(r=>setTimeout(r,200));
-  ev('MD.keepImg=true; MAPD.ms=60000; MAPD.cache=400;');
+  ev('MD.keepImg=true; MAPD.ms=60000; MAPD.cache=400; MAPD.prefetch=0; MAPD.fade=0;'); // streaming order, prefetch and the dissolve: tests/node/mapstream.mjs
   let t0=Date.now(); ev('buildHeli3D()'); console.log('buildHeli3D',Date.now()-t0,'ms; lifts',JSON.stringify(ev('MD.liftStat')),'tree cells',ev('MD.cells.length'),'building cells',ev('MD.bcells.length'));
   if(!ev('TESTMAP'))check(ev('MD.liftStat.towers')>100&&ev('MD.liftStat.chairs')>300,'lifts have towers + chairs'); // the test map has no lifts
   // runs all have a difficulty

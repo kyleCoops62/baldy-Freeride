@@ -6,9 +6,9 @@
 // pixels per level, so lines keep their size on screen as tiles refine while run corridors grow to their real width. The far relief is
 // cut away under drawn tiles (mdMaskMat: a 128 m coverage mask), and tile skirts hide the seams between levels.
 // Near the camera, trees, buildings and park builds switch to detailed 3D (cells of MD_CELL m), lifts get towers, two ropes and chairs.
-const MAPD_DEF={on:1,px:512,grid:128,maxLvl:4,split:2.3,ms:10,cache:90,runW:1,runFill:0.55,runLine:1,arrows:1,contour:1,trees3d:1,treeNear:1800,bld3d:1,bldNear:2600,chairs:1,minD:110};
+const MAPD_DEF={on:1,px:512,grid:128,maxLvl:4,split:2.3,ms:12,cache:90,fade:220,prefetch:1,runW:1,runFill:0.55,runLine:1,arrows:1,contour:1,trees3d:1,treeNear:1800,bld3d:1,bldNear:2600,chairs:1,minD:110};
 const MAPD=sysStore('baldy.mapdetail',MAPD_DEF);
-const MD={tiles:new Map(),drawn:new Set(),grp:null,job:null,jobT:null,frame:0,bakeMs:0,baked:0,mask:null,maskTex:null,maskKey:'',uMO:null,uOn:null,T1:1024,TX:128,
+const MD={stepT:0,slice:2,tiles:new Map(),drawn:new Set(),linger:new Set(),fading:0,grp:null,job:null,jobT:null,frame:0,bakeMs:0,baked:0,mask:null,maskTex:null,maskKey:'',uMO:null,uOn:null,T1:1024,TX:128,
   feat:null,sat:null,cells:[],bcells:[],mats:null,want:[],stat:{}};
 const MD_CELL=512;
 // trail-map styles: colour [r,g,b], label class, symbol. Difficulty comes from OpenStreetMap (tools/run_difficulty.py writes it into lines.json)
@@ -24,7 +24,8 @@ function mdCss(c,a=1){return `rgba(${c[0]},${c[1]},${c[2]},${a})`;}
 // ---- far relief: cut away where a detail tile is drawn ----
 // safety net: if a GPU ever rejects the masked shaders, drop the mask (tiles then just sit in front of the far relief by polygon offset)
 function mdMaskGuard(r){ if(!r||!r.debug)return; r.debug.onShaderError=(gl,prog,vs,fs)=>{ console.error('heli map shader error',gl.getShaderInfoLog(vs)||'',gl.getShaderInfoLog(fs)||'',gl.getProgramInfoLog(prog)||'');
-  if(MD.maskBad)return; MD.maskBad=true; const M=THREE.Material.prototype; for(const m of MD.maskMats||[]){m.onBeforeCompile=M.onBeforeCompile; m.customProgramCacheKey=M.customProgramCacheKey; m.needsUpdate=true;}};}
+  if(MD.maskBad)return; MD.maskBad=true; const M=THREE.Material.prototype; const ms=[...(MD.maskMats||[])]; for(const t of MD.tiles.values())if(t.mesh){ms.push(t.mesh.material); t.uF=null;}
+  for(const m of ms){m.onBeforeCompile=M.onBeforeCompile; m.customProgramCacheKey=M.customProgramCacheKey; m.needsUpdate=true;}};}
 function mdMaskMat(m){ if(MD.maskBad)return m; (MD.maskMats||(MD.maskMats=[])).push(m);
   if(!MD.uMO){MD.uMO={value:new THREE.Vector4(0,0,1,1)}; MD.uOn={value:0}; const b=mapBox(), nx=Math.ceil((b[2]-b[0])/MD.TX)+1, nz=Math.ceil((b[3]-b[1])/MD.TX)+1;
     MD.mask=new Uint8Array(nx*nz*4); MD.maskTex=new THREE.DataTexture(MD.mask,nx,nz); MD.maskTex.magFilter=MD.maskTex.minFilter=THREE.NearestFilter; MD.maskTex.generateMipmaps=false; MD.maskTex.needsUpdate=true;
@@ -33,53 +34,75 @@ function mdMaskMat(m){ if(MD.maskBad)return m; (MD.maskMats||(MD.maskMats=[])).p
     sh.vertexShader='varying vec2 vMdW;\n'+sh.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\n\tvMdW=(modelMatrix*vec4(transformed,1.0)).xz;');
     sh.fragmentShader='uniform sampler2D mdMask;\nuniform vec4 mdMO;\nuniform float mdOn;\nvarying vec2 vMdW;\n'+sh.fragmentShader.replace('#include <clipping_planes_fragment>','#include <clipping_planes_fragment>\n\tif(mdOn>0.5&&texture2D(mdMask,(vMdW-mdMO.xy)*mdMO.zw).r>0.5)discard;');};
   m.customProgramCacheKey=()=>'mdmask'; return m;}
-function mdMaskUpdate(){ const key=[...MD.drawn].map(t=>t.k).sort().join('|'); if(key===MD.maskKey)return; MD.maskKey=key; MD.mask.fill(0);
-  const b=mapBox(), [nx,nz]=MD.mn; for(const t of MD.drawn){const i0=Math.round((t.x0-b[0])/MD.TX), j0=Math.round((t.z0-b[1])/MD.TX), n=Math.round(t.s/MD.TX);
+function mdMaskOn(){ const o=[]; for(const t of MD.drawn)if(!t.uF||t.uF.value>=1)o.push(t); for(const t of MD.linger)o.push(t); return o;}
+function mdMaskUpdate(){ const on=mdMaskOn(), key=on.map(t=>t.k).sort().join('|'); if(key===MD.maskKey)return; MD.maskKey=key; MD.mask.fill(0);
+  const b=mapBox(), [nx,nz]=MD.mn; for(const t of on){const i0=Math.round((t.x0-b[0])/MD.TX), j0=Math.round((t.z0-b[1])/MD.TX), n=Math.round(t.s/MD.TX);
     for(let j=j0;j<j0+n;j++)for(let i=i0;i<i0+n;i++)if(i>=0&&j>=0&&i<nx&&j<nz)MD.mask[(j*nx+i)*4]=255;}
-  MD.maskTex.needsUpdate=true; MD.uOn.value=MD.drawn.size?1:0;}
+  MD.maskTex.needsUpdate=true; MD.uOn.value=on.length?1:0;}
+// depth bias: drawn tiles sit in front of the far map and its overlay; a tile being replaced sits a little behind the one dissolving in over it
+function mdOffset(t,lin){ const m=t.mesh.material; m.polygonOffsetFactor=lin?-2.5:-3; m.polygonOffsetUnits=lin?-5:-6;}
+// the dissolve: interleaved-gradient-noise dither, so the tile stays opaque (no sorting, no blending) while it comes in
+function mdFadeMat(t,m){ if(MD.maskBad)return m; t.uF={value:1};
+  m.onBeforeCompile=sh=>{ sh.uniforms.mdFade=t.uF; sh.fragmentShader=sh.fragmentShader.replace('void main() {','uniform float mdFade;\nvoid main() {\n\tif(mdFade<1.0&&fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(0.06711056,0.00583715))))>mdFade)discard;');};
+  m.customProgramCacheKey=()=>'mdfade'; return m;}
 
-function mdClearTiles(){ for(const t of MD.tiles.values())mdFree(t); MD.tiles.clear(); MD.drawn.clear(); MD.job=null; MD.jobT=null; MD.maskKey=''; MD.want=[]; if(MD.mask){MD.mask.fill(0); MD.maskTex.needsUpdate=true; MD.uOn.value=0;}}
+function mdClearTiles(){ for(const t of MD.tiles.values())mdFree(t); MD.tiles.clear(); MD.drawn.clear(); MD.linger=new Set(); MD.job=null; MD.jobT=null; MD.maskKey=''; MD.want=[]; if(MD.mask){MD.mask.fill(0); MD.maskTex.needsUpdate=true; MD.uOn.value=0;}}
 function mdReset(){ mdClearTiles(); MD.maskMats=[]; MD.grp=new THREE.Group(); MD.grp.name='mapDetail'; MD.feat=null; MD.cells=[]; MD.bcells=[]; MD.objs=null;}
 function mdFree(t){ if(t.mesh){t.mesh.geometry.dispose(); t.mesh.material.map.dispose(); t.mesh.material.dispose(); if(t.mesh.parent)t.mesh.parent.remove(t.mesh);} t.mesh=null; t.ok=false;}
 
 // ---- tile selection (every frame): split by camera distance, parents stand in until all four children are ready ----
 const _mdF=new THREE.Frustum(), _mdM=new THREE.Matrix4(), _mdB=new THREE.Box3();
 function mdFrame(){
-  MD.frame++; if(!H3.built)return; if(!MAPD.on){if(MD.drawn.size){for(const t of MD.drawn)t.mesh.visible=false; MD.drawn.clear(); mdMaskUpdate();} mdNear(); return;}
+  MD.frame++; if(!H3.built)return; const tf=performance.now(); if(!MAPD.on){if(MD.drawn.size||MD.linger.size){for(const t of [...MD.drawn,...MD.linger])if(t.mesh)t.mesh.visible=false; MD.drawn.clear(); MD.linger.clear(); mdMaskUpdate();} mdNear(); return;}
   const cam=h3Cam.position, b=mapBox(), s1=MD.T1, mode=H3.mode==='sat'?'sat':'topo';
   _mdM.multiplyMatrices(h3Cam.projectionMatrix,h3Cam.matrixWorldInverse); _mdF.setFromProjectionMatrix(_mdM);
   const want=[], draw=new Set(), far=MAPD.split*s1*1.35;
   const dist=(x0,z0,s)=>{const dx=Math.max(x0-cam.x,0,cam.x-x0-s), dz=Math.max(z0-cam.z,0,cam.z-z0-s), dy=Math.max(0,cam.y-H(x0+s/2,z0+s/2)-s*0.15); return Math.hypot(dx,dy,dz);};
   const seen=(x0,z0,s)=>{const hc=H(x0+s/2,z0+s/2); _mdB.min.set(x0,hc-s*0.7-60,z0); _mdB.max.set(x0+s,hc+s*0.7+60,z0+s); return _mdF.intersectsBox(_mdB);};
   // returns true when its whole square is covered by ready tiles in draw
-  const visit=(L,i,j)=>{ const s=s1/2**(L-1), x0=b[0]+i*s, z0=b[1]+j*s; if(x0>=b[2]||z0>=b[3]||!seen(x0,z0,s))return true;
-    const d=dist(x0,z0,s), k=mode+L+'/'+i+'/'+j, t=MD.tiles.get(k);
-    if(L<MAPD.maxLvl&&d<MAPD.split*s){ const sub=new Set(draw); let all=true; for(let q=0;q<4;q++)all=visit(L+1,i*2+(q&1),j*2+(q>>1))&&all;
-      if(all)return true; if(t&&t.ok){ for(const c of [...draw])if(!sub.has(c))draw.delete(c); draw.add(t); t.last=MD.frame; return true;} return false;}
-    if(t&&t.ok){draw.add(t); t.last=MD.frame; return true;}
-    want.push({k,L,i,j,x0,z0,s,d,mode}); return false;};
+  // priority p: tiles with nothing of their own under them first (coarse first: the whole view gets map quickly), then refinements, biggest on screen (d/s small) first
+  const visit=(L,i,j,anc)=>{ const s=s1/2**(L-1), x0=b[0]+i*s, z0=b[1]+j*s; if(x0>=b[2]||z0>=b[3]||!seen(x0,z0,s))return true;
+    const d=dist(x0,z0,s), k=mode+L+'/'+i+'/'+j, t=MD.tiles.get(k), ok=!!(t&&t.ok), p=d/s+(anc?MAPD.split*2:0);
+    if(L<MAPD.maxLvl&&d<MAPD.split*s){ const sub=new Set(draw); let all=true; for(let q=0;q<4;q++)all=visit(L+1,i*2+(q&1),j*2+(q>>1),anc||ok)&&all;
+      if(all)return true; if(ok){ for(const c of [...draw])if(!sub.has(c))draw.delete(c); draw.add(t); t.last=MD.frame; return true;}
+      if(!anc&&!t)want.push({k,L,i,j,x0,z0,s,d,p:p-1,mode}); // nothing under this square yet: bake it whole first, its children refine it after
+      return false;}
+    if(ok){draw.add(t); t.last=MD.frame; return true;}
+    if(!t)want.push({k,L,i,j,x0,z0,s,d,p,mode}); return false;};
+  // prefetch (only when nothing on screen is waiting): squares just off screen and one split further in, so a small pan or zoom finds them ready
+  const pre=(L,i,j,out)=>{ const s=s1/2**(L-1), x0=b[0]+i*s, z0=b[1]+j*s; if(x0>=b[2]||z0>=b[3])return; const d=dist(x0,z0,s);
+    if(!seen(x0-s*0.6,z0-s*0.6,s*2.2)&&d>s)return; const k=mode+L+'/'+i+'/'+j;
+    if(!MD.tiles.has(k))out.push({k,L,i,j,x0,z0,s,d,p:d/s,mode,pre:true});
+    if(L<MAPD.maxLvl&&d<MAPD.split*1.35*s)for(let q=0;q<4;q++)pre(L+1,i*2+(q&1),j*2+(q>>1),out);};
   if(H3.d<far*1.6){ const i0=Math.max(0,Math.floor((cam.x-far-b[0])/s1)), i1=Math.floor((Math.min(b[2]-1,cam.x+far)-b[0])/s1), j0=Math.max(0,Math.floor((cam.z-far-b[1])/s1)), j1=Math.floor((Math.min(b[3]-1,cam.z+far)-b[1])/s1);
-    for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){const x0=b[0]+i*s1,z0=b[1]+j*s1; if(dist(x0,z0,s1)<far)visit(1,i,j);}}
-  for(const t of MD.drawn)if(!draw.has(t)&&t.mesh)t.mesh.visible=false;
-  for(const t of draw){t.mesh.visible=true; if(!t.mesh.parent)MD.grp.add(t.mesh);}
-  MD.drawn=draw; mdMaskUpdate(); want.sort((a,b)=>a.d-b.d); MD.want=want;
+    for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){const x0=b[0]+i*s1,z0=b[1]+j*s1; if(dist(x0,z0,s1)<far)visit(1,i,j,false);}
+    if(!want.length&&!MD.job&&MAPD.prefetch>0&&MD.tiles.size<MAPD.cache-4){ const out=[]; for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){const x0=b[0]+i*s1,z0=b[1]+j*s1; if(dist(x0,z0,s1)<far*1.2)pre(1,i,j,out);}
+      out.sort((a,b)=>a.p-b.p); want.push(...out.slice(0,Math.max(0,MAPD.cache-4-MD.tiles.size)));}}
+  // a tile that comes on screen dissolves in over MAPD.fade ms; the tiles it replaces stay under it until it is solid
+  const now=performance.now(), fd=MD.maskBad?0:MAPD.fade, fading=[];
+  for(const t of draw){ if(!MD.drawn.has(t)&&!MD.linger.has(t))t.f0=now; const f=fd>0?Math.min(1,(now-t.f0)/fd):1; if(t.uF)t.uF.value=f; if(f<1)fading.push(t);
+    t.mesh.visible=true; if(!t.mesh.parent)MD.grp.add(t.mesh); mdOffset(t,0);}
+  const lin=new Set(); for(const t of [...MD.drawn,...MD.linger]){ if(draw.has(t)||!t.mesh)continue;
+    if(fading.some(f=>f.x0<t.x0+t.s&&t.x0<f.x0+f.s&&f.z0<t.z0+t.s&&t.z0<f.z0+f.s)){lin.add(t); t.last=MD.frame; mdOffset(t,1);} else t.mesh.visible=false;}
+  MD.drawn=draw; MD.linger=lin; MD.fading=fading.length; mdMaskUpdate(); want.sort((a,b)=>a.p-b.p); MD.want=want;
   // bake within the frame budget, nearest first
   const t0=performance.now(); let n=0;
-  while(performance.now()-t0<MAPD.ms){
-    if(!MD.job){const w=MD.want.shift(); if(!w)break; if(MD.tiles.has(w.k))continue; const t=Object.assign({ok:false,mesh:null,last:MD.frame},w); MD.tiles.set(w.k,t); MD.jobT=t; MD.job=mdBake(t);}
-    const r=MD.job.next(); if(r.done){MD.job=null; MD.baked++; n++;}}
+  while(performance.now()-tf<MAPD.ms-MD.slice*0.5){ // the whole of mdFrame keeps to MAPD.ms; a step can run MD.slice past where it starts
+    if(!MD.job){const w=MD.want.shift(); if(!w)break; if(MD.tiles.has(w.k))continue; if(w.pre&&MD.tiles.size>=MAPD.cache-4){MD.want.length=0; break;} const t=Object.assign({ok:false,mesh:null,last:MD.frame},w); MD.tiles.set(w.k,t); MD.jobT=t; MD.job=mdBake(t);}
+    MD.stepT=performance.now(); const r=MD.job.next(); if(r.done){MD.job=null; MD.baked++; n++;}}
   MD.bakeMs=performance.now()-t0;
   // forget the oldest tiles past the cache size
-  if(MD.tiles.size>MAPD.cache){const old=[...MD.tiles.values()].filter(t=>t.ok&&!MD.drawn.has(t)).sort((a,b)=>a.last-b.last); for(const t of old.slice(0,MD.tiles.size-MAPD.cache)){mdFree(t); MD.tiles.delete(t.k);}}
-  mdNear(); MD.stat={drawn:MD.drawn.size,queue:MD.want.length,tiles:MD.tiles.size,baked:MD.baked,ms:Math.round(MD.bakeMs*10)/10};
+  if(MD.tiles.size>MAPD.cache){const old=[...MD.tiles.values()].filter(t=>t.ok&&!MD.drawn.has(t)&&!MD.linger.has(t)).sort((a,b)=>a.last-b.last); for(const t of old.slice(0,MD.tiles.size-MAPD.cache)){mdFree(t); MD.tiles.delete(t.k);}}
+  mdNear(tf); MD.stat={drawn:MD.drawn.size,fading:MD.fading,linger:MD.linger.size,queue:MD.want.length,tiles:MD.tiles.size,baked:MD.baked,ms:Math.round(MD.bakeMs*10)/10};
 }
 
 // ---- one tile: heights -> layers -> pixels -> vectors -> mesh (a generator, stepped inside the frame budget) ----
 function* mdBake(t){
   const G=MAPD.grid|0, PX=MAPD.px|0, s=t.s, dx=s/G, x0=t.x0, z0=t.z0, G3=G+3;
-  const hg=new Float32Array(G3*G3); // one extra ring each side for normals
+  const Q=MD.pool&&MD.pool.G===G?MD.pool:(MD.pool={G,hg:new Float32Array(G3*G3),nrm:new Float32Array((G+1)**2*3),lay:new Float32Array((G+1)**2*6)}); // scratch reused tile to tile (less garbage, fewer GC pauses)
+  const hg=MD.keepImg?new Float32Array(G3*G3):Q.hg; // one extra ring each side for normals
   for(let j=0;j<G3;j++){ for(let i=0;i<G3;i++)hg[j*G3+i]=H(x0+(i-1)*dx,z0+(j-1)*dx); if((j&15)===15)yield;}
-  const G1=G+1, nrm=new Float32Array(G1*G1*3), lay=new Float32Array(G1*G1*6); // sh, feet, forest, rock, groom, slope
+  const G1=G+1, nrm=Q.nrm, lay=Q.lay; // sh, feet, forest, rock, groom, slope
   const Lx=-0.6,Ly=0.7,Lz=-0.4, Ll=Math.hypot(Lx,Ly,Lz);
   for(let j=0;j<G1;j++){ for(let i=0;i<G1;i++){const k=j*G1+i, c=(j+1)*G3+i+1, hx=(hg[c+1]-hg[c-1])/(2*dx), hz=(hg[c+G3]-hg[c-G3])/(2*dx), nl=Math.hypot(hx,1,hz);
       nrm[k*3]=-hx/nl; nrm[k*3+1]=1/nl; nrm[k*3+2]=-hz/nl; const x=x0+i*dx, z=z0+j*dx;
@@ -87,11 +110,12 @@ function* mdBake(t){
     if((j&15)===15)yield;}
   // pixels: the topo palette (same formula as buildMap, so tiles match the far map) + contours, or the satellite photo
   const img=new Uint8Array(PX*PX*4), sat=t.mode==='sat'?mdSatPx():null, mpp=s/PX, cpx=PX/G;
-  const I=Math.max(10,40/2**(t.L-1))/Math.max(0.25,MAPD.contour), idx=5, A=new Float32Array(6);
-  for(let pj=0;pj<PX;pj++){ const fv=(pj+0.5)/cpx, j=Math.min(G-1,Math.floor(fv)), b=fv-j;
-    for(let pi=0;pi<PX;pi++){ const fu=(pi+0.5)/cpx, i=Math.min(G-1,Math.floor(fu)), a=fu-i, k00=(j*G1+i)*6, k10=k00+6, k01=k00+G1*6, k11=k01+6;
-      for(let q=0;q<6;q++)A[q]=(lay[k00+q]*(1-a)+lay[k10+q]*a)*(1-b)+(lay[k01+q]*(1-a)+lay[k11+q]*a)*b;
-      const sh=A[0], ft=A[1], f=A[2], rk=A[3], gr=A[4], sl=A[5], x=x0+(pi+0.5)*mpp, z=z0+(pj+0.5)*mpp; let r,g,bb;
+  const I=Math.max(10,40/2**(t.L-1))/Math.max(0.25,MAPD.contour), idx=5;
+  const RV=Q.rv||(Q.rv=new Float32Array(G1*6)), RD=Q.rd||(Q.rd=new Float32Array(G1)); // this pixel row, blended between its two grid rows once (then only across)
+  for(let pj=0;pj<PX;pj++){ const fv=(pj+0.5)/cpx, j=Math.min(G-1,Math.floor(fv)), b=fv-j, r0=j*G1*6, r1=r0+G1*6;
+    for(let i=0;i<G1*6;i++)RV[i]=lay[r0+i]*(1-b)+lay[r1+i]*b; for(let i=0;i<G1;i++)RD[i]=lay[r1+i*6+1]-lay[r0+i*6+1];
+    for(let pi=0;pi<PX;pi++){ const fu=(pi+0.5)/cpx, i=Math.min(G-1,Math.floor(fu)), a=fu-i, k0=i*6, k1=k0+6;
+      const a1=1-a, sh=RV[k0]*a1+RV[k1]*a, ft=RV[k0+1]*a1+RV[k1+1]*a, f=RV[k0+2]*a1+RV[k1+2]*a, rk=RV[k0+3]*a1+RV[k1+3]*a, gr=RV[k0+4]*a1+RV[k1+4]*a, sl=RV[k0+5]*a1+RV[k1+5]*a, x=x0+(pi+0.5)*mpp, z=z0+(pj+0.5)*mpp; let r,g,bb;
       if(sat&&inB(x,z)){const c=mdSatAt(sat,x,z); r=c[0]; g=c[1]; bb=c[2];}
       else{ const e=(ft-5700)/3500; r=150+sh*95+e*12; g=165+sh*82+e*10; bb=190+sh*60;
         if(gr>0.6){r+=8;g+=10;bb+=12;}
@@ -99,8 +123,8 @@ function* mdBake(t){
         if(rk>0.35){const q=Math.min(1,(rk-0.35)*2)*0.75; r=r*(1-q)+150*q; g=g*(1-q)+112*q; bb=bb*(1-q)+96*q;}
         if(rk>0.5&&sl>0.6){const q=Math.min(1,(rk-0.5)*4)*Math.min(1,(sl-0.6)*4)*0.7; r=r*(1-q)+222*q; g=g*(1-q)+38*q; bb=bb*(1-q)+30*q;}}
       if(MAPD.contour>0){ // anti-aliased contour line: distance to the nearest interval in pixels (bilinear gradient)
-        const h00=lay[k00+1],h10=lay[k10+1],h01=lay[k01+1],h11=lay[k11+1], gu=((h10-h00)*(1-b)+(h11-h01)*b)/cpx, gv=((h01-h00)*(1-a)+(h11-h10)*a)/cpx;
-        const gp=Math.hypot(gu,gv)/I+1e-6, v=ft/I, n=Math.round(v), ix=((n%idx)+idx)%idx===0, d=Math.abs(v-n)/gp, lw=ix?1.5:0.9;
+        const gu=(RV[k1+1]-RV[k0+1])/cpx, gv=(RD[i]*(1-a)+RD[i+1]*a)/cpx;
+        const gp=Math.sqrt(gu*gu+gv*gv)/I+1e-6, v=ft/I, n=Math.round(v), ix=((n%idx)+idx)%idx===0, d=Math.abs(v-n)/gp, lw=ix?1.5:0.9;
         let q=Math.min(1,Math.max(0,lw*0.5+0.5-d))*(ix?0.6:0.34)*(sat?0.6:1); if(gp>0.45)q*=0.45/gp; // cliffs: lines crowd, fade them
         r=r*(1-q)+92*q; g=g*(1-q)+70*q; bb=bb*(1-q)+50*q;}
       const o=(pj*PX+pi)*4; img[o]=r<0?0:r>255?255:r; img[o+1]=g<0?0:g>255?255:g; img[o+2]=bb<0?0:bb>255?255:bb; img[o+3]=255;} // clamp: a Uint8Array wraps, it does not clamp
@@ -118,7 +142,7 @@ function* mdBake(t){
   g.setIndex(idxs); g.computeBoundingSphere(); g.computeBoundingBox(); for(const k in g.attributes)g.attributes[k].onUpload(mdDropArray); g.index.onUpload(mdDropArray);
   const tex=new THREE.DataTexture(img,PX,PX); tex.colorSpace=THREE.SRGBColorSpace; tex.generateMipmaps=true; tex.minFilter=THREE.LinearMipmapLinearFilter; tex.magFilter=THREE.LinearFilter;
   tex.anisotropy=h3Tex.topo?h3Tex.topo.anisotropy:4; tex.needsUpdate=true; tex.onUpdate=()=>{if(tex.image)tex.image.data=null;};
-  t.mesh=new THREE.Mesh(g,new THREE.MeshLambertMaterial({map:tex,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-6})); /* in front of the far relief and its overlay even without the mask */ t.mesh.visible=false; t.mesh.name='mapTile '+t.k; t.img=MD.keepImg?img:null; t.hg=MD.keepImg?hg:null; t.ok=true;
+  t.mesh=new THREE.Mesh(g,mdFadeMat(t,new THREE.MeshLambertMaterial({map:tex,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-6}))); /* in front of the far relief and its overlay even without the mask */ t.mesh.visible=false; t.mesh.name='mapTile '+t.k; t.img=MD.keepImg?img:null; t.hg=MD.keepImg?hg:null; t.ok=true;
 }
 function mdDropArray(){this.array=null;}
 function mdSatPx(){ if(MD.sat)return MD.sat; try{const im=h3Tex.sat&&h3Tex.sat.image; if(!im||!im.width)return null; const cv=document.createElement('canvas'); cv.width=im.width; cv.height=im.height; const c=cv.getContext('2d'); c.drawImage(im,0,0);
@@ -173,44 +197,46 @@ function mdPaint(img,PX,M,bb,c,a,N,a2,c2){ if(bb[0]>bb[2])return; c2=c2||c; for(
     if(qi>0){img[o]+=(c2[0]-img[o])*qi; img[o+1]+=(c2[1]-img[o+1])*qi; img[o+2]+=(c2[2]-img[o+2])*qi;}
     if(qe>0){img[o]+=(c[0]-img[o])*qe; img[o+1]+=(c[1]-img[o+1])*qe; img[o+2]+=(c[2]-img[o+2])*qe;}}
   bb[0]=bb[1]=1e9; bb[2]=bb[3]=-1e9;}
+// step through a feature list, handing the frame back whenever this step has run past MD.slice ms
+function* mdEach(list,fn){ for(const x of list){ fn(x); if(performance.now()-MD.stepT>MD.slice)yield; } }
 function* mdVectors(t,img,PX){
   const F=mdFeatures(), [MA,MB]=mdBuf(PX), mpp=t.s/PX, x0=t.x0, z0=t.z0, x1=x0+t.s, z1=z0+t.s, bb=[1e9,1e9,-1e9,-1e9];
   const near=(f,pad)=>f.bb[2]>=x0-pad&&f.bb[0]<=x1+pad&&f.bb[3]>=z0-pad&&f.bb[1]<=z1+pad, toPx=pts=>pts.map(([x,z])=>[(x-x0)/mpp,(z-z0)/mpp]), px=m=>m/mpp;
   // water, rivers, streets, buildings
-  for(const w of F.water)if(near(w,0))mdFill(MA,PX,toPx(w.pts),bb); mdPaint(img,PX,MA,bb,[95,143,184],1);
-  for(const r of F.rivers)if(near(r,r.w))mdStroke(MA,PX,toPx(r.pts),Math.max(1.6,px(r.w)),null,bb); mdPaint(img,PX,MA,bb,[79,134,181],1);
+  yield* mdEach(F.water,w=>{if(near(w,0))mdFill(MA,PX,toPx(w.pts),bb);}); mdPaint(img,PX,MA,bb,[95,143,184],1); yield;
+  yield* mdEach(F.rivers,r=>{if(near(r,r.w))mdStroke(MA,PX,toPx(r.pts),Math.max(1.6,px(r.w)),null,bb);}); mdPaint(img,PX,MA,bb,[79,134,181],1); yield;
   const roads=F.roads.filter(r=>near(r,r.w+4));
-  for(const r of roads)mdStroke(MA,PX,toPx(r.pts),Math.max(px(r.w),r.main?2.6:1.8)+1.6,null,bb); mdPaint(img,PX,MA,bb,[80,70,60],0.55);
-  for(const r of roads)if(!r.main)mdStroke(MA,PX,toPx(r.pts),Math.max(px(r.w),1.8),null,bb); mdPaint(img,PX,MA,bb,[253,250,242],1);
-  for(const r of roads)if(r.main)mdStroke(MA,PX,toPx(r.pts),Math.max(px(r.w),2.6),null,bb); mdPaint(img,PX,MA,bb,[246,215,126],1);
+  yield* mdEach(roads,r=>{mdStroke(MA,PX,toPx(r.pts),Math.max(px(r.w),r.main?2.6:1.8)+1.6,null,bb);}); mdPaint(img,PX,MA,bb,[80,70,60],0.55); yield;
+  yield* mdEach(roads,r=>{if(!r.main)mdStroke(MA,PX,toPx(r.pts),Math.max(px(r.w),1.8),null,bb);}); mdPaint(img,PX,MA,bb,[253,250,242],1); yield;
+  yield* mdEach(roads,r=>{if(r.main)mdStroke(MA,PX,toPx(r.pts),Math.max(px(r.w),2.6),null,bb);}); mdPaint(img,PX,MA,bb,[246,215,126],1);
   yield;
-  const bl=F.bld.filter(f=>near(f,2)); for(const f of bl)mdFill(MA,PX,toPx(f.pts),bb); mdPaint(img,PX,MA,bb,[154,122,98],1);
-  if(t.L>=2){for(const f of bl){const q=toPx(f.pts); q.push(q[0]); mdStroke(MA,PX,q,0.9,null,bb);} mdPaint(img,PX,MA,bb,[60,40,30],0.55);}
+  const bl=F.bld.filter(f=>near(f,2)); for(const f of bl)mdFill(MA,PX,toPx(f.pts),bb); mdPaint(img,PX,MA,bb,[154,122,98],1); yield;
+  if(t.L>=2){yield* mdEach(bl,f=>{{const q=toPx(f.pts); q.push(q[0]); mdStroke(MA,PX,q,0.9,null,bb);};}); mdPaint(img,PX,MA,bb,[60,40,30],0.55); yield;}
   // park builds: orange footprints
-  for(const f of F.objs)if(near(f,4)){const q=toPx(f.pts); mdFill(MA,PX,q,bb); q.push(q[0]); mdStroke(MB,PX,q,1.6,null,bb);} mdPaint(img,PX,MA,bb,[238,150,48],0.45,MB,0.95);
+  yield* mdEach(F.objs,f=>{if(near(f,4)){const q=toPx(f.pts); mdFill(MA,PX,q,bb); q.push(q[0]); mdStroke(MB,PX,q,1.6,null,bb);};}); mdPaint(img,PX,MA,bb,[238,150,48],0.45,MB,0.95);
   yield;
   // runs: translucent corridor at the run's real width with a crisp edge, then a white casing and the difficulty line on top
   const runs=F.runs.filter(f=>near(f,f.st.w));
   for(const f of runs){ const q=toPx(f.pts), w=Math.max(2,px(f.st.w)); if(w<7)continue; mdStroke(MA,PX,q,w,f.st.glade?[px(7),px(5)]:null,bb); mdStroke(MB,PX,q,Math.max(1,w-2.6),null,bb);
     const ec=f.st.glade?[38,110,62]:f.st.d==='advanced'||f.st.d==='expert'?[70,74,84]:f.st.c; // corridor: a pale, snow-like tint of the run's colour, edged in it
-    mdPaint(img,PX,MA,bb,ec,0.6,MB,MAPD.runFill*(f.st.bowl?0.7:1),f.st.fc); }
+    mdPaint(img,PX,MA,bb,ec,0.6,MB,MAPD.runFill*(f.st.bowl?0.7:1),f.st.fc); yield; }
   if(MAPD.runLine>0){ const lw=3.2*MAPD.runLine;
-    for(const f of runs)mdStroke(MA,PX,toPx(f.pts),(f.st.lane?2.2:lw)+2.6,null,bb); mdPaint(img,PX,MA,bb,[255,255,255],0.92);
+    yield* mdEach(runs,f=>{mdStroke(MA,PX,toPx(f.pts),(f.st.lane?2.2:lw)+2.6,null,bb);}); mdPaint(img,PX,MA,bb,[255,255,255],0.92); yield;
     for(const st of ['easy','intermediate','advanced','expert','freeride']){ let any=false;
       for(const f of runs)if(f.st.d===st){any=true; mdStroke(MA,PX,toPx(f.pts),f.st.lane?2.2:st==='expert'?lw+0.8:lw,f.st.glade||f.st.free?[9,6]:null,bb);}
-      if(any)mdPaint(img,PX,MA,bb,MD_DIFF[st].c,1);}
-    for(const f of runs)if(f.st.d==='expert')mdStroke(MA,PX,toPx(f.pts),1,[3,4],bb); mdPaint(img,PX,MA,bb,[255,255,255],0.9); // double black: a white stitch down the middle
+      if(any)mdPaint(img,PX,MA,bb,MD_DIFF[st].c,1); yield;}
+    yield* mdEach(runs,f=>{if(f.st.d==='expert')mdStroke(MA,PX,toPx(f.pts),1,[3,4],bb);}); mdPaint(img,PX,MA,bb,[255,255,255],0.9); yield; // double black: a white stitch down the middle
     if(MAPD.arrows>0&&t.L>=3){ // downhill chevrons every ~110 px
       for(const f of runs){const q=toPx(f.pts); let acc=55; for(let n=0;n<q.length-1;n++){const [ax,ay]=q[n],[bx,by]=q[n+1], l=Math.hypot(bx-ax,by-ay); if(l<1e-6)continue; const ux=(bx-ax)/l, uy=(by-ay)/l;
           while(acc<l){const cx=ax+ux*acc, cy=ay+uy*acc, a=6; mdStroke(MA,PX,[[cx-ux*a-uy*a*0.8,cy-uy*a+ux*a*0.8],[cx,cy],[cx-ux*a+uy*a*0.8,cy-uy*a-ux*a*0.8]],1.4,null,bb); acc+=110;} acc-=l;}}
-      mdPaint(img,PX,MA,bb,[255,255,255],0.95);}}
+      mdPaint(img,PX,MA,bb,[255,255,255],0.95); yield;}}
   yield;
   // lifts: white casing, red line, towers and stations
   const lifts=F.lifts.filter(f=>near(f,10));
-  for(const f of lifts)mdStroke(MA,PX,toPx(f.pts),f.L.c==='carpet'?3:6.5,null,bb); mdPaint(img,PX,MA,bb,[255,255,255],0.95);
-  for(const f of lifts)mdStroke(MA,PX,toPx(f.pts),f.L.c==='carpet'?1.4:2.8,f.L.c==='carpet'?[4,3]:null,bb); mdPaint(img,PX,MA,bb,[200,38,27],1);
+  yield* mdEach(lifts,f=>{mdStroke(MA,PX,toPx(f.pts),f.L.c==='carpet'?3:6.5,null,bb);}); mdPaint(img,PX,MA,bb,[255,255,255],0.95); yield;
+  yield* mdEach(lifts,f=>{mdStroke(MA,PX,toPx(f.pts),f.L.c==='carpet'?1.4:2.8,f.L.c==='carpet'?[4,3]:null,bb);}); mdPaint(img,PX,MA,bb,[200,38,27],1); yield;
   for(const f of lifts)for(const tw of f.tw){const [u,v]=[(tw[0]-x0)/mpp,(tw[2]-z0)/mpp], r=tw[4]==='station'?Math.max(4,px(5)):Math.max(1.8,px(1.4)); mdStroke(MA,PX,[[u-0.01,v],[u+0.01,v]],r*2,null,bb);}
-  mdPaint(img,PX,MA,bb,[52,44,40],1);
+  mdPaint(img,PX,MA,bb,[52,44,40],1); yield;
 }
 
 // ---- 3D close-up: tree / building cells swap to detailed models near the camera ----
@@ -240,10 +266,11 @@ function mdBuildCells(scene){
       list.forEach((B,i)=>{const O=bOBB(B.p)||{cx:B.cx,cz:B.cz,ux:1,uz:0,hu:4,hv:4}; q4.setFromAxisAngle(Y,Math.atan2(-O.uz,O.ux)); m4.compose(v4.set(O.cx,H(O.cx,O.cz)-1,O.cz),q4,s4.set(O.hu*2,(B.h||6)+2,O.hv*2)); far.setMatrixAt(i,m4); cx+=B.cx; cz+=B.cz;});
       far.computeBoundingSphere(); scene.add(far); MD.bcells.push({far,near:null,list,cx:cx/list.length,cz:cz/list.length});}}
 }
-function mdNear(){ const cam=h3Cam.position, tn=MAPD.trees3d>0?MAPD.treeNear:-1, bn=MAPD.bld3d>0?MAPD.bldNear:-1; let built=0;
-  for(const c of MD.cells){const d=Math.hypot(c.cx-cam.x,c.y-cam.y,c.cz-cam.z), on=d<tn; if(on&&!c.near&&built<2){c.near=mdTreeCell(c); MD.grp.add(c.near); built++;}
+function mdNear(tf){ const cam=h3Cam.position, tn=MAPD.trees3d>0?MAPD.treeNear:-1, bn=MAPD.bld3d>0?MAPD.bldNear:-1; let built=0;
+  const room=()=>built===0||tf===undefined||performance.now()-tf<MAPD.ms; // one detailed cell a frame always, more only inside the frame budget
+  for(const c of MD.cells){const d=Math.hypot(c.cx-cam.x,c.y-cam.y,c.cz-cam.z), on=d<tn; if(on&&!c.near&&built<2&&room()){c.near=mdTreeCell(c); MD.grp.add(c.near); built++;}
     if(c.near)c.near.visible=on; c.far.visible=!(on&&c.near);}
-  for(const c of MD.bcells){const d=Math.hypot(c.cx-cam.x,cam.y-H(c.cx,c.cz),c.cz-cam.z), on=d<bn; if(on&&!c.near&&built<3){c.near=mdBldCell(c); MD.grp.add(c.near); built++;}
+  for(const c of MD.bcells){const d=Math.hypot(c.cx-cam.x,cam.y-H(c.cx,c.cz),c.cz-cam.z), on=d<bn; if(on&&!c.near&&built<3&&room()){c.near=mdBldCell(c); MD.grp.add(c.near); built++;}
     if(c.near)c.near.visible=on; c.far.visible=!(on&&c.near);}
   if(MD.objs)for(const o of MD.objs)o.visible=H3.d>900;}
 function mdTreeCell(c){ const geo=mdTreeGeos(), g=new THREE.Group(), fir=c.list.filter(t=>t[5]!==CWV), cw=c.list.filter(t=>t[5]===CWV), m4=new THREE.Matrix4(), q4=new THREE.Quaternion(), v4=new THREE.Vector3(), s4=new THREE.Vector3(), Y=new THREE.Vector3(0,1,0);

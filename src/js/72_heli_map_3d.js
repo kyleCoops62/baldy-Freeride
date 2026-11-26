@@ -26,7 +26,7 @@ function buildHeli3D(){
     const wt=new THREE.CanvasTexture(mapW.cv); wt.colorSpace=THREE.SRGBColorSpace; wt.anisotropy=h3R.capabilities.getMaxAnisotropy(); h3S.add(new THREE.Mesh(gw,mdMaskMat(new THREE.MeshLambertMaterial({map:wt}))));
     for(const p of RV.pieces){const pts=p.P.map(([x,z],i)=>new THREE.Vector3(x,p.h[i]+3,z)); h3S.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),new THREE.LineBasicMaterial({color:0x3f7fb5})));}}
   // trees + buildings: cells of far cones / boxes that switch to detailed models near the camera; lifts with towers, ropes and chairs (73)
-  mdBuildCells(h3S); mdBuildLifts(h3S);
+  mdBuildCells(h3S); mdBuildLifts(h3S); mdFeatures(); // tile vectors ready before the first close-up tile (no hitch on the first bake)
   // park kickers and your own editor builds: pins from afar (the close-up tiles show their real shape and an orange footprint)
   MD.objs=[]; for(const o of ED.objs){const m=new THREE.Mesh(new THREE.ConeGeometry(o.t==='cliff'?14:8,18,4),new THREE.MeshLambertMaterial({color:o.t==='cliff'?0x6a645e:0xeea93a})); m.position.set(o.x,H(o.x,o.z)+9,o.z); h3S.add(m); MD.objs.push(m);}
   if(CAR.obj){const cm=new THREE.Mesh(new THREE.BoxGeometry(14,7,24),new THREE.MeshLambertMaterial({color:0x7a2f2a})); cm.position.set(CAR.x,CAR.y+4,CAR.z); cm.rotation.y=CAR.yaw; h3S.add(cm);}
