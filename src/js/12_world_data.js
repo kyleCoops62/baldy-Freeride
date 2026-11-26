@@ -14,11 +14,13 @@ function edgeW(x,z,x0,z0,x1,z1){const d=Math.min(x-x0,x1-x,z-z0,z1-z); if(d<=0)r
 async function loadPx(url){const r=await fetch(url); if(!r.ok)throw new Error(url+' '+r.status);
   const b=await createImageBitmap(await r.blob(),{colorSpaceConversion:'none',premultiplyAlpha:'none'}); const c=document.createElement('canvas'); c.width=b.width; c.height=b.height;
   const x=c.getContext('2d',{willReadFrequently:true}); x.drawImage(b,0,0); return {w:b.width,h:b.height,d:x.getImageData(0,0,b.width,b.height).data};}
+// the lossless WebP copy first (tools/world/pack_webp.py, about half the bytes), the PNG if it's missing or decodes to another size
+async function loadGrid(base,w,h){ try{const p=await loadPx(base+'.webp'); if(p.w===w&&p.h===h)return p;}catch(e){} return loadPx(base+'.png');}
 async function loadWorld(){
   if(typeof TESTMAP!=='undefined'&&TESTMAP)return;
   try{
     const J=await (await fetch('world/world.json')).json(), S=await (await fetch('world/sat.json')).json();
-    const [D,F,O,RF]=await Promise.all([loadPx('world/world_dem.png'),loadPx('world/world_forest.png'),fetch('world/osm.json').then(r=>r.json()),fetch('world/roofs.json').then(r=>r.ok?r.json():null).catch(()=>null)]);
+    const [D,F,O,RF]=await Promise.all([loadGrid('world/world_dem',J.nx,J.nz),loadGrid('world/world_forest',S.fw,S.fh),fetch('world/osm.json').then(r=>r.json()),fetch('world/roofs.json').then(r=>r.ok?r.json():null).catch(()=>null)]);
     if(RF)O.bld.forEach((b,i)=>{b.roof=RF[i]||null;}); // real roof colour/shape per building from the aerial photo (tools/world/make_roofs.mjs)
     Object.assign(WLD,{nx:J.nx,nz:J.nz,x0:J.x0,x1:J.x1,z0:J.z0,z1:J.z1,dx:(J.x1-J.x0)/(J.nx-1),dz:(J.z1-J.z0)/(J.nz-1),fw:S.fw,fh:S.fh,fs:S.fs,osm:O});
     WLD.dem=new Float32Array(J.nx*J.nz); for(let i=0;i<J.nx*J.nz;i++)WLD.dem[i]=(D.d[i*4]*256+D.d[i*4+1])/10-BASE;
@@ -28,7 +30,7 @@ async function loadWorld(){
   }catch(e){console.warn('open world data missing, Baldy only',e);}
 }
 async function loadRegion(name){
-  const J=await (await fetch('world/'+name+'.json')).json(), [B,Dt]=await Promise.all([loadPx('world/'+name+'_dem.png'),loadPx('world/'+name+'_detail.png')]);
+  const J=await (await fetch('world/'+name+'.json')).json(), [B,Dt]=await Promise.all([loadGrid('world/'+name+'_dem',J.nx,J.nz),loadGrid('world/'+name+'_detail',J.rw,J.rh)]);
   const R={name,x0:J.x0,x1:J.x1,z0:J.z0,z1:J.z1,nx:J.nx,nz:J.nz,rw:J.rw,rh:J.rh}; R.dx=(R.x1-R.x0)/(R.nx-1); R.dz=(R.z1-R.z0)/(R.nz-1);
   R.hgt=new Float32Array(R.nx*R.nz); for(let i=0;i<R.nx*R.nz;i++)R.hgt[i]=(B.d[i*4]*256+B.d[i*4+1])/10-BASE;
   const n=R.rw*R.rh; R.res=new Float32Array(n); R.rock=new Uint8Array(n); R.groom=new Uint8Array(n);
