@@ -123,6 +123,25 @@ def mirror_parts(fn):
 
 
 # ------------------------------------------------------------------ body
+def face_mask():
+    """the face from chin to brow as lofted horizontal slices: (y, half width, front z at the middle, centre z, front bluntness).
+    The front of each slice is z = zc + (zf - zc) * cos(u)**e at x = w * sin(u): e = 1 is an ellipse, e < 1 squarer, e > 1 pointier."""
+    S = [(1.611, 0.016, 0.070, 0.040, 1.0), (1.618, 0.030, 0.080, 0.030, 1.1), (1.628, 0.043, 0.089, 0.006, 1.1),
+         (1.642, 0.053, 0.088, -0.016, 1.0), (1.655, 0.057, 0.086, -0.018, 1.0), (1.668, 0.059, 0.087, -0.016, 1.05),
+         (1.684, 0.062, 0.092, -0.014, 1.0), (1.698, 0.066, 0.094, -0.014, 0.95), (1.712, 0.069, 0.094, -0.014, 0.85),
+         (1.727, 0.070, 0.092, -0.014, 0.8), (1.742, 0.071, 0.094, -0.014, 0.75), (1.760, 0.070, 0.092, -0.014, 0.85),
+         (1.780, 0.067, 0.086, -0.016, 1.0)]
+    rings = []; n = 36
+    for y, w, zf, zc, e in S:
+        rg = []
+        for i in range(n):
+            u = 2 * pi * i / n; su, cu = math.sin(u), math.cos(u)
+            z = zc + ((zf - zc) * abs(cu) ** e if cu > 0 else 0.035 * cu)   # the back half stays inside the cranium and neck
+            rg.append(V((w * su, y, z)))
+        rings.append(rg)
+    return bf.loft(rings, None, name='facemask')
+
+
 def build_body():
     P = []
     # torso: superellipse rings up the trunk (y, half width, half depth, z centre)
@@ -143,26 +162,32 @@ def build_body():
         P.append(ellipsoid((0.155 * s, 0.975, -0.01), (0.030, 0.055, 0.080), V((0, 0, 1)), name='hip'))          # hip bone
     P.append(ellipsoid((0, 1.10, 0.060), (0.105, 0.110, 0.050), V((0, 0, 1)), name='belly'))
     # neck (leans forward a touch) + trapezius
-    P += limb([((0, 1.470, -0.034), 0.062, 0.062), ((0, 1.560, -0.020), 0.058, 0.058), ((0, 1.640, -0.004), 0.056, 0.056)], 'neck', hint=V((1, 0, 0)), caps=False)
+    P += limb([((0, 1.470, -0.034), 0.062, 0.062), ((0, 1.560, -0.020), 0.058, 0.058), ((0, 1.648, -0.022), 0.052, 0.052)], 'neck', hint=V((1, 0, 0)), caps=False)
     for s in (1, -1):
         P.append(ellipsoid((0.075 * s, 1.488, -0.045), (0.085, 0.030, 0.050), V((0, 0, 1)), hint=V((s * 0.95, -0.3, 0)), name='trap'))
-    # head: cranium, face plane, jaw, cheekbones, brow ridge, eyelid masses, nose (bridge, tip, wings), lips, ears
-    P.append(ellipsoid((0, 1.736, 0.000), (0.077, 0.100, 0.098), V((0, 0, 1)), name='cranium'))
-    P.append(ellipsoid((0, 1.688, 0.036), (0.067, 0.082, 0.066), V((0, 0, 1)), name='face'))
-    P.append(ellipsoid((0, 1.648, 0.034), (0.052, 0.034, 0.056), V((0, 0, 1)), name='jaw'))
-    P.append(ellipsoid((0, 1.633, 0.077), (0.022, 0.018, 0.019), V((0, 0, 1)), name='chin'))
-    P.append(ellipsoid((0, 1.754, 0.071), (0.058, 0.011, 0.022), V((0, 0, 1)), name='browridge'))
+    # head: the cranium, then a face mask lofted from horizontal slices (chin to brow). Each slice is round at the back and, in front,
+    # an arc that falls back toward the cheeks the way a real face does from above (a face-front ellipsoid read as flat and pudgy)
+    P.append(ellipsoid((0, 1.738, -0.008), (0.077, 0.098, 0.099), V((0, 0, 1)), name='cranium'))
+    P.append(face_mask())
+    P.append(ellipsoid((0, 1.668, -0.050), (0.044, 0.034, 0.040), V((0, 0, 1)), name='nape'))   # skull base into the neck
+    P.append(ellipsoid((0, 1.629, 0.081), (0.017, 0.012, 0.011), V((0, 0, 1)), name='chin'))          # chin point
     for s in (1, -1):
-        P.append(ellipsoid((0.044 * s, 1.660, 0.002), (0.014, 0.028, 0.026), V((0, 0, 1)), name='jawangle'))   # stays inside the jaw line: a bump here read as a lump under the ear
-        P.append(ellipsoid((0.043 * s, 1.704, 0.060), (0.019, 0.012, 0.017), V((0, 0, 1)), name='cheek'))
-        P.append(ellipsoid((EYE_X * s, EYE_Y, 0.084), (0.019, 0.015, 0.012), V((0, 0, 1)), name='lids'))   # eyelids: the almond opening is cut after the remesh
-        P.append(ellipsoid((0.078 * s, 1.718, -0.006), (0.009, 0.029, 0.018), V((0, 0, 1)), name='ear'))
-        P.append(ellipsoid((0.083 * s, 1.722, -0.004), (0.004, 0.022, 0.013), V((0, 0, 1)), name='earrim'))
-    P += limb([((0, 1.745, 0.090), 0.0062, 0.007), ((0, 1.722, 0.103), 0.0072, 0.008), ((0, 1.707, 0.110), 0.0085, 0.008)], 'nose', n=16, hint=V((1, 0, 0)))
-    P.append(ellipsoid((0, 1.703, 0.111), (0.0105, 0.0095, 0.0095), V((0, 0, 1)), name='nosetip'))
-    for s in (1, -1): P.append(ellipsoid((0.0125 * s, 1.700, 0.101), (0.0085, 0.0075, 0.0085), V((0, 0, 1)), name='nosewing'))
-    P.append(ellipsoid((0, 1.6765, 0.0955), (0.0215, 0.0055, 0.0085), V((0, 0, 1)), name='upperlip'))
-    P.append(ellipsoid((0, 1.6660, 0.0940), (0.0185, 0.0065, 0.0085), V((0, 0, 1)), name='lowerlip'))
+        P.append(ellipsoid((0.044 * s, 1.711, 0.056), (0.013, 0.009, 0.012), V((0, 0, 1)), name='cheek'))   # cheekbone
+        P.append(ellipsoid((0.028 * s, 1.752, 0.0885), (0.022, 0.0105, 0.0068), V((0, 0, 1)), hint=V((1, -0.12 * s, 0)), name='brow'))   # brow ridge over each eye
+        P.append(ellipsoid((EYE_X * s, EYE_Y + 0.0005, EYE_Z), (0.0172, 0.0150, 0.0152), V((0, 0, 1)), name='lids'))   # lid shell round the eyeball: the almond opening is cut after the remesh
+        P.append(ellipsoid((0.078 * s, 1.718, -0.010), (0.009, 0.029, 0.018), V((0, 0, 1)), name='ear'))
+        P.append(ellipsoid((0.083 * s, 1.722, -0.008), (0.004, 0.022, 0.013), V((0, 0, 1)), name='earrim'))
+    P += limb([((0, 1.738, 0.091), 0.0058, 0.006), ((0, 1.722, 0.100), 0.0064, 0.007), ((0, 1.708, 0.108), 0.0078, 0.008)], 'nose', n=16, hint=V((1, 0, 0)))
+    P.append(ellipsoid((0, 1.703, 0.1085), (0.0095, 0.0090, 0.0090), V((0, 0, 1)), name='nosetip'))
+    P.append(ellipsoid((0, 1.7025, 0.0985), (0.0145, 0.0085, 0.0090), V((0, 0, 1)), name='nosebase'))   # fills the nose's lower half so the wings join it
+    for s in (1, -1): P.append(ellipsoid((0.0112 * s, 1.6995, 0.0962), (0.0074, 0.0060, 0.0076), V((0, 0, 1)), name='nosewing'))
+    # lips: tubes along the mouth's arc, thinning to the corners, which sit back on the curve of the face (straight lip ovals stuck out as boxes)
+    for yc, ydrop, zc, hw, ry, rz in ((1.6750, -0.0030, 0.0858, 0.0205, 0.0044, 0.0066), (1.6660, 0.0040, 0.0842, 0.0185, 0.0052, 0.0066)):
+        pts = []
+        for i in range(9):
+            t = -1 + i / 4; x = hw * t
+            pts.append(((x, yc + ydrop * t * t, zc - 0.0105 * t * t), ry * (1 - 0.65 * t * t), rz * (1 - 0.55 * t * t)))
+        P += limb(pts, 'lip', n=16, hint=V((0, 1, 0)))
 
     def arm(s):
         y, z = 1.479, -0.055
@@ -210,12 +235,12 @@ def build_body():
     rm = body.modifiers.new('rm', 'REMESH'); rm.mode = 'VOXEL'; rm.voxel_size = VOX; rm.adaptivity = 0.0; rm.use_smooth_shade = True
     bf.apply_mods(body)
     vg = body.vertex_groups.new(name='smooth')   # the face keeps its features: a quarter of the smoothing there
-    for v in body.data.vertices: vg.add([v.index], 0.25 if (v.co.y > 1.62 and v.co.z > 0.03) else 1.0, 'REPLACE')
+    for v in body.data.vertices: vg.add([v.index], (0.5 if v.co.y > 1.74 else 0.4 if v.co.y > 1.69 else 0.6) if (v.co.y > 1.62 and v.co.z > 0.03) else 1.0, 'REPLACE')
     sm = body.modifiers.new('sm', 'LAPLACIANSMOOTH'); sm.lambda_factor = 0.6; sm.iterations = 6; sm.use_volume_preserve = True; sm.vertex_group = 'smooth'
     bf.apply_mods(body); body.vertex_groups.remove(body.vertex_groups['smooth'])
     # eye openings: an almond cut through the lid masses shows the eyeball behind (upper lid a touch lower than the lower lid is high)
     for s in (1, -1):
-        c = ellipsoid((EYE_X * s, EYE_Y - 0.0005, 0.097), (0.0128, 0.0060, 0.0105), V((0, 0, 1)), hint=V((1, -0.08 * s, 0)), name='eyecut')
+        c = ellipsoid((EYE_X * s, EYE_Y - 0.0008, 0.097), (0.0132, 0.0053, 0.0105), V((0, 0, 1)), hint=V((1, -0.08 * s, 0)), name='eyecut')
         bo = body.modifiers.new('cut', 'BOOLEAN'); bo.operation = 'DIFFERENCE'; bo.object = c; bo.solver = 'EXACT'
         bf.apply_mods(body); bpy.data.objects.remove(c)
     print('body voxel tris', bf.tris(body))
@@ -549,11 +574,21 @@ def garment_weights(g, body, kind, under=None):
             if x / t > 1e-3: g.vertex_groups[k].add([i], x / t, 'REPLACE')
 
 
-def tuck_under(o, y0, y1, d):
-    me = o.data
+def tuck_under(o, y0, y1, d, body=None, keep=0.003):
+    """pull a band of a garment in along its normals (it is hidden under the next layer); with body given, never closer than keep to the skin"""
+    from mathutils.bvhtree import BVHTree
+    me = o.data; tree = None
+    if body is not None:
+        body.data.calc_loop_triangles(); tree = BVHTree.FromPolygons([v.co for v in body.data.vertices], [tuple(t.vertices) for t in body.data.loop_triangles])
     for v in me.vertices:
         if y0 < v.co.y < y1:
-            k = min(1.0, (v.co.y - y0) / 0.03, (y1 - v.co.y) / 0.03); v.co -= v.normal * d * k
+            k = min(1.0, (v.co.y - y0) / 0.03, (y1 - v.co.y) / 0.03); nv = v.co - v.normal * d * k
+            if tree is not None:
+                loc, nrm, idx, dist = tree.find_nearest(nv)
+                if loc is not None:
+                    if nrm.dot(v.normal) < 0: nrm = -nrm
+                    if (nv - loc).dot(nrm) < keep: nv = nv + nrm * (keep - (nv - loc).dot(nrm))
+            v.co = nv
     me.update()
 
 
@@ -568,6 +603,29 @@ def separate(outer, inner, gap):
         d = (v.co - loc).dot(nrm)
         if d < gap: v.co = loc + nrm * gap + (v.co - loc - nrm * (v.co - loc).dot(nrm)); n += 1
     outer.data.update(); print('separate', outer.name, 'moved', n)
+
+
+def follow_outer(inner, outer, y0, y1):
+    """the band of `inner` hidden under `outer` (the pants top under the jacket) takes the jacket's own skinning, blended in from y0 to y1,
+    so the two layers bend together at the hips and seat instead of the thigh bones pushing the pants out through the jacket"""
+    from mathutils.kdtree import KDTree
+    OW = body_weights(outer); kd = KDTree(len(outer.data.vertices))
+    for v in outer.data.vertices: kd.insert(v.co, v.index)
+    kd.balance(); IW = body_weights(inner); n = 0
+    for v in inner.data.vertices:
+        u = min(1.0, max(0.0, (v.co.y - y0) / (y1 - y0)))
+        if u <= 0: continue
+        u = u * u * (3 - 2 * u); near = kd.find_n(v.co, 4); ws = [1 / (d + 1e-3) for _, _, d in near]; t = sum(ws)
+        ow = {}
+        for (_, j, _), wi in zip(near, ws):
+            for k, x in OW[j].items(): ow[k] = ow.get(k, 0) + x * wi / t
+        w = {k: IW[v.index].get(k, 0) * (1 - u) + ow.get(k, 0) * u for k in set(IW[v.index]) | set(ow)}
+        for g in list(v.groups): inner.vertex_groups[g.group].remove([v.index])
+        top = sorted(w.items(), key=lambda kv: -kv[1])[:4]; s_ = sum(x for _, x in top) or 1
+        for k, x in top:
+            if x / s_ > 1e-3: (inner.vertex_groups.get(k) or inner.vertex_groups.new(name=k)).add([v.index], x / s_, 'REPLACE')
+        n += 1
+    print('follow_outer', inner.name, n, 'verts')
 
 
 def clamp_body_weights(body):
@@ -621,13 +679,18 @@ def body_tint(co, n):
     # hairline: forehead at ~1.80 in front, down to the ears at the sides, to the nape at the back
     line = 1.800 - 0.07 * sstep(0.03, 0.09, -co.z + 0.06) - 0.035 * sstep(0.04, 0.07, ax) * sstep(0.06, -0.01, co.z)
     if co.z < -0.02: line = min(line, 1.665 + 0.02 * sstep(0.0, 0.05, ax))
-    if co.y > line and not (ax > 0.074 and abs(co.y - 1.718) < 0.03 and abs(co.z) < 0.02): c = _mix(c, hair, (co.y - line) / 0.006)
+    if co.y > line and ((ax - 0.079) / 0.012) ** 2 + ((co.y - 1.719) / 0.034) ** 2 + ((co.z + 0.009) / 0.023) ** 2 > 1: c = _mix(c, hair, (co.y - line) / 0.010)
     # brows: an arch over each eye
     bx = ax - EYE_X; by = 1.7555 + 0.004 * (1 - (bx / 0.02) ** 2)
-    if co.z > 0.07 and abs(bx) < 0.021 and abs(co.y - by) < 0.0035 + 0.0015 * (bx < 0): c = _mix(c, (0.26, 0.20, 0.17), 1.0)
-    # lips, and the line between them
-    if co.z > 0.085 and ax < 0.021 and 1.6615 < co.y < 1.681: c = _mix(c, (0.78, 0.56, 0.54), sstep(0.021, 0.015, ax))
-    if co.z > 0.088 and ax < 0.017 and abs(co.y - 1.6712) < 0.0011: c = (0.42, 0.28, 0.27)
+    if co.z > 0.07 and abs(bx) < 0.024:   # soft edges: the brow thins toward its tail and fades out at the rims
+        k = sstep(0.0060 + 0.0015 * (bx < 0), 0.0025, abs(co.y - by)) * sstep(0.024, 0.016, abs(bx)) * sstep(0.070, 0.078, co.z)
+        c = _mix(c, (0.24, 0.18, 0.15), k)
+    # lips: each lip an oval that fades at its rim (they follow the lip shapes), and a soft line between them
+    if co.z > 0.080 and ax < 0.026:
+        up = math.hypot(ax / 0.0205, (co.y - 1.6748) / (0.0048 * (1 - 0.35 * (ax / 0.0205) ** 2)))
+        lo = math.hypot(ax / 0.0175, (co.y - 1.6660) / 0.0055)
+        c = _mix(c, (0.80, 0.58, 0.55), sstep(1.15, 0.80, min(up, lo)))
+        c = _mix(c, (0.46, 0.31, 0.30), sstep(0.0017, 0.0004, abs(co.y - 1.6712)) * sstep(0.0215, 0.016, ax))
     # warmth: cheeks, nose tip, ears
     for (cx, cy, cz, r, k) in ((0.046, 1.693, 0.070, 0.022, 0.07), (0.0, 1.704, 0.112, 0.012, 0.06), (0.08, 1.718, -0.006, 0.03, 0.08)):
         d = math.sqrt((ax - cx) ** 2 + (co.y - cy) ** 2 + (co.z - cz) ** 2)
@@ -681,7 +744,7 @@ def make_pack(jk):
     from mathutils.bvhtree import BVHTree
     from mathutils import kdtree
     me = jk.data; me.calc_loop_triangles(); jv = [v.co.copy() for v in me.vertices]
-    tree = BVHTree.FromPolygons(jv, [tuple(t.vertices) for t in me.loop_triangles])
+    tris = [tuple(t.vertices) for t in me.loop_triangles]; tree = BVHTree.FromPolygons(jv, tris)
     hit = tree.ray_cast(V((0, 1.31, -0.6)), V((0, 0, 1)))[0]; zb = hit.z if hit else -0.15   # the jacket's back at the pack's middle
     parts = []
     body = _rbox(V((0, 1.31, zb - 0.068)), (0.27, 0.40, 0.13), 0.04, 'packbody'); _colour(body, (0.045, 0.048, 0.055)); parts.append(body)
@@ -705,16 +768,33 @@ def make_pack(jk):
                 t = k / 8; pts.append(0.5 * ((2 * p1) + (-p0 + p2) * t + (2 * p0 - 5 * p1 + 4 * p2 - p3) * t * t + (-p0 + 3 * p1 - 3 * p2 + p3) * t ** 3))
         pts.append(ctrl[-1])
         sp, ns = [], []
-        for p in pts:
-            loc, nrm, idx, d = tree.find_nearest(p)
-            if nrm.dot(V((loc.x, 0, loc.z))) < 0: nrm = -nrm   # face outward from the torso's axis
-            sp.append(loc + nrm * (0.005 + th / 2)); ns.append(nrm)
+        for p in pts:   # onto the jacket's OUTER surface, cast in from outside (nearest-point could land on the inside of the shell)
+            dr = (p - V((0, min(p.y, 1.40), -0.03))).normalized(); o_ = p + dr * 0.09; loc = None
+            for _ in range(4):
+                h = tree.ray_cast(o_, -dr, 0.3)
+                if h[0] is None: break
+                if h[1].dot(dr) > 0 or -h[1].dot(dr) > 0.999: loc, nrm = h[0], (h[1] if h[1].dot(dr) > 0 else -h[1]); break
+                o_ = h[0] - dr * 0.001   # the far side of something (a sleeve): look past it
+            if loc is None:
+                loc, nrm, idx, d = tree.find_nearest(p)
+                if nrm.dot(V((loc.x, 0, loc.z))) < 0: nrm = -nrm   # face outward from the torso's axis
+            sp.append(loc + nrm * (0.0045 + th / 2)); ns.append(nrm)
+        # the band drapes across its width: each column is cast onto the jacket's outermost surface from outside, so a wide strap
+        # follows the shoulder's curve and the collar's rise instead of cutting through them as a flat plank
+        nc = 7 if w > 0.03 else 3
         bm = bmesh.new(); rings = []
         for i, (p, n) in enumerate(zip(sp, ns)):
             t = (sp[min(i + 1, len(sp) - 1)] - sp[max(i - 1, 0)]).normalized(); side = t.cross(n).normalized()
-            rings.append([bm.verts.new(p + side * a * w / 2 + n * b * th / 2) for a, b in ((-1, -1), (1, -1), (1, 1), (-1, 1))])
+            lo_, hi_ = [], []
+            for j in range(nc):
+                q = p + side * (j / (nc - 1) - 0.5) * w
+                h = tree.ray_cast(q + n * 0.04, -n, 0.09)   # starts close: a longer cast could land on a sleeve
+                base = h[0] if h[0] is not None else q - n * (0.005 + th / 2)
+                lo_.append(bm.verts.new(base + n * 0.0045)); hi_.append(bm.verts.new(base + n * (0.0045 + th)))
+            rings.append(lo_ + hi_[::-1])   # a closed loop: underside left to right, top right to left
+        m_ = 2 * nc
         for r0, r1 in zip(rings, rings[1:]):
-            for j in range(4): bm.faces.new((r0[j], r0[(j + 1) % 4], r1[(j + 1) % 4], r1[j]))
+            for j in range(m_): bm.faces.new((r0[j], r0[(j + 1) % m_], r1[(j + 1) % m_], r1[j]))
         bm.faces.new(rings[0][::-1]); bm.faces.new(rings[-1])
         m = bpy.data.meshes.new(name); bm.to_mesh(m); bm.free(); o = bf.link(bpy.data.objects.new(name, m)); _colour(o, col); return o
     for s in (1, -1):
@@ -740,19 +820,185 @@ def make_pack(jk):
         c = v.co
         if c.z < zb + 0.01 and abs(c.x) < 0.15:
             w = {'Spine2': 0.55, 'Spine1': 0.30, 'Spine': 0.15} if c.y < 1.46 else {'Spine2': 0.8, 'Spine1': 0.2}
-        else:
-            w = {}
-            for co, i, d in kd.find_n(c, 4):
-                for g in me.vertices[i].groups:
-                    n = names[g.group]
-                    if n.startswith('Hem') or g.weight < 1e-4: continue
-                    w[n] = w.get(n, 0) + g.weight / (d + 0.003)
+        else:   # the exact point of the jacket under it (barycentric on its triangle), so the strap moves in lockstep with the cloth
+            w = {}; loc, nrm, idx, d = tree.find_nearest(c)
+            if loc is not None:
+                tri = tris[idx]; a_, b_, c_ = (jv[k] for k in tri)
+                n0 = (b_ - a_).cross(c_ - a_); ar = n0.length or 1e-12
+                bc = [((c_ - b_).cross(loc - b_)).dot(n0) / ar ** 2, ((a_ - c_).cross(loc - c_)).dot(n0) / ar ** 2]; bc.append(1 - bc[0] - bc[1])
+                for k, bw in zip(tri, bc):
+                    for g in me.vertices[k].groups:
+                        n = names[g.group]
+                        if n.startswith('Hem') or g.weight < 1e-4: continue
+                        w[n] = w.get(n, 0) + g.weight * max(0.0, bw)
+            if not w:
+                for co, i, d in kd.find_n(c, 4):
+                    for g in me.vertices[i].groups:
+                        n = names[g.group]
+                        if n.startswith('Hem') or g.weight < 1e-4: continue
+                        w[n] = w.get(n, 0) + g.weight / (d + 0.003)
         top = sorted(w.items(), key=lambda kv: -kv[1])[:4]; t = sum(x for _, x in top) or 1.0
         for n, x in top:
             g = groups.get(n) or pack.vertex_groups.get(n) or pack.vertex_groups.new(name=n); groups[n] = g
             g.add([v.index], x / t, 'REPLACE')
     print('pack tris', bf.tris(pack))
     return pack
+
+
+# ------------------------------------------------------------------ helmet and goggles
+# A ski helmet (hard shell with a face opening that drops behind the goggles at the temples, over the ears, vent recesses, ear pads)
+# and goggles (a frame whose foam is fitted to this face by raycasting, a wrap lens in two styles, a strap round the helmet).
+# All rigid on the Head bone. Colours are multipliers: the helmet's white takes the customizer's helmet colour.
+HEL_C, HEL_R = V((0, 1.740, -0.010)), V((0.101, 0.118, 0.124))   # shell outer surface (ellipsoid)
+GOG_Y, GOG_HW, GOG_HH = 1.731, 0.086, 0.031                        # goggle outline: centre height, half width, half height
+GOG_A, GOG_B, GOG_ZF, GOG_C = 0.098, 0.100, 0.125, 0.16            # goggle front surface: wrap half width, depth, front z, vertical radius
+
+
+def _hel_pt(th, ph, grow=0.0):
+    return V((HEL_C.x + (HEL_R.x + grow) * math.sin(th) * math.sin(ph), HEL_C.y + (HEL_R.y + grow) * math.cos(th),
+              HEL_C.z + (HEL_R.z + grow) * math.sin(th) * math.cos(ph)))
+
+
+def _hel_edge(ph):
+    """rim height round the head (ph = 0 in front): above the goggles in front, a steep drop behind their ends, over the ears, the nape"""
+    a = abs(math.degrees(math.atan2(math.sin(ph), math.cos(ph))))
+    K = [(0, 1.768), (40, 1.766), (57, 1.761), (61, 1.745), (66, 1.704), (75, 1.680), (95, 1.666), (125, 1.670), (155, 1.677), (180, 1.680)]
+    for (a0, y0), (a1, y1) in zip(K, K[1:]):
+        if a <= a1:
+            u = (a - a0) / (a1 - a0); u = u * u * (3 - 2 * u); return y0 + (y1 - y0) * u
+    return K[-1][1]
+
+
+def _gog_front(x, y, sph=1.0):
+    """z of the goggle front surface (a wrap round the face, curved a little top to bottom too)"""
+    q = 1 - (x / GOG_A) ** 2 - sph * ((y - GOG_Y) / GOG_C) ** 2
+    return GOG_ZF - GOG_B + GOG_B * math.sqrt(max(q, 0.0))
+
+
+def _gog_outline(hw, hh, n=72):
+    """front-view outline (x, y): a rounded rectangle with a notch over the nose"""
+    out = []
+    for i in range(n):
+        t = 2 * pi * i / n; c, s = math.cos(t), math.sin(t)
+        x = hw * math.copysign(abs(s) ** (2 / 3.4), s); y = GOG_Y + hh * math.copysign(abs(c) ** (2 / 3.4), c)
+        if c < 0 and abs(x) < 0.026: y += 0.015 * (1 - (x / 0.026) ** 2) ** 1.6   # nose notch (bottom middle)
+        out.append((x, y))
+    return out
+
+
+def _face_paint(o, fn):
+    """per-corner colour from fn(face centre, face normal) -> (r, g, b): crisp edges between parts"""
+    me = o.data; ca = me.color_attributes.new('Col', 'FLOAT_COLOR', 'CORNER')
+    for p in me.polygons:
+        col = fn(p.center, p.normal)
+        for li in p.loop_indices: ca.data[li].color = (*col, 1.0)
+    me.color_attributes.active_color = ca
+
+
+def make_gear(body):
+    from mathutils.bvhtree import BVHTree
+    dg = bpy.context.evaluated_depsgraph_get(); tree = BVHTree.FromObject(body, dg)
+    # ---- helmet shell: rows from the crown down to the rim, every column ending exactly on the rim curve
+    NPH, NT = 72, 20
+    bm = bmesh.new(); top = bm.verts.new(_hel_pt(0, 0)); rows = []
+    for j in range(1, NT + 1):
+        row = []
+        for i in range(NPH):
+            ph = 2 * pi * i / NPH; the = math.acos(max(-1, min(1, (_hel_edge(ph) - HEL_C.y) / HEL_R.y)))
+            row.append(bm.verts.new(_hel_pt(the * (j / NT) ** 0.9, ph)))
+        rows.append(row)
+    for i in range(NPH): bm.faces.new((top, rows[0][i], rows[0][(i + 1) % NPH]))
+    for a, b2 in zip(rows, rows[1:]):
+        for i in range(NPH): k = (i + 1) % NPH; bm.faces.new((a[i], b2[i], b2[k], a[k]))
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    hel = bf._new('BFHelmet', bm, None)
+    so = hel.modifiers.new('so', 'SOLIDIFY'); so.thickness = 0.016; so.offset = -1.0; so.use_rim = True; so.use_even_offset = True
+    bv = hel.modifiers.new('bv', 'BEVEL'); bv.width = 0.0035; bv.segments = 1; bv.limit_method = 'ANGLE'; bv.angle_limit = math.radians(50)
+    bf.apply_mods(hel)
+    # vent recesses: two over the forehead, two behind; slots running front to back, half the shell deep
+    for ph, th, L in ((0.30, 0.55, 0.050), (-0.30, 0.55, 0.050), (pi - 0.32, 0.62, 0.042), (pi + 0.32, 0.62, 0.042)):
+        c = _hel_pt(th, ph); n = (c - _hel_pt(th, ph, -0.01)).normalized()
+        along = (_hel_pt(th + 0.05, ph) - _hel_pt(th - 0.05, ph)).normalized(); side = along.cross(n).normalized()   # right-handed (side, along, n): a mirrored cutter turns inside out and cuts nothing
+        cut = _rbox(V((0, 0, 0)), (0.008, L, 0.012), 0.0032, 'vent')
+        M4 = Matrix.Identity(4); M4.col[0] = (*side, 0); M4.col[1] = (*along, 0); M4.col[2] = (*n, 0); M4.col[3] = (*(c - n * 0.002), 1)
+        cut.data.transform(M4)
+        bo = hel.modifiers.new('cut', 'BOOLEAN'); bo.operation = 'DIFFERENCE'; bo.object = cut; bo.solver = 'EXACT'
+        bf.apply_mods(hel); bpy.data.objects.remove(cut)
+    # ear pads: soft fleece under the shell over each ear, showing below the rim
+    pads = []
+    for sx in (1, -1):
+        pads.append(ellipsoid((0.079 * sx, 1.682, -0.012), (0.010, 0.026, 0.032), V((0, 0, 1)), name='earpad'))
+        _face_paint(pads[-1], lambda c, n: (0.10, 0.10, 0.11))
+
+    def hel_col(c, n):
+        q = V(((c.x - HEL_C.x) / HEL_R.x, (c.y - HEL_C.y) / HEL_R.y, (c.z - HEL_C.z) / HEL_R.z)).length
+        if q < 0.975: return (0.13, 0.13, 0.14)                                       # liner inside, rim, vent floors
+        return (1.0, 1.0, 1.0)
+    _face_paint(hel, hel_col); hel = bf.join([hel] + pads, 'BFHelmet')
+    # ---- goggles: outer and inner outline; front on the wrap surface, back pressed to the face (raycast) with foam
+    def contact(x, y):
+        f = V((x, y, _gog_front(x, y)))
+        d = (V((0, y, -0.01)) - f); d.y = 0; d.normalize()
+        hit = tree.ray_cast(f - d * 0.02, d, 0.2)
+        if hit[0] is None or (hit[0] - f).length > 0.036: return f + d * 0.030
+        return hit[0] - d * 0.0035
+    OUT = _gog_outline(GOG_HW, GOG_HH); INN = _gog_outline(GOG_HW - 0.009, GOG_HH - 0.0075)
+    fo = [V((x, y, _gog_front(x, y) + 0.0015)) for x, y in OUT]; bo_ = [contact(x, y) for x, y in OUT]
+    fi = [V((x, y, _gog_front(x, y) + 0.0015)) for x, y in INN]; bi = [contact(x, y) for x, y in INN]
+    # the frame's front lip rolls round to the lens: a mid ring a touch forward
+    mid = [(a + b2) / 2 + V((0, 0, 0.0025)) for a, b2 in zip(fo, fi)]
+    gog = bf.loft([fo, bo_, bi, fi, mid, fo], None, cap0=False, cap1=False, name='BFGoggles')
+    # strap: from the frame ends round the back of the helmet, over its surface
+    sb = bmesh.new(); SR = []
+    a0 = math.atan2(GOG_HW - 0.003, _gog_front(GOG_HW - 0.003, GOG_Y) - HEL_C.z)
+    NS = 64
+    for j, hy in enumerate((-0.0175, 0.0175)):
+        ring = []
+        for i in range(NS + 1):
+            ph = a0 + (2 * pi - 2 * a0) * i / NS; y = GOG_Y + 0.002 + hy
+            the = math.acos(max(-1, min(1, (y - HEL_C.y) / (HEL_R.y + 0.004))))
+            ring.append(sb.verts.new(_hel_pt(the, ph, 0.0045)))
+        SR.append(ring)
+    for i in range(NS): sb.faces.new((SR[0][i], SR[0][i + 1], SR[1][i + 1], SR[1][i]))
+    bmesh.ops.recalc_face_normals(sb, faces=sb.faces)
+    st = bf._new('strap', sb, None)
+    so = st.modifiers.new('so', 'SOLIDIFY'); so.thickness = 0.0028; so.offset = 0.0
+    clip = _rbox(_hel_pt(math.acos((GOG_Y - HEL_C.y) / HEL_R.y), pi, 0.007), (0.034, 0.022, 0.006), 0.0025, 'clip')   # strap clip on the back
+    gog = bf.join([gog, st, clip], 'BFGoggles')
+
+    def gog_col(c, n):
+        if abs(c.x) > GOG_HW + 0.004 or c.z < 0.0:                       # strap: dark with two pale woven lines near its edges
+            e = abs(c.y - (GOG_Y + 0.002))
+            return (0.55, 0.57, 0.60) if 0.010 < e < 0.0135 else (0.06, 0.06, 0.07)
+        if c.z < _gog_front(min(abs(c.x), GOG_A * 0.999), c.y) - 0.006: return (0.20, 0.20, 0.21)   # foam against the face
+        return (0.05, 0.05, 0.055)                                          # frame
+    _face_paint(gog, gog_col)
+    # lenses: the cylinder style sits flush in the frame, the spherical one bulges out
+    lenses = []
+    for nm, bulge in (('BFLensCyl', 0.0), ('BFLensSph', 0.0075)):
+        lb = bmesh.new(); ctr = lb.verts.new((0, GOG_Y, _gog_front(0, GOG_Y) + bulge)); R2 = []
+        RL = _gog_outline(GOG_HW - 0.004, GOG_HH - 0.003)
+        for k in range(1, 9):
+            u = k / 8; ring = []
+            for x, y in RL:
+                xx, yy = x * u, GOG_Y + (y - GOG_Y) * u
+                ring.append(lb.verts.new((xx, yy, _gog_front(xx, yy) + bulge * (1 - u * u))))
+            R2.append(ring)
+        n = len(RL)
+        for i in range(n): lb.faces.new((ctr, R2[0][i], R2[0][(i + 1) % n]))
+        for a, b2 in zip(R2, R2[1:]):
+            for i in range(n): k = (i + 1) % n; lb.faces.new((a[i], b2[i], b2[k], a[k]))
+        bmesh.ops.recalc_face_normals(lb, faces=lb.faces)
+        for f in lb.faces:
+            if f.normal.z < 0: f.normal_flip()
+        lo = bf._new(nm, lb, None); lenses.append(lo)
+    hel.data.materials.append(bf.mat('HelmetM', (0.9, 0.92, 0.95), 0.35))
+    gog.data.materials.append(bf.mat('GogM', (1, 1, 1), 0.6))
+    for lo in lenses: lo.data.materials.append(bf.mat('LensM', (0.9, 0.45, 0.1), 0.05, metal=0.6))
+    for o in [hel, gog] + lenses:
+        for p in o.data.polygons: p.use_smooth = True
+    print('gear tris', [(o.name, bf.tris(o)) for o in [hel, gog] + lenses])
+    return [hel, gog] + lenses
 
 
 def eyes():
@@ -828,19 +1074,21 @@ def build(previews=True):
     jk.name = jk.data.name = 'BFJacket'; pa.name = pa.data.name = 'BFPants'   # the names the game looks for
     paint(jk, jacket_tint); paint(pa, pants_tint)
     jk.data.materials.append(bf.mat('JacketM', (0.12, 0.30, 0.45), 0.8)); pa.data.materials.append(bf.mat('PantsM', (0.18, 0.18, 0.2), 0.85))
-    ey = eyes()
+    ey = eyes(); gear = make_gear(b)
     arm = build_rig(); skin_auto(b, arm); clamp_body_weights(b)
     add_hem_bones(arm)
-    tuck_under(pa, 0.80, 1.0, 0.012)   # the pants top is hidden under the jacket: pull it in for a wider gap between the layers
+    tuck_under(pa, 0.80, 1.075, 0.016, body=b)   # the pants top is hidden under the jacket: pull it in (to 3 mm off the skin) so hips and seat can't push it through
     separate(jk, pa, 0.018)   # the jacket tail sits a clear layer outside the pants, so skinning can't push the pants through it
     garment_weights(pa, b, 'pants'); garment_weights(jk, b, 'jacket', under=pa)
+    follow_outer(pa, jk, 0.90, 0.98)
     pk = make_pack(jk)
     for o in (jk, pa, pk):
         o.parent = arm; md = o.modifiers.new('arm', 'ARMATURE'); md.object = arm
-    ey.vertex_groups.new(name='Head').add(list(range(len(ey.data.vertices))), 1.0, 'REPLACE'); ey.parent = arm
-    md = ey.modifiers.new('arm', 'ARMATURE'); md.object = arm
+    for o in [ey] + gear:   # eyes, helmet, goggles and lenses ride the head bone rigidly
+        o.vertex_groups.new(name='Head').add(list(range(len(o.data.vertices))), 1.0, 'REPLACE'); o.parent = arm
+        md = o.modifiers.new('arm', 'ARMATURE'); md.object = arm
     print('rigged', round(time.time() - t0, 1), 's')
-    export_rider([b, ey, jk, pa, pk], arm, os.path.join(OUTDIR, 'bf_rider.json'))
+    export_rider([b, ey, jk, pa, pk] + gear, arm, os.path.join(OUTDIR, 'bf_rider.json'))
     if previews:
         studio()
         shot('rider_front', (0, 1.0, 0), (0.0, 1.1, 4.2), 45)

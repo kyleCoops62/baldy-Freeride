@@ -53,6 +53,15 @@ ok(M.drape.pack&&M.drape.pack.layers.mask===8,'pack stays out of the chest cam (
 ok(M.body.material.vertexColors&&!!M.body.geometry.attributes.color,'body has painted hair, brows and lips');
 {const E=G.getMix().scene.getObjectByName('Eyes'); ok(E&&E.geometry.attributes.color,'eyes have whites, irises and pupils');}
 if(M.drape.pack){const b=new THREE.Box3().setFromBufferAttribute(M.drape.pack.geometry.attributes.position); ok(b.max.y<G.getMix().neckY+0.12&&b.min.y>G.getMix().hipsY&&Math.max(-b.min.x,b.max.x)<0.3,'every pack part (buckles too) sits on the back and chest, nothing floats ('+b.max.y.toFixed(2)+' m top)');}
+{const D=M.drape; ok(!!(M.gear&&D.BFHelmet&&D.BFGoggles&&D.BFLensCyl&&D.BFLensSph)&&R.st.hat.helmet[0]===D.BFHelmet&&(R.gogParts||[]).every(m=>!m.parent),'the Blender helmet, goggles and lenses replace the built-in dome, band and strap');
+  ok(D.BFLensCyl&&D.BFLensSph&&D.BFLensCyl.visible!==D.BFLensSph.visible,'one lens style shows at a time');
+  // the shell's inner surface clears the scalp; the lens clears the brow and nose
+  const bp=M.body.geometry.attributes.position; let poke=0, worst=9;
+  for(let i=0;i<bp.count;i++){const x=bp.getX(i),y=bp.getY(i),z=bp.getZ(i); if(y<1.775)continue; const q=Math.hypot(x/0.085,(y-1.740)/0.102,(z+0.010)/0.108); if(q>1)poke++;}
+  ok(poke===0,'the helmet clears the scalp ('+poke+' head points outside its liner)');
+  const lp=D.BFLensCyl.geometry.attributes.position; const near=[]; for(let i=0;i<bp.count;i++){const y=bp.getY(i);if(y>1.69&&y<1.77&&bp.getZ(i)>0.05)near.push(i);}
+  for(let j=0;j<lp.count;j++){const x=lp.getX(j),y=lp.getY(j),z=lp.getZ(j); for(const i of near)if(Math.abs(bp.getX(i)-x)<0.006&&Math.abs(bp.getY(i)-y)<0.006)worst=Math.min(worst,z-bp.getZ(i));}
+  ok(worst>0.01,'the goggle lens sits clear of the face ('+(worst*1000).toFixed(0)+' mm at the closest)');}
 // --- poses ---
 const V=new THREE.Vector3();
 function skinned(m,i,out){out.fromBufferAttribute(m.geometry.attributes.position,i); m.applyBoneTransform(i,out); return out.applyMatrix4(m.matrixWorld);}

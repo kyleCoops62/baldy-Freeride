@@ -114,7 +114,7 @@ ski types
 - state/config: SKIS, PALETTE, STYLES, SK
 - functions: savePrefs
 
-## 30_rider_model.js (187 lines)
+## 30_rider_model.js (188 lines)
 rider model (shared materials, so the menu preview and the game always match)
 - state/config: MAT
 - functions: applyColors, roundBox, capsule, mesh, skiGeometry, skiTopsheet, makeTube, setTube, ik, buildRider, applyStyle
@@ -124,7 +124,7 @@ rider pose: poseRider (2-bone IK for legs and arms, grabs GRABT, walk cycle from
 - state/config: POSE_FREEARM, GRABT
 - functions: poseRider
 
-## 32_rider_mixamo.js (180 lines)
+## 32_rider_mixamo.js (201 lines)
 your character: a rigged glTF dressed in ski gear and driven by the physics body
 - state/config: MIX
 - functions: loadMixamo, srcData, analyzeMix, buildShell, mixOutfit, attachMix, dressMix

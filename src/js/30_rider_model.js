@@ -26,7 +26,8 @@ for(const m of [MAT.jacketBody,MAT.puffBody])m.onBeforeCompile=sh=>{sh.uniforms.
         float w=sin(uT*19.0+position.x*23.0+position.y*9.0)*0.6+sin(uT*31.0+position.x*41.0)*0.4;
         transformed+=normal*w*0.014*uFlap*hem*(0.4+back); transformed.z-=0.03*uFlap*hem*back; }`);};
 MAT.skinV=MAT.skin.clone(); MAT.skinV.vertexColors=true; /* skin with painted hair, brows and lips (Blender rider) */
-function applyColors(){for(const k of ['jacket','pants','helmet','lens','gloves','skin'])MAT[k].color.setHex(prefs[k]);MAT.skinV.color.setHex(prefs.skin);MAT.puff.color.setHex(prefs.jacket);MAT.beanie.color.setHex(prefs.helmet);
+MAT.helmetV=MAT.helmet.clone(); MAT.helmetV.vertexColors=true; /* Blender helmet: liner, vents and ear pads painted dark */ MAT.gogV=new THREE.MeshStandardMaterial({vertexColors:true,roughness:0.6}); /* Blender goggle frame, foam and strap */
+function applyColors(){for(const k of ['jacket','pants','helmet','lens','gloves','skin'])MAT[k].color.setHex(prefs[k]);MAT.skinV.color.setHex(prefs.skin);MAT.helmetV.color.setHex(prefs.helmet);MAT.puff.color.setHex(prefs.jacket);MAT.beanie.color.setHex(prefs.helmet);
   if(MAT.jacketBody){MAT.jacketBody.color.setHex(prefs.jacket);MAT.puffBody.color.setHex(prefs.jacket);} MAT.fleece.color.setHex(prefs.gloves===0x111418?0x2a2d33:prefs.gloves);}
 applyColors();
 function roundBox(w,h,d,r){const s=new THREE.Shape(),x=-w/2,y=-d/2;s.moveTo(x+r,y);s.lineTo(x+w-r,y);s.quadraticCurveTo(x+w,y,x+w,y+r);s.lineTo(x+w,y+d-r);s.quadraticCurveTo(x+w,y+d,x+w-r,y+d);s.lineTo(x+r,y+d);s.quadraticCurveTo(x,y+d,x,y+d-r);s.lineTo(x,y+r);s.quadraticCurveTo(x,y,x+r,y);
@@ -158,7 +159,7 @@ function buildRider(){
   const pom=mesh(new THREE.SphereGeometry(0.035,12,10),MAT.beanie,headG); pom.position.set(0,0.265,-0.01);
   const hoodUp=mesh(new THREE.SphereGeometry(0.142,28,18,Math.PI/2+0.62,Math.PI*2-1.24,0,Math.PI*0.66),MAT.jacket,headG); hoodUp.position.set(0,0.11,-0.02); hoodUp.scale.set(1.05,1.12,1.12);
   const sph=mesh(new THREE.SphereGeometry(0.128,28,10,Math.PI/2-1.25,2.5,Math.PI*0.4,Math.PI*0.17),MAT.lens,headG); sph.position.set(0,0.112,0.022); sph.scale.set(1,1,1.08);
-  R.headParts=[head,helm,brim,lens,gframe,strap,gaiter];
+  R.headParts=[head,helm,brim,lens,gframe,strap,gaiter]; R.gogParts=[gframe,strap];
   R.st={jstyle:{shell:[jk,zip,pocket,pocket2,hood],puffer:[pjk,pzip,hood],anorak:[ajk,azip,kanga,hood],tall:[tjk,hood]},
         hat:{helmet:[helm,brim],beanie:[bean,beanCuff,pom],hood:[hoodUp]},gog:{cyl:[lens],sph:[sph]},pack:{on:packParts,off:[]}, hoodDown:hood};
   for(const sx of [-1,1]){

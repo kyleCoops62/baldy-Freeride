@@ -49,7 +49,7 @@ function analyzeMix(body){
   MIX.hipsY=bp.Hips.y; MIX.headY=bp.Head.y; MIX.neckY=bp.Neck.y;
 }
 // a garment is a shell grown out of the body along its normals, so it is skinned to the same bones and folds with them
-function buildShell(src,mask,thick,tint){
+function buildShell(src,mask,thick,tint,fill=0){
   const geo=src.geo, P=geo.attributes.position, N=geo.attributes.normal, idx=geo.index.array, canon=src.canon, n=P.count;
   const tris=[]; for(let t=0;t<idx.length;t+=3){const a=idx[t],b=idx[t+1],c=idx[t+2];if(mask[a]&&mask[b]&&mask[c])tris.push(a,b,c);}
   // boundary (hems and cuffs): edges used by one triangle, on welded vertices
@@ -68,6 +68,20 @@ function buildShell(src,mask,thick,tint){
     uv[o*2]=UV.getX(v);uv[o*2+1]=UV.getY(v); for(let k=0;k<4;k++){si[o*4+k]=SI.getComponent(c,k);sw[o*4+k]=SW.getComponent(c,k);}
     const tc=tint(x,y,z,c,r); col[o*3]=tc;col[o*3+1]=tc;col[o*3+2]=tc;}
   const ix=new Uint32Array(tris.length); for(let i=0;i<tris.length;i++)ix[i]=used[tris[i]];
+  if(fill>0){ // fabric bridges hollows (a gaiter over lips and nostrils): relax each point toward its neighbours, but only outward along its normal
+    const cv=new Int32Array(m), cid=new Map(); for(let v=0;v<n;v++){const o=used[v];if(o<0)continue;const c=canon[v];if(!cid.has(c))cid.set(c,cid.size);cv[o]=cid.get(c);}
+    const K=cid.size, cp=new Float32Array(K*3), cn=new Float32Array(K*3), nb=Array.from({length:K},()=>new Set());
+    for(let o=0;o<m;o++){const k=cv[o];for(let j=0;j<3;j++){cp[k*3+j]=pos[o*3+j];cn[k*3+j]=nor[o*3+j];}}
+    for(let t=0;t<ix.length;t+=3)for(let e=0;e<3;e++){const a=cv[ix[t+e]],b=cv[ix[t+(e+1)%3]];nb[a].add(b);nb[b].add(a);}
+    const rk=new Uint8Array(K); for(let v=0;v<n;v++)if(used[v]>=0)rk[cid.get(canon[v])]=ring[canon[v]];
+    const tmp=new Float32Array(K*3);
+    for(let it=0;it<8;it++){tmp.set(cp); // the cut edge follows a smooth line, not the sawtooth of the body's triangles
+      for(let k=0;k<K;k++){if(rk[k])continue;let s=0,c=0;for(const q of nb[k])if(!rk[q]){s+=tmp[q*3+1];c++;}if(c)cp[k*3+1]=0.5*tmp[k*3+1]+0.5*s/c;}}
+    for(let it=0;it<fill;it++){tmp.set(cp);
+      for(let k=0;k<K;k++){if(!nb[k].size)continue;let ax=0,ay=0,az=0;for(const q of nb[k]){ax+=tmp[q*3];ay+=tmp[q*3+1];az+=tmp[q*3+2];}const c=nb[k].size;
+        const d=(ax/c-tmp[k*3])*cn[k*3]+(ay/c-tmp[k*3+1])*cn[k*3+1]+(az/c-tmp[k*3+2])*cn[k*3+2]; if(d>0)for(let j=0;j<3;j++)cp[k*3+j]+=cn[k*3+j]*d;}}
+    for(let o=0;o<m;o++){const k=cv[o];for(let j=0;j<3;j++)pos[o*3+j]=cp[k*3+j];}
+  }
   const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.BufferAttribute(pos,3)); g.setAttribute('normal',new THREE.BufferAttribute(nor,3));
   g.setAttribute('uv',new THREE.BufferAttribute(uv,2)); g.setAttribute('skinIndex',new THREE.BufferAttribute(si,4)); g.setAttribute('skinWeight',new THREE.BufferAttribute(sw,4)); g.setAttribute('color',new THREE.BufferAttribute(col,3));
   g.setIndex(new THREE.BufferAttribute(ix,1)); g.computeVertexNormals(); return g;
@@ -105,8 +119,8 @@ function mixOutfit(){
   const bP=mk(B,(x,y,z,i)=>y<waist&&y>bootTop-0.03&&B.wHand[i]<=0.12&&!isArm(x,y));
   const bG=mk(B,(x,y,z,i)=>B.wHand[i]>0.02);
   if(!out.drapeJ)out.jacket.push(buildShell(B,bJ,jThick,jTint)); if(!out.drapeP)out.pants.push(buildShell(B,bP,(x,y,z)=>pantsT(y,x,z),pTint)); out.gloves.push(buildShell(B,bG,(x,y,z,c)=>0.006+0.016*Math.max(0,1-B.wHand[c]/0.6),(x,y,z,c,r)=>r<=1?0.6:1)); // gauntlet cuff over the sleeve
-  // face mask: a fleece gaiter grown from the lower face and neck, under the goggles
-  const eyeY=M.eye.y; out.mask=[buildShell(B,mk(B,(x,y,z,i)=>B.wHand[i]<0.1&&y>collar-0.07&&y<eyeY-0.028&&!isArm(x,y)),(x,y,z)=>0.007+(z<0?0.004:0),(x,y,z,c,r)=>r===0?0.7:1)];
+  // face mask: a fleece gaiter grown from the lower face and neck, pulled up to tuck under the goggles' foam
+  const eyeY=M.eye.y; out.mask=[buildShell(B,mk(B,(x,y,z,i)=>B.wHand[i]<0.1&&y>collar-0.07&&y<eyeY-0.02&&!isArm(x,y)),(x,y,z)=>0.007+(z<0?0.004:0),(x,y,z,c,r)=>r===0?0.7:1,12)];
   if(T)out.jacket.push(buildShell(T,mk(T,(x,y)=>y>=hem&&y<collar),(x,y,z)=>jThick(x,y,z)-0.004,jTint));
   if(T&&hem<T.geo.boundingBox?.min.y){} // the jacket hem can sit lower than the shirt: the body/shorts pieces fill it
   if(Bo){out.pants.push(buildShell(Bo,mk(Bo,(x,y)=>y<waist),(x,y,z)=>pantsT(y,x,z)-0.004,pTint)); if(hem<H-0.06)out.jacket.push(buildShell(Bo,mk(Bo,(x,y)=>y>=hem),(x,y,z)=>jThick(x,y,z)-0.002,jTint));}
@@ -118,7 +132,7 @@ function mixOutfit(){
 }
 function attachMix(R){
   const inst=MIX.SU.clone(MIX.scene); const bones={}; let body=null,hair=null; const meshes=[];
-  const drape={}; inst.traverse(o=>{if(o.isBone)bones[o.name]=o; if(o.isSkinnedMesh){meshes.push(o);if(o.name==='Body')body=o;if(o.name==='Hair')hair=o;if(o.name==='BFJacket')drape.jacket=o;if(o.name==='BFPants')drape.pants=o;if(o.name==='BFPack')drape.pack=o;} if(o.isMesh){o.castShadow=true;o.receiveShadow=true;o.frustumCulled=false;}});
+  const drape={}; inst.traverse(o=>{if(o.isBone)bones[o.name]=o; if(o.isSkinnedMesh){meshes.push(o);if(o.name==='Body')body=o;if(o.name==='Hair')hair=o;if(o.name==='BFJacket')drape.jacket=o;if(o.name==='BFPants')drape.pants=o;if(o.name==='BFPack')drape.pack=o;if(/^BF(Helmet|Goggles|LensCyl|LensSph)$/.test(o.name))drape[o.name]=o;} if(o.isMesh){o.castShadow=true;o.receiveShadow=true;o.frustumCulled=false;}});
   inst.updateMatrixWorld(true);
   const bindWQ={},bindPos={}; for(const [k,b] of Object.entries(bones)){bindWQ[k]=b.getWorldQuaternion(new THREE.Quaternion());bindPos[k]=b.getWorldPosition(new THREE.Vector3());}
   const M={root:inst,b:bones,bindWQ,bindPos,body,hair,drape,WQ:{},P:{},shellMeshes:[],key:''};
@@ -157,6 +171,13 @@ function attachMix(R){
   const keep=new Set([R.st.hoodDown,...R.st.pack.on]); for(const c of [...R.torso.children])if(keep.has(c))tg.add(c);
   // the Blender rider brings its own pack, its straps modelled over the jacket: it replaces the built-in capsule and flat straps
   if(drape.pack){for(const m of R.st.pack.on)if(m.parent)m.parent.remove(m); R.st.pack.on=[drape.pack]; drape.pack.layers.set(3); drape.pack.visible=prefs.pack==='on';}
+  // the Blender helmet, goggles (frame, foam, strap) and both lens styles replace the built-in dome, band and strap; they ride the head bone
+  if(drape.BFHelmet&&drape.BFGoggles){const gg=new THREE.Group(); drape.BFHelmet.parent.add(gg); M.gear=gg;
+    for(const k of ['BFHelmet','BFGoggles','BFLensCyl','BFLensSph'])if(drape[k])gg.add(drape[k]);
+    drape.BFHelmet.material=MAT.helmetV; drape.BFGoggles.material=MAT.gogV; for(const k of ['BFLensCyl','BFLensSph'])if(drape[k])drape[k].material=MAT.lens;
+    const old=[...R.st.hat.helmet,...R.st.gog.cyl,...R.st.gog.sph,...(R.gogParts||[])]; for(const m of old)if(m.parent)m.parent.remove(m);
+    R.headParts=R.headParts.filter(m=>!old.includes(m)); R.st.hat.helmet=[drape.BFHelmet]; R.st.gog={cyl:[drape.BFLensCyl||drape.BFLensSph],sph:[drape.BFLensSph||drape.BFLensCyl]};
+    drape.BFHelmet.visible=prefs.hat==='helmet'; for(const [id,parts] of Object.entries(R.st.gog))parts.forEach(m=>m.visible=false); R.st.gog[prefs.gog].forEach(m=>m.visible=true);}
   // the built-in body parts are now hidden; skis, bindings, boots and poles stay
   R.pelvis.visible=false; R.torso.visible=false; R.legs.forEach(L=>L.mesh.visible=false); R.arms.forEach(A=>{A.mesh.visible=false;A.glove.visible=false;});
   // per-instance materials (vertex colours carry the zips, cuffs and seams; colours follow the customizer)
