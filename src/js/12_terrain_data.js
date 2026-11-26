@@ -59,7 +59,7 @@ function samp4(A,x,z){ if(!A||(WLD.on&&!inB(x,z)))return 0;
   const i=gx|0,j=gz|0,fx=gx-i,fz=gz-j,k=j*RW+i;
   return ((A[k]*(1-fx)+A[k+1]*fx)*(1-fz)+(A[k+RW]*(1-fx)+A[k+RW+1]*fx)*fz)/255;}
 // groomed runs from OpenStreetMap pistes: 1 = groomed, ~0.5 = steep marked bump run, 0 = off-piste
-function GROOM(x,z){return WLD.on&&!inB(x,z)?regGroom(x,z):samp4(groomA,x,z);}
+function GROOM(x,z){const g=WLD.on&&!inB(x,z)?regGroom(x,z):samp4(groomA,x,z), p=kickPack(x,z); return p>0?Math.max(g,0.75+0.25*p):g;} // kickers are groomed (kickPack, 14), so offPiste, POW and CRUST are 0 there; never 0.28-0.72 (H reads that as a bump run)
 // forest canopy 0..1 from the aerial photo; falls back to ESA WorldCover cover if forest.png is missing
 function FOREST(x,z){return WLD.on&&!inB(x,z)?worldForest(x,z):forA?samp4(forA,x,z):COV(x,z);}
 // rock: steep lidar faces plus bare ground from ESA WorldCover

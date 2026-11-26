@@ -1,7 +1,7 @@
 // ---------- EDITOR (F4 or menu): place cliffs, kickers, hills, rocks and trees; click any one to change just that one; sculpt the snow ----------
 // Every placed object is its own record {id,t,x,z,rot,p}; its height is added straight into H(), so the physics rides exactly what you built.
 const ED_TYPES={
-  kicker:{n:'Kicker',crisp:true,p:{lip:[2.6,0.5,10,0.1,'Lip height (m)'],ang:[28,10,45,1,'Takeoff angle (°)'],gap:[9,0,45,0.5,'Deck length (m)'],width:[8,3,30,0.5,'Width (m)'],landAng:[20,6,30,0.5,'Landing steepness (°)'],vIn:[0,0,30,0.5,'Run-in speed check (m/s, 0 = off)'],auto:[1,0,1,1,'Speed check fits itself to this jump (1 = on, 0 = use the number above)'],knuckle:[-1,-1,8,0.1,'Knuckle radius (m, -1 = auto 0.8 × lip)'],cut:[-1,-1,5,0.1,'Landing cut into the slope (m, -1 = auto 45% of lip)'],cutRun:[12,6,30,1,'Cut-in runout (m of runout per m of cut)'],wallAng:[58,25,80,1,'Side wall steepness (°)']}},
+  kicker:{n:'Kicker',crisp:true,p:{lip:[2.6,0.5,10,0.1,'Lip height (m)'],ang:[28,10,45,1,'Takeoff angle (°)'],gap:[9,0,45,0.5,'Deck length (m)'],width:[8,3,30,0.5,'Width (m)'],landAng:[20,6,30,0.5,'Landing steepness (°)'],vIn:[0,0,30,0.5,'Run-in speed check (m/s, 0 = off)'],auto:[1,0,1,1,'Speed check fits itself to this jump (1 = on, 0 = use the number above)'],knuckle:[-1,-1,8,0.1,'Knuckle radius (m, -1 = auto 0.8 × lip)'],cut:[-1,-1,8,0.1,'Landing cut into the slope (m, -1 = auto: deep enough for the straight and the bottom)'],straight:[-1,-1,30,0.5,'Landing straight past the knuckle (m, -1 = auto 5.5 + 0.7 × lip)'],bottom:[-1,-1,30,0.5,'Landing bottom length (m, -1 = auto 4 + 1.3 × lip)'],cutRun:[-1,-1,30,1,'Landing runout climb (m of runout per m of cut, -1 = auto from the slope: the climb back stays ~3° downhill)'],wallAng:[58,25,80,1,'Side wall steepness (°)']}},
   cliff:{n:'Cliff',crisp:true,p:{h:[8,1,40,0.5,'Drop height (m)'],w:[22,4,140,1,'Width (m)'],face:[78,40,89,1,'Face steepness (°)'],top:[22,4,120,1,'Top length (m)'],rough:[0.5,0,1,0.05,'Rock roughness'],curve:[0,-1,1,0.05,'Lip curve']}},
   hill:{n:'Hill / pillow',p:{h:[3,-12,25,0.1,'Height (m, below 0 = hole)'],r:[10,2,90,0.5,'Radius (m)'],sharp:[1,0.3,3,0.05,'Shape (round to pointy)'],stretch:[1,0.3,4,0.05,'Stretch']}},
   rock:{n:'Rock',p:{size:[2,0.4,12,0.1,'Size (m)'],tall:[0.8,0.3,2.5,0.05,'Height ratio'],seed:[1,1,99,1,'Shape']}},
@@ -13,8 +13,13 @@ const ED={on:false,objs:[],nextId:1,sel:null,tool:'select',mode:'raise',brushR:1
   cam:{x:0,y:0,z:0,yaw:0,pitch:-0.35},keys:{},drag:null,dirty:0,patchT:0,wasRunning:false};
 const EDK=(i,j)=>(i+4096)*8192+(j+4096);
 function edLocal(o,x,z){const dx=x-o.x,dz=z-o.z,s=Math.sin(o.rot),c=Math.cos(o.rot);return [dx*s+dz*c,dx*c-dz*s];} // u along the object's facing, v across
+// runout climb for a kicker on this slope (m of runout per m of cut): steep enough to keep the landing compact, gentle enough that the
+// floor climbing back up to the slope still leaves ~3° of fall (v28: a flat 12 made big landings ~20 m longer than they need on 18° Baldy)
+function kickAutoRun(o,K){const s=Math.sin(o.rot||0), c=Math.cos(o.rot||0), u=K.Lt+K.Lw+K.gap; let t=NaN;
+  try{t=(Hb(o.x+s*u,o.z+c*u)-Hb(o.x+s*(u+30),o.z+c*(u+30)))/30;}catch(e){}
+  K.nat=isFinite(t)?Math.atan(t)*57.3:12; return isFinite(t)?Math.max(5,Math.min(12,1/Math.max(1e-3,t-0.0524))):12;} // K.nat: the slope (deg) under the landing, for kickCut's auto straight
 function edDims(o){const p=o.p;
-  if(o.t==='kicker'){const K=o.K||(o.K={}); const t=Math.tan(p.ang*Math.PI/180); K.lip=p.lip;K.Lt=2*p.lip/t;K.deck=p.lip*0.9;K.Lw=1.2;K.gap=p.gap;K.land=K.deck/Math.tan(p.landAng*Math.PI/180);K.hw=p.width/2;kickCut(K,p.cut==null?-1:p.cut,p.wallAng||58,p.cutRun||12,p.knuckle);K.vs=0;
+  if(o.t==='kicker'){const K=o.K||(o.K={}); const t=Math.tan(p.ang*Math.PI/180); K.lip=p.lip;K.Lt=2*p.lip/t;K.deck=p.lip*0.9;K.Lw=1.2;K.gap=p.gap;K.land=K.deck/Math.tan(p.landAng*Math.PI/180);K.hw=p.width/2;kickCut(K,p.cut==null?-1:p.cut,p.wallAng||58,p.cutRun>0?p.cutRun:kickAutoRun(o,K),p.knuckle,p.straight,p.bottom);K.vs=0;
     o.box=[-1,K.end-5,-(K.hw+K.ww+0.2),K.hw+K.ww+0.2]; o.R=Math.hypot(K.end,K.hw+K.ww+0.4)+2;}
   else if(o.t==='cliff'){const f=p.h/Math.tan(p.face*Math.PI/180), ramp=p.h*3, e=Math.max(4,p.h*0.8); o.c={f,ramp,e}; o.box=[-p.top-ramp-2,Math.max(2,f*0.3)+2,-(p.w/2+e+1),p.w/2+e+1]; o.R=Math.hypot(p.top+ramp+3,p.w/2+e+2)+2;}
   else if(o.t==='hill'){o.R=p.r*Math.max(1,p.stretch)+2;}

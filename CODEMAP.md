@@ -38,10 +38,10 @@ RIVERS (Kyle 11-26: "there's no Big Wood River")
 - state/config: RV
 - functions: rvBuild, rvAt, rvNear, rvCarve
 
-## 14_park_kickers.js (52 lines)
+## 14_park_kickers.js (66 lines)
 terrain park: four real tabletop kickers (S, M, L, XL) on an open 18° fall line
 - state/config: PARK, KICK, KICK_DEF
-- functions: kickDims, initPark, parkUV, parkLip, kickerProfile, kickCut, kickWall, kickRampAt, rampFoot, parkCheck, parkH
+- functions: kickDims, initPark, parkUV, parkLip, kickerProfile, kickCut, kickWall, kickPack, kickRampAt, rampFoot, parkCheck, parkH
 
 ## 14_superpipe.js (83 lines)
 SUPERPIPE: a 22 ft competition halfpipe (Kyle 11-26 "there's no superpipe"), an editor object (F4) that replaces the snow under it
@@ -49,7 +49,7 @@ SUPERPIPE: a 22 ft competition halfpipe (Kyle 11-26 "there's no superpipe"), an 
 - saved settings: baldy.pipe
 - functions: pipeDims, pipeBase, pipeFit, pipeProf, pipeSurf, pipeObj, pipeH, pipeAt, pipeNormal, pipePatch, pipeTerrainSync, pipeMesh
 
-## 15_testmap.js (63 lines)
+## 15_testmap.js (65 lines)
 PHYSICS TEST MAP: a compact course built from the game's own pieces, for tuning feel fast (menu: Test map)
 - state/config: TESTMAP, TM
 - functions: tmLane, tmIdx, tmLaneH, tmH, buildTestWorld, tmGo, tmStarts, tmSeed, tmMarkers
@@ -59,7 +59,7 @@ three setup
 - state/config: QUALITY, QK, Q, SKY, SUNDIR, FISH
 - functions: loadEnv, fixDepthNormals, halfDepthAO, setupPost, setQuality, resize
 
-## 17_dollar.js (42 lines)
+## 17_dollar.js (44 lines)
 DOLLAR MOUNTAIN: Sun Valley's park hill, part of the open world (real 1 m lidar, real runs, lifts and lodge from OSM)
 - state/config: DL
 - functions: dollarLifts, dlRun, dlDown, dlPipe, dollarStarts, dollarSeed
@@ -147,10 +147,10 @@ physics
 air and landing: predictLand, takeoff (spin/flip wind-up), land (judging, squash, powder burst), scoreAir, awardTrick
 - functions: predictLand, airPitchNow, airPitch, airFollowStep, endButter, takeoff, land, scoreAir, awardTrick
 
-## 40_body_pose.js (144 lines)
+## 40_body_pose.js (161 lines)
 visuals per frame
 - state/config: SKID
-- functions: fluidBody, edgeRoll, skiDentMat, skiDent, carveLift, updateSkier, crashBody
+- functions: fluidBody, edgeRoll, skiDentMat, skiDent, carveLift, updateSkier, skiContact, crashBody
 
 ## 42_spray.js (22 lines)
 spray particles (soft round snow puffs)
@@ -206,10 +206,10 @@ NPC SKIERS: people skiing the real runs, linking turns, then "riding up" to star
 - saved settings: baldy.npc
 - functions: npcPaths, npcAt, npcGeo, npcMesh, npcSpawn, npcColor, npcPool, npcNear, npcInit, npcStandY, npcUpdate
 
-## 60_editor_types.js (72 lines)
+## 60_editor_types.js (77 lines)
 EDITOR (F4 or menu): place cliffs, kickers, hills, rocks and trees; click any one to change just that one; sculpt the snow
 - state/config: ED_TYPES, ED, EDK
-- functions: edLocal, edDims, edObjH, edRegrid, edSculptAt, editH, edCover, edDisposeMesh, edBuildMesh
+- functions: edLocal, kickAutoRun, edDims, edObjH, edRegrid, edSculptAt, editH, edCover, edDisposeMesh, edBuildMesh
 
 ## 62_rails.js (76 lines)
 rails and boxes: Blender models + their slide line, ridden by railStep()
@@ -233,9 +233,9 @@ JUMP CUSTOMIZER: every kicker number grouped, presets, and a live flight preview
 an object's height change reaches its neighbours' meshes too, so rebuild everything it overlaps
 - functions: edRefresh, edRebuildAll, edPatchSoon, edState, edApply, edDefaults, edPush, edUndo, edRedo, edExport, edEnter, edExit, edPick, edPickObj, edSelBox, edBrushRing, edSculpt, edFrame, edPanel, edDelete
 
-## 67_editor_ghost_kick.js (49 lines)
+## 67_editor_ghost_kick.js (53 lines)
 editor placement ghost, edLoad (Baldy or test-map save), kicker speed checks (kickSweet auto sweet spot) and lip dye
-- functions: edGhostUpdate, edLoad, edSpeedCheck, kLandAng, kLandAng24, kickSweet, edLip
+- functions: edGhostUpdate, edLoad, edSpeedCheck, kLandAng, kLandAngAt, kLandAng24, kickSweet, edLip
 
 ## 68_hud_minimap.js (116 lines)
 HUD + minimap

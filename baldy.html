@@ -640,7 +640,7 @@ function samp4(A,x,z){ if(!A||(WLD.on&&!inB(x,z)))return 0;
   const i=gx|0,j=gz|0,fx=gx-i,fz=gz-j,k=j*RW+i;
   return ((A[k]*(1-fx)+A[k+1]*fx)*(1-fz)+(A[k+RW]*(1-fx)+A[k+RW+1]*fx)*fz)/255;}
 // groomed runs from OpenStreetMap pistes: 1 = groomed, ~0.5 = steep marked bump run, 0 = off-piste
-function GROOM(x,z){return WLD.on&&!inB(x,z)?regGroom(x,z):samp4(groomA,x,z);}
+function GROOM(x,z){const g=WLD.on&&!inB(x,z)?regGroom(x,z):samp4(groomA,x,z), p=kickPack(x,z); return p>0?Math.max(g,0.75+0.25*p):g;} // kickers are groomed (kickPack, 14), so offPiste, POW and CRUST are 0 there; never 0.28-0.72 (H reads that as a bump run)
 // forest canopy 0..1 from the aerial photo; falls back to ESA WorldCover cover if forest.png is missing
 function FOREST(x,z){return WLD.on&&!inB(x,z)?worldForest(x,z):forA?samp4(forA,x,z):COV(x,z);}
 // rock: steep lidar faces plus bare ground from ESA WorldCover
@@ -896,17 +896,31 @@ function kickerProfile(K,k){
   const k3=k2-K.Lw; if(k3<K.gap)return K.deck;                           // flat deck
   const k4=k3-K.gap, r=K.r||2.5, sl=K.deck/K.land;                            // rounded knuckle, then a steep landing
   const drop=k4<r?sl*k4*k4/(2*r):sl*(k4-r/2); const h=K.deck-drop;
-  // cut-in landing: the steep line keeps going K.cut below the natural slope, then the floor climbs back to it over K.Lr
-  // (gentle enough to stay downhill), so a long popped air still lands on the steep part instead of the flat bottom
+  // cut-in landing: the steep line runs K.Ls past the knuckle at full steepness, then a parabolic bottom K.Lb long eases it onto a
+  // floor K.cut below the natural slope, which climbs back to the slope over K.Lr (gentle enough to stay downhill). The bottom is a
+  // smooth max of the line and the floor that only touches |d|<K.kq (v28: the old hyperbola blend reached ~3x further up and took
+  // 4-5° off the spot popped airs land on, so they landed like a 1.5 m drop)
   const kb=(K.deck+K.cut)/sl+r/2, f=-K.cut*(1-sstep(kb-0.25*K.Lr,kb+K.Lr,k4));
-  const q=0.3+0.55*K.deck*K.deck, d=h-f, w=Math.sqrt(q); return f+Math.max(d,0)+(Math.sqrt(d*d+q)-Math.abs(d))/2*(1-sstep(1.5*w,3*w,Math.abs(d))); // rounded bottom ~8-12 m long on big jumps (was ~2 m: an overshoot met an abrupt 25° bend); exactly the landing line above it and the runout floor below it
+  const d=h-f, c=K.kq||1; return f+Math.max(d,0)+(Math.abs(d)<c?(c-Math.abs(d))**2/(4*c):0);
 }
-// landing cut-in depth (cut<0: auto 35% of the lip), runout length back up to the slope, side wall width from its steepness
-function kickCut(K,cut,wallAng,run,knuckle){K.cut=cut<0?+(0.45*K.lip).toFixed(2):cut; K.Lr=Math.max(4,K.cut*run); const sl=K.deck/K.land; // run 12: the floor climbs back at ~5-7° relative, still downhill on the park slope
+// landing: knuckle radius, full-steepness straight past the knuckle (Ls), parabolic bottom (Lb), and how deep it is cut into the slope
+// (cut<0: auto = just deep enough that the straight reaches Ls before the bottom starts, never under 45% of the lip), runout back up to the slope (run m per m of cut), side wall width
+function kickCut(K,cut,wallAng,run,knuckle,straight,bottom){const sl=K.deck/K.land;
   K.r=knuckle>0?knuckle:Math.max(2.5,0.8*K.lip); // knuckle radius grows with the jump: a short no-pop air on an XL still meets a rounded edge, not a corner
+  K.Ls=straight>0?straight:5.5+0.7*K.lip+0.35*Math.max(0,12-(K.nat==null?12:K.nat))+0.3*Math.max(0,K.gap-12); // popped airs at the sweet speed land 5-7.3 m past the knuckle on S..XL: keep them on the full slope with ~1.5 m to spare; on gentle ground (K.nat<12°) airs carry further down it, so it runs longer, and long-gap tables (fast) carry further too (v28b)
+  K.Lb=bottom>0?bottom:4+1.3*K.lip; // bottom 6-10 m long: ~14 m radius, an overshoot rides it out instead of slamming into a bend
+  const kq=c=>K.Lb*(sl+0.8*c/Math.max(4,c*run))/2; // half-height of the bottom blend for that cut (line slope + the floor's climb, spread over Lb)
+  if(cut<0){let c=0.45*K.lip; for(let i=0;i<12;i++)c=Math.max(0.45*K.lip,kq(c)+sl*(K.Ls-K.r/2)-K.deck); K.cut=+c.toFixed(2);} else K.cut=cut;
+  K.Lr=Math.max(4,K.cut*run); K.kq=kq(K.cut);
+  K.le=Math.max(K.r,Math.min(K.Ls,(K.deck+K.cut-K.kq)/sl+K.r/2))+0.4*K.Lb; // landing length past the knuckle: the straight plus the steep first part of the bottom
   K.end=K.Lt+K.Lw+K.gap+(K.deck+K.cut)/sl+K.r/2+K.Lr+8; K.ww=Math.max(0.8,1.5*Math.max(K.lip,K.cut)/Math.tan(wallAng*Math.PI/180));}
 // side wall falloff past the deck edge: rounded shoulder, straight-ish face, soft toe
 function kickWall(K,d){return 1-sstep(0,1,d/K.ww);}
+// v28b: a built kicker is packed, groomed snow. Baldy's park sits on lidar ground the snow model calls off-piste, so its landings were
+// 0.3-0.6 m of powder (skis sank ~14 cm into the XL landing and the landing ran soft). 1 on the run-in, ramp, deck, landing and runout
+// (plus 3 m past each side wall), easing to 0 over 4 m; GROOM, POW and CRUST use it.
+function kickPack(x,z){ if(typeof ED==='undefined'||!ED.grid||!ED.grid.size)return 0; const l=ED.grid.get(EDK(Math.floor(x/32),Math.floor(z/32))); if(!l)return 0; let p=0;
+  for(const o of l){if(o.t!=='kicker'||!o.K)continue; const K=o.K, [u,v]=edLocal(o,x,z), d=Math.max(-28-u,u-K.end,Math.abs(v)-K.hw-K.ww-3); if(d<4)p=Math.max(p,1-Math.max(0,d)/4);} return p;}
 // which kicker transition you are on: {K,u,ax,az} with u along the kicker and (ax,az) its direction, or null. Used to leave the lip at its real angle.
 const _kr={K:null,u:0,ax:0,az:1};
 function kickRampAt(x,z){
@@ -1058,7 +1072,9 @@ function tmStarts(){const s=i=>[TM.x0+(i+0.5)*TM.w,TM.top+12]; starts.summit=s(t
 // the test lanes' features are ordinary editor objects (F4 to move or tweak any of them)
 function tmSeed(){ED.objs.length=0; const add=(t,x,z,p,name)=>{const o={id:ED.nextId++,t,x,z,rot:0,name,p:Object.assign(edDefaults(t),p)}; ED.objs.push(o); return o;};
   const lx=i=>TM.x0+(i+0.5)*TM.w, pz=d=>TM.top+d, pk=tmIdx('Park'), cl=tmIdx('Cliffs');
-  [[1.6,24,5,10.5,'S'],[2.6,27,9,12,'M'],[3.6,30,13,14,'L'],[4.6,32,17,16,'XL']].forEach(([lip,ang,gap,vIn,n],k)=>add('kicker',lx(pk),pz(60+k*68),{lip,ang,gap,width:+(2*(4+lip*0.9)).toFixed(1),landAng:kLandAng(lip),vIn},'Test '+n));
+  // each kicker starts a full run-in (the 26 m speed-check zone) past the point where the one above has climbed back to the slope
+  // (v28: the cut-in landings are longer, and at a fixed 68 m the L runout still climbed under the XL speed check, slowing it ~0.4 m/s)
+  let d=50; [[1.6,24,5,10.5,'S'],[2.6,27,9,12,'M'],[3.6,30,13,14,'L'],[4.6,32,17,16,'XL']].forEach(([lip,ang,gap,vIn,n])=>{const o=add('kicker',lx(pk),pz(d),{lip,ang,gap,width:+(2*(4+lip*0.9)).toFixed(1),landAng:kLandAng(lip),vIn},'Test '+n); edDims(o); d+=Math.max(60,o.K.end-8+26);});
   [0,1,2,3,4,5,6].forEach((kind,k)=>add('rail',lx(pk)+(k%2?7:-7),pz(TM.len+30+k*22),{kind,follow:1},'Test rail '+kind));
   [[3,70],[6,170],[10,270]].forEach(([h,d])=>add('cliff',lx(cl),pz(d),{h,w:30,face:80,top:20},'Test cliff '+h+' m'));
   {const i=tmIdx('Superpipe'); add('pipe',lx(i),pz(12+edDefaults('pipe').entry+16),{len:150},'Test superpipe');}
@@ -1208,10 +1224,12 @@ addEventListener('resize',resize); resize(); setupPost();
 // Lifts: OSM aerialways (Dollar, Half Dollar, Quarter Dollar, Elkhorn, the carpets) joined to LIFTS here. Lodge + base village: world/osm.json buildings (25_towns).
 // The big-jump line sits where the real one is: the three big tables just skier's left of the Half Dollar chair, located from
 // the snow piles that outlast summer in the aerial photo. Small line + rails go in Prospector Park. All are editor objects (F4 / J).
-const DL={ver:5,
+const DL={ver:6,
   big:{pts:[[-114.34847,43.68824],[-114.34812,43.68870],[-114.34776,43.68915]], size:[[3.4,30,14],[3.8,31,16],[3.2,29,11]]}, // top to bottom: [lon,lat] pile centres, [lip m, lip deg, gap m]
   small:{run:'Prospector Park', size:[[1.4,24,4],[2.0,26,6],[2.6,27,9]]},
-  pipe:[-114.34805,43.68492], pipeLen:150, runIn:26}; // pipe: centre of the real 22 ft superpipe, laid down the fall line
+  pipe:[-114.34805,43.68492], pipeLen:150, runIn:22, lead:40}; // pipe: centre of the real 22 ft superpipe, laid down the fall line
+// lead: the big line starts this far above the top pile (v28b: cut-in landings are longer than the real tables, and at the
+// real spot the third table landed on the 2° flat by the lodge, where no run-in can reach its speed; 40 m up it lands on ~8°)
 // Dollar's chairs + carpets from OSM (Baldy's chairs already came from Overture in LIFTS)
 function dollarLifts(){ if(!WLD.osm)return; for(const L of WLD.osm.lifts){ if(!['chair_lift','magic_carpet','platter','rope_tow','gondola'].includes(L.c))continue;
   if(LIFTS.some(q=>q.n===L.n))continue; const a=L.p[0], b=L.p[L.p.length-1]; const [ax,az]=lonlat(a[1],a[0]), [bx,bz]=lonlat(b[1],b[0]);
@@ -1226,16 +1244,16 @@ function dollarStarts(){ if(!WLD.on)return; const top=LIFTS.find(l=>l.n==='Dolla
   if(top){const q=top.p[top.p.length-1], [x,z]=lonlat(q[1],q[0]), [dx,dz]=dlDown(x,z,10); starts.dollar=[x+dx*28,z+dz*28];}
   // big line: start 80 m above the top table, on the line itself (it runs NE down to the lodge), facing down it
   const [jx,jz]=lonlat(DL.big.pts[0][1],DL.big.pts[0][0]), [kx,kz]=lonlat(DL.big.pts[2][1],DL.big.pts[2][0]), l=Math.hypot(kx-jx,kz-jz), ux=(kx-jx)/l, uz=(kz-jz)/l;
-  starts.dollarPark=[jx-ux*80,jz-uz*80]; DL.lineDir=[ux,uz];
+  starts.dollarPark=[jx-ux*(80+DL.lead),jz-uz*(80+DL.lead)]; DL.lineDir=[ux,uz];
   if(hd){const q=hd.p[hd.p.length-1]; const [x,z]=lonlat(q[1],q[0]); starts.halfDollar=[x+4,z+4];}
   {const p=dlPipe(), b=edDefaults('pipe').entry+14; starts.dollarPipe=[p.x-p.dx*b,p.z-p.dz*b];}}
 function dollarSeed(){ if(!WLD.on)return; const add=(t,x,z,rot,p,name)=>{const o={id:ED.nextId++,t,x,z,rot,name,p:Object.assign(edDefaults(t),p)}; ED.objs.push(o); return o;};
   // big line: each pile is the whole table; the object starts at the foot of the take-off, a ramp + half a gap above the pile centre
   const P=DL.big.pts.map(([lon,lat])=>lonlat(lat,lon));
-  // the first table sits on the top pile; each next one starts a run-in (DL.runIn) past the end of the one before, down the same
-  // line (the real piles are ~58 m apart, but this game's tables with full landings are ~45 m long, so true spacing would stack them)
-  const [ax,az]=P[0], l=Math.hypot(P[2][0]-ax,P[2][1]-az), ux=(P[2][0]-ax)/l, uz=(P[2][1]-az)/l; let u=-(2*DL.big.size[0][0]/Math.tan(DL.big.size[0][1]*Math.PI/180)+DL.big.size[0][2]*0.5);
-  DL.big.size.forEach(([lip,ang,gap],k)=>{ const o=add('kicker',ax+ux*u,az+uz*u,Math.atan2(ux,uz),{lip,ang,gap,width:+(2*(4+lip*0.9)).toFixed(1),landAng:kLandAng(lip),vIn:14},'Dollar big '+(k+1)); edDims(o); u+=o.K.end+DL.runIn;});
+  // the first table starts DL.lead above the top pile; each next one starts a run-in (DL.runIn) past where the one before climbs back to the slope, down the same
+  // line (the real piles are ~58 m apart, but this game's cut-in tables are 55-70 m long, so true spacing would stack them)
+  const [ax,az]=P[0], l=Math.hypot(P[2][0]-ax,P[2][1]-az), ux=(P[2][0]-ax)/l, uz=(P[2][1]-az)/l; let u=-DL.lead-(2*DL.big.size[0][0]/Math.tan(DL.big.size[0][1]*Math.PI/180)+DL.big.size[0][2]*0.5);
+  DL.big.size.forEach(([lip,ang,gap],k)=>{ const o=add('kicker',ax+ux*u,az+uz*u,Math.atan2(ux,uz),{lip,ang,gap,width:+(2*(4+lip*0.9)).toFixed(1),landAng:kLandAng(lip),vIn:14},'Dollar big '+(k+1)); edDims(o); o.p.landAng=kLandAngAt(o); edDims(o); u+=o.K.end-8+DL.runIn;}); // K.end-8: where the runout has climbed back to the slope
   // small line + rails down Prospector Park (the real park run's name), spaced along its OSM line
   const r=dlRun(DL.small.run); if(r){const sg=r.segs.reduce((a,b)=>b.length>a.length?b:a), pts=[]; // resample every 4 m
     for(let i=1;i<sg.length;i++){const a=sg[i-1],b=sg[i],n=Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1])/4); for(let k=0;k<n;k++)pts.push([a[0]+(b[0]-a[0])*k/n,a[1]+(b[1]-a[1])*k/n]);}
@@ -3534,7 +3552,24 @@ function updateSkier(dt){
     const hl=sk.geometry.userData.len/2, nbB=(S.nb||0)*FEEL.nbBend, tail=S.revTail; // butter: the pressed end flexes flat onto the snow, the ski bows
     for(let i=0;i<a.count;i++){const u=b[i*3+2]/hl, pu=tail?-u:u; a.array[i*3+1]=b[i*3+1]+amp*u*u+(u>0?tipUp*u*u*u:0)+(pu>0?nbB*pu*pu*1.4:-nbB*0.25*(1-pu*pu));}
     a.needsUpdate=true;});
+  skiContact();
 }
+// skis never cut into firm snow: a landing squares up over ~0.2 s (FEEL.landAlign) and a straight ski spans a concave landing bottom,
+// so a tilted or spun landing put tips, tails or the downhill edge 10-15 cm under the snow. Lift the body by the deepest point of
+// either ski base (a few cached points along each edge) so you land on the tails or edges and rock flat instead.
+function skiContact(){
+  if(!(FEEL.skiContact>0)||S.crashed||S.rail||BOOT.on||CAR.in)return; if(!S.ground&&S.pos.y-H(S.pos.x,S.pos.z)>1)return; // also just off the snow: a bounce off a half-sideways landing came back down with a ski 12 cm under (v28b)
+  skier.updateMatrixWorld(true); const allow=0.01*FEEL.bite+(S.visSink||0)*FEEL.powSink+0.01*(FEEL.carveDepth||0)*(S.carveEng||0)+0.01; /* powder sink and any deliberate carve cut stay */ let worst=0;
+  for(const sk of skis){const g=sk.geometry, a=g.attributes.position, ud=g.userData;
+    if(!ud.cIdx){const b=ud.base, hl=ud.len/2, pick=[]; let x0=1e9,x1=-1e9; for(let i=0;i<a.count;i++){x0=Math.min(x0,b[i*3]); x1=Math.max(x1,b[i*3]);}
+      for(const u of [-0.95,-0.75,-0.5,-0.25,0,0.25,0.5,0.7,0.88])for(const xs of [x0,x1]){let bi=0,bd=1e9; for(let i=0;i<a.count;i++){const d=Math.abs(b[i*3+2]/hl-u)*4+Math.abs(b[i*3]-xs)/(x1-x0+1e-6)+b[i*3+1]*8; if(d<bd){bd=d;bi=i;}} pick.push(bi);}
+      ud.cIdx=pick;}
+    for(const i of ud.cIdx){_skc.fromBufferAttribute(a,i).applyMatrix4(sk.matrixWorld); const d=H(_skc.x,_skc.z)+fineSnow(_skc.x,_skc.z)+0.02-allow-_skc.y; if(d>worst)worst=d;}}
+  if(worst>0){skier.position.y+=Math.min(0.35,worst)*FEEL.skiContact; skier.updateMatrixWorld(true);}}
+const _skc=new THREE.Vector3();
+// its setting (registered here, not in 36_state_feel / 78_settings, so this merges cleanly with branches that edit those one-line tables)
+FEEL_DEF.skiContact=1; if(FEEL.skiContact==null)FEEL.skiContact=1;
+FEEL_UI.push(['skiContact','Landing: skis ride on top of firm snow while the body squares up (lifts you onto the tails or edges instead of through the snow; 0 = off)',0,1,0.05]);
 
 
 // ---------- wipeout body (Kyle roadmap: ragdoll + crash slow-mo) ----------
@@ -4143,7 +4178,7 @@ system('npc',{step:8,name:'NPC skiers on the runs',status:'live: skiers ski the 
 // ---------- EDITOR (F4 or menu): place cliffs, kickers, hills, rocks and trees; click any one to change just that one; sculpt the snow ----------
 // Every placed object is its own record {id,t,x,z,rot,p}; its height is added straight into H(), so the physics rides exactly what you built.
 const ED_TYPES={
-  kicker:{n:'Kicker',crisp:true,p:{lip:[2.6,0.5,10,0.1,'Lip height (m)'],ang:[28,10,45,1,'Takeoff angle (°)'],gap:[9,0,45,0.5,'Deck length (m)'],width:[8,3,30,0.5,'Width (m)'],landAng:[20,6,30,0.5,'Landing steepness (°)'],vIn:[0,0,30,0.5,'Run-in speed check (m/s, 0 = off)'],auto:[1,0,1,1,'Speed check fits itself to this jump (1 = on, 0 = use the number above)'],knuckle:[-1,-1,8,0.1,'Knuckle radius (m, -1 = auto 0.8 × lip)'],cut:[-1,-1,5,0.1,'Landing cut into the slope (m, -1 = auto 45% of lip)'],cutRun:[12,6,30,1,'Cut-in runout (m of runout per m of cut)'],wallAng:[58,25,80,1,'Side wall steepness (°)']}},
+  kicker:{n:'Kicker',crisp:true,p:{lip:[2.6,0.5,10,0.1,'Lip height (m)'],ang:[28,10,45,1,'Takeoff angle (°)'],gap:[9,0,45,0.5,'Deck length (m)'],width:[8,3,30,0.5,'Width (m)'],landAng:[20,6,30,0.5,'Landing steepness (°)'],vIn:[0,0,30,0.5,'Run-in speed check (m/s, 0 = off)'],auto:[1,0,1,1,'Speed check fits itself to this jump (1 = on, 0 = use the number above)'],knuckle:[-1,-1,8,0.1,'Knuckle radius (m, -1 = auto 0.8 × lip)'],cut:[-1,-1,8,0.1,'Landing cut into the slope (m, -1 = auto: deep enough for the straight and the bottom)'],straight:[-1,-1,30,0.5,'Landing straight past the knuckle (m, -1 = auto 5.5 + 0.7 × lip)'],bottom:[-1,-1,30,0.5,'Landing bottom length (m, -1 = auto 4 + 1.3 × lip)'],cutRun:[-1,-1,30,1,'Landing runout climb (m of runout per m of cut, -1 = auto from the slope: the climb back stays ~3° downhill)'],wallAng:[58,25,80,1,'Side wall steepness (°)']}},
   cliff:{n:'Cliff',crisp:true,p:{h:[8,1,40,0.5,'Drop height (m)'],w:[22,4,140,1,'Width (m)'],face:[78,40,89,1,'Face steepness (°)'],top:[22,4,120,1,'Top length (m)'],rough:[0.5,0,1,0.05,'Rock roughness'],curve:[0,-1,1,0.05,'Lip curve']}},
   hill:{n:'Hill / pillow',p:{h:[3,-12,25,0.1,'Height (m, below 0 = hole)'],r:[10,2,90,0.5,'Radius (m)'],sharp:[1,0.3,3,0.05,'Shape (round to pointy)'],stretch:[1,0.3,4,0.05,'Stretch']}},
   rock:{n:'Rock',p:{size:[2,0.4,12,0.1,'Size (m)'],tall:[0.8,0.3,2.5,0.05,'Height ratio'],seed:[1,1,99,1,'Shape']}},
@@ -4155,8 +4190,13 @@ const ED={on:false,objs:[],nextId:1,sel:null,tool:'select',mode:'raise',brushR:1
   cam:{x:0,y:0,z:0,yaw:0,pitch:-0.35},keys:{},drag:null,dirty:0,patchT:0,wasRunning:false};
 const EDK=(i,j)=>(i+4096)*8192+(j+4096);
 function edLocal(o,x,z){const dx=x-o.x,dz=z-o.z,s=Math.sin(o.rot),c=Math.cos(o.rot);return [dx*s+dz*c,dx*c-dz*s];} // u along the object's facing, v across
+// runout climb for a kicker on this slope (m of runout per m of cut): steep enough to keep the landing compact, gentle enough that the
+// floor climbing back up to the slope still leaves ~3° of fall (v28: a flat 12 made big landings ~20 m longer than they need on 18° Baldy)
+function kickAutoRun(o,K){const s=Math.sin(o.rot||0), c=Math.cos(o.rot||0), u=K.Lt+K.Lw+K.gap; let t=NaN;
+  try{t=(Hb(o.x+s*u,o.z+c*u)-Hb(o.x+s*(u+30),o.z+c*(u+30)))/30;}catch(e){}
+  K.nat=isFinite(t)?Math.atan(t)*57.3:12; return isFinite(t)?Math.max(5,Math.min(12,1/Math.max(1e-3,t-0.0524))):12;} // K.nat: the slope (deg) under the landing, for kickCut's auto straight
 function edDims(o){const p=o.p;
-  if(o.t==='kicker'){const K=o.K||(o.K={}); const t=Math.tan(p.ang*Math.PI/180); K.lip=p.lip;K.Lt=2*p.lip/t;K.deck=p.lip*0.9;K.Lw=1.2;K.gap=p.gap;K.land=K.deck/Math.tan(p.landAng*Math.PI/180);K.hw=p.width/2;kickCut(K,p.cut==null?-1:p.cut,p.wallAng||58,p.cutRun||12,p.knuckle);K.vs=0;
+  if(o.t==='kicker'){const K=o.K||(o.K={}); const t=Math.tan(p.ang*Math.PI/180); K.lip=p.lip;K.Lt=2*p.lip/t;K.deck=p.lip*0.9;K.Lw=1.2;K.gap=p.gap;K.land=K.deck/Math.tan(p.landAng*Math.PI/180);K.hw=p.width/2;kickCut(K,p.cut==null?-1:p.cut,p.wallAng||58,p.cutRun>0?p.cutRun:kickAutoRun(o,K),p.knuckle,p.straight,p.bottom);K.vs=0;
     o.box=[-1,K.end-5,-(K.hw+K.ww+0.2),K.hw+K.ww+0.2]; o.R=Math.hypot(K.end,K.hw+K.ww+0.4)+2;}
   else if(o.t==='cliff'){const f=p.h/Math.tan(p.face*Math.PI/180), ramp=p.h*3, e=Math.max(4,p.h*0.8); o.c={f,ramp,e}; o.box=[-p.top-ramp-2,Math.max(2,f*0.3)+2,-(p.w/2+e+1),p.w/2+e+1]; o.R=Math.hypot(p.top+ramp+3,p.w/2+e+2)+2;}
   else if(o.t==='hill'){o.R=p.r*Math.max(1,p.stretch)+2;}
@@ -4349,7 +4389,7 @@ function seedRails(){if(ED.railSeeded||!LINES||!LINES.runs)return; const add=(ru
 // The preview flies a rider off the lip with the game's own gravity, drag and pop: straight at the sweet-spot speed (green), fully popped (blue),
 // and fully popped at the speed check's speed + JC.over (orange, too fast). Each arc reports air time, peak height and how hard it lands
 // (equivalent fall height: the drop you would feel landing on flat ground; under 1.5 m reads as smooth).
-const JC={over:2, popCrouch:1, spring:1.25, lines:[], groups:[['Takeoff',['lip','ang']],['Deck + knuckle',['gap','width','knuckle']],['Landing',['landAng','cut','cutRun']],['Run-in speed check',['vIn','auto']],['Side walls',['wallAng']]],
+const JC={over:2, popCrouch:1, spring:1.25, lines:[], groups:[['Takeoff',['lip','ang']],['Deck + knuckle',['gap','width','knuckle']],['Landing',['landAng','straight','bottom','cut','cutRun']],['Run-in speed check',['vIn','auto']],['Side walls',['wallAng']]],
   presets:{'Small':{lip:1.6,ang:24,gap:5,width:9},'Medium':{lip:2.6,ang:27,gap:9,width:12},'Large':{lip:3.6,ang:30,gap:13,width:14},'XL':{lip:4.6,ang:32,gap:17,width:16},'Pro 20 m':{lip:5.2,ang:33,gap:20,width:18},'Step-down (flat lip)':{lip:1.2,ang:18,gap:3,width:10}}};
 // flight off kicker o at lip speed v (m/s along the lip) with a pop of `pop` m/s square to the flight; returns {pts,air,peak,land,efh}
 function jcFly(o,v,pop){const K=o.K, ax=Math.sin(o.rot), az=Math.cos(o.rot), P=u=>[o.x+ax*u,o.z+az*u], hb=u=>{const [x,z]=P(u); return H(x,z)-editH(x,z)-parkH(x,z);};
@@ -4366,7 +4406,7 @@ function jcLipV(o,vIn){const K=o.K, vs=kickSweet(o); return Math.sqrt(Math.max(1
 function jcPop(){return (1.4+2.8*JC.popCrouch)*SK.pop*FEEL.pop*FEEL.lipPop*JC.spring;} // JC.spring: the ramp loads the skis, so a pop off a lip springs ~25% harder (fitted on 18 real jumps)
 function jcClear(){for(const l of JC.lines){scene.remove(l); l.geometry.dispose();} JC.lines.length=0;}
 function jcUpdate(o){jcClear(); const box=document.getElementById('jcread'); if(!o||o.t!=='kicker'||!ED.on){if(box)box.innerHTML=''; return;}
-  o.K.vs=0; const vs=kickSweet(o), vLip=jcLipV(o,vs), K=o.K, kn=K.Lt+K.Lw+K.gap, le=kn+(K.deck+K.cut)/(K.deck/K.land)+K.r/2;
+  o.K.vs=0; const vs=kickSweet(o), vLip=jcLipV(o,vs), K=o.K, kn=K.Lt+K.Lw+K.gap, le=kn+K.le;
   const runs=[['Straight, sweet speed',jcFly(o,vLip,0),0x2fae4a],['Full pop',jcFly(o,vLip,jcPop()),0x2b6fd6],['Full pop, '+JC.over+' m/s too fast',jcFly(o,jcLipV(o,vs+JC.over),jcPop()),0xff7a1a]];
   for(const [,r,col] of runs){const l=new THREE.Line(new THREE.BufferGeometry().setFromPoints(r.pts),new THREE.LineBasicMaterial({color:col,depthTest:false,transparent:true,opacity:0.95})); l.renderOrder=999; scene.add(l); JC.lines.push(l);}
   const grade=e=>e<1.5?'smooth':e<2.5?'firm':'hard', where=u=>u<kn?'on the deck':u<kn+K.r?'on the knuckle':u<=le?'on the landing':'past the landing';
@@ -4375,7 +4415,7 @@ function jcUpdate(o){jcClear(); const box=document.getElementById('jcread'); if(
 // customizer section of the editor panel for a selected kicker: presets + readout box (the rows themselves come from ED_TYPES, grouped)
 function jcPanel(o,pr){const box=document.createElement('div'); box.className='jcbox';
   const ps=document.createElement('div'); ps.className='edrow jcpre'; ps.innerHTML='<span class="eyebrow">Presets</span>';
-  for(const [n,v] of Object.entries(JC.presets)){const b=document.createElement('button'); b.className='ghost'; b.textContent=n; b.onclick=()=>{edPush(); Object.assign(o.p,v,{landAng:kLandAng(v.lip),cut:-1,knuckle:-1}); edRefresh(o); edPanel();}; ps.appendChild(b);}
+  for(const [n,v] of Object.entries(JC.presets)){const b=document.createElement('button'); b.className='ghost'; b.textContent=n; b.onclick=()=>{edPush(); Object.assign(o.p,v,{landAng:kLandAng(v.lip),cut:-1,knuckle:-1,straight:-1,bottom:-1}); edRefresh(o); edPanel();}; ps.appendChild(b);}
   const rd=document.createElement('div'); rd.id='jcread'; box.appendChild(ps); box.appendChild(rd); pr.appendChild(box); jcUpdate(o);}
 // J while riding: open the editor on the nearest kicker ahead of you (within 120 m), seen from the side
 function jcOpenAhead(){if(!hgt||!ED.objs)return; let best=null,bd=1e9; const fx=Math.sin(S.psi), fz=Math.cos(S.psi);
@@ -4536,7 +4576,7 @@ function edGhostUpdate(){const placing=ED.on&&ED_TYPES[ED.tool]&&ED.mouse&&!ED.d
     geo=new THREE.BufferGeometry(); geo.setAttribute('position',new THREE.BufferAttribute(pos,3)); geo.setIndex(idx);}
   geo.computeVertexNormals(); edGhostM=new THREE.Mesh(geo,edGhostMat); edGhostM.renderOrder=8; edGhostM.castShadow=true; scene.add(edGhostM);}
 
-function edLoad(){let s=null; try{s=localStorage.getItem((TESTMAP?'baldy.edits.test'+TM.ver:'baldy.edits'));}catch(e){} if(s){edApply(s); let mig=0; for(const o of ED.objs)if(o.t==='kicker'&&o.p&&(o.p.landAng===13||o.p.landAng===kLandAng24(o.p.lip))&&o.p.landAng!==kLandAng(o.p.lip)){o.p.landAng=kLandAng(o.p.lip); mig=1;} if(mig){edRebuildAll(); edSave();}} // v24: landings were 13° (thudding); 20° matches the flight
+function edLoad(){let s=null; try{s=localStorage.getItem((TESTMAP?'baldy.edits.test'+TM.ver:'baldy.edits'));}catch(e){} if(s){edApply(s); let mig=0; for(const o of ED.objs)if(o.t==='kicker'&&o.p&&(o.p.landAng===13||o.p.landAng===kLandAng24(o.p.lip))&&o.p.landAng!==kLandAng(o.p.lip)){o.p.landAng=kLandAng(o.p.lip); mig=1;} for(const o of ED.objs)if(o.t==='kicker'&&o.p&&o.p.cutRun===12){o.p.cutRun=-1; mig=1;} if(mig){edRebuildAll(); edSave();}} // v24: landings were 13° (thudding); 20° matches the flight. v28: cutRun 12 was the old fixed default, now -1 = auto from the slope
   if(TESTMAP&&!ED.parkSeeded){tmSeed(); edRebuildAll(); edSave();}
   if(!ED.parkSeeded&&parkDir){const rot=Math.atan2(parkDir[0],parkDir[1]);
     for(const K of KICK){const o={id:ED.nextId++,t:'kicker',x:PARK.a[0]+parkDir[0]*K.u0,z:PARK.a[1]+parkDir[1]*K.u0,rot,name:'Park '+K.n,p:Object.assign(edDefaults('kicker'),{lip:K.lip,ang:K.ang,gap:K.gap,width:+(2*(4+K.lip*0.9)).toFixed(1),landAng:kLandAng(K.lip),vIn:K.vIn})}; ED.objs.push(o);}
@@ -4550,9 +4590,13 @@ function edSpeedCheck(x,z){ if(!ED.grid.size)return 0; const l=ED.grid.get(EDK(M
 // sweet-spot run-in speed: flies a rider off this lip (same gravity and air drag as the game) and finds the speed that lands a bit past the knuckle without popping, so a pop still lands in the landing
 // landing steepness that suits a jump's size: bigger jumps fly steeper, so their landings are steeper (relative to the slope they sit on)
 function kLandAng(lip){return Math.round(Math.min(32,Math.max(18,13+4.2*lip))*2)/2;} // v25: big jumps need big-jump landings (M 24°, L 28°, XL 32°): popped 2 s airs come down at ~30°, so the landing matches the flight
+// v28b: the preset is tuned on 12-20° slopes. The landing angle is measured from the slope, so on gentle ground (Dollar's bottom table sits
+// on ~7°) the landing came out ~18° flatter than the flight and popped airs landed like a 1.2-1.4 m drop: add back what the slope lacks under 12° (kickCut also runs the straight longer there)
+function kLandAngAt(o){const K=o.K, s=Math.sin(o.rot), c=Math.cos(o.rot), u=K.Lt+K.Lw+K.gap; let t=NaN; try{t=(Hb(o.x+s*u,o.z+c*u)-Hb(o.x+s*(u+15),o.z+c*(u+15)))/15;}catch(e){}
+  const a=isFinite(t)?Math.atan(t)*57.3:12; return Math.round(Math.min(34,kLandAng(K.lip)+Math.max(0,12-a))*2)/2;}
 function kLandAng24(lip){return Math.round(Math.min(23,Math.max(14,10+2.8*lip))*2)/2;}
 function kickSweet(o){const K=o.K; if(K.vs)return K.vs; const ax=Math.sin(o.rot), az=Math.cos(o.rot), P=u=>[o.x+ax*u,o.z+az*u], hb=u=>{const [x,z]=P(u); return H(x,z)-editH(x,z)-parkH(x,z);}, hf=u=>{const [x,z]=P(u); return H(x,z);};
-  const sl=(hb(K.Lt+0.5)-hb(K.Lt-1.5))/2, m=sl+2*K.lip/K.Lt, c=1/Math.hypot(1,m), y0=hb(K.Lt)+K.lip, kn=K.Lt+K.Lw+K.gap, want=kn+0.3+Math.min(2.5,0.28*K.land)+1.1*Math.max(0,K.lip-1.6); // bigger jumps lose more on the long ramp than the simple flight below models (fitted on both maps) // a straight air with no pop lands just past the rounded knuckle, so a popped one still lands on the steep part
+  const sl=(hb(K.Lt+0.5)-hb(K.Lt-1.5))/2, m=sl+2*K.lip/K.Lt, c=1/Math.hypot(1,m), y0=hb(K.Lt)+K.lip, kn=K.Lt+K.Lw+K.gap, want=kn+0.3+Math.min(2.5,0.28*K.land)+1.1*Math.max(0,K.lip-1.6)+Math.max(0,0.8*(K.r||2.5)-2.2); // bigger jumps lose more on the long ramp than the simple flight below models (fitted on both maps) // a straight air with no pop lands just past the rounded knuckle (v28b: big knuckles (radius over 2.75 m) push it further, to where the big knuckles are steep enough that an XL straight air lands like a 0.7 m drop, not 1.1-1.4), so a popped one still lands on the steep part
   const pv=0;
   const fly=v=>{let u=K.Lt,y=y0,vu=v*c-pv*m*c,vy=v*m*c+pv*c; const h=1/120; for(let t=0;t<6;t+=h){const sp=Math.hypot(vu,vy), d=dragK()*sp*h; vu-=vu*d; vy-=vy*d+g*h; u+=vu*h; y+=vy*h; if(u>K.Lt+K.Lw&&y<=hf(u))return u;} return u;};
   let lo=2,hi=35; for(let i=0;i<30;i++){const mid=(lo+hi)/2; if(fly(mid)<want)lo=mid; else hi=mid;}
@@ -5054,7 +5098,7 @@ document.getElementById('go-car').onclick=()=>{start('car'); carEnter();};
 document.getElementById('go-round').onclick=()=>start('round');
 document.getElementById('go-park').onclick=()=>start('park');
 document.getElementById('go-powder').onclick=()=>start('powder');
-
+FEEL_GROUPS['Snow contact'].push('skiContact'); // v28 landing ski contact (own line so it merges cleanly with other branches' group edits)
 // ---------- menu tabs, customizer, ski picker, 3D preview ----------
 const TABS=['rider','skis'];
 function showTab(t){TABS.forEach(x=>{document.getElementById('t-'+x).setAttribute('aria-selected',x===t);document.getElementById('p-'+x).hidden=x!==t;});try{localStorage.setItem('baldy.tab',t);}catch(e){}}
