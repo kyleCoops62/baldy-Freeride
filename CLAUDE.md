@@ -1,5 +1,6 @@
 # CLAUDE.md (Baldy Freeride)
 1st: read GAME_PLAN.md. After each milestone: update its D/P/T statuses. Don't reread chat history.
+Handoff: docs/HANDOFF.md = state of every workstream + Kyle's rules + a paste-in start prompt. Every PR updates its workstream's line there (same PR).
 Artifact: https://claude.ai/artifact/XqXMXpAHfuhJAAUKacQFFF (publish baldy.html + files map below).
 ## Source layout (Kyle 11-24: modular, never rely on memory for where things are)
 - EDIT src/, NEVER baldy.html by hand. `python3 tools/build.py` concatenates src/page.html + src/style.css + src/js/NN_*.js (name order) into baldy.html (one ES module, shared scope), runs node --check, and regenerates CODEMAP.md (every file's functions/state/settings). Commit src/, baldy.html and CODEMAP.md together.
