@@ -15,21 +15,9 @@ function distToLifts(x,z){let best=1e9;for(const L of liftW){for(let i=0;i<L.p.l
 function pickVariant(alt,R){const r=R(); if(r<0.04)return 9+(r<0.02?0:1);
   let sp; const q=R(); if(alt>2550)sp=q<0.85?0:1; else if(alt>2150)sp=q<0.45?0:q<0.9?1:2; else sp=q<0.5?2:1;
   return sp*3+Math.floor(R()*3);}
-function branchTexture(){
-  const W2=512,H2=256,cv=document.createElement('canvas');cv.width=W2;cv.height=H2;const c=cv.getContext('2d');const R=rng(91);
-  const greens=['#26472f','#2d5538','#36623f','#20402a','#3d6b45','#30573a','#456f48'];
-  c.lineCap='round';
-  // main stem
-  c.strokeStyle='#4a3b2a';c.lineWidth=5;c.beginPath();c.moveTo(0,H2/2);c.quadraticCurveTo(W2*0.5,H2/2-6,W2,H2/2+4);c.stroke();
-  for(let i=0;i<46;i++){const t=i/46, x0=t*W2*0.96, y0=H2/2-6*Math.sin(t*Math.PI)+4*t;
-    for(const side of [-1,1]){const len=(1-t*0.75)*H2*0.46*(0.75+0.5*R()), ang=side*(0.55+0.35*R());
-      const x1=x0+Math.cos(ang)*len*0.8, y1=y0+Math.sin(ang)*len;
-      c.strokeStyle='#3d3022';c.lineWidth=2;c.beginPath();c.moveTo(x0,y0);c.lineTo(x1,y1);c.stroke();
-      // needles along the twig
-      for(let k=0;k<22;k++){const u=k/22, nx=x0+(x1-x0)*u, ny=y0+(y1-y0)*u, nl=13+R()*10, na=ang+(R()<0.5?-1:1)*(0.9+R()*0.5);
-        c.strokeStyle=greens[(R()*greens.length)|0];c.lineWidth=3;c.beginPath();c.moveTo(nx,ny);c.lineTo(nx+Math.cos(na)*nl,ny+Math.sin(na)*nl);c.stroke();}}
-    for(let k=0;k<6;k++){const nl=10+R()*8,na=(R()-0.5)*3; c.strokeStyle=greens[(R()*greens.length)|0];c.lineWidth=2.2;c.beginPath();c.moveTo(x0,y0);c.lineTo(x0+Math.cos(na)*nl,y0+Math.sin(na)*nl);c.stroke();}}
-  const t=new THREE.CanvasTexture(cv); t.colorSpace=THREE.SRGBColorSpace; t.anisotropy=8; t.generateMipmaps=true; return t;}
+// needle branch cards: tex/needles.webp, rendered from Blender geometry (tools/blender/make_textures.py): three 512 x 256 strips,
+// v 0-1/3 subalpine fir (short dense blue-green), 1/3-2/3 Douglas fir (flat feathery sprays), 2/3-1 lodgepole pine (bottlebrush tufts)
+function branchTexture(){ const t=texLoader.load('tex/needles.webp'); t.colorSpace=THREE.SRGBColorSpace; t.anisotropy=8; t.generateMipmaps=true; return t;}
 function treeGeometry(v){
   const R=rng(500+v*17), P=[],Nn=[],U=[],idx=[];
   const snag=v>=9, sp=snag?-1:Math.floor(v/3);
@@ -61,7 +49,7 @@ function treeGeometry(v){
         const b=P.length/3; const fold=w*0.2; const nrm=up.clone().multiplyScalar(0.55).addScaledVector(dir,0.45); nrm.y+=0.25; nrm.normalize();
         // 6 vertices: base L/C/R, tip L/C/R, centre ridge raised for volume
         for(const [q,pt] of [[0,p0],[1,p1]])for(const s2 of [-1,0,1]){const pp=pt.clone().addScaledVector(side,s2*w*(q?0.5:0.22)).addScaledVector(up,s2===0?fold:0);
-          P.push(pp.x,pp.y,pp.z); Nn.push(nrm.x,nrm.y,nrm.z); U.push(q?0.98:0.02,0.5+s2*0.5);}
+          P.push(pp.x,pp.y,pp.z); Nn.push(nrm.x,nrm.y,nrm.z); U.push(q?0.98:0.02,(sp+0.5+s2*0.47)/3);} // needles.webp: one strip per species
         idx.push(b,b+3,b+1,b+1,b+3,b+4,b+1,b+4,b+2,b+2,b+4,b+5);}}
     // leader at the top
     }

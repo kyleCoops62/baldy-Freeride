@@ -1,0 +1,475 @@
+# Map textures for Baldy Freeride, built in headless Blender (Kyle 11-26: "remake all of the textures for the map on blender").
+#
+# Each texture is a procedural shader-node material (4D Noise / Voronoi on a torus so every map tiles seamlessly) that
+# Cycles bakes to images: height (and albedo / alpha where needed). Tangent-space normal maps (OpenGL, +Y up, as three.js
+# reads them) are made from the baked height with a periodic central difference, in real units (metres of height over
+# metres of tile), so each map's bumps have a physical size. No photos or downloaded textures.
+#
+#   python3 -m pip install bpy        (Blender 5.3 as a Python module)
+#   python3 tools/blender/make_textures.py [name ...]      (no names = all; RES=n halves/doubles the bake size)
+#   -> tex/*.webp, tools/blender/out/textures/*.png previews (lit spheres + flat lit tiles)
+import bpy, os, sys, math, time
+import numpy as np
+from PIL import Image
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.dirname(os.path.dirname(HERE))
+TEXD = os.path.join(ROOT, 'tex')
+PREV = os.path.join(HERE, 'out', 'textures')
+TAU = 2 * math.pi
+
+
+# ------------------------------------------------------------------ scene + bake
+def reset():
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    sc = bpy.context.scene
+    sc.render.engine = 'CYCLES'
+    sc.cycles.device = 'CPU'
+    sc.cycles.samples = 4
+    sc.cycles.use_denoising = False
+    sc.render.bake.margin = 0
+    bpy.ops.mesh.primitive_plane_add(size=1)
+    return bpy.context.active_object
+
+
+class NG:
+    """Small helper to wire shader nodes from Python."""
+    def __init__(self, mat):
+        mat.use_nodes = True
+        self.mat = mat; self.nt = mat.node_tree; self.nt.nodes.clear(); self.x = 0
+
+    def n(self, kind, *ins, **kw):
+        nd = self.nt.nodes.new(kind); nd.location = (self.x, 0); self.x += 30
+        for k, v in kw.items():
+            if hasattr(nd, k) and not isinstance(v, (bpy.types.NodeSocket,)): setattr(nd, k, v)
+        for i, v in enumerate(ins): self.set(nd.inputs[i], v)
+        return nd
+
+    def set(self, sock, v):
+        if isinstance(v, bpy.types.NodeSocket): self.nt.links.new(v, sock)
+        elif isinstance(v, bpy.types.Node): self.nt.links.new(v.outputs[0], sock)
+        elif v is not None: sock.default_value = v
+
+    def m(self, op, a, b=0.0, c=0.0):
+        nd = self.nt.nodes.new('ShaderNodeMath'); nd.operation = op; nd.location = (self.x, 0); self.x += 30
+        self.set(nd.inputs[0], a); self.set(nd.inputs[1], b)
+        if len(nd.inputs) > 2: self.set(nd.inputs[2], c)
+        return nd.outputs[0]
+
+    # arithmetic sugar
+    def add(self, *xs):
+        o = xs[0]
+        for x in xs[1:]: o = self.m('ADD', o, x)
+        return o
+    def mul(self, a, b): return self.m('MULTIPLY', a, b)
+    def sub(self, a, b): return self.m('SUBTRACT', a, b)
+    def mix(self, a, b, t): return self.add(a, self.mul(self.sub(b, a), t))
+    def clamp01(self, a): return self.m('MINIMUM', self.m('MAXIMUM', a, 0.0), 1.0)
+    def smooth(self, e0, e1, x):
+        t = self.clamp01(self.m('DIVIDE', self.sub(x, e0), e1 - e0))
+        return self.mul(self.mul(t, t), self.sub(3.0, self.mul(t, 2.0)))
+
+    def uv(self):
+        tc = self.n('ShaderNodeTexCoord'); sp = self.n('ShaderNodeSeparateXYZ', tc.outputs['UV'])
+        return sp.outputs[0], sp.outputs[1]
+
+    def torus(self, u, v, ru=1.0, rv=1.0, off=(0, 0, 0, 0)):
+        """Seamless 4D coordinates for (u,v) in [0,1): two circles, radius ru (around u) and rv (around v).
+        A noise Scale s then gives s*ru*2pi features across the tile in u (s*rv*2pi in v)."""
+        au = self.mul(u, TAU); av = self.mul(v, TAU)
+        x = self.add(self.mul(self.m('COSINE', au), ru), off[0]); y = self.add(self.mul(self.m('SINE', au), ru), off[1])
+        z = self.add(self.mul(self.m('COSINE', av), rv), off[2]); w = self.add(self.mul(self.m('SINE', av), rv), off[3])
+        vec = self.n('ShaderNodeCombineXYZ', x, y, z).outputs[0]
+        return vec, w
+
+    def noise(self, vec, w, scale, detail=4.0, rough=0.5, lac=2.0, dist=0.0, ntype='FBM'):
+        nd = self.nt.nodes.new('ShaderNodeTexNoise'); nd.noise_dimensions = '4D'; nd.noise_type = ntype; nd.normalize = True
+        nd.location = (self.x, 0); self.x += 30
+        self.set(nd.inputs['Vector'], vec); self.set(nd.inputs['W'], w); self.set(nd.inputs['Scale'], scale)
+        self.set(nd.inputs['Detail'], detail); self.set(nd.inputs['Roughness'], rough); self.set(nd.inputs['Lacunarity'], lac)
+        self.set(nd.inputs['Distortion'], dist)
+        return nd.outputs['Fac']
+
+    def voronoi(self, vec, w, scale, feature='F1', metric='EUCLIDEAN', rand=1.0, out='Distance'):
+        nd = self.nt.nodes.new('ShaderNodeTexVoronoi'); nd.voronoi_dimensions = '4D'; nd.feature = feature; nd.distance = metric
+        nd.location = (self.x, 0); self.x += 30
+        self.set(nd.inputs['Vector'], vec); self.set(nd.inputs['W'], w); self.set(nd.inputs['Scale'], scale); self.set(nd.inputs['Randomness'], rand)
+        return nd.outputs[out]
+
+    def emit(self, sock):
+        em = self.n('ShaderNodeEmission'); self.set(em.inputs['Color'], sock); em.inputs['Strength'].default_value = 1.0
+        out = self.n('ShaderNodeOutputMaterial'); self.nt.links.new(em.outputs[0], out.inputs['Surface'])
+        return em
+
+
+def bake(plane, build, res, channels=('h',), samples=4):
+    """build(g) -> dict channel -> socket (float or colour). Returns dict channel -> np array top-down (res,res[,3])."""
+    mat = bpy.data.materials.new('bake'); g = NG(mat)
+    socks = build(g)
+    em = g.emit(None)
+    plane.data.materials.clear(); plane.data.materials.append(mat)
+    img_node = g.nt.nodes.new('ShaderNodeTexImage'); g.nt.nodes.active = img_node
+    bpy.context.scene.cycles.samples = samples
+    out = {}
+    for ch in channels:
+        s = socks[ch]
+        if s.type == 'VALUE':
+            cv = g.n('ShaderNodeCombineXYZ', s, s, s); g.nt.links.new(cv.outputs[0], em.inputs['Color'])
+        else:
+            g.nt.links.new(s, em.inputs['Color'])
+        im = bpy.data.images.new('b_' + ch, res, res, alpha=False, float_buffer=True); im.colorspace_settings.name = 'Non-Color'
+        img_node.image = im
+        t = time.time()
+        bpy.ops.object.bake(type='EMIT')
+        a = np.empty(res * res * 4, np.float32); im.pixels.foreach_get(a); a = a.reshape(res, res, 4)[::-1, :, :3]
+        out[ch] = a[..., 0].copy() if s.type == 'VALUE' else a.copy()
+        print('   baked', ch, res, '%.1fs' % (time.time() - t), 'range', round(float(out[ch].min()), 3), round(float(out[ch].max()), 3))
+        bpy.data.images.remove(im)
+    bpy.data.materials.remove(mat)
+    return out
+
+
+# ------------------------------------------------------------------ image helpers
+def normal_map(h, tile_m, amp_m=1.0, tile_v=None):
+    """h: top-down height (any units) * amp_m = metres. Tile covers tile_m (u) x tile_v (v) metres. OpenGL tangent normal."""
+    tile_v = tile_v or tile_m
+    r, c = h.shape; hm = h * amp_m
+    dhdu = (np.roll(hm, -1, 1) - np.roll(hm, 1, 1)) / (2 * tile_m / c)
+    dhdv = -(np.roll(hm, -1, 0) - np.roll(hm, 1, 0)) / (2 * tile_v / r)  # rows run down = -v
+    n = np.stack([-dhdu, -dhdv, np.ones_like(hm)], -1); n /= np.linalg.norm(n, axis=-1, keepdims=True)
+    return n * 0.5 + 0.5
+
+
+def norm01(a):
+    a = a - a.min(); return a / (a.max() + 1e-9)
+
+
+def save(name, rgb, q=90, lossless=False, size=None, mode='RGB'):
+    a = np.clip(rgb, 0, 1)
+    im = Image.fromarray((a * 255 + 0.5).astype(np.uint8), mode if a.ndim == 3 else 'L')
+    if size and im.size != (size, size): im = im.resize((size, size), Image.LANCZOS)
+    p = os.path.join(TEXD, name)
+    im.save(p, quality=q, method=6, lossless=lossless)
+    print('  ->', name, im.size, os.path.getsize(p) // 1024, 'KB')
+    return p
+
+
+def lit_preview(nrm, name, albedo=None, tiles=2):
+    """Flat lit tile (low sun from the upper left) + 2x2 tiling check, for the eye."""
+    n = nrm * 2 - 1; L = np.array([-0.55, 0.45, 0.70]); L /= np.linalg.norm(L)
+    d = np.clip((n * L).sum(-1), 0, 1) * 0.85 + 0.15
+    rgb = (albedo if albedo is not None else np.full(n.shape, 0.92)) * d[..., None]
+    rgb = np.tile(rgb, (tiles, tiles, 1))
+    os.makedirs(PREV, exist_ok=True)
+    Image.fromarray((np.clip(rgb, 0, 1) * 255).astype(np.uint8)).save(os.path.join(PREV, name + '.png'))
+
+
+# ------------------------------------------------------------------ the textures
+# Each entry: res, tile size in metres (what one repeat covers in the game), build(g) -> sockets, finish(arrays) -> files.
+
+def t_snow(P):
+    """Base snow (18_terrain_mesh normalMap, uv = world/5 -> one tile = 5 m): wind-packed swells a few cm high with
+    soft scallops, plus millimetre grain. Replaces the old canvas noise."""
+    def build(g):
+        u, v = g.uv(); vec, w = g.torus(u, v, 1, 1)
+        swell = g.noise(vec, w, 0.9, 3, 0.45)                       # ~6 swells across 5 m
+        scal = g.voronoi(vec, w, 2.2, 'SMOOTH_F1')                   # soft wind scallops
+        grain = g.noise(vec, w, 22.0, 6, 0.6)                        # surface grain
+        return {'h': g.add(g.mul(swell, 1.0), g.mul(scal, 0.35), g.mul(grain, 0.08))}
+    h = bake(P, build, RES(512))['h']
+    n = normal_map(norm01(h), 5.0, 0.05)
+    save('n_snow.webp', n, q=92); lit_preview(n, 'n_snow')
+
+
+def t_glint(P):
+    """Sparkle mask (emissiveMap of the snow, repeat = 5 m): a few hundred ice crystals, each its own brightness.
+    (4D Voronoi points rarely sit right on the 2D torus slice, so the crystals are the closest 1.5% of F1, picked after the bake.)"""
+    def build(g):
+        u, v = g.uv(); vec, w = g.torus(u, v, 1, 1)
+        d = g.voronoi(vec, w, 14.0, 'F1')
+        r = g.n('ShaderNodeSeparateColor', g.voronoi(vec, w, 14.0, 'F1', out='Color')).outputs[0]
+        return {'d': d, 'r': r}
+    o = bake(P, build, RES(256), channels=('d', 'r'), samples=16)
+    t = np.percentile(o['d'], 1.5)
+    dot = np.clip(1 - o['d'] / t, 0, 1) ** 0.5 * (o['r'] > 0.35)
+    save('snow_glint.webp', dot * (0.55 + 0.45 * o['r']), q=95)
+
+
+def t_cord(P):
+    """Groomer corduroy (cuv = world metres -> one tile = 1 m): 16 tiller ribs per metre running along +z, rounded crests and
+    sharp finger-cut troughs about 1 cm deep, a slight meander, tiller comb scratches and grain."""
+    def build(g):
+        u, v = g.uv(); vec, w = g.torus(u, v, 1, 1)
+        mean = g.mul(g.sub(g.noise(vec, w, 0.6, 2, 0.4), 0.5), 0.16)        # gentle meander (in rib widths)
+        ph = g.add(g.mul(u, 16.0), mean)
+        s = g.m('SINE', g.mul(ph, TAU))
+        rib = g.m('POWER', g.mul(g.add(s, 1.0), 0.5), 0.4)                  # broad crest, narrow trough
+        rid = g.m('FRACT', g.mul(g.m('SINE', g.mul(g.m('FLOOR', g.add(ph, 0.5)), 12.9898)), 437.585))
+        rib = g.mul(rib, g.add(0.8, g.mul(rid, 0.35)))                   # each tiller finger cuts its own depth
+        comb = g.mul(g.m('SINE', g.mul(g.add(g.mul(u, 128.0), g.mul(mean, 8.0)), TAU)), 0.025)
+        crumb = g.mul(g.noise(vec, w, 30.0, 5, 0.55), 0.18)                 # set-up snow crumbs
+        wear = g.mul(g.noise(vec, w, 2.0, 3, 0.5), 0.25)                    # ridges flattened in places
+        return {'h': g.add(g.mul(rib, g.sub(1.0, wear)), comb, crumb)}
+    h = bake(P, build, RES(512))['h']
+    n = normal_map(norm01(h), 1.0, 0.011)
+    save('n_cord.webp', n, q=92); lit_preview(n, 'n_cord')
+
+
+def t_ripple(P):
+    """Wind ripples / sastrugi off-piste (tile = 11.1 m): asymmetric drift ridges (gentle windward side, steep lee) bent by
+    the wind, 4-8 cm, with a second smaller set across them and fine grain."""
+    def build(g):
+        u, v = g.uv(); vec, w = g.torus(u, v, 1, 1)
+        bend = g.mul(g.sub(g.noise(vec, w, 0.7, 3, 0.5, dist=0.6), 0.5), 2.2)
+        ph = g.add(g.mul(v, 7.0), g.mul(u, 2.0), bend)                     # ridges ~1.5 m apart, slanted
+        f = g.m('FRACT', ph)
+        saw = g.sub(0.5, g.mul(g.m('COSINE', g.mul(g.m('POWER', f, 1.9), TAU)), 0.5))   # slow windward rise, steeper lee, no seam
+        ridge = g.mul(saw, g.add(0.5, g.mul(g.noise(vec, w, 1.4, 2, 0.5), 0.9)))
+        ph2 = g.add(g.mul(v, 23.0), g.mul(u, -5.0), g.mul(bend, 1.6))
+        small = g.mul(g.sub(0.5, g.mul(g.m('COSINE', g.mul(g.m('POWER', g.m('FRACT', ph2), 1.6), TAU)), 0.5)), 0.15)
+        grain = g.mul(g.noise(vec, w, 40.0, 5, 0.55), 0.05)
+        return {'h': g.add(ridge, small, grain)}
+    h = bake(P, build, RES(512))['h']
+    n = normal_map(norm01(h), 11.1, 0.07)
+    save('n_ripple.webp', n, q=92); lit_preview(n, 'n_ripple')
+
+
+def t_crust(P):
+    """Wind crust / refrozen snow (tile 4 m): polygonal crust plates with raised cracked rims and pitted sun cups."""
+    def build(g):
+        u, v = g.uv(); vec, w = g.torus(u, v, 1, 1)
+        e = g.voronoi(vec, w, 1.6, 'DISTANCE_TO_EDGE')
+        rim = g.sub(1.0, g.smooth(0.0, 0.06, e))
+        cup = g.noise(vec, w, 7.0, 3, 0.5)
+        grain = g.noise(vec, w, 28.0, 6, 0.6)
+        return {'h': g.add(g.mul(rim, 0.35), g.mul(cup, 0.6), g.mul(grain, 0.12), g.mul(g.noise(vec, w, 1.2, 3), 0.5))}
+    h = bake(P, build, RES(512))['h']
+    n = normal_map(norm01(h), 4.0, 0.03)
+    save('n_crust.webp', n, q=92); lit_preview(n, 'n_crust')
+
+
+def _facets(n, cells, seed, tilt=1.0, stretch=1.0):
+    """Tileable angular facets: periodic Voronoi in numpy where every cell is a flat plane tilted its own way (a fractured
+    block face). Returns (height, gap) where gap = F2 - F1 (0 on a joint). stretch > 1 makes cells long in x."""
+    R = np.random.default_rng(seed); pts = R.random((cells, 2)); grad = R.normal(0, tilt, (cells, 2)); lift = R.random(cells)
+    y, x = np.mgrid[0:n, 0:n] / n
+    f1 = np.full((n, n), 9.0); f2 = np.full((n, n), 9.0); h = np.zeros((n, n))
+    for i, (px, py) in enumerate(pts):
+        dx = x - px; dx -= np.round(dx); dy = y - py; dy -= np.round(dy)
+        d = np.sqrt((dx / stretch) ** 2 + dy * dy)
+        m1 = d < f1; f2 = np.where(m1, f1, np.minimum(f2, d))
+        h = np.where(m1, grad[i, 0] * dx + grad[i, 1] * dy + lift[i] * 0.25 / math.sqrt(cells), h); f1 = np.where(m1, d, f1)
+    return h, f2 - f1
+
+
+def t_rock(P):
+    """Cliff faces (snow shader: world/5*0.6, projected straight down -> one tile = 8.3 m; also the boulders' fallback).
+    Bald Mountain's Milligen / Wood River argillite and quartzite breaks into sharp angular blocks: big tilted facets (~1.5 m),
+    a finer set on top (~40 cm), open joints between them, then grit and weathering pits baked from Blender noise nodes.
+    The facets are a tileable numpy Voronoi (Blender's own Voronoi can't tile flat planes); bedding bands come from the terrain
+    colour, which already stripes rock by height (a top-down projection can't draw horizontal beds)."""
+    def build(g):
+        u, v = g.uv(); vec, w = g.torus(u, v, 1, 1)
+        return {'h': g.add(g.noise(vec, w, 16.0, 7, 0.62), g.mul(g.noise(vec, w, 3.0, 4, 0.55), 0.8))}
+    res = RES(512)
+    grit = norm01(bake(P, build, res)['h'])
+    big, gb = _facets(res, 34, 5, 0.9, 1.6)
+    small, gs = _facets(res, 260, 6, 0.6, 1.3)
+    jb = np.clip(gb / 0.012, 0, 1) ** 0.6; js = np.clip(gs / 0.006, 0, 1) ** 0.6
+    h = (big + small * 0.2) * jb + (jb - 1) * 0.03 + (js - 1) * 0.0025 + grit * 0.01
+    n = normal_map(h, 1.0, 1.0)                       # facets are already in tile units: slopes of ~0.9 = 40-45 deg block faces
+    save('n_rock.webp', n, q=92); lit_preview(n, 'n_rock', albedo=np.full(n.shape, 0.45))
+
+
+def t_bark(P):
+    """Conifer bark (trunk uv: u around half the trunk, v = 1.5 m up): Douglas fir's thick corky plates split by deep
+    vertical furrows that branch and rejoin, plates cross-checked and flaking."""
+    def build(g):
+        u, v = g.uv(); vec, w = g.torus(u, v, 1, 0.35)
+        wob = g.mul(g.sub(g.noise(vec, w, 1.0, 3, 0.5, dist=0.4), 0.5), 1.4)
+        ph = g.add(g.mul(u, 7.0), wob)
+        f = g.m('FRACT', ph)
+        furrow = g.m('POWER', g.m('SINE', g.mul(f, math.pi)), 0.45)             # ridge 1, furrow floor 0
+        cvec, cw = g.torus(u, v, 1, 0.22, off=(1.3, 2.2, 0.4, 0.9))
+        chk = g.voronoi(cvec, cw, 2.2, 'DISTANCE_TO_EDGE')
+        plates = g.smooth(0.0, 0.08, chk)
+        flake = g.noise(vec, w, 9.0, 6, 0.6)
+        return {'h': g.add(g.mul(furrow, g.add(0.65, g.mul(plates, 0.35))), g.mul(flake, 0.15))}
+    h = bake(P, build, RES(512))['h']
+    n = normal_map(norm01(h), 1.0, 0.05, tile_v=1.5)
+    save('n_bark.webp', n, q=92); lit_preview(n, 'n_bark', albedo=np.full(n.shape, 0.4))
+
+
+def t_water(P):
+    """River surface (uv: u = metres along the flow, v = 0..1 across): riffles stretched along the current, small chop."""
+    def build(g):
+        u, v = g.uv(); vec, w = g.torus(u, v, 1, 2.5)
+        a = g.noise(vec, w, 1.2, 4, 0.55, dist=0.5)
+        b = g.noise(vec, w, 4.0, 4, 0.5)
+        return {'h': g.add(a, g.mul(b, 0.3))}
+    h = bake(P, build, RES(256))['h']
+    n = normal_map(norm01(h), 1.0, 0.03, tile_v=6.0)
+    save('n_water.webp', n, q=92); lit_preview(n, 'n_water', albedo=np.full(n.shape, 0.3))
+
+
+# ------------------------------------------------------------------ needle branch cards (rendered geometry)
+# Card space (22_trees): u 0 at the trunk -> 1 at the tip, v across 0..1 (stem at 0.5). One 512 x 256 strip per species,
+# stacked in tex/needles.webp: row 0 (bottom, v 0-1/3) subalpine fir, row 1 Douglas fir, row 2 lodgepole pine.
+SPECIES = [
+    # subalpine fir: short dense blue-green needles that sweep up and forward, crowded twigs, narrow spray
+    dict(name='subalpine fir', seed=11, twigs=60, tw_len=(0.50, 0.12), tw_ang=(0.80, 0.25), n_per=56, n_len=(0.05, 0.012),
+         n_w=0.011, n_ang=(0.45, 0.35), tuft=0.0, cols=[(0.10, 0.20, 0.17), (0.13, 0.25, 0.20), (0.16, 0.29, 0.24), (0.08, 0.16, 0.13)],
+         stem=(0.24, 0.20, 0.16)),
+    # Douglas fir: flat feathery sprays, soft yellow-green to dark green needles all round the twig, long side twigs that branch again
+    dict(name='Douglas fir', seed=23, twigs=44, tw_len=(0.62, 0.16), tw_ang=(0.95, 0.25), n_per=60, n_len=(0.055, 0.015),
+         n_w=0.011, n_ang=(1.1, 0.35), tuft=0.0, sub=True, cols=[(0.16, 0.25, 0.12), (0.20, 0.31, 0.14), (0.13, 0.21, 0.11), (0.24, 0.33, 0.16)],
+         stem=(0.30, 0.22, 0.15)),
+    # lodgepole pine: needles in pairs, long and yellow-green, crowded into bottlebrush tufts at the twig ends; bare twig behind
+    dict(name='lodgepole pine', seed=37, twigs=26, tw_len=(0.55, 0.12), tw_ang=(0.85, 0.3), n_per=110, n_len=(0.10, 0.02),
+         n_w=0.0095, n_ang=(0.9, 0.5), tuft=0.55, cols=[(0.22, 0.30, 0.12), (0.27, 0.35, 0.14), (0.18, 0.26, 0.11), (0.30, 0.37, 0.17)],
+         stem=(0.36, 0.27, 0.19)),
+]
+
+
+def _spray(sp):
+    """2D geometry for one branch: returns (stem quads, needle quads) as lists of 4 (x, y, z) + colour."""
+    R = np.random.default_rng(sp['seed']); stem, ndl = [], []
+    def quad(lst, p, d, l, w0, w1, col, z):
+        d = d / np.linalg.norm(d); n = np.array([-d[1], d[0]]); q = p + d * l
+        if max(abs(p[1]), abs(q[1])) > 0.485 or max(p[0], q[0]) > 1.99: return      # stay inside the card (no straight cut edges)
+        lst.append(([(*(p - n * w0 / 2), z), (*(p + n * w0 / 2), z), (*(q + n * w1 / 2), z), (*(q - n * w1 / 2), z)], col))
+    def needles_along(a, b, frac0, count, side_scale=1.0):
+        d = b - a; L = np.linalg.norm(d); dn = d / L; nrm = np.array([-dn[1], dn[0]])
+        for _ in range(count):
+            t = frac0 + (1 - frac0) * R.random(); p = a + d * t
+            s = 1 if R.random() < 0.5 else -1
+            ang = sp['n_ang'][0] + R.normal(0, sp['n_ang'][1])
+            nd = dn * math.cos(ang) + nrm * s * math.sin(ang) * side_scale
+            col = np.array(sp['cols'][R.integers(len(sp['cols']))]) * (0.85 + 0.3 * R.random())
+            quad(ndl, p, nd, max(0.012, sp['n_len'][0] + R.normal(0, sp['n_len'][1])), sp['n_w'], sp['n_w'] * 0.35, col, R.random() * 0.02)
+    # main stem: base (x=0) to tip (x=1.96), a slight bow
+    pts = [np.array([x, 0.03 * math.sin(x * 1.6)]) for x in np.linspace(0, 1.96, 24)]
+    for i in range(len(pts) - 1):
+        w = 0.022 * (1 - i / 24) + 0.006; quad(stem, pts[i], pts[i + 1] - pts[i], np.linalg.norm(pts[i + 1] - pts[i]), w, w * 0.92, np.array(sp['stem']), -0.01)
+    for i in range(sp['twigs']):
+        t = (i + R.random() * 0.6) / sp['twigs']; x0 = 0.06 + t * 1.86; p0 = np.array([x0, 0.03 * math.sin(x0 * 1.6)])
+        for s in (-1, 1):
+            if R.random() < 0.12: continue
+            L = max(0.1, (sp['tw_len'][0] * (1 - t * 0.62)) + R.normal(0, sp['tw_len'][1] * 0.4))
+            ang = sp['tw_ang'][0] + R.normal(0, sp['tw_ang'][1] * 0.5)
+            d = np.array([math.cos(ang), s * math.sin(ang)]); p1 = p0 + d * L
+            quad(stem, p0, d, L, 0.008, 0.004, np.array(sp['stem']) * 0.9, -0.005)
+            if sp['tuft'] > 0:
+                needles_along(p0, p1, sp['tuft'], sp['n_per'])
+                needles_along(p0, p0 + (p1 - p0) * 1.12, 0.92, sp['n_per'] // 3)            # tip brush
+            else:
+                needles_along(p0, p1, 0.04, sp['n_per'])
+                if sp.get('sub'):
+                    for k in range(3):                                                   # Douglas fir side twigs
+                        tt = 0.25 + 0.22 * k + R.random() * 0.1; q0 = p0 + (p1 - p0) * tt
+                        sa = ang + s * (0.7 + R.random() * 0.3) * (1 if R.random() < 0.5 else -1)
+                        q1 = q0 + np.array([math.cos(sa), s * abs(math.sin(sa))]) * L * 0.35
+                        quad(stem, q0, q1 - q0, np.linalg.norm(q1 - q0), 0.004, 0.002, np.array(sp['stem']) * 0.9, -0.004)
+                        needles_along(q0, q1, 0.05, sp['n_per'] // 2)
+        # needles on the leader itself
+        needles_along(p0, p0 + np.array([0.05, 0]), 0, 4)
+    return stem, ndl
+
+
+def _render_spray(sp, W=1024, Hh=512):
+    reset(); bpy.data.objects.remove(bpy.context.active_object)
+    sc = bpy.context.scene; sc.cycles.samples = 48; sc.render.film_transparent = True
+    sc.render.resolution_x, sc.render.resolution_y = W, Hh; sc.view_settings.view_transform = 'Standard'
+    stem, ndl = _spray(sp)
+    for nm, quads, rough in (('stem', stem, 0.9), ('ndl', ndl, 0.6)):
+        verts, faces, cols = [], [], []
+        for q, c in quads:
+            b = len(verts); verts += q; faces.append((b, b + 1, b + 2, b + 3)); cols += [tuple(c) + (1,)] * 4
+        me = bpy.data.meshes.new(nm); me.from_pydata(verts, [], faces); me.update()
+        ca = me.color_attributes.new('col', 'FLOAT_COLOR', 'POINT'); ca.data.foreach_set('color', np.array(cols, np.float32).ravel())
+        ob = bpy.data.objects.new(nm, me); sc.collection.objects.link(ob)
+        mt = bpy.data.materials.new(nm); g = NG(mt)
+        attr = g.n('ShaderNodeVertexColor'); attr.layer_name = 'col'
+        bs = g.n('ShaderNodeBsdfPrincipled'); g.set(bs.inputs['Base Color'], attr.outputs['Color']); bs.inputs['Roughness'].default_value = rough
+        out = g.n('ShaderNodeOutputMaterial'); g.nt.links.new(bs.outputs[0], out.inputs['Surface']); ob.data.materials.append(mt)
+    cam = bpy.data.cameras.new('cam'); cam.type = 'ORTHO'; cam.ortho_scale = 2.0
+    co = bpy.data.objects.new('cam', cam); co.location = (1.0, 0.0, 5.0); sc.collection.objects.link(co); sc.camera = co
+    wd = bpy.data.worlds.new('w'); wd.use_nodes = True; wd.node_tree.nodes['Background'].inputs[1].default_value = 0.9; sc.world = wd
+    sun = bpy.data.lights.new('sun', 'SUN'); sun.energy = 1.2; so = bpy.data.objects.new('sun', sun); so.rotation_euler = (0.35, 0.25, 0); sc.collection.objects.link(so)
+    path = os.path.join(PREV, 'spray_%d.png' % sp['seed']); os.makedirs(PREV, exist_ok=True)
+    sc.render.filepath = path; bpy.ops.render.render(write_still=True)
+    return np.asarray(Image.open(path).convert('RGBA').resize((512, 256), Image.LANCZOS)).astype(np.float32) / 255
+
+
+def t_needles(P):
+    rows = [_render_spray(sp) for sp in SPECIES]
+    atlas = np.concatenate(rows[::-1], 0)        # image top = last species (v near 1)
+    rgb = atlas[..., :3] / np.maximum(atlas[..., 3:], 1e-3)      # un-premultiply so alpha-tested edges keep their colour
+    rgb = np.where(atlas[..., 3:] > 0.02, np.clip(rgb, 0, 1), 0.08)
+    a = atlas[..., 3]
+    im = Image.fromarray((np.dstack([rgb, a]) * 255 + 0.5).astype(np.uint8), 'RGBA')
+    p = os.path.join(TEXD, 'needles.webp'); im.save(p, quality=92, method=6)
+    print('  -> needles.webp', im.size, os.path.getsize(p) // 1024, 'KB')
+    bg = np.ones_like(rgb) * np.array([0.85, 0.9, 0.97]); Image.fromarray(((rgb * a[..., None] + bg * (1 - a[..., None])) * 255).astype(np.uint8)).save(os.path.join(PREV, 'needles.png'))
+
+
+# ------------------------------------------------------------------ sky light (scene.environment, 16_render_setup)
+def _old_sky_level():
+    try:
+        d = np.asarray(Image.open(os.path.join(TEXD, 'sky_rgbe.png')).convert('RGB')).astype(np.float32)
+        H = d.shape[0] // 2; v = d[:H] * (2.0 ** (d[H:, :, 0] - 128) / 255)[..., None]
+        sky = v[H // 2:].reshape(-1, 3); lum = sky @ [0.2126, 0.7152, 0.0722]
+        return float(np.mean(lum[lum < np.percentile(lum, 99.5)]))
+    except Exception: return 1.0
+
+
+def t_sky(P):
+    """Clear winter sky over Sun Valley (multiple-scattering Nishita model at Baldy's 2,500 m, dry air, low haze, sun ~28 deg
+    up) over a snowfield, rendered by Cycles through an equirectangular camera. No sun disc: the game's own sun light makes
+    the highlight, so reflections don't show a second sun. Stored as RGBE in a PNG (top half mantissa, bottom half exponent,
+    rows from straight down to straight up) at the old sky's brightness."""
+    target = 0.439       # mean sky-hemisphere radiance of the old Poly Haven sky (by _old_sky_level), so lighting levels stay put
+    bpy.data.objects.remove(P)
+    sc = bpy.context.scene; sc.cycles.samples = 64
+    sc.render.resolution_x, sc.render.resolution_y = 1024, 512; sc.view_settings.view_transform = 'Standard'
+    sc.render.image_settings.file_format = 'OPEN_EXR'; sc.render.image_settings.color_depth = '32'
+    wd = bpy.data.worlds.new('w'); wd.use_nodes = True; nt = wd.node_tree; sc.world = wd
+    sk = nt.nodes.new('ShaderNodeTexSky'); sk.sky_type = 'MULTIPLE_SCATTERING'; sk.sun_disc = False
+    sk.sun_elevation = math.radians(28); sk.sun_rotation = math.radians(160); sk.altitude = 2500
+    sk.air_density = 0.9; sk.aerosol_density = 0.35; sk.ozone_density = 1.0
+    nt.links.new(sk.outputs[0], nt.nodes['Background'].inputs[0])
+    # snowfield below the horizon, lit by the same sun, gently rolling so the ground isn't a mirror-flat colour
+    bpy.ops.mesh.primitive_plane_add(size=40000); gp = bpy.context.active_object; gp.location.z = -60
+    mt = bpy.data.materials.new('snow'); g = NG(mt); bs = g.n('ShaderNodeBsdfPrincipled')
+    bs.inputs['Base Color'].default_value = (0.82, 0.86, 0.92, 1); bs.inputs['Roughness'].default_value = 0.8
+    out = g.n('ShaderNodeOutputMaterial'); g.nt.links.new(bs.outputs[0], out.inputs['Surface']); gp.data.materials.append(mt)
+    # sun on the snow ~3x the skylight (clear day), so the snowfield reads bright and neutral, not sky-blue
+    sun = bpy.data.lights.new('sun', 'SUN'); sun.energy = 20.0; sun.color = (1.0, 0.97, 0.92); so = bpy.data.objects.new('sun', sun); sc.collection.objects.link(so)
+    so.rotation_euler = (math.radians(90 - 28), 0, math.radians(160))
+    cam = bpy.data.cameras.new('cam'); cam.type = 'PANO'; cam.panorama_type = 'EQUIRECTANGULAR'
+    co = bpy.data.objects.new('cam', cam); co.rotation_euler = (math.radians(90), 0, 0); sc.collection.objects.link(co); sc.camera = co
+    path = os.path.join(PREV, 'sky.exr'); os.makedirs(PREV, exist_ok=True); sc.render.filepath = path
+    bpy.ops.render.render(write_still=True)
+    im = bpy.data.images.load(path); a = np.empty(1024 * 512 * 4, np.float32); im.pixels.foreach_get(a)
+    a = a.reshape(512, 1024, 4)[:, :, :3]                      # Blender rows: bottom (down) first = what the game wants
+    a = a.reshape(256, 2, 512, 2, 3).mean((1, 3))
+    lum = a[128:].reshape(-1, 3) @ [0.2126, 0.7152, 0.0722]; a *= target / max(1e-6, float(lum.mean()))
+    m = np.maximum(a.max(-1), 1e-9); E = np.clip(np.ceil(np.log2(m)) + 128, 0, 255)
+    mant = np.clip(np.round(a / (2.0 ** (E - 128))[..., None] * 255), 0, 255)
+    png = np.concatenate([mant, np.dstack([E, E, E])], 0).astype(np.uint8)
+    Image.fromarray(png).save(os.path.join(TEXD, 'sky_rgbe.png'), optimize=True)
+    print('  -> sky_rgbe.png', png.shape, 'sky mean', round(target, 3), os.path.getsize(os.path.join(TEXD, 'sky_rgbe.png')) // 1024, 'KB')
+    ldr = np.clip(a / (1 + a), 0, 1) ** (1 / 2.2)
+    Image.fromarray((ldr[::-1] * 255).astype(np.uint8)).save(os.path.join(PREV, 'sky.png'))
+
+
+TEXTURES = {'snow': t_snow, 'glint': t_glint, 'cord': t_cord, 'ripple': t_ripple, 'crust': t_crust, 'rock': t_rock,
+            'bark': t_bark, 'water': t_water, 'needles': t_needles, 'sky': t_sky}
+SCALE = float(os.environ.get('RES', '1'))
+def RES(n): return int(n * SCALE)
+
+
+if __name__ == '__main__':
+    names = [a for a in sys.argv[1:] if not a.startswith('-')] or list(TEXTURES)
+    for nm in names:
+        print('==', nm); P = reset(); TEXTURES[nm](P)

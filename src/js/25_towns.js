@@ -176,7 +176,7 @@ varying vec3 vWuv; varying vec2 vWmt; varying vec3 vTw;`)
   road.customProgramCacheKey=()=>'townRoad';
   const bank=new THREE.MeshStandardMaterial({vertexColors:true,roughness:0.95,envMapIntensity:0.6});
   // river water: dark, glassy, slowly moving ripples (the normal map scrolls downstream along the ribbon's u)
-  const nW=ntex('n_ripple'); nW.repeat.set(1,1); const water=new THREE.MeshStandardMaterial({color:0x1d3a40,roughness:0.08,metalness:0.0,normalMap:nW,normalScale:new THREE.Vector2(0.45,0.45),envMapIntensity:1.2});
+  const nW=ntex('n_water'); nW.repeat.set(1,1); const water=new THREE.MeshStandardMaterial({color:0x1d3a40,roughness:0.08,metalness:0.0,normalMap:nW,normalScale:new THREE.Vector2(0.45,0.45),envMapIntensity:1.2});
   water.onBeforeCompile=sh=>{sh.uniforms.uFlow=TT.flow; sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nuniform float uFlow;').replace('#include <uv_vertex>','#include <uv_vertex>\n #ifdef USE_NORMALMAP\n vNormalMapUv=(modelMatrix*vec4(position,1.0)).xz*0.07+vec2(uFlow*0.6,uFlow);\n #endif');};
   water.customProgramCacheKey=()=>'riverWater';
   return {wall,roof,road,bank,water};}

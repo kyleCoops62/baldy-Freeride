@@ -1340,25 +1340,11 @@ function dollarSeed(){ if(!WLD.on)return; const add=(t,x,z,rot,p,name)=>{const o
   {const p=dlPipe(), o=add('pipe',p.x,p.z,p.rot,{len:DL.pipeLen},'Dollar superpipe'); edDims(o);}
   ED.dollarSeeded=DL.ver;}
 // snow surface textures, generated once: a tileable crust/ripple normal map and a sparse glitter map
-function periodicNoiseTex(size,cells,oct){
-  const h=new Float32Array(size*size);
-  for(let o=0;o<oct;o++){const c=cells<<o, amp=1/(1<<o), R=rng(7+o), lat=new Float32Array(c*c); for(let i=0;i<c*c;i++)lat[i]=R();
-    for(let y=0;y<size;y++)for(let x=0;x<size;x++){const fx=x/size*c, fy=y/size*c, xi=fx|0, yi=fy|0, u=fx-xi, v=fy-yi, su=u*u*(3-2*u), sv=v*v*(3-2*v);
-      const a=lat[yi*c+xi], b=lat[yi*c+(xi+1)%c], cc=lat[((yi+1)%c)*c+xi], d=lat[((yi+1)%c)*c+(xi+1)%c];
-      h[y*size+x]+=amp*((a*(1-su)+b*su)*(1-sv)+(cc*(1-su)+d*su)*sv);}}
-  return h;
-}
+// Blender-baked (tools/blender/make_textures.py): base snow normal (wind-packed swells + grain, one tile = 5 m) and the
+// ice-crystal sparkle mask. Loaded with texLoader below (declared later in this file, so this is a function).
 function makeSnowTextures(){
-  const S2=256, h=periodicNoiseTex(S2,4,5), cv=document.createElement('canvas'); cv.width=cv.height=S2;
-  const cx=cv.getContext('2d'), img=cx.createImageData(S2,S2);
-  for(let y=0;y<S2;y++)for(let x=0;x<S2;x++){
-    const dx=(h[y*S2+(x+1)%S2]-h[y*S2+(x+S2-1)%S2])*2.2, dy=(h[((y+1)%S2)*S2+x]-h[((y+S2-1)%S2)*S2+x])*2.2;
-    const l=Math.hypot(dx,dy,1), k=(y*S2+x)*4; img.data[k]=(-dx/l*0.5+0.5)*255; img.data[k+1]=(-dy/l*0.5+0.5)*255; img.data[k+2]=(1/l*0.5+0.5)*255; img.data[k+3]=255;}
-  cx.putImageData(img,0,0);
-  const nt=new THREE.CanvasTexture(cv); nt.wrapS=nt.wrapT=THREE.RepeatWrapping; nt.colorSpace=THREE.NoColorSpace; nt.anisotropy=8;
-  const sc=document.createElement('canvas'); sc.width=sc.height=256; const sx=sc.getContext('2d'); sx.fillStyle='#000'; sx.fillRect(0,0,256,256);
-  const R=rng(99); for(let i=0;i<260;i++){const v=150+R()*105|0; sx.fillStyle=`rgb(${v},${v},${v})`; sx.fillRect(R()*256|0,R()*256|0,1,1);}
-  const st=new THREE.CanvasTexture(sc); st.wrapS=st.wrapT=THREE.RepeatWrapping; st.magFilter=THREE.LinearFilter;
+  const nt=texLoader.load('tex/n_snow.webp'); nt.wrapS=nt.wrapT=THREE.RepeatWrapping; nt.colorSpace=THREE.NoColorSpace; nt.anisotropy=8;
+  const st=texLoader.load('tex/snow_glint.webp'); st.wrapS=st.wrapT=THREE.RepeatWrapping; st.magFilter=THREE.LinearFilter; st.colorSpace=THREE.NoColorSpace;
   return {nt,st};
 }
 let snowMat=null;
@@ -1389,7 +1375,7 @@ function buildTerrain(){
   const T=makeSnowTextures();
   snowMat=new THREE.MeshStandardMaterial({vertexColors:true,roughness:0.82,metalness:0,normalMap:T.nt,normalScale:new THREE.Vector2(0.7,0.7),
     emissive:0xffffff,emissiveMap:T.st,emissiveIntensity:0.22,envMapIntensity:0.6});
-  // blend CC0 normal maps per surface: corduroy on groomers, wind ripples off-piste, rock on cliffs
+  // blend the Blender-baked normal maps per surface: corduroy on groomers, wind ripples off-piste, rock on cliffs
   snowMat.onBeforeCompile=sh=>{
     sh.uniforms.tCord={value:TX.cord}; sh.uniforms.tRock={value:TX.rock}; sh.uniforms.tRip={value:TX.rip};
     sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute vec3 surf; attribute vec2 cuv; varying vec3 vSurf; varying vec2 vCuv; varying vec2 vWuv;')
@@ -1726,21 +1712,9 @@ function distToLifts(x,z){let best=1e9;for(const L of liftW){for(let i=0;i<L.p.l
 function pickVariant(alt,R){const r=R(); if(r<0.04)return 9+(r<0.02?0:1);
   let sp; const q=R(); if(alt>2550)sp=q<0.85?0:1; else if(alt>2150)sp=q<0.45?0:q<0.9?1:2; else sp=q<0.5?2:1;
   return sp*3+Math.floor(R()*3);}
-function branchTexture(){
-  const W2=512,H2=256,cv=document.createElement('canvas');cv.width=W2;cv.height=H2;const c=cv.getContext('2d');const R=rng(91);
-  const greens=['#26472f','#2d5538','#36623f','#20402a','#3d6b45','#30573a','#456f48'];
-  c.lineCap='round';
-  // main stem
-  c.strokeStyle='#4a3b2a';c.lineWidth=5;c.beginPath();c.moveTo(0,H2/2);c.quadraticCurveTo(W2*0.5,H2/2-6,W2,H2/2+4);c.stroke();
-  for(let i=0;i<46;i++){const t=i/46, x0=t*W2*0.96, y0=H2/2-6*Math.sin(t*Math.PI)+4*t;
-    for(const side of [-1,1]){const len=(1-t*0.75)*H2*0.46*(0.75+0.5*R()), ang=side*(0.55+0.35*R());
-      const x1=x0+Math.cos(ang)*len*0.8, y1=y0+Math.sin(ang)*len;
-      c.strokeStyle='#3d3022';c.lineWidth=2;c.beginPath();c.moveTo(x0,y0);c.lineTo(x1,y1);c.stroke();
-      // needles along the twig
-      for(let k=0;k<22;k++){const u=k/22, nx=x0+(x1-x0)*u, ny=y0+(y1-y0)*u, nl=13+R()*10, na=ang+(R()<0.5?-1:1)*(0.9+R()*0.5);
-        c.strokeStyle=greens[(R()*greens.length)|0];c.lineWidth=3;c.beginPath();c.moveTo(nx,ny);c.lineTo(nx+Math.cos(na)*nl,ny+Math.sin(na)*nl);c.stroke();}}
-    for(let k=0;k<6;k++){const nl=10+R()*8,na=(R()-0.5)*3; c.strokeStyle=greens[(R()*greens.length)|0];c.lineWidth=2.2;c.beginPath();c.moveTo(x0,y0);c.lineTo(x0+Math.cos(na)*nl,y0+Math.sin(na)*nl);c.stroke();}}
-  const t=new THREE.CanvasTexture(cv); t.colorSpace=THREE.SRGBColorSpace; t.anisotropy=8; t.generateMipmaps=true; return t;}
+// needle branch cards: tex/needles.webp, rendered from Blender geometry (tools/blender/make_textures.py): three 512 x 256 strips,
+// v 0-1/3 subalpine fir (short dense blue-green), 1/3-2/3 Douglas fir (flat feathery sprays), 2/3-1 lodgepole pine (bottlebrush tufts)
+function branchTexture(){ const t=texLoader.load('tex/needles.webp'); t.colorSpace=THREE.SRGBColorSpace; t.anisotropy=8; t.generateMipmaps=true; return t;}
 function treeGeometry(v){
   const R=rng(500+v*17), P=[],Nn=[],U=[],idx=[];
   const snag=v>=9, sp=snag?-1:Math.floor(v/3);
@@ -1772,7 +1746,7 @@ function treeGeometry(v){
         const b=P.length/3; const fold=w*0.2; const nrm=up.clone().multiplyScalar(0.55).addScaledVector(dir,0.45); nrm.y+=0.25; nrm.normalize();
         // 6 vertices: base L/C/R, tip L/C/R, centre ridge raised for volume
         for(const [q,pt] of [[0,p0],[1,p1]])for(const s2 of [-1,0,1]){const pp=pt.clone().addScaledVector(side,s2*w*(q?0.5:0.22)).addScaledVector(up,s2===0?fold:0);
-          P.push(pp.x,pp.y,pp.z); Nn.push(nrm.x,nrm.y,nrm.z); U.push(q?0.98:0.02,0.5+s2*0.5);}
+          P.push(pp.x,pp.y,pp.z); Nn.push(nrm.x,nrm.y,nrm.z); U.push(q?0.98:0.02,(sp+0.5+s2*0.47)/3);} // needles.webp: one strip per species
         idx.push(b,b+3,b+1,b+1,b+3,b+4,b+1,b+4,b+2,b+2,b+4,b+5);}}
     // leader at the top
     }
@@ -2418,7 +2392,7 @@ varying vec3 vWuv; varying vec2 vWmt; varying vec3 vTw;`)
   road.customProgramCacheKey=()=>'townRoad';
   const bank=new THREE.MeshStandardMaterial({vertexColors:true,roughness:0.95,envMapIntensity:0.6});
   // river water: dark, glassy, slowly moving ripples (the normal map scrolls downstream along the ribbon's u)
-  const nW=ntex('n_ripple'); nW.repeat.set(1,1); const water=new THREE.MeshStandardMaterial({color:0x1d3a40,roughness:0.08,metalness:0.0,normalMap:nW,normalScale:new THREE.Vector2(0.45,0.45),envMapIntensity:1.2});
+  const nW=ntex('n_water'); nW.repeat.set(1,1); const water=new THREE.MeshStandardMaterial({color:0x1d3a40,roughness:0.08,metalness:0.0,normalMap:nW,normalScale:new THREE.Vector2(0.45,0.45),envMapIntensity:1.2});
   water.onBeforeCompile=sh=>{sh.uniforms.uFlow=TT.flow; sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nuniform float uFlow;').replace('#include <uv_vertex>','#include <uv_vertex>\n #ifdef USE_NORMALMAP\n vNormalMapUv=(modelMatrix*vec4(position,1.0)).xz*0.07+vec2(uFlow*0.6,uFlow);\n #endif');};
   water.customProgramCacheKey=()=>'riverWater';
   return {wall,roof,road,bank,water};}

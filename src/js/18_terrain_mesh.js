@@ -1,23 +1,9 @@
 // snow surface textures, generated once: a tileable crust/ripple normal map and a sparse glitter map
-function periodicNoiseTex(size,cells,oct){
-  const h=new Float32Array(size*size);
-  for(let o=0;o<oct;o++){const c=cells<<o, amp=1/(1<<o), R=rng(7+o), lat=new Float32Array(c*c); for(let i=0;i<c*c;i++)lat[i]=R();
-    for(let y=0;y<size;y++)for(let x=0;x<size;x++){const fx=x/size*c, fy=y/size*c, xi=fx|0, yi=fy|0, u=fx-xi, v=fy-yi, su=u*u*(3-2*u), sv=v*v*(3-2*v);
-      const a=lat[yi*c+xi], b=lat[yi*c+(xi+1)%c], cc=lat[((yi+1)%c)*c+xi], d=lat[((yi+1)%c)*c+(xi+1)%c];
-      h[y*size+x]+=amp*((a*(1-su)+b*su)*(1-sv)+(cc*(1-su)+d*su)*sv);}}
-  return h;
-}
+// Blender-baked (tools/blender/make_textures.py): base snow normal (wind-packed swells + grain, one tile = 5 m) and the
+// ice-crystal sparkle mask. Loaded with texLoader below (declared later in this file, so this is a function).
 function makeSnowTextures(){
-  const S2=256, h=periodicNoiseTex(S2,4,5), cv=document.createElement('canvas'); cv.width=cv.height=S2;
-  const cx=cv.getContext('2d'), img=cx.createImageData(S2,S2);
-  for(let y=0;y<S2;y++)for(let x=0;x<S2;x++){
-    const dx=(h[y*S2+(x+1)%S2]-h[y*S2+(x+S2-1)%S2])*2.2, dy=(h[((y+1)%S2)*S2+x]-h[((y+S2-1)%S2)*S2+x])*2.2;
-    const l=Math.hypot(dx,dy,1), k=(y*S2+x)*4; img.data[k]=(-dx/l*0.5+0.5)*255; img.data[k+1]=(-dy/l*0.5+0.5)*255; img.data[k+2]=(1/l*0.5+0.5)*255; img.data[k+3]=255;}
-  cx.putImageData(img,0,0);
-  const nt=new THREE.CanvasTexture(cv); nt.wrapS=nt.wrapT=THREE.RepeatWrapping; nt.colorSpace=THREE.NoColorSpace; nt.anisotropy=8;
-  const sc=document.createElement('canvas'); sc.width=sc.height=256; const sx=sc.getContext('2d'); sx.fillStyle='#000'; sx.fillRect(0,0,256,256);
-  const R=rng(99); for(let i=0;i<260;i++){const v=150+R()*105|0; sx.fillStyle=`rgb(${v},${v},${v})`; sx.fillRect(R()*256|0,R()*256|0,1,1);}
-  const st=new THREE.CanvasTexture(sc); st.wrapS=st.wrapT=THREE.RepeatWrapping; st.magFilter=THREE.LinearFilter;
+  const nt=texLoader.load('tex/n_snow.webp'); nt.wrapS=nt.wrapT=THREE.RepeatWrapping; nt.colorSpace=THREE.NoColorSpace; nt.anisotropy=8;
+  const st=texLoader.load('tex/snow_glint.webp'); st.wrapS=st.wrapT=THREE.RepeatWrapping; st.magFilter=THREE.LinearFilter; st.colorSpace=THREE.NoColorSpace;
   return {nt,st};
 }
 let snowMat=null;
@@ -48,7 +34,7 @@ function buildTerrain(){
   const T=makeSnowTextures();
   snowMat=new THREE.MeshStandardMaterial({vertexColors:true,roughness:0.82,metalness:0,normalMap:T.nt,normalScale:new THREE.Vector2(0.7,0.7),
     emissive:0xffffff,emissiveMap:T.st,emissiveIntensity:0.22,envMapIntensity:0.6});
-  // blend CC0 normal maps per surface: corduroy on groomers, wind ripples off-piste, rock on cliffs
+  // blend the Blender-baked normal maps per surface: corduroy on groomers, wind ripples off-piste, rock on cliffs
   snowMat.onBeforeCompile=sh=>{
     sh.uniforms.tCord={value:TX.cord}; sh.uniforms.tRock={value:TX.rock}; sh.uniforms.tRip={value:TX.rip};
     sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute vec3 surf; attribute vec2 cuv; varying vec3 vSurf; varying vec2 vCuv; varying vec2 vWuv;')

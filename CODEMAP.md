@@ -65,10 +65,10 @@ DOLLAR MOUNTAIN: Sun Valley's park hill, part of the open world (real 1 m lidar,
 - state/config: DL
 - functions: dollarLifts, dlRun, dlDown, dlPipe, dollarStarts, dollarSeed
 
-## 18_terrain_mesh.js (199 lines)
+## 18_terrain_mesh.js (185 lines)
 snow surface textures, generated once: a tileable crust/ripple normal map and a sparse glitter map
 - state/config: TX, C_POW, C_ROCK2, PS
-- functions: periodicNoiseTex, makeSnowTextures, ntex, terrainColor, buildTerrain, buildKickers, farHole, rebuildPark, buildPatch, Hdisp, patchRows, patchDone, patchDir, updatePatch, snowSurfY, drawnSnowY
+- functions: makeSnowTextures, ntex, terrainColor, buildTerrain, buildKickers, farHole, rebuildPark, buildPatch, Hdisp, patchRows, patchDone, patchDir, updatePatch, snowSurfY, drawnSnowY
 
 ## 19_world_terrain.js (74 lines)
 WORLD TERRAIN: streamed quadtree over the whole valley (replaces the single 15 m Baldy mesh in the open world)
@@ -85,7 +85,7 @@ boot prints: alternating left/right prints pressed into the snow while you walk 
 - state/config: BPN
 - functions: updateBootPrints
 
-## 22_trees.js (237 lines)
+## 22_trees.js (225 lines)
 trees
 - state/config: CH, TREEGEO, CWV, TREEVF, TREELOD
 - functions: rng, vnoise, distToLifts, pickVariant, branchTexture, treeGeometry, cottonwoodGeometry, makeTreeAssets, buildHiChunk, skirtTree, treeMidGeo, treeFarGeo, treeVFarGeo, buildTrees, worldTreeChunk, worldTreeFree, updateWorldTrees, nearWorldTree, updateChunks, nearTree

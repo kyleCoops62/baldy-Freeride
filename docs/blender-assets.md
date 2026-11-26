@@ -1,0 +1,54 @@
+# Blender asset checklist (Kyle 11-26: "remake all of the textures for the map on blender, like every single one",
+# "make each object (for example a tree or a cliff) its own entity so I can move it around",
+# "base the blender objects on what real trees in the area would look like", "create a list of all of the objects you need to make")
+
+Every map texture and object made in headless Blender (`python3 -m pip install bpy`, Blender 5.3). Textures are procedural
+shader-node materials baked to maps by `tools/blender/make_textures.py`; models by `tools/blender/make_*.py`.
+No photos or downloaded textures: everything is built from what we know of Bald Mountain and the Wood River Valley.
+Tick an item only when it is merged to main and live.
+
+Local reference (from knowledge, no photos): Bald Mountain is Paleozoic sedimentary rock (Milligen / Wood River formations:
+dark grey argillite, shale and quartzite in thin beds, blocky fractures, rusty iron staining). Trees: Douglas fir (main
+north-slope forest, thick deeply furrowed corky bark, drooping sprays), lodgepole pine (straight, thin scaly orange-grey
+bark, crown up top, needles in pairs), subalpine fir (narrow spire, smooth grey bark with resin blisters, high up),
+Engelmann spruce (high, wet draws, flaky bark, stiff blue-green needles), limber/whitebark pine near the summit ridge,
+quaking aspen groves (white bark, black eye scars), black cottonwood + willow along the Big Wood River, big sagebrush on
+south faces.
+
+## Map textures
+- [x] Snow base crust normal (replaces the canvas-made noise in 18_terrain_mesh) - tex/n_snow.webp
+- [x] Snow glitter / sparkle mask - tex/snow_glint.webp
+- [x] Groomed corduroy normal - tex/n_cord.webp
+- [x] Wind ripples / sastrugi normal (off-piste) - tex/n_ripple.webp
+- [x] Wind crust normal - tex/n_crust.webp
+- [x] Cliff / rock face normal (layered argillite + quartzite) - tex/n_rock.webp
+- [x] Bark normal (Douglas fir furrows, vertical) - tex/n_bark.webp
+- [x] Needle branch cards, one per species (Douglas fir, lodgepole, subalpine fir) - tex/needles.webp
+- [x] River water ripple normal - tex/n_water.webp
+- [x] Sky light (environment) - Blender Nishita sky over snow - tex/sky_rgbe.png
+- [ ] Boulder material (rocks a-e, models/rock_*.json)
+- [ ] Town walls x8: dark lap siding, cedar lap siding, grey boards, vertical barnwood, stucco, brick, fieldstone,
+      corrugated metal - tex/town_wall_*.webp (kept as photo scans unless the Blender versions look at least as real)
+- [ ] Town roofs (standing-seam metal, asphalt shingle, cedar shake)
+- [ ] Roads + sidewalks (plowed asphalt, packed snow)
+- [ ] Lift tower + chair (concrete footing, painted steel, grating)
+- [ ] Lift terminals (drive + gondola) and the wagon car (rebake from node materials)
+- [ ] Park rails + boxes (HDPE top, painted steel, legs)
+
+## Objects (each its own movable entity in the editor, F4)
+- [ ] Scatter trees: click any tree on the mountain to move, rotate, resize or delete it (saved)
+- [ ] Scatter boulders: same
+- [ ] Lidar cliffs: select a cliff band of the real terrain and move it as one piece (saved)
+- [ ] Douglas fir model (Blender)
+- [ ] Lodgepole pine model (Blender)
+- [ ] Subalpine fir model (Blender)
+- [ ] Engelmann spruce model (Blender)
+- [ ] Quaking aspen model (Blender, winter bare)
+- [ ] Black cottonwood model (Blender, winter bare)
+- [ ] Dead snag model (Blender)
+- [ ] Sagebrush clump (Blender)
+- [ ] Boulders a-e (rebuilt in the local rock type)
+
+## Kept as data, not remade (real measurements, not textures)
+baldy.png, detail.png, features.png, forest.png, sat.jpg and world/*.png|webp are elevation, tree-cover and satellite
+data grids; they are what makes the map the real mountain, so they stay.
