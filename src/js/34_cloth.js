@@ -57,7 +57,7 @@ function driveMix(R){const M=R.mix; if(!M||window.__nodrive)return; const b=M.b,
   P.Neck=P.Neck||new THREE.Vector3(); jointPos(M,'Neck','Spine2',P.Neck); setWQ(M,'Neck',M.WQ.Spine2,_mq.slerpQuaternions(torQ,headQ,0.5).multiply(bw.Neck));
   P.Head=P.Head||new THREE.Vector3(); jointPos(M,'Head','Neck',P.Head);
   // head steadies toward where you're going: less pitch and roll than the torso, like a real rider spotting the line
-  _mq.copy(headQ); if(R===rider&&FEEL.headSteady>0&&!S.crashed){const vh=Math.hypot(S.vel.x,S.vel.z); if(vh>2){_hsq.setFromAxisAngle(Y,Math.atan2(S.vel.x,S.vel.z)); _hsq2.copy(skier.quaternion).invert().multiply(_hsq); _mq.slerp(_hsq2,FEEL.headSteady*(S.ground?0.55:0.3)*Math.min(1,(vh-2)/6));}}
+  _mq.copy(headQ); if(R===rider&&FEEL.headSteady>0&&!S.crashed){const vh=Math.hypot(S.vel.x,S.vel.z); if(vh>2){_hsq.setFromAxisAngle(Y,Math.atan2(S.vel.x,S.vel.z)); _hsq2.copy(skier.quaternion).invert().multiply(_hsq); _mq.slerp(_hsq2,FEEL.headSteady*(S.ground?0.55:0.3*(1-Math.min(1,((S.fluid&&S.fluid.tk)||0)+((S.fluid&&S.fluid.spW)||0))))*Math.min(1,(vh-2)/6));}}
   setWQ(M,'Head',M.WQ.Neck,_mq.multiply(bw.Head));
   for(const S of ['Left','Right']){const sg=M.side[S];
     // legs: two-bone IK from the hip joint to the ankle inside the boot, knee bending where the physics body's knee goes

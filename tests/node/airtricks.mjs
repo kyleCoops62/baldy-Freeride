@@ -1,0 +1,67 @@
+// v29 air trick sweep (MAP=test): every trick type off Test M/L/XL at the kicker's sweet speed, through the game's own physics + drawn pose.
+// MAP=test node --max-old-space-size=8000 tests/node/run.mjs tests/node/airtricks.mjs   env: KICK=L TRICKS=cork,rodeo DUMP=outdir (posed .ply frames
+// for tools/blender/render_trick.py) FRAMES=8 VERBOSE=1
+// Per trick: awarded name, crash, peak body tilt off vertical, where the head went at the peak (lateral vs back/forward, rider's takeoff frame),
+// how far the hips stray from their own smooth arc (rotation about the centre of mass, not the feet), head lead into the spin, spotting
+// (head facing the landing in the last 0.3 s), opening up (tuck, arms, grab, tilt to the snow in the last 0.12 s), and ski penetration after touchdown.
+export default async G=>{const S=G.S,I=G.input,T=G.THREE; G.start('park'); globalThis.__hold=true; let why='',last=''; G.BUS.on('crash',e=>why=e.why); G.BUS.on('trick',e=>last=e.name);
+ const V=new T.Vector3(), V2=new T.Vector3(), Q=new T.Quaternion(), R=G.rider;
+ // trick inputs, by distance r to the lip (m, <0 = run-in) and airborne: wind = crouch+lean on the run-in, lip = what you hold as you leave, air = in the air
+ const TR={
+  straight:{},
+  '360':{wind:-0.3},
+  '720':{wind:-0.6},
+  '1080':{wind:-1,lipL:-1,tuck:1},
+  backflip:{lipF:-1},
+  frontflip:{lipF:1},
+  cork:{wind:-0.5,lipL:-0.5,lipF:-1},
+  bio:{wind:-0.5,lipL:-0.5,lipF:1},
+  rodeo:{wind:-0.4,lipF:-1},
+  misty:{wind:-0.4,lipF:1},
+  'cork-grab':{wind:-0.5,lipL:-0.5,lipF:-1,grab:1},
+  'cork-right':{wind:0.5,lipL:0.5,lipF:-1}};
+ const only=(process.env.TRICKS||'').split(',').filter(Boolean), kick=(process.env.KICK||'M,L,XL').split(',');
+ const prim=v=>v==null||typeof v!=='object'; const S0={}; for(const k of Object.keys(S))if(prim(S[k]))S0[k]=S[k];
+ const bone=n=>R.mix&&R.mix.b[n]?R.mix.b[n].getWorldPosition(new T.Vector3()):null;
+ const headW=()=>bone('Head')||R.headG.getWorldPosition(new T.Vector3()), hipW=()=>bone('Hips')||R.pelvis.getWorldPosition(new T.Vector3());
+ const out=[], res=[];
+ for(const kn of kick)for(const [tn,tr] of Object.entries(TR)){if(only.length&&!only.includes(tn))continue;
+  const k=G.ED.objs.find(o=>o.name==='Test '+kn); if(!k)continue; const K=k.K, sx=Math.sin(k.rot), cz=Math.cos(k.rot), rx=cz, rz=-sx; // rider's +x (left) at takeoff
+  for(const k2 of Object.keys(S))if(prim(S[k2])&&!(k2 in S0))delete S[k2]; Object.assign(S,S0); S.fluid=null;
+  const v0=K.vSweet||K.vIn||14, u0=-40; S.pos.set(k.x+sx*u0,0,k.z+cz*u0); S.pos.y=G.H(S.pos.x,S.pos.z); S.psi=k.rot; S.vel.set(sx*v0,0,cz*v0); S.ground=true; S.crashed=0;
+  Object.assign(S,{spin:0,flip:0,spinV:0,flipV:0,yawRate:0,wind:0,popQ:0,crouch:0,crouchHeld:false,holdT:0,lipTO:false,airT:0,sink:0,squash:0,flexV:0,flex:0,overT:0,wobT:0,sinceLand:5,revT:0,grab:null,airGrab:null,grabAmt:0,cork:0,lean:0,fore:0});
+  why=''; last=''; Object.assign(I,{lean:0,fore:0,crouch:false,grab:false});
+  let to=null, air=0, ld=null, peak=0, peakHead=null, hips=[], frames=[], leadS=0, leadN=0, spotE=[], openC=null, after=-1, pen=-9, tl0=null, minC=9, maxC=0; const dt=1/240;
+  for(let i=0;i<240*9;i++){const u=(S.pos.x-k.x)*sx+(S.pos.z-k.z)*cz, r=u-K.Lt;
+   if(to==null){const run=r>-7&&r<-0.4; I.crouch=!!(tr.wind||tr.lipL||tr.lipF||true)&&run&&S.ground; I.lean=tr.wind&&r>-7&&r<-1.2?tr.wind:r>=-1.2&&r<1?(tr.lipL||0):0; I.fore=r>-1.2&&r<1?(tr.lipF||0):0;}
+   else if(ld==null){const tl=S.tLand||1; I.crouch=!!tr.tuck&&air>0.15&&tl>0.35; I.lean=tl>0.3?(tr.airL||0):0; I.fore=tl>0.3&&air<0.6?(tr.airF||0):0; I.grab=!!tr.grab&&air>0.2&&tl>0.25;}
+   else Object.assign(I,{lean:0,fore:0,crouch:false,grab:false});
+   const g0=S.ground; G.step(dt); G.upd(dt); G.skier.updateMatrixWorld(true);
+   if(g0&&!S.ground&&to==null&&r>-3){to={u,v:S.vel.length()};}
+   if(!S.ground&&to!=null&&ld==null){air+=dt; const up=V.set(0,1,0).applyQuaternion(G.skier.quaternion), tilt=Math.acos(Math.max(-1,Math.min(1,up.y)))*57.3;
+     const h=hipW(), hd=headW(); hips.push([air,h.x,h.y,h.z]); minC=Math.min(minC,(S.fluid||{}).c??9); maxC=Math.max(maxC,(S.fluid||{}).c??0);
+     if(tilt>peak){peak=tilt; const d=V2.subVectors(hd,h); peakHead=[(d.x*rx+d.z*rz)*Math.sign(S.spin||1),d.y,d.x*sx+d.z*cz];}
+     // head lead: the head's facing vs the chest's, about the body's long axis, signed by the spin
+     if(Math.abs(S.spinR||0)>2&&(S.tLand||1)>0.4){const hq=(R.mix?R.mix.b.Head:R.headG).getWorldQuaternion(new T.Quaternion()), cq=(R.mix?R.mix.b.Spine2:R.torso).getWorldQuaternion(Q); const hf=new T.Vector3(0,0,1).applyQuaternion(hq), cf=new T.Vector3(0,0,1).applyQuaternion(cq), ax=new T.Vector3(0,1,0).applyQuaternion(cq);
+       hf.addScaledVector(ax,-hf.dot(ax)); cf.addScaledVector(ax,-cf.dot(ax)); const a=Math.atan2(V.crossVectors(cf,hf).dot(ax),cf.dot(hf)); leadS+=a*Math.sign(S.spinR); leadN++;}
+     // spotting: in the last 0.3 s the face points toward the landing (horizontal angle between the face and the line of travel)
+     const tl=S.tLand||1; if(tl<0.3&&tl>0.05){const hf=new T.Vector3(0,0,1).applyQuaternion((R.mix?R.mix.b.Head:R.headG).getWorldQuaternion(new T.Quaternion())); const vh=Math.hypot(S.vel.x,S.vel.z); const a=Math.acos(Math.max(-1,Math.min(1,(hf.x*S.vel.x+hf.z*S.vel.z)/(Math.hypot(hf.x,hf.z)*vh+1e-6))))*57.3; spotE.push(a);}
+     if(tl<0.12&&openC==null){const B=S.fluid||{}; const e=1.2,lx=S.landX,lz=S.landZ, nn=new T.Vector3(-(G.H(lx+e,lz)-G.H(lx-e,lz))/(2*e),1,-(G.H(lx,lz+e)-G.H(lx,lz-e))/(2*e)).normalize(); openC={c:B.c,ar:B.ar,grab:S.grabVis??S.grabAmt,tilt:Math.acos(Math.max(-1,Math.min(1,up.dot(nn))))*57.3};}
+     if(process.env.DUMP&&i%Math.round(240*0.05)===0)frames.push(air);}
+   if(!g0&&S.ground&&to!=null&&air>0.2&&ld==null){ld={u}; after=0;}
+   if(after>=0){after+=dt; if(after<0.6&&!S.crashed){for(const m of G.rider.skis){const a=m.geometry.attributes.position; for(let j=0;j<a.count;j+=Math.max(1,Math.floor(a.count/80))){V.fromBufferAttribute(a,j).applyMatrix4(m.matrixWorld); pen=Math.max(pen,G.H(V.x,V.z)+0.02-V.y);}}} if(after>1.2)break;}
+  }
+  // hips vs their own smooth arc: fit a parabola to the hip path (x,z linear, y quadratic in t) and take the worst miss
+  let arc=0; if(hips.length>8){const n=hips.length, fit=(col,deg)=>{const A=[],b=[]; for(const h of hips){const t=h[0]; A.push(deg===2?[1,t,t*t]:[1,t]); b.push(h[col]);} const m=A[0].length, M=Array.from({length:m},()=>new Array(m).fill(0)), y=new Array(m).fill(0);
+     for(let r=0;r<A.length;r++)for(let a=0;a<m;a++){y[a]+=A[r][a]*b[r]; for(let c=0;c<m;c++)M[a][c]+=A[r][a]*A[r][c];}
+     for(let a=0;a<m;a++){let p=a; for(let r=a+1;r<m;r++)if(Math.abs(M[r][a])>Math.abs(M[p][a]))p=r; [M[a],M[p]]=[M[p],M[a]]; [y[a],y[p]]=[y[p],y[a]]; for(let r=0;r<m;r++)if(r!==a){const f=M[r][a]/M[a][a]; for(let c=a;c<m;c++)M[r][c]-=f*M[a][c]; y[r]-=f*y[a];}}
+     return y.map((v,a)=>v/M[a][a]);};
+   const cx=fit(1,1), cy=fit(2,2), cz2=fit(3,1); const cut=Math.floor(n*0.12); for(let j=cut;j<n-cut;j++){const [t,x,y,z]=hips[j]; arc=Math.max(arc,Math.hypot(x-cx[0]-cx[1]*t,y-cy[0]-cy[1]*t-cy[2]*t*t,z-cz2[0]-cz2[1]*t));}}
+  const spot=spotE.length?spotE.reduce((a,b)=>a+b,0)/spotE.length:null;
+  const r={kick:kn,trick:tn,name:last,crash:S.crashed>0?why||'crash':'',air,peak,peakHead,arc,lead:leadN?leadS/leadN*57.3:null,spot,open:openC,pen,minC,maxC};
+  res.push(r);
+  out.push(`${('Test '+kn).padEnd(8)} ${tn.padEnd(10)} ${(last||'-').padEnd(24)} ${r.crash?'CRASH '+r.crash.padEnd(22):'landed'.padEnd(28)} air ${air.toFixed(2)} tilt ${peak.toFixed(0).padStart(3)}° head@peak ${peakHead?peakHead.map(v=>v.toFixed(2)).join('/'):'-'} hipArc ${(arc*100).toFixed(0).padStart(3)} cm lead ${r.lead==null?'  -':r.lead.toFixed(0).padStart(3)}° spot ${spot==null?' -':spot.toFixed(0).padStart(3)}° open c ${openC?openC.c.toFixed(2):'-'} ar ${openC?openC.ar.toFixed(2):'-'} grab ${openC?(+openC.grab).toFixed(2):'-'} tilt ${openC?openC.tilt.toFixed(0):'-'}° pen ${(pen*100).toFixed(0)} cm`);
+ }
+ console.log(out.join('\n'));
+ if(process.env.JSON)(await import('fs')).writeFileSync(process.env.JSON,JSON.stringify(res,null,1));
+ return true;};

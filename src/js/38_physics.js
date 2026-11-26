@@ -1,5 +1,4 @@
 // ---------- physics ----------
-const _corkAx=new THREE.Vector3();
 // Inspired by body-driven ski sims: no trick buttons for rotation. Spins and flips come from how you
 // wind up and pop at takeoff; in the air you can only tuck (spin faster) or open up (slow down).
 const smooth01=(a,b,x)=>{const t=Math.min(1,Math.max(0,(x-a)/(b-a)));return t*t*(3-2*t);};
@@ -196,11 +195,8 @@ function step(dt){
     const arm=(S.airArm?1:0.15)*Math.max(0,Math.min(1,(FEEL.airAddT-S.airT)/0.15)), ds=-S.lean*arm*FEEL.airSpinRate*FEEL.airCtl*SK.spin*dt; if(Math.abs(S.airAdd+ds)<capS&&under(S.spinV,ds,LsM)){S.spinV+=ds;S.airAdd+=ds;}
     const df=(S.cork?0:1)*S.fore*arm*Math.min(1,S.airT/0.3)*FEEL.airFlipRate*FEEL.airCtl*(0.6+0.4*SK.spin)*dt; if(Math.abs(S.airAddF+df)<capF&&under(S.flipV,df,LfM)){S.flipV+=df;S.airAddF+=df;}
     const spinR=S.spinV/Is, flipR=S.flipV/If;
-    if(S.cork){const pr=Math.max(0,Math.min(1,S.airT/Math.max(0.2,S.airT+Math.max(0.05,S.tLand||0.5)))), t=FEEL.corkTilt*Math.PI/180*Math.sin(Math.PI*pr)*S.cork; // axis leans over mid-air, upright for take-off and landing
-      _corkAx.set(0,Math.cos(t),-Math.sin(t)); qa.setFromAxisAngle(_corkAx,spinR*dt); S.qAir.multiply(qa);}
-    else {qa.setFromAxisAngle(Y,spinR*dt); S.qAir.multiply(qa);
-    qa.setFromAxisAngle(Xv,flipR*dt); S.qAir.multiply(qa);}
     S.spin+=spinR*dt; S.flip+=flipR*dt; S.spinR=spinR; S.flipR=flipR;
+    trickStep(); // spin, flip and cork lean as one rotation that lands upright (53_air_tricks: rodeos/misties lean toward the lead shoulder, corks lie over mid-air)
     // landing assist: predict when you touch down and nudge the rotation so it finishes on a clean multiple
     if(FEEL.assist<=0&&!S.crashed){if((S.tLandK-=dt)<=0){S.tLandK=0.05;S.tLand=predictLand();}else S.tLand-=dt; airFollowStep();}
     if(FEEL.assist>0&&!S.crashed){
@@ -209,7 +205,7 @@ function step(dt){
       const tl=S.tLand;
       if(tl>0.12&&tl<4){
         if(Math.abs(spinR)>1.2||Math.abs(S.spin)>1){const r=rotPace(S.spin,S.spinV,I0s,S.shS||1,tl,Math.PI,(1-FEEL.tuckSpin)/I0s,dt,LsM); S.shS=r.sh; S.spinV=r.L;}
-        if(Math.abs(flipR)>1.2||Math.abs(S.flip)>1.2){const r=rotPace(S.flip,S.flipV,I0f,S.shF||1,tl,2*Math.PI,(1-FEEL.tuckFlip)/I0f,dt,LfM); S.shF=r.sh; S.flipV=r.L;}
+        if(Math.abs(flipR)>1.2||Math.abs(S.flip)>1.2){const r=rotPace(S.flip,S.flipV,I0f,S.shF||1,Math.max(0.08,tl-0.14*TRK.open),2*Math.PI,(1-FEEL.tuckFlip)/I0f,dt,LfM); S.shF=r.sh; S.flipV=r.L;} // the flip finishes a beat early so the rider opens up and sees the landing (53_air_tricks)
       }
       airFollowStep();
       // spotting: in the last moment you see the landing and your body pulls into line with the slope

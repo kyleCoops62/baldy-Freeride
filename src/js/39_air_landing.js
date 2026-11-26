@@ -19,7 +19,7 @@ function takeoff(kind){
   S.tLandK=0; S.pipeCr=null; const late=!S.ground; if(!late)S.pipeAir=S.pipeAirNext||null; S.pipeAirNext=null; S.lipTO=(kind==='lip'||kind==='pipe')&&S.crouchHeld; S.ground=false; S.airT=0; if(!late){S.spin=0; S.flip=0;} S.grabT=0; S.airGrab=null; S.grab=null;
   if(!late){groundQuat(S.qAir); S.qAir.multiply(qb.setFromAxisAngle(Zv,-S.lean*MAXEDGE*0.75));
     const vh=Math.hypot(S.vel.x,S.vel.z); if(S.toPitch!=null&&vh>1){airPitch(S.toPitch-airPitchNow(),S.vel.x/vh,S.vel.z/vh);} // off a kicker: skis leave at the lip angle
-    S.ap0=S.apC=airPitchNow();}
+    S.ap0=S.apC=airPitchNow(); S.tLand=predictLand(); trickReset();} // the trick rotation starts from this take-off (53_air_tricks)
   S.toPitch=null;
   // wind-up: whatever rotation your body is carrying when you leave the snow
   // spin = rotation carried off the lip + the wind-up you coiled while crouched; flips = fore/aft weight at takeoff
@@ -31,7 +31,7 @@ function takeoff(kind){
   else if(isPop){S.spinV=(S.yawRate||0)*0.7+windUp; S.flipV=flipUp;}
   else {S.spinV=(S.yawRate||0)*0.4-S.lean*0.7*FEEL.spin*SK.spin; S.flipV=S.fore*2.4*FEEL.flip*(0.5+0.5*SK.spin);}
   // big airs: a full backseat/frontseat lean gives one flip spread over the whole flight (like the videos); tuck in the air to pull it round faster into a double
-  if(FEEL.flipSpread>0&&Math.abs(S.flipV)>0.5){const ta=predictLand(); if(ta<9&&ta>0.75){const one=2*Math.PI/(ta*0.9), want=Math.min(Math.abs(S.flipV),one*Math.max(0.55,Math.min(1,Math.abs(S.fore)*1.1)));
+  if(FEEL.flipSpread>0&&Math.abs(S.flipV)>0.5){const ta=predictLand(); if(ta<9&&ta>0.75){const one=2*Math.PI/(ta*0.82), want=Math.min(Math.abs(S.flipV),one*Math.max(0.55,Math.min(1,Math.abs(S.fore)*1.1)));
     S.flipV=Math.sign(S.flipV)*(Math.abs(S.flipV)+(want-Math.abs(S.flipV))*Math.min(1,FEEL.flipSpread));}}
   // true corks (cork7-style input, own feel): spin + S at the lip = cork (axis tips back), spin + W = bio (axis tips forward);
   // the spin axis leans over mid-air and stands back up for the landing, so every 180 lands on your feet
