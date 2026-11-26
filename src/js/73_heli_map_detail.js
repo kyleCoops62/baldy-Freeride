@@ -22,7 +22,10 @@ function mdRunStyle(r){ const d=mdDiff(r), lane=/Lane|Road|Trip|Cut ?Off|Pass$/.
 function mdCss(c,a=1){return `rgba(${c[0]},${c[1]},${c[2]},${a})`;}
 
 // ---- far relief: cut away where a detail tile is drawn ----
-function mdMaskMat(m){
+// safety net: if a GPU ever rejects the masked shaders, drop the mask (tiles then just sit in front of the far relief by polygon offset)
+function mdMaskGuard(r){ if(!r||!r.debug)return; r.debug.onShaderError=(gl,prog,vs,fs)=>{ console.error('heli map shader error',gl.getShaderInfoLog(vs)||'',gl.getShaderInfoLog(fs)||'',gl.getProgramInfoLog(prog)||'');
+  if(MD.maskBad)return; MD.maskBad=true; const M=THREE.Material.prototype; for(const m of MD.maskMats||[]){m.onBeforeCompile=M.onBeforeCompile; m.customProgramCacheKey=M.customProgramCacheKey; m.needsUpdate=true;}};}
+function mdMaskMat(m){ if(MD.maskBad)return m; (MD.maskMats||(MD.maskMats=[])).push(m);
   if(!MD.uMO){MD.uMO={value:new THREE.Vector4(0,0,1,1)}; MD.uOn={value:0}; const b=mapBox(), nx=Math.ceil((b[2]-b[0])/MD.TX)+1, nz=Math.ceil((b[3]-b[1])/MD.TX)+1;
     MD.mask=new Uint8Array(nx*nz*4); MD.maskTex=new THREE.DataTexture(MD.mask,nx,nz); MD.maskTex.magFilter=MD.maskTex.minFilter=THREE.NearestFilter; MD.maskTex.generateMipmaps=false; MD.maskTex.needsUpdate=true;
     MD.mn=[nx,nz]; MD.uMO.value.set(b[0],b[1],1/(MD.TX*nx),1/(MD.TX*nz)); MD.uMask={value:MD.maskTex};}
@@ -36,7 +39,7 @@ function mdMaskUpdate(){ const key=[...MD.drawn].map(t=>t.k).sort().join('|'); i
   MD.maskTex.needsUpdate=true; MD.uOn.value=MD.drawn.size?1:0;}
 
 function mdClearTiles(){ for(const t of MD.tiles.values())mdFree(t); MD.tiles.clear(); MD.drawn.clear(); MD.job=null; MD.jobT=null; MD.maskKey=''; MD.want=[]; if(MD.mask){MD.mask.fill(0); MD.maskTex.needsUpdate=true; MD.uOn.value=0;}}
-function mdReset(){ mdClearTiles(); MD.grp=new THREE.Group(); MD.grp.name='mapDetail'; MD.feat=null; MD.cells=[]; MD.bcells=[]; MD.objs=null;}
+function mdReset(){ mdClearTiles(); MD.maskMats=[]; MD.grp=new THREE.Group(); MD.grp.name='mapDetail'; MD.feat=null; MD.cells=[]; MD.bcells=[]; MD.objs=null;}
 function mdFree(t){ if(t.mesh){t.mesh.geometry.dispose(); t.mesh.material.map.dispose(); t.mesh.material.dispose(); if(t.mesh.parent)t.mesh.parent.remove(t.mesh);} t.mesh=null; t.ok=false;}
 
 // ---- tile selection (every frame): split by camera distance, parents stand in until all four children are ready ----
@@ -115,7 +118,7 @@ function* mdBake(t){
   g.setIndex(idxs); g.computeBoundingSphere(); g.computeBoundingBox(); for(const k in g.attributes)g.attributes[k].onUpload(mdDropArray); g.index.onUpload(mdDropArray);
   const tex=new THREE.DataTexture(img,PX,PX); tex.colorSpace=THREE.SRGBColorSpace; tex.generateMipmaps=true; tex.minFilter=THREE.LinearMipmapLinearFilter; tex.magFilter=THREE.LinearFilter;
   tex.anisotropy=h3Tex.topo?h3Tex.topo.anisotropy:4; tex.needsUpdate=true; tex.onUpdate=()=>{if(tex.image)tex.image.data=null;};
-  t.mesh=new THREE.Mesh(g,new THREE.MeshLambertMaterial({map:tex})); t.mesh.visible=false; t.mesh.name='mapTile '+t.k; t.img=MD.keepImg?img:null; t.hg=MD.keepImg?hg:null; t.ok=true;
+  t.mesh=new THREE.Mesh(g,new THREE.MeshLambertMaterial({map:tex,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-6})); /* in front of the far relief and its overlay even without the mask */ t.mesh.visible=false; t.mesh.name='mapTile '+t.k; t.img=MD.keepImg?img:null; t.hg=MD.keepImg?hg:null; t.ok=true;
 }
 function mdDropArray(){this.array=null;}
 function mdSatPx(){ if(MD.sat)return MD.sat; try{const im=h3Tex.sat&&h3Tex.sat.image; if(!im||!im.width)return null; const cv=document.createElement('canvas'); cv.width=im.width; cv.height=im.height; const c=cv.getContext('2d'); c.drawImage(im,0,0);
