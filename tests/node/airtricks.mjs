@@ -37,7 +37,9 @@ export default async G=>{const S=G.S,I=G.input,T=G.THREE;
   rodeo:{wind:-0.4,lipF:-1},
   misty:{wind:-0.4,lipF:1},
   'cork-grab':{wind:-0.5,lipL:-0.5,lipF:-1,grab:1},
-  'cork-right':{wind:0.5,lipL:0.5,lipF:-1}};
+  'cork-right':{wind:0.5,lipL:0.5,lipF:-1},
+  dub:{wind:-1,lipL:-1,lipF:-1,hold:0.25,tuck:1},
+  'dub-grab':{wind:-1,lipL:-1,lipF:-1,hold:0.25,tuck:1,grab:1}};
  const only=(process.env.TRICKS||'').split(',').filter(Boolean), kick=(process.env.KICK||'M,L,XL').split(',');
  const prim=v=>v==null||typeof v!=='object'; const S0={}; for(const k of Object.keys(S))if(prim(S[k]))S0[k]=S[k];
  const bone=n=>R.mix&&R.mix.b[n]?R.mix.b[n].getWorldPosition(new T.Vector3()):null;
@@ -52,7 +54,7 @@ export default async G=>{const S=G.S,I=G.input,T=G.THREE;
   let tdTilt=null, lastRot=0, to=null, air=0, ld=null, peak=0, peakHead=null, hips=[], frames=[], leadS=0, leadN=0, spotE=[], openC=null, after=-1, pen=-9, tl0=null, minC=9, maxC=0; const dt=1/240;
   for(let i=0;i<240*9;i++){const u=(S.pos.x-k.x)*sx+(S.pos.z-k.z)*cz, r=u-K.Lt;
    if(to==null){const run=r>-7&&r<-0.4; I.crouch=!!(tr.wind||tr.lipL||tr.lipF||true)&&run&&S.ground; I.lean=tr.wind&&r>-7&&r<-1.2?tr.wind:r>=-1.2&&r<1?(tr.lipL||0):0; I.fore=r>-1.2&&r<1?(tr.lipF||0):0;}
-   else if(ld==null){const tl=S.tLand||1; I.crouch=!!tr.tuck&&air>0.15&&tl>0.35; I.lean=tl>0.3?(tr.airL||0):0; I.fore=tl>0.3&&air<0.6?(tr.airF||0):0; I.grab=!!tr.grab&&air>0.2&&tl>0.25;}
+   else if(ld==null){const tl=S.tLand||1, hold=air<(tr.hold||0); I.crouch=!!tr.tuck&&air>0.15&&tl>0.35; I.lean=hold?tr.lipL:tl>0.3?(tr.airL||0):0; I.fore=hold?tr.lipF:tl>0.3&&air<0.6?(tr.airF||0):0; I.grab=!!tr.grab&&air>0.2&&tl>0.25;}
    else Object.assign(I,{lean:0,fore:0,crouch:false,grab:false});
    const g0=S.ground; G.step(dt); G.upd(dt); G.skier.updateMatrixWorld(true);
    if(g0&&!S.ground&&to==null&&r>-3){to={u,v:S.vel.length()};}
