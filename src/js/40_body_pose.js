@@ -25,10 +25,20 @@ function fluidBody(dt){
   // ...and sink through the arc: the faster and harder you carve, the lower the hips ride toward the snow (Kyle 11-26: "like he's dragging a hip")
   {const sp=S.ground&&!S.crashed&&!S.rail?Math.min(1,Math.max(0,(speed-7)/13)):0, e=Math.min(1,Math.max(0,(Math.abs(S.lean)-0.2)/0.7)); const hT=sp*e*FEEL.hipDrop; B.hd=(B.hd||0)+(hT-(B.hd||0))*Math.min(1,dt*(hT<(B.hd||0)?10:6)); // drops into the arc, comes up fast through the crossover
    cT+=0.34*B.hd+0.05*FEEL.legDrive*e*(S.ground?1:0);}
+  // lower body (Kyle 11-26: "the upper body movement is good but we need more lower body movement"): the legs extend further through each
+  // crossover and flex deeper as the new edges load, so the hips rise and sink under a quiet upper body
+  {const lb=FEEL.lowerBody||0, e=S.ground&&!S.crashed&&!S.rail?Math.min(1,Math.max(0,(Math.abs(S.lean)-0.15)/0.6)):0; cT+=lb*(0.015*e*Math.min(1,speed/12)-0.14*B.xo);}
   [B.c,B.cv]=spr(B.c,B.cv,cT); B.c=THREE.MathUtils.clamp(B.c,-0.12,1.15);
   [B.fore,B.fv]=spr(B.fore,B.fv,(S.nb||0)*(S.revTail?-0.6:0.8)+S.fore+(S.rail?S.railLean||0:0)+(S.ground?0:-0.1)+(S.poleT>0?0.35:0)+0.45*(B.sqE||0),k*0.8); // absorbing a landing you fold forward over your boots, not sit back
   const L=S.ground?FEEL.loose:0, Lk=1/(1+0.8*L), Ld=d*(1-0.3*Math.min(1,L)); // looseness: softer, lazier upper-body springs that overshoot a touch when you link turns
   [B.lean,B.lv]=spr(B.lean,B.lv,S.lean,k*1.3);
+  // edges (Kyle 11-26: "fluid edge changes"): the skis roll on their own quicker, critically damped spring, so the knees and ankles tip them onto
+  // the new edges a touch ahead of the body and further than the body leans (angulation). B.skiRoll = extra roll about each ski's long axis (rad).
+  {const on=S.ground&&!S.crashed&&!S.rail&&!(typeof BOOT!=='undefined'&&BOOT.on), EL=FEEL.edgeLead||0, SA=FEEL.skiAngul||0, kr=420-240*Math.min(1,FEEL.loose||0), kE=kr*(1+0.4*EL);
+   const tgt=THREE.MathUtils.clamp(on?S.lean+(S.leanV||0)*(0.06+0.1*EL):0,-1.1,1.1); if(B.er===undefined||(on&&S.sinceLand<0.05)){B.er=tgt;B.erv=0;} /* leads by anticipating the lean, not by a stiffer (snappier) spring */
+   [B.er,B.erv]=spr(B.er,B.erv,tgt,kE,2*Math.sqrt(kE));
+   const vl=on?THREE.MathUtils.clamp(S.visLean??S.lean,-1.1,1.1):0, want=THREE.MathUtils.clamp(B.er,-1.1,1.1)*(0.75+0.25*SA)-vl*0.75;
+   B.skiRoll=EL<=0&&SA<=0?0:on?THREE.MathUtils.clamp(want*MAXEDGE,-0.45,0.45):(B.skiRoll||0)*Math.max(0,1-dt*12);}
   // hips swing across under you on a softer, less damped spring (a touch of overshoot), the chest follows them late,
   // and the hands ride that lag instead of being bolted to the shoulders
   B.hx=B.hx??S.lean; B.hxv=B.hxv||0; B.ch=B.ch??S.lean; B.chv=B.chv||0;
@@ -51,6 +61,13 @@ function fluidBody(dt){
    if(ls&&ls!==B.lastLs&&B.lastLs!==undefined&&S.ground&&sp>4&&B.pole<0&&B.tp<0&&FEEL.plant>0){B.tp=0;B.tpS=-ls;}
    if(ls)B.lastLs=ls;}
   return B;}
+// tipped on edge each ski turns about its centre line (both centres ride the snow plane, 31_rider_pose), so the low edge would dig in by
+// half the ski width x sin(edge). Lift by exactly that, then let the edge cut in by FEEL.carveDepth (cm) once it is really carving
+// (Kyle 11-26: "carving into the snow, not going through it or sitting on top of it"). Was a fixed 3 cm x sin(body tilt).
+function carveLift(B){S.carveEng=0; if(!S.ground||S.crashed||BOOT.on)return;
+  const ed=Math.abs(Math.min(1.1,Math.max(-1.1,S.visLean||0))*MAXEDGE*0.75+(B.skiRoll||0)), sp=Math.hypot(S.vel.x,S.vel.z);
+  const eng=Math.min(1,Math.max(0,(ed-0.12)/0.45))*Math.min(1,Math.max(0,(sp-3)/6))*Math.max(0,1-3*(S.visSink||0))*(S.rail?0:1); S.carveEng=eng; S.carveEdge=ed;
+  skier.position.y+=SK.waist*0.5*Math.sin(ed)-0.01*FEEL.carveDepth*eng;}
 function updateSkier(dt){
   skier.position.copy(S.pos);
   if(S.crashed){crashBody(dt); return;
@@ -68,12 +85,11 @@ function updateSkier(dt){
     {const nb=S.revT>0&&S.revDur?Math.sin(Math.PI*Math.min(1,1-S.revT/S.revDur)):0; S.nb=(S.nb||0)+(nb-(S.nb||0))*Math.min(1,dt*18);}
     groundQuat(qSk,S.visLean); const nbA=(S.nb||0)*FEEL.nbTilt*(S.revTail?-1:1); if(Math.abs(nbA)>1e-3){qSk.multiply(qa.setFromAxisAngle(Xv,nbA)); skier.position.y+=0.82*Math.sin(Math.abs(nbA));}
     skier.quaternion.slerp(qSk,Math.min(1,dt*(S.sinceLand<0.25?FEEL.landAlign:S.nb>0.01?24:10)));
-    // tipped on edge the skis turn about the boot, which sank the inside half of the ski into the snow: lift so the edge rides on the surface and bites in just a little (FEEL.bite)
-    skier.position.y+=0.03*Math.sin(Math.min(1.1,Math.abs(S.visLean||0))*MAXEDGE*0.75);}
+}
   else skier.quaternion.slerp(S.qAir,Math.min(1,dt*(S.airT<0.25?14:30)));
   FLAP.value=Math.min(1,S.vel.length()/22); FLAPT.value=performance.now()/1000;
   const B=fluidBody(dt);
-  B.vlean=S.ground&&!S.crashed?(S.visLean||0):0; poseRider(rider,Math.min(1.15,Math.max(B.c,S.grabAmt)),B.fore,B.lean,performance.now()/1000,S.grabAmt>0.05?{type:S.grab||S.airGrab,amt:S.grabAmt}:null,B); driveMix(rider); clothStep(rider,dt);
+  B.vlean=S.ground&&!S.crashed?(S.visLean||0):0; carveLift(B); poseRider(rider,Math.min(1.15,Math.max(B.c,S.grabAmt)),B.fore,B.lean,performance.now()/1000,S.grabAmt>0.05?{type:S.grab||S.airGrab,amt:S.grabAmt}:null,B); driveMix(rider); clothStep(rider,dt);
   // ski flex: load bends the ski into reverse camber, impacts make the tips chatter
   S.flexV+=(-(S.load-1)*0.5-S.flex)*120*dt - S.flexV*9*dt; S.flex+=S.flexV*dt;
   const amp=THREE.MathUtils.clamp(-S.flex,-0.6,1.2)*0.06+(S.ground?Math.abs(S.lean)*0.03:0);
@@ -120,5 +136,5 @@ function crashBody(dt){const C=S.crashB||(S.crashB={t:0,seed:Math.random()*10});
   // the body turns about its middle, not its feet (tumbling about the feet swung the head through the snow)
   _wbcax.set(0,0.85,0).applyQuaternion(skier.quaternion); skier.position.set(S.pos.x,h+0.28+0.35*tumble,S.pos.z).sub(_wbcax);
   // limbs: loose flailing while tumbling, sprawled once still
-  const B=S.fluid||fluidBody(dt), t=performance.now()/1000+C.seed; B.ar=0.6+0.4*tumble; B.wob=tumble>0.05?t:0; B.tw=Math.sin(t*5)*0.4*tumble; B.sw=Math.sin(t*3.3)*0.3*tumble;
+  const B=S.fluid||fluidBody(dt), t=performance.now()/1000+C.seed; B.skiRoll=0; B.ar=0.6+0.4*tumble; B.wob=tumble>0.05?t:0; B.tw=Math.sin(t*5)*0.4*tumble; B.sw=Math.sin(t*3.3)*0.3*tumble;
   poseRider(rider,0.55+0.25*Math.sin(t*7)*tumble,-0.2,Math.sin(t*4.1)*0.6*tumble,t,null,B); driveMix(rider); clothStep(rider,dt);}

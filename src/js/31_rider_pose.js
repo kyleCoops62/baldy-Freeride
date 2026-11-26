@@ -1,7 +1,7 @@
 // ---------- rider pose: poseRider (2-bone IK for legs and arms, grabs GRABT, walk cycle from R.walk) ----------
 const _q=new THREE.Quaternion(),_e=new THREE.Euler(),_v1=new THREE.Vector3(),_v2=new THREE.Vector3(),_hint=new THREE.Vector3(),_up=new THREE.Vector3(0,1,0),_xax=new THREE.Vector3(1,0,0);
 const GRABT={Safety:[1,0.13,0.2,0.0],Mute:[-1,-0.13,0.18,0.35],Tail:[1,0.15,0.16,-0.5],Japan:[-1,0.13,0.3,0.25],Blunt:[1,0.13,0.14,-0.75]};
-const _gt=new THREE.Vector3();
+const _gt=new THREE.Vector3(), _qr=new THREE.Quaternion(), _zax=new THREE.Vector3(0,0,1);
 function poseRider(R,c,fore,lean,t=0,grab=null,B=null){
   const gA=grab&&GRABT[grab.type]?grab.amt:0; if(gA>0)c=Math.max(c,1+0.3*gA);
   const armK=R.armK||1, legK=R.legK||1, flare=R.flare||0;
@@ -12,10 +12,14 @@ function poseRider(R,c,fore,lean,t=0,grab=null,B=null){
   const Lz=B&&B.Lz!==undefined?B.Lz:0, hx=B&&B.hx!==undefined?B.hx:lean, chL=B&&B.ch!==undefined?B.ch:lean, rl=lean+(chL-lean)*Math.min(1,Lz*0.7);
   const hd=B&&B.hd?B.hd:0, ld=typeof FEEL!=='undefined'?FEEL.legDrive:1; // hip drop at speed: hips move further inside the turn as they sink
   // ankles (Kyle 11-26): shins press forward into the boots as you sink, so the knees travel over the toes and the hips stay over the feet instead of folding back
-  const af=typeof FEEL!=='undefined'?FEEL.ankleFlex:1, ak=af*(0.05*c+0.03*Math.max(0,Math.min(1,(B&&B.load||1)-1)));
-  const P=_v1.set(lean*(0.05+0.07*ang+0.06*hd)+Lz*0.07*(hx-lean)+Lz*0.035*hx,0.98-0.42*c,-0.07-0.14*c+fore*0.08+ak);
-  const pitch=0.22+c*0.62+fore*0.28+sw*0.5, roll=-rl*0.2+rl*0.32*ang+sw*0.4+Lz*(0.12*(hx-chL)+0.2*rl);
-  _q.setFromEuler(_e.set(0.22+c*0.5+fore*0.2,0,-lean*(0.2+0.08*ld+0.06*hd))); // pelvis tips with the legs: inside hip low, outside leg long
+  // Kyle 11-26 "hips bend a little less and the ankles a little more": hb scales how far the pelvis and chest fold forward as you sink; the hips
+  // ride further forward over the boots instead (shins press harder into the tongues), so the balance point stays over the feet
+  const F=typeof FEEL!=='undefined'?FEEL:null, hb=F?F.hipBend??1:1, lb=B&&F?F.lowerBody||0:0;
+  const af=F?F.ankleFlex:1, ak=af*(0.05*c+0.03*Math.max(0,Math.min(1,(B&&B.load||1)-1)))*(1+0.5*(1-hb)/0.3)+0.1*c*(1-hb);
+  // lower body: the hips also slide toward the inside of the turn over the feet (legs inclined more than the chest)
+  const P=_v1.set(lean*(0.05+0.07*ang+0.06*hd)+Lz*0.07*(hx-lean)+Lz*0.035*hx-lb*lean*0.08,0.98-0.42*c,-0.07-0.14*c*hb+fore*0.08+ak);
+  const pitch=0.22+c*0.62*hb+fore*0.28+sw*0.5, roll=-rl*0.2+rl*0.32*ang+sw*0.4+Lz*(0.12*(hx-chL)+0.2*rl);
+  _q.setFromEuler(_e.set(0.22+c*0.5*hb+fore*0.2,0,-lean*(0.2+0.08*ld+0.06*hd))); // pelvis tips with the legs: inside hip low, outside leg long
   R.pelvis.position.copy(P); R.pelvis.quaternion.copy(_q);
   const _qp=_q.clone();
   _q.setFromEuler(_e.set(pitch,tw,roll,'YXZ'));
@@ -23,11 +27,16 @@ function poseRider(R,c,fore,lean,t=0,grab=null,B=null){
   // both skis on the snow (Kyle 11-26: "skis physically on top of the snow"): the body tips on edge about the middle of the stance,
   // so the inside foot rises and that leg folds more while the outside leg stays long (they were rigid, burying the inside ski)
   const walking=R.walk&&R.walk.amp>0.005, th=B&&!walking&&typeof FEEL!=='undefined'?Math.max(-1.1,Math.min(1.1,(B.vlean??lean)))*MAXEDGE*0.75*FEEL.footLevel:0;
-  if(!walking)for(const L of R.legs){const dy=-L.sx*Math.tan(th); L.ankle.copy(L.ank0); L.ankle.y+=dy; L.foot.position.set(0,dy,0); for(const sk of R.skis||[])if(Math.sign(sk.position.x)===Math.sign(L.sx))sk.position.y=0.005+dy;}
+  // each ski then rolls about its own long axis by B.skiRoll (knees and ankles tipping it further on edge, ahead of the body through edge changes,
+  // 40_body_pose); the ski, its binding (was left behind by the leveling) and the boot move as one, and the ankle follows the boot
+  if(!walking){const sr=B&&B.skiRoll?B.skiRoll:0, cr=Math.cos(sr), sn=Math.sin(sr); _qr.setFromAxisAngle(_zax,sr);
+    if(!R.side)R.side=R.legs.map(L=>[...(R.skis||[]).filter(k=>Math.sign(k.position.x)===Math.sign(L.sx)),...(R.bind||[]).filter(k=>Math.sign(k.position.x)===Math.sign(L.sx)),L.foot].map(o=>{o.userData.p0=o.position.clone();o.userData.q0=o.quaternion.clone();return o;}));
+    R.legs.forEach((L,i)=>{const dy=-L.sx*Math.tan(th), roll=(p,out)=>{const x=p.x-L.sx; return out.set(L.sx+x*cr-p.y*sn,dy+x*sn+p.y*cr,p.z);};
+      for(const o of R.side[i]){roll(o.userData.p0,o.position); o.quaternion.copy(_qr).multiply(o.userData.q0);} roll(L.ank0,L.ankle);});}
   // legs
   for(const L of R.legs){
     L.hip.set(L.sx*0.78,0,0).applyQuaternion(_qp).add(P);
-    _hint.set(L.sx*-0.15+lean*0.45*ld,0.1,1); // knees drive into the turn (both knees toward the inside of the arc)
+    _hint.set(L.sx*-0.15+lean*0.45*ld*(1-Math.min(1,lb))-lean*0.5*ld*lb,0.1,1); // knees drive into the turn: toward the inside of the arc is -x for lean>0 (the body tips toward -x); the old +x hint pushed them out
     ik(L.hip,L.ankle,0.45,0.46,_hint,L.knee);
     const bend=c; setTube(L.mesh.geometry,[L.hip,L.knee,L.ankle],u=>(0.092-0.018*u+0.012*Math.exp(-(((u-0.5)/0.08)**2))+0.006*bend*Math.exp(-(((u-0.5)/0.12)**2))*Math.sin(u*70))*legK+(u>0.78?(0.02+flare)*(u-0.78)/0.22:0)+0.004*Math.sin(u*31+L.sx*9)*legK,_xax);
   }

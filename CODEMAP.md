@@ -68,10 +68,10 @@ WORLD TERRAIN: streamed quadtree over the whole valley (replaces the single 15 m
 - state/config: WT
 - functions: wtMat, wtIndex, wtNode, wtInit, wtBuild, wtFree, wtWant, wtSelect, updateWorldTerrain
 
-## 20_tracks.js (22 lines)
+## 20_tracks.js (39 lines)
 ski tracks: two thin grooves laid behind the skis
-- state/config: TN
-- functions: trackBreak, updateTracks
+- state/config: TN, TCOL
+- functions: trackBreak, trackPoint, trackSeg, trackClear, updateTracks
 
 ## 21_bootprints.js (17 lines)
 boot prints: alternating left/right prints pressed into the snow while you walk with skis off (deeper and darker in powder)
@@ -112,7 +112,7 @@ rider model (shared materials, so the menu preview and the game always match)
 - state/config: MAT
 - functions: applyColors, roundBox, capsule, mesh, skiGeometry, skiTopsheet, makeTube, setTube, ik, buildRider, applyStyle
 
-## 31_rider_pose.js (71 lines)
+## 31_rider_pose.js (80 lines)
 rider pose: poseRider (2-bone IK for legs and arms, grabs GRABT, walk cycle from R.walk)
 - state/config: GRABT
 - functions: poseRider
@@ -141,9 +141,9 @@ physics
 air and landing: predictLand, takeoff (spin/flip wind-up), land (judging, squash, powder burst), scoreAir, awardTrick
 - functions: predictLand, airPitchNow, airPitch, airFollowStep, endButter, takeoff, land, scoreAir, awardTrick
 
-## 40_body_pose.js (124 lines)
+## 40_body_pose.js (140 lines)
 visuals per frame
-- functions: fluidBody, updateSkier, skiContact, crashBody
+- functions: fluidBody, carveLift, updateSkier, skiContact, crashBody
 
 ## 42_spray.js (22 lines)
 spray particles (soft round snow puffs)
