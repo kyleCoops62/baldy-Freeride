@@ -7,7 +7,7 @@ function h3Fit(){ if(WLD.on&&starts.summit&&starts.dollar){H3.tx=(starts.summit[
   else {H3.tx=starts.summit?starts.summit[0]*0.35:0;H3.tz=starts.summit?starts.summit[1]*0.35:0;H3.d=Math.max(W,Hd)*1.15;} H3.el=0.72;H3.az=0.75;}
 function w2px(x,z,M){return [(x+W/2)/W*M,(z+Hd/2)/Hd*M];}
 function buildHeli3D(){
-  if(!h3R)h3R=new THREE.WebGLRenderer({canvas:h3c,antialias:true}); h3R.setPixelRatio(Math.min(devicePixelRatio,2)); h3R.outputColorSpace=THREE.SRGBColorSpace;
+  if(!h3R){h3R=new THREE.WebGLRenderer({canvas:h3c,antialias:true}); mdMaskGuard(h3R);} h3R.setPixelRatio(Math.min(devicePixelRatio,2)); h3R.outputColorSpace=THREE.SRGBColorSpace;
   h3S=new THREE.Scene(); h3S.background=new THREE.Color(0xc9daec); h3S.fog=new THREE.Fog(0xc9daec,16000,42000); mdReset(); h3S.add(MD.grp); // close-up tiles + near 3D cells (73)
   h3Cam=new THREE.PerspectiveCamera(38,1,20,80000);
   const n=Math.round(1024*MAP3D.res), g=new THREE.PlaneGeometry(W,Hd,n-1,n-1); g.rotateX(-Math.PI/2);
