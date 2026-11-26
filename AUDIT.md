@@ -58,6 +58,7 @@ Status: PASS / FAIL / PART / TODO (roadmap step not reached yet). How checked: A
 | W7 | Background scenery as good as foreground | distant capture | A | PART (valley is roadmap 10) |
 | W8 | Town walls look like real materials, not flat paint (Kyle 11-26 weak spot) | street-level capture: siding boards, stone base, brick, stucco readable with relief; shaders compile | A+N | PASS cloud (CPU render + glslang); WebGL look pending Mac |
 | W10 | Driving through town doesn't hitch when tiles stream in (Kyle 11-26 weak spot) | tests/world/townstream.mjs: worst town frame ≤ stream budget + one step, no near tile without geometry, rebuild catches up, mask covers roads | N | PASS node (worst ~8 ms vs 41 ms before); GPU upload pending Mac |
+| W11 | Town buildings have doors facing the street, porches, decks, chimneys and shop signs (Kyle 11-26 weak spot) | tests/world/towndetail.mjs: geometry finite, >70% of doors face a street, <2% of decks touch a road, chimneys inside their roof, all off when the sliders are 0, near tris +<75% | N | PASS node (+66% near tris, 77% doors face a street); look and fps pending Mac |
 | W9 | Town roofs clean and believable (Kyle 11-26 weak spot) | houses pitched (≤1% flat), ridges along the long side, rise ≤5.5 m, no holes, wings lower than the main roof | N+A | PASS (res flat 4/2,694, max rise 5.50 m, cap under all pieces) |
 
 ## 6. UI
@@ -77,4 +78,5 @@ Lidar Baldy + Dollar jumps (3), time of day/weather/night (6), replay/ragdoll/ph
 - 11-24 v20 cloud pass: see statuses above. Backflip off XL kicker: 2.1 s air, ~175°/s, clean landing scored.
 - 11-24 regression: chest cam in a spin showed torn jacket shards (lens was pulled through the body and offset along the ski heading, not the chest). Fixed: lens follows the chest's real facing and stays strapped on in the air; spray fades near the lens. Raycast check through spins/flips: no jacket within 6 cm except frame-edge sleeves. Powder start now picks the longest deep line (powder held the whole 5 s run, sink 0.31-0.43 m).
 - 11-26 town streaming: tile builds are frame-sliced generator jobs, capsule road mask; townstream.mjs worst town frame 41 -> ~8 ms.
+- 11-26 street details: doors (porches on houses, sign boards on shops), decks with balusters, chimneys; towndetail.mjs PASS, near tris +66%.
 - 11-26 town look: photo walls (8 CC0 ambientCG scans in a texture array) + roof planner (main roof + wings, capped rises, soffits/fascia); W8/W9 checked with the node harness (all 9,713 buildings, both LODs, no NaNs), glslangValidator on the assembled r160 shaders and CPU-rendered views; fps pending Kyle's Mac.
