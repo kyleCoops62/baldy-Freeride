@@ -117,3 +117,4 @@ document.getElementById('go-round').onclick=()=>start('round');
 document.getElementById('go-park').onclick=()=>start('park');
 document.getElementById('go-powder').onclick=()=>start('powder');
 FEEL_GROUPS['Snow contact'].push('skiContact'); // v28 landing ski contact (own line so it merges cleanly with other branches' group edits)
+FEEL_GROUPS['Tricks and style']=['styleK','dblCork','popBuf']; // v37 trick depth (39b)

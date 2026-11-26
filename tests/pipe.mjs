@@ -26,6 +26,7 @@ ${rd('36_state_feel.js')}
 ${rd('38_physics.js')}
 ${rd('38b_speed_check.js')}
 ${rd('39_air_landing.js')}
+${rd('39b_trick_style.js')}
 ${rd('53_air_tricks.js')}
 ${rd('63_superpipe_ride.js')}
 function addPipe(p){const o={id:1,t:'pipe',x:${TMAP?'TM.x0+10.5*TM.w':0},z:${TMAP?'TM.top+50':-300},rot:0,p:Object.assign(${pipeT.replace(/\[([-\d.]+),[^\]]*\]/g,'$1')},p||{})}; pipeDims(o); ED.objs=[o]; PIPE.list=[o]; ED.grid.clear();

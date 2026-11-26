@@ -249,6 +249,14 @@ v12: no edge catch, easier flips (flipUp 5.4), cliff zones red fill on maps. M1 
 - Tracks stay all session (up to 4 km on High and Ultra) and come back next time on the same map. Snowfall fills them back in (about 10 minutes in a storm).
 - Laid from the fixed physics step, so the same run draws the same line at any frame rate. Settings group Powder tracks: on, depth, berm, fill, keep, erase.
 
+## v37 (2026-11-26) trick depth (audit item 9)
+- Names say which way you spun: Left 720, Right Cork 1080, Left Rodeo 360, Left 360 out (spun off a rail).
+- Double corks: hold the cork keys (spin + S, or spin + W for a bio) for the first moment after the lip on a spin heading for 900+, and the axis leans over twice. Let go at the lip for a single. Worth 700 more.
+- Style out of 10 on every trick: clean landing, spotting the finish square, size, how long you held a grab, and whether it's new this run. It scales points from x0.7 to x1.3 and shows in the trick pop-up. New challenge: Style points.
+- Rails: tap Grab to switch up (50-50 to boardslide and back), spinning onto a rail is a "270 on", and letting go of Space now really pops you off a rail (it never fired before).
+- Pop forgiveness: let go of Space up to 0.15 s before a kicker and the pop still fires at its lip.
+- Settings group Ski feel · Tricks and style: style weight, double corks on/off, pop forgiveness.
+
 ## Weak list (fix as we go; each ship clears some)
 - (improved v33c) heli map close-up: whole screen gets map in ~0.5 s, fully sharp ~1.5 s with the bake worker (~2.7 s without; now bound by heights + layers on the main thread, which need the world data). Unknown whether the live page allows a Blob worker (falls back to the main thread). Not seen in a real browser; dissolve and depth-bias swaps untested on a GPU; 90 cached tiles is ~170 MB of GPU memory
 - v29: the landing assist's own tuck/open (S.shS/S.shF) changes the rotation rate but the drawn body doesn't show it yet (pose work, air trick animation thread). Rates not felt in a browser yet. v31: a tucked backflip that can't make the double stops on the single and floats open for the rest of the air (M kicker: done at 58% of the air); an M tucked 1080 held to touchdown is still 44° short 0.12 s out (at the physical limit).

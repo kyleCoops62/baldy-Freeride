@@ -161,9 +161,14 @@ speed check (v35b)
 - state/config: CHK
 - functions: chkStep
 
-## 39_air_landing.js (135 lines)
+## 39_air_landing.js (131 lines)
 air and landing: predictLand, takeoff (spin/flip wind-up), land (judging, squash, powder burst), scoreAir, awardTrick
 - functions: predictLand, airPitchNow, airPitch, airFollowStep, endButter, takeoff, softCap, rotCap, rotCapTO, rotPace, rotShort, rotSettle, land, scoreAir, awardTrick
+
+## 39b_trick_style.js (45 lines)
+trick depth: names, double corks, style judging, a pop that waits for the kicker (v37, audit item 9)
+- state/config: TS
+- functions: corkDouble, airTrick, trickStyle, trickStyleReset, popBuffered, railStance
 
 ## 40_body_pose.js (147 lines)
 visuals per frame
@@ -203,6 +208,9 @@ far shadows (16b_far_shadow): per-frame check and the settings
 
 ## 50d_powder_tracks_system.js (16 lines)
 lasting powder tracks: per frame work and settings (20b_powder_tracks)
+
+## 50e_trick_style_system.js (3 lines)
+trick depth: settings and the run's memory of tricks (39b_trick_style)
 
 ## 51_sky_weather.js (140 lines)
 SKY + WEATHER: the real sun path over Sun Valley from the game clock, sky/fog/light colours, weather, snowfall, night
@@ -269,7 +277,7 @@ crashes: a real rigid-body wipeout (v31)
 - saved settings: baldy.crash
 - functions: crashStart, crashStep, crashGetUp, crashBody
 
-## 62_rails.js (76 lines)
+## 62_rails.js (86 lines)
 rails and boxes: Blender models + their slide line, ridden by railStep()
 - state/config: RAIL_FILES, RAIL_NAMES, RAILM, RAILF
 - functions: loadRailModels, railWorld, railAt, railTry, railStep, railOff
@@ -300,7 +308,7 @@ editor placement ghost, edLoad (Baldy or test-map save), kicker speed checks (ki
 HUD + minimap
 - functions: buildMap, buildWorldMap, drawWorldVectors, drawGauge, drawMap, updateHUD
 
-## 69_challenges.js (75 lines)
+## 69_challenges.js (76 lines)
 challenges: goals with bronze, silver and gold medals, and your best at each (v32, audit item 5)
 - state/config: FT, CHL, MEDALS, GOALS_DEF, GOALS, GS
 - saved settings: baldy.goals
@@ -336,7 +344,7 @@ input
 menu
 - functions: showScreen
 
-## 78_settings.js (119 lines)
+## 78_settings.js (120 lines)
 settings: every tuned number is a player setting (search, per-row + per-group reset, presets)
 - state/config: FEEL_GROUPS, PRESETS
 - functions: settingsList, saveWorld, savePark, buildSettings, flashSet, fillReport, setPaused, lineEntry, startLine, buildLineList, signSpot, buildSigns, start

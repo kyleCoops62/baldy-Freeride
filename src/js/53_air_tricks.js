@@ -37,7 +37,7 @@ function trickT(out,spin,a,cork,sg,off){const gam=(cork?TRK.corkSide:TRK.offAxis
   _tkK.set(Math.cos(gam),0,-sg*sf*Math.sin(gam)); /* k x up = the way the head goes: back or forward, and toward the lead side */
   out.setFromAxisAngle(_tkK,a); return out.multiply(_tkQ2.setFromAxisAngle(Y,spin));}
 function trickPr(){const tl=Math.max(0.05,S.tLand||0.5); return Math.max(0,Math.min(1,S.airT/Math.max(0.2,S.airT+tl)));}
-function corkAngle(){if(!S.cork)return 0; const e=Math.sin(Math.PI*Math.min(1,trickPr()/TRK.corkOpen)), tl=Math.max(0,Math.min(4,S.tLand||0.5)), big=Math.min(1,Math.max(0,(Math.abs(S.spin+(S.spinR||0)*tl)-2*Math.PI)/Math.PI));
+function corkAngle(){if(!S.cork)return 0; if(typeof corkDouble==='function')corkDouble(); const u=Math.min(1,trickPr()/TRK.corkOpen), w=S.dcW||0, e=(1-w)*Math.sin(Math.PI*u)+w*Math.abs(Math.sin(2*Math.PI*u)), /* a double cork (39b): two lean-overs */ tl=Math.max(0,Math.min(4,S.tLand||0.5)), big=Math.min(1,Math.max(0,(Math.abs(S.spin+(S.spinR||0)*tl)-2*Math.PI)/Math.PI));
   return -S.cork*2*FEEL.corkTilt*Math.PI/180*(1+0.3*big)*Math.max(0,e);} // a cork 1080+ lies a little further over
 function trickReset(){if(!S.trkQ)S.trkQ=new THREE.Quaternion(); S.trkQ.identity(); S.trkS=0; S.trkA=0; S.trkSg=Math.sign(S.spinV||-S.lean||1)||1; S.trkOff=0; S.trkCork=S.cork||0;}
 // called by 38_physics once S.spin/S.flip have moved on this step: turns S.qAir by the change in T

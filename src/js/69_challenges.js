@@ -1,5 +1,5 @@
 // ---------- challenges: goals with bronze, silver and gold medals, and your best at each (v32, audit item 5) ----------
-// Kyle: "make the game look crisp and fun to play". Something to chase on every run: 15 challenges across scoring, air, spins, flips,
+// Kyle: "make the game look crisp and fun to play". Something to chase on every run: 16 challenges across scoring, style, air, spins, flips,
 // corks, grabs, combos, clean streaks, rails, speed, carving, powder and vert. Each has three medal marks; your best counts as soon as you
 // do it (no menus to start one), a medal pops up with a chime when you pass a mark, and the HUD's Goal row shows the medal you are closest
 // to next. N opens the board (or Challenges on the start menu). Saved in this browser (baldy.goals).
@@ -20,6 +20,7 @@ const CHL=[
   {id:'speed',name:'Straight line',desc:'Top speed',tiers:[45,58,70],f:v=>Math.round(v)+' mph'},
   {id:'carve',name:'Laid over',desc:'Longest single carve',tiers:[40,100,200],f:v=>Math.round(v*FT)+' ft'},
   {id:'powder',name:'Face shots',desc:'Distance in deep powder in one run',tiers:[150,500,1200],f:v=>Math.round(v*FT).toLocaleString()+' ft'},
+  {id:'style',name:'Style points',desc:'Best style score on one trick, out of 10',tiers:[6.5,8,9.2],f:v=>v.toFixed(1)},
   {id:'vert',name:'Vert hound',desc:'Vertical skied, all time',tiers:[1000,5000,20000],f:v=>Math.round(v*FT).toLocaleString()+' ft'}];
 const MEDALS=['Bronze','Silver','Gold'];
 const GOALS_DEF=Object.assign({hud:1,toast:1},Object.fromEntries(CHL.map(c=>[c.id,0])));
@@ -59,7 +60,7 @@ system('challenges',{step:13,name:'Challenges: medals and bests',status:'live',l
   init(){BUS.on('trick',d=>{GS.run+=d.total||0; chMark('run',GS.run); chMark('trick',d.total||0); chMark('combo',d.combo||1);
       if(d.sketchy)GS.streak=0; else {GS.streak++; chMark('streak',GS.streak);}
       if(d.kind==='air'){chMark('air',d.air||0); if(!d.sketchy){chMark('spin',d.deg||0); chMark('flip',d.flips||0); if(d.cork)chMark('cork',d.deg||0); if(d.sw)chMark('switch',d.deg||0); if(d.grab)chMark('grab',d.grabT||0);}}
-      if(d.kind==='rail')chMark('rail',d.len||0);});
+      if(d.kind==='rail')chMark('rail',d.len||0); if(!d.sketchy&&d.style!=null)chMark('style',d.style);});
     BUS.on('crash',()=>{GS.run=0; GS.streak=0; GS.powder=0; GS.carve=0;});
     BUS.on('drop',()=>{GS.run=0; GS.powder=0; GS.carve=0; GS.vertLast=0;});
     GS.vertLast=S.vert||0; chHud();},
