@@ -170,9 +170,25 @@ function mdSatAt(S2,x,z){ const fu=(x+W/2)/W*S2.w-0.5, fv=(z+Hd/2)/Hd*S2.h-0.5, 
   for(let q=0;q<3;q++){const o=(j*S2.w+i)*4+q, w2=S2.w*4; _mdSC[q]=(S2.d[o]*(1-a)+S2.d[o+4]*a)*(1-b)+(S2.d[o+w2]*(1-a)+S2.d[o+w2+4]*a)*b;} return _mdSC;}
 
 // ---- vector layers, rasterized in tile pixels (anti-aliased by distance, masks so translucent strokes never double up) ----
+// a run's line drawn as a smooth curve through its own points (centripetal Catmull-Rom, a point every ~MD_SMOOTH m), so up close it bends instead of kinking.
+// It passes through every original point and the ends stay where they were. A real corner (a bend sharper than MD_CORNER degrees, like a
+// traverse that doubles back) stays a corner: the line is split there and each side is smoothed on its own, so it never loops past the turn.
+const MD_SMOOTH=5, MD_CORNER=75;
+function mdTurn(a,b,c){ const u=Math.atan2(b[1]-a[1],b[0]-a[0]), v=Math.atan2(c[1]-b[1],c[0]-b[0]); let d=Math.abs(v-u); if(d>Math.PI)d=2*Math.PI-d; return d*180/Math.PI;}
+function mdSmooth(P){ const out=[]; let s=0;
+  for(let i=1;i<P.length;i++)if(i===P.length-1||mdTurn(P[i-1],P[i],P[i+1])>MD_CORNER){ const q=mdSmooth1(P.slice(s,i+1)); for(let j=out.length?1:0;j<q.length;j++)out.push(q[j]); s=i;}
+  return out.length?out:P.map(p=>[p[0],p[1]]);}
+function mdSmooth1(P){ const n=P.length; if(n<3)return P.map(p=>[p[0],p[1]]); const out=[[P[0][0],P[0][1]]];
+  const at=i=>i<0?[2*P[0][0]-P[1][0],2*P[0][1]-P[1][1]]:i>=n?[2*P[n-1][0]-P[n-2][0],2*P[n-1][1]-P[n-2][1]]:P[i];
+  for(let i=0;i<n-1;i++){ const p0=at(i-1),p1=P[i],p2=P[i+1],p3=at(i+2), L=Math.hypot(p2[0]-p1[0],p2[1]-p1[1]), k=Math.min(24,Math.max(1,Math.ceil(L/MD_SMOOTH),Math.ceil((mdTurn(p0,p1,p2)+mdTurn(p1,p2,p3))/12))); /* enough points that no step bends much, even on a short tight segment */
+    const d=(a,b)=>Math.max(1e-4,Math.sqrt(Math.hypot(b[0]-a[0],b[1]-a[1]))), t1=d(p0,p1), t2=t1+d(p1,p2), t3=t2+d(p2,p3);
+    for(let j=1;j<=k;j++){ if(j===k){out.push([p2[0],p2[1]]); break;} const t=t1+(t2-t1)*j/k, r=[0,1].map(c=>{
+        const A1=((t1-t)*p0[c]+t*p1[c])/t1, A2=((t2-t)*p1[c]+(t-t1)*p2[c])/(t2-t1), A3=((t3-t)*p2[c]+(t-t2)*p3[c])/(t3-t2);
+        const B1=((t2-t)*A1+t*A2)/t2, B2=((t3-t)*A2+(t-t1)*A3)/(t3-t1); return ((t2-t)*B1+(t-t1)*B2)/(t2-t1);}); out.push(r);}}
+  return out;}
 function mdFeatures(){ if(MD.feat)return MD.feat; const F={runs:[],lifts:[],roads:[],rivers:[],water:[],bld:[],objs:[]};
   const bb=pts=>{let a=1e9,b=1e9,c=-1e9,d=-1e9; for(const [x,z] of pts){if(x<a)a=x; if(z<b)b=z; if(x>c)c=x; if(z>d)d=z;} return [a,b,c,d];};
-  for(const r of LINES.runs){const st=mdRunStyle(r); for(const sg of r.segs)if(sg.length>1)F.runs.push({r,st,pts:sg,bb:bb(sg)});}
+  for(const r of LINES.runs){const st=mdRunStyle(r); for(const sg of r.segs)if(sg.length>1){const q=mdSmooth(sg); F.runs.push({r,st,pts:q,bb:bb(q)});}}
   for(const L of liftW)F.lifts.push({L,pts:L.p,bb:bb(L.p),tw:towers.filter(t=>mdNearLine(L.p,t[0],t[2])<10)});
   const O=WLD.on?WLD.osm:null, P=p=>{const o=[]; for(let i=0;i<p.length;i+=2)o.push([p[i]/10,p[i+1]/10]); return o;};
   if(O){ for(const r of O.roads){const pts=P(r.p); F.roads.push({w:r.w||6,main:MAINROADS.includes(r.k),pts,bb:bb(pts)});}
@@ -191,7 +207,7 @@ onmessage=e=>{ const m=e.data; if(m.init){FEAT=m.F; MD_DIFF=m.MD_DIFF; return;}
   try{ MAPD=m.MAPD; const img=new Uint8Array(m.PX*m.PX*4), G1=m.G+1; for(const _ of mdPixels(m.t,m.lay,img,m.G,m.PX,null,new Float32Array(G1*6),new Float32Array(G1))); for(const _ of mdVectors(m.t,img,m.PX));
     postMessage({id:m.id,img},[img.buffer]);}catch(err){postMessage({id:m.id,err:String(err&&err.message||err)});}};`;
 function mdWk(){ if(MD.wk!==undefined)return MD.wk; MD.wk=null; if(!MAPD.worker||typeof Blob==='undefined'||(typeof Worker==='undefined'&&!globalThis.__mdWorker))return null;
-  try{ const src=[mdPixels,mdVectors,mdEach,mdStroke,mdFill,mdPaint,mdBuf].map(f=>f.toString()).join('\n')+MD_WK_TAIL;
+  try{ const src=[mdPixels,mdVectors,mdEach,mdStroke,mdStrokeG,mdSimp,mdFill,mdPaint,mdBuf].map(f=>f.toString()).join('\n')+MD_WK_TAIL;
     const url=URL.createObjectURL(new Blob([src],{type:'text/javascript'})), w=globalThis.__mdWorker?globalThis.__mdWorker(url,src):new Worker(url);
     w.onmessage=e=>{ const m=e.data, t=MD.wkJobs.get(m.id); MD.wkJobs.delete(m.id); if(!t)return; if(m.err){mdWkBad('tile '+m.err); return;} t.wres=m.img; MD.wkN++;};
     w.onerror=e=>{ mdWkBad((e&&e.message)||'worker error'); if(e&&e.preventDefault)e.preventDefault();};
@@ -209,12 +225,12 @@ function mdObjQuad(o){ if(!o.box&&!o.R)return null; try{ const p0=edLocal(o,o.x,
     return [W2(bx[0],bx[2]),W2(bx[1],bx[2]),W2(bx[1],bx[3]),W2(bx[0],bx[3])];}catch(e){return null;}}
 function mdBuf(PX){ if(!MD.mA||MD.mA.length!==PX*PX){MD.mA=new Float32Array(PX*PX); MD.mB=new Float32Array(PX*PX);} return [MD.mA,MD.mB];}
 // stroke a polyline (pixel coords) into mask M at full width w px; dash=[on,off] px; returns along-length
-function mdStroke(M,PX,pts,w,dash,bb,s0=0,butt=false){ const h=w/2+0.75; let sAcc=s0;
+function mdStroke(M,PX,pts,w,dash,bb,s0=0,butt=false,n0=0,n1=pts.length-1){ const h=w/2+0.75; let sAcc=s0;
   // butt: the line stops flat across its two ends (joins stay round). The cut planes use the direction over the first/last half width, so a short
   // first or last segment cannot leave a round cap from the next joint sticking out past the end.
   let SA=null, EA=null; if(butt&&pts.length>1){ const ax=(k0,dk)=>{ const p0=pts[k0]; let k=k0+dk; while(k>0&&k<pts.length-1&&Math.hypot(pts[k][0]-p0[0],pts[k][1]-p0[1])<w*0.5)k+=dk;
       const dx=pts[k][0]-p0[0], dy=pts[k][1]-p0[1], l=Math.hypot(dx,dy); return l>1e-6?[p0[0],p0[1],dx/l,dy/l]:null;}; SA=ax(0,1); EA=ax(pts.length-1,-1);}
-  for(let n=0;n<pts.length-1;n++){ const ax=pts[n][0],ay=pts[n][1],bx=pts[n+1][0],by=pts[n+1][1], ux=bx-ax, uy=by-ay, L2=ux*ux+uy*uy, len=Math.sqrt(L2);
+  for(let n=n0;n<n1;n++){ const ax=pts[n][0],ay=pts[n][1],bx=pts[n+1][0],by=pts[n+1][1], ux=bx-ax, uy=by-ay, L2=ux*ux+uy*uy, len=Math.sqrt(L2);
     if(len<1e-6){continue;} const y0=Math.max(0,Math.floor(Math.min(ay,by)-h)), y1=Math.min(PX-1,Math.ceil(Math.max(ay,by)+h)); if(y0>y1){sAcc+=len; continue;}
     const xa=Math.max(0,Math.floor(Math.min(ax,bx)-h)), xb=Math.min(PX-1,Math.ceil(Math.max(ax,bx)+h)); if(xa>xb){sAcc+=len; continue;}
     bb[0]=Math.min(bb[0],xa); bb[1]=Math.min(bb[1],y0); bb[2]=Math.max(bb[2],xb); bb[3]=Math.max(bb[3],y1);
@@ -229,6 +245,17 @@ function mdStroke(M,PX,pts,w,dash,bb,s0=0,butt=false){ const h=w/2+0.75; let sAc
         const k=py*PX+px; if(cov>M[k])M[k]=cov;}}
     sAcc+=len;}
   return sAcc;}
+// mdStroke a few segments at a time, handing the frame back once this step has run past MD.slice ms (a wide run corridor up close is too
+// big to stroke in one go inside the frame budget). Returns the along-length, like mdStroke.
+function* mdStrokeG(M,PX,pts,w,dash,bb,s0=0,butt=false){ let s=s0; const N=pts.length-1, k=w>40?1:w>12?4:16;
+  for(let n=0;n<N;n+=k){ s=mdStroke(M,PX,pts,w,dash,bb,s,butt,n,Math.min(N,n+k)); if(performance.now()-MD.stepT>MD.slice)yield;} return s;}
+// drop points a line doesn't need at this tile's scale (Douglas-Peucker, tol px): the smooth run lines carry a point every few metres, which
+// far out is several per pixel and up close makes a wide corridor restroke the same disc over and over
+function mdSimp(P,tol){ const n=P.length; if(n<3)return P; const keep=new Uint8Array(n); keep[0]=keep[n-1]=1; const st=[[0,n-1]], t2=tol*tol;
+  while(st.length){ const [a,b]=st.pop(), ax=P[a][0],ay=P[a][1], dx=P[b][0]-ax, dy=P[b][1]-ay, L2=dx*dx+dy*dy; let m=-1, md=t2;
+    for(let i=a+1;i<b;i++){ const ex=P[i][0]-ax, ey=P[i][1]-ay; let d; if(L2<1e-9)d=ex*ex+ey*ey; else{const c=ex*dy-ey*dx; d=c*c/L2; const t=(ex*dx+ey*dy)/L2; if(t<0)d=ex*ex+ey*ey; else if(t>1){const fx=P[i][0]-P[b][0], fy=P[i][1]-P[b][1]; d=fx*fx+fy*fy;}} if(d>md){md=d; m=i;}}
+    if(m>0){keep[m]=1; st.push([a,m],[m,b]);}}
+  const out=[]; for(let i=0;i<n;i++)if(keep[i])out.push(P[i]); return out;}
 // fill a polygon (even-odd, pixel centres) into mask M
 function mdFill(M,PX,pts,bb){ let ya=1e9,yb=-1e9; for(const p of pts){ya=Math.min(ya,p[1]); yb=Math.max(yb,p[1]);}
   const y0=Math.max(0,Math.floor(ya)), y1=Math.min(PX-1,Math.ceil(yb)); const xs=[];
@@ -261,20 +288,20 @@ function* mdVectors(t,img,PX){
   yield* mdEach(F.objs,f=>{if(near(f,4)){const q=toPx(f.pts); mdFill(MA,PX,q,bb); q.push(q[0]); mdStroke(MB,PX,q,1.6,null,bb);};}); mdPaint(img,PX,MA,bb,[238,150,48],0.45,MB,0.95);
   yield;
   // runs: translucent corridor at the run's real width with a crisp edge, then a white casing and the difficulty line on top
-  const runs=F.runs.filter(f=>near(f,f.st.w));
+  const runs=F.runs.filter(f=>near(f,f.st.w)), RQ=new Map(), rq=f=>{let q=RQ.get(f); if(!q){q=mdSimp(toPx(f.pts),0.3); RQ.set(f,q);} return q;};
   // corridors that share a look are painted as one union, so where two runs overlap the tint doesn't double and neither edge line shows inside the other
   const cg=new Map(); for(const f of runs){ if(px(f.st.w)<7)continue; const ec=f.st.glade?[38,110,62]:f.st.d==='advanced'||f.st.d==='expert'?[70,74,84]:f.st.c, a2=MAPD.runFill*(f.st.bowl?0.7:1), k=ec+'|'+f.st.fc+'|'+a2;
     if(!cg.has(k))cg.set(k,{ec,a2,fc:f.st.fc,l:[]}); cg.get(k).l.push(f);}
-  for(const g of cg.values()){ yield* mdEach(g.l,f=>{const q=toPx(f.pts), w=Math.max(2,px(f.st.w)); mdStroke(MA,PX,q,w,f.st.glade?[px(7),px(5)]:null,bb,0,true); mdStroke(MB,PX,q,Math.max(1,w-2.6),null,bb,0,true);});
+  for(const g of cg.values()){ for(const f of g.l){const q=rq(f), w=Math.max(2,px(f.st.w)); yield* mdStrokeG(MA,PX,q,w,f.st.glade?[px(7),px(5)]:null,bb,0,true); yield* mdStrokeG(MB,PX,q,Math.max(1,w-2.6),null,bb,0,true);}
     mdPaint(img,PX,MA,bb,g.ec,0.6,MB,g.a2,g.fc); yield; } /* corridor: a pale, snow-like tint of the run's colour, edged in it */
   if(MAPD.runLine>0){ const lw=3.2*MAPD.runLine;
-    yield* mdEach(runs,f=>{mdStroke(MA,PX,toPx(f.pts),(f.st.lane?2.2:lw)+2.6,null,bb);}); mdPaint(img,PX,MA,bb,[255,255,255],0.92); yield;
+    yield* mdEach(runs,f=>{mdStroke(MA,PX,rq(f),(f.st.lane?2.2:lw)+2.6,null,bb);}); mdPaint(img,PX,MA,bb,[255,255,255],0.92); yield;
     for(const st of ['easy','intermediate','advanced','expert','freeride']){ let any=false;
-      for(const f of runs)if(f.st.d===st){any=true; mdStroke(MA,PX,toPx(f.pts),f.st.lane?2.2:st==='expert'?lw+0.8:lw,f.st.glade||f.st.free?[9,6]:null,bb);}
+      for(const f of runs)if(f.st.d===st){any=true; mdStroke(MA,PX,rq(f),f.st.lane?2.2:st==='expert'?lw+0.8:lw,f.st.glade||f.st.free?[9,6]:null,bb);}
       if(any)mdPaint(img,PX,MA,bb,MD_DIFF[st].c,1); yield;}
-    yield* mdEach(runs,f=>{if(f.st.d==='expert')mdStroke(MA,PX,toPx(f.pts),1,[3,4],bb);}); mdPaint(img,PX,MA,bb,[255,255,255],0.9); yield; // double black: a white stitch down the middle
+    yield* mdEach(runs,f=>{if(f.st.d==='expert')mdStroke(MA,PX,rq(f),1,[3,4],bb);}); mdPaint(img,PX,MA,bb,[255,255,255],0.9); yield; // double black: a white stitch down the middle
     if(MAPD.arrows>0&&t.L>=3){ // downhill chevrons every ~110 px
-      for(const f of runs){const q=toPx(f.pts); let acc=55; for(let n=0;n<q.length-1;n++){const [ax,ay]=q[n],[bx,by]=q[n+1], l=Math.hypot(bx-ax,by-ay); if(l<1e-6)continue; const ux=(bx-ax)/l, uy=(by-ay)/l;
+      for(const f of runs){const q=rq(f); let acc=55; for(let n=0;n<q.length-1;n++){const [ax,ay]=q[n],[bx,by]=q[n+1], l=Math.hypot(bx-ax,by-ay); if(l<1e-6)continue; const ux=(bx-ax)/l, uy=(by-ay)/l;
           while(acc<l){const cx=ax+ux*acc, cy=ay+uy*acc, a=6; mdStroke(MA,PX,[[cx-ux*a-uy*a*0.8,cy-uy*a+ux*a*0.8],[cx,cy],[cx-ux*a+uy*a*0.8,cy-uy*a-ux*a*0.8]],1.4,null,bb); acc+=110;} acc-=l;}}
       mdPaint(img,PX,MA,bb,[255,255,255],0.95); yield;}}
   yield;

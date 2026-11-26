@@ -330,11 +330,11 @@ helicopter map
 - saved settings: baldy.map3d
 - functions: h3Fit, w2px, buildHeli3D, h3Cands, h3LabelInst, h3LabelEl, h3Hit, h3LayoutLabels, h3CamPos, h3Pick, h3Visible, renderHeli3D, h3Zoom, h3Clamp, h3MaxD, heliReadout, setHeliView, heliDrop
 
-## 73_heli_map_detail.js (360 lines)
+## 73_heli_map_detail.js (387 lines)
 3D map close-up detail (Kyle 11-26: "make the 3d map even more detailed especially when you zoom in and rework the way the runs look")
-- state/config: MAPD_DEF, MAPD, MD, MD_CELL, MD_DIFF, MD_WK_TAIL
+- state/config: MAPD_DEF, MAPD, MD, MD_CELL, MD_DIFF, MD_SMOOTH, MD_WK_TAIL
 - saved settings: baldy.mapdetail
-- functions: mdDiff, mdRunStyle, mdCss, mdMaskGuard, mdMaskMat, mdMaskOn, mdMaskUpdate, mdOffset, mdFadeMat, mdClearTiles, mdReset, mdFree, mdFrame, mdDropArray, mdMeshTpl, mdSatPx, mdSatAt, mdFeatures, mdFeatWire, mdWk, mdWkPost, mdWkBad, mdNearLine, mdObjQuad, mdBuf, mdStroke, mdFill, mdPaint, mdMerge, mdTreeGeos, mdBuildCells, mdNear, mdTreeCell, mdBldCell, mdBuildLifts
+- functions: mdDiff, mdRunStyle, mdCss, mdMaskGuard, mdMaskMat, mdMaskOn, mdMaskUpdate, mdOffset, mdFadeMat, mdClearTiles, mdReset, mdFree, mdFrame, mdDropArray, mdMeshTpl, mdSatPx, mdSatAt, mdTurn, mdSmooth, mdSmooth1, mdFeatures, mdFeatWire, mdWk, mdWkPost, mdWkBad, mdNearLine, mdObjQuad, mdBuf, mdStroke, mdSimp, mdFill, mdPaint, mdMerge, mdTreeGeos, mdBuildCells, mdNear, mdTreeCell, mdBldCell, mdBuildLifts
 
 ## 74_input.js (51 lines)
 input
