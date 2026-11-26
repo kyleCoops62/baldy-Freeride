@@ -82,7 +82,7 @@ function carStep(dt){const k=keys, f=(k.has('KeyW')||k.has('ArrowUp')?1:0), b=(k
   // a little slide when the handbrake is on or you turn hard at speed, then grip pulls it back
   CAR.side+=(hb?yawRate*CAR.v*0.03:0)*dt*10; CAR.side-=CAR.side*Math.min(1,CARF.grip*dt);
   const s=Math.sin(CAR.yaw),c=Math.cos(CAR.yaw); let nx=CAR.x+(s*CAR.v+c*CAR.side)*dt, nz=CAR.z+(c*CAR.v-s*CAR.side)*dt;
-  const t=nearTree(nx,nz)||nearTree(nx+s*2,nz+c*2); if(t){CAR.v*=-0.25; flash('Bonk',t[4]==='building'?'Buildings are harder than they look':'Trees are harder than they look',900); nx=CAR.x; nz=CAR.z;}
+  const t=nearTree(nx,nz)||nearTree(nx+s*2,nz+c*2)||(rvAt(nx,nz)>=1&&RV.d<-1&&!roadMask(nx,nz)?[nx,0,nz,1,'river']:null); if(t){CAR.v*=-0.25; flash('Bonk',t[4]==='river'?'That is the Big Wood River':t[4]==='building'?'Buildings are harder than they look':'Trees are harder than they look',900); nx=CAR.x; nz=CAR.z;}
   if(WLD.on){nx=Math.max(WLD.x0+40,Math.min(WLD.x1-40,nx)); nz=Math.max(WLD.z0+40,Math.min(WLD.z1-40,nz));} else {nx=Math.max(-W/2+40,Math.min(W/2-40,nx)); nz=Math.max(-Hd/2+40,Math.min(Hd/2-40,nz));} CAR.x=nx; CAR.z=nz; carPose(dt);
   S.pos.set(CAR.x,CAR.y,CAR.z); S.vel.set(s*CAR.v,0,c*CAR.v); S.psi=CAR.yaw; S.topMph=Math.max(S.topMph,Math.abs(CAR.v)*2.237); S.ground=true;}
 function carCam(dt){const s=Math.sin(CAR.yaw),c=Math.cos(CAR.yaw), want=new THREE.Vector3(CAR.x-s*CARF.camDist,0,CAR.z-c*CARF.camDist);

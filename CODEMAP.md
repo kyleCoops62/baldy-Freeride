@@ -24,9 +24,14 @@ CAT TRACKS (Kyle 11-25: "make them flatter but still let you gain momentum")
 - state/config: CT
 - functions: ctBuild, ctAt
 
-## 13_height.js (35 lines)
+## 13_height.js (36 lines)
 snow height: H() is the surface you ride (terrain + park + features + editor), Hb() the bare DEM, normals, lat/lon
 - functions: groundY, H, fineSnow, Hb, HbB, COV, normalAt, lonlat
+
+## 13_rivers.js (29 lines)
+RIVERS (Kyle 11-26: "there's no Big Wood River")
+- state/config: RV
+- functions: rvBuild, rvAt, rvCarve
 
 ## 14_park_kickers.js (52 lines)
 terrain park: four real tabletop kickers (S, M, L, XL) on an open 18° fall line
@@ -83,10 +88,10 @@ lifts (OpenStreetMap aerialway lines via Overture Maps)
 - state/config: STEEL, LIFTR, TERM
 - functions: nearLiftBox, mergeColored, towerGeo, terminalGeo, chairGeo, cabinGeo, lowSki, seatedGeo, seatedGeoLo, buildLifts, gltfParts, instParts, termModels, updateTerms, liftModels, updateLifts
 
-## 25_towns.js (185 lines)
+## 25_towns.js (212 lines)
 TOWNS: Ketchum, Sun Valley Village, Hailey, Bellevue (OpenStreetMap streets + buildings, streamed with distance LOD)
 - state/config: TOWNS, MAINROADS, TT, TPAL, BERM
-- functions: roadNear, townStarts, townCar, ttKey, ttDrop, townsInit, townMats, ttFlip, bGround, bOBB, townGeo, ttRoadMask, ttOnRoad, roadGeo, ttBuild, ttFree, updateTowns, roadMask, nearBuilding, worldForce
+- functions: roadNear, townStarts, townCar, ttKey, ttDrop, townsInit, townMats, ttFlip, bGround, bOBB, townGeo, ttRoadMask, ttOnRoad, roadGeo, riverGeo, ttBuild, ttFree, updateTowns, roadMask, nearBuilding, worldForce
 
 ## 26_helicopter.js (13 lines)
 helicopter
@@ -123,7 +128,7 @@ state
 - state/config: MASS, FEEL_DEF, FEEL_UI, FEEL, S, Y
 - functions: dragK, placeAt, respawn, flash, crash, groundQuat
 
-## 38_physics.js (217 lines)
+## 38_physics.js (218 lines)
 physics
 - functions: pickGrab, step, legsReach
 

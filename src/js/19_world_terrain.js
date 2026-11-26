@@ -24,7 +24,7 @@ function wtInit(){ system('worldTerrain',{step:6,name:'Open-world terrain stream
 // build one node's mesh: heights (+lidar relief on fine nodes), normals from the node's own grid, colour from the snow model
 function wtBuild(nd){ const t0=performance.now(), n=WT.cells, v=n+1, st=nd.size/n, fine=st<=8.01, G=v+2;
   const h=new Float32Array(G*G);
-  for(let j=0;j<G;j++)for(let i=0;i<G;i++){const x=nd.x0+(i-1)*st, z=nd.z0+(j-1)*st; let y=Hb(x,z)+(fine?RES(x,z):0); if(fine){const cw=ctAt(x,z); if(cw>0)y+=(CT.h-y)*cw;} h[j*G+i]=y-0.45;}
+  for(let j=0;j<G;j++)for(let i=0;i<G;i++){const x=nd.x0+(i-1)*st, z=nd.z0+(j-1)*st; let y=Hb(x,z)+(fine?RES(x,z):0); if(fine){const cw=ctAt(x,z); if(cw>0)y+=(CT.h-y)*cw;} y=rvCarve(x,z,y); h[j*G+i]=y-0.45;}
   const nv=v*v+4*v, P=new Float32Array(nv*3), Nn=new Int8Array(nv*3), C=new Uint8Array(nv*3), SF=new Uint8Array(nv*3), nrm=new THREE.Vector3(), col=new THREE.Color();
   let ymin=1e9,ymax=-1e9;
   for(let j=0;j<v;j++)for(let i=0;i<v;i++){const k=j*v+i, x=nd.x0+i*st, z=nd.z0+j*st, g=(j+1)*G+i+1, y=h[g];

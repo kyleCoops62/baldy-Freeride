@@ -16,11 +16,11 @@ function townCar(k){const T=TOWNS[k]; if(!T||T.x==null)return; if(CAR.in)carLeav
 // ----- streamed town tiles: every 512 m tile holds its buildings + road pieces, built on demand, two levels of detail -----
 // near (< TT.near): walls with windows (shader, from a per-vertex wall coordinate), pitched snow roofs with eaves, plowed roads
 //   with snowbanks; far (< TT.far): plain boxes + roof caps and flat road ribbons; past TT.far nothing. Tiles not seen for a while are freed.
-const TT={tile:512, near:1100, far:7500, budget:3, tiles:new Map(), grid:new Map(), gs:24, bld:null, ready:false, built:0, ms:0, mats:null};
+const TT={flow:{value:0}, tile:512, near:1100, far:7500, budget:3, tiles:new Map(), grid:new Map(), gs:24, bld:null, ready:false, built:0, ms:0, mats:null};
 function ttKey(i,j){return i+','+j;}
 function ttDrop(){this.array=null;} // BufferAttribute.onUpload callback
 function townsInit(){ if(!WLD.osm)return; const O=WLD.osm, T=TT.tile;
-  const tileOf=(x,z)=>{const i=Math.floor(x/T), j=Math.floor(z/T), k=ttKey(i,j); return TT.tiles.get(k)||TT.tiles.set(k,{i,j,x:(i+0.5)*T,z:(j+0.5)*T,bld:[],roads:[],near:null,far:null,lod:0,seen:0}).get(k);};
+  const tileOf=(x,z)=>{const i=Math.floor(x/T), j=Math.floor(z/T), k=ttKey(i,j); return TT.tiles.get(k)||TT.tiles.set(k,{i,j,x:(i+0.5)*T,z:(j+0.5)*T,bld:[],roads:[],rivers:[],near:null,far:null,lod:0,seen:0}).get(k);};
   // buildings: footprint in metres, centroid, orientation, ground; outward (counter-clockwise seen from above, +y up) ring order
   TT.bld=O.bld.map((b,id)=>{const p=[]; for(let i=0;i<b.p.length;i+=2)p.push([b.p[i]/10,b.p[i+1]/10]);
     let a=0; for(let i=0;i<p.length;i++){const q=p[i],r=p[(i+1)%p.length]; a+=q[0]*r[1]-r[0]*q[1];} if(a<0)p.reverse(); // z points south: positive area = clockwise on the map = outward normals with this winding
@@ -37,6 +37,9 @@ function townsInit(){ if(!WLD.osm)return; const O=WLD.osm, T=TT.tile;
     for(let i=0;i<p.length;i+=2){const x=p[i]/10, z=p[i+1]/10, k=ttKey(Math.floor(x/T),Math.floor(z/T));
       if(k!==ck){ if(cur)cur.pts.push([x,z]); cur={w:r.w,k:r.k,pts:cur?[cur.pts[cur.pts.length-2],[x,z]]:[[x,z]]}; ck=k; tileOf(x,z).roads.push(cur);} else cur.pts.push([x,z]);}}
   for(const [k,t] of TT.tiles)t.roads=t.roads.filter(r=>r.pts.length>1);
+  // river pieces per tile (same split as roads, one shared point so they join)
+  for(const pc of RV.pieces){let cur=null, ck=null; pc.P.forEach(([x,z],i)=>{const k=ttKey(Math.floor(x/T),Math.floor(z/T));
+      if(k!==ck){ if(cur){cur.pts.push([x,z]); cur.h.push(pc.h[i]);} cur={W:pc.W,pts:cur?[cur.pts[cur.pts.length-2],[x,z]]:[[x,z]],h:cur?[cur.h[cur.h.length-2],pc.h[i]]:[pc.h[i]]}; ck=k; tileOf(x,z).rivers.push(cur);} else {cur.pts.push([x,z]); cur.h.push(pc.h[i]);}});}
   // 8 m road mask over the valley (no trees on streets): every cell within half a road width + 3 m of a road line
   const rs=8, rw=Math.ceil((WLD.x1-WLD.x0)/rs), rh=Math.ceil((WLD.z1-WLD.z0)/rs); TT.rmask=new Uint8Array(rw*rh); TT.rw=rw; TT.rh=rh; TT.rs=rs;
   for(const r of O.roads){const p=r.p, rad=r.w/2+3; for(let i=2;i<p.length;i+=2){const ax=p[i-2]/10,az=p[i-1]/10,bx=p[i]/10,bz=p[i+1]/10,n=Math.max(1,Math.ceil(Math.hypot(bx-ax,bz-az)/3));
@@ -87,7 +90,11 @@ function townMats(){
           diffuseColor.rgb=mix(asph,packed,snow)*diffuseColor.rgb; }`);};
   road.customProgramCacheKey=()=>'townRoad';
   const bank=new THREE.MeshStandardMaterial({vertexColors:true,roughness:0.95,envMapIntensity:0.6});
-  return {wall,roof,road,bank};}
+  // river water: dark, glassy, slowly moving ripples (the normal map scrolls downstream along the ribbon's u)
+  const nW=ntex('n_ripple'); nW.repeat.set(1,1); const water=new THREE.MeshStandardMaterial({color:0x1d3a40,roughness:0.08,metalness:0.0,normalMap:nW,normalScale:new THREE.Vector2(0.45,0.45),envMapIntensity:1.2});
+  water.onBeforeCompile=sh=>{sh.uniforms.uFlow=TT.flow; sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nuniform float uFlow;').replace('#include <uv_vertex>','#include <uv_vertex>\n #ifdef USE_NORMALMAP\n vNormalMapUv=(modelMatrix*vec4(position,1.0)).xz*0.07+vec2(uFlow*0.6,uFlow);\n #endif');};
+  water.customProgramCacheKey=()=>'riverWater';
+  return {wall,roof,road,bank,water};}
 // a few real mountain-town palettes: dark stained wood, cedar, grey stone, cream stucco, barn red
 const TPAL=[0x4a3a2e,0x5d4632,0x6e5a44,0x8a8278,0x6f6a62,0xcfc3ad,0xb8ad97,0x7b2f26,0x3f4a44,0x56504a];
 function ttFlip(a,b,c,n){const ux=b[0]-a[0],uy=b[1]-a[1],uz=b[2]-a[2],vx=c[0]-a[0],vy=c[1]-a[1],vz=c[2]-a[2]; return (uy*vz-uz*vy)*n[0]+(uz*vx-ux*vz)*n[1]+(ux*vy-uy*vx)*n[2]<0;}
@@ -144,11 +151,14 @@ function roadGeo(list,lod,mask){ const P=[],N=[],C=[],U=[], BP=[],BN=[],BC=[], w
   for(const r of list){ const pts=[]; for(let i=1;i<r.pts.length;i++){const a=r.pts[i-1],b=r.pts[i],n=Math.max(1,Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1])/(lod?12:5))); for(let k=0;k<n;k++)pts.push([a[0]+(b[0]-a[0])*k/n,a[1]+(b[1]-a[1])*k/n]);} pts.push(r.pts[r.pts.length-1]);
     const hw=r.w/2, side=[];
     for(let i=0;i<pts.length;i++){const a=pts[Math.max(0,i-1)], b=pts[Math.min(pts.length-1,i+1)], l=Math.hypot(b[0]-a[0],b[1]-a[1])||1, nx=-(b[1]-a[1])/l, nz=(b[0]-a[0])/l, [x,z]=pts[i];
-      const yc=Hb(x,z)+RES(x,z)+0.12; side.push([x,z,nx,nz,yc]);}
+      const yc=Hb(x,z)+RES(x,z)+0.12; side.push([x,z,nx,nz,yc,rvAt(x,z)>0]);}
+    // bridges: the bare-earth lidar dips to the riverbed under a bridge, so span the deck straight between the banks either side
+    for(let i=0;i<side.length;i++)if(side[i][5]){let j=i; while(j<side.length&&side[j][5])j++; const a=side[Math.max(0,i-1)], b=side[Math.min(side.length-1,j)];
+      for(let k=i;k<j;k++){const t=(k-i+1)/(j-i+1); side[k][4]=Math.max(a[4]+(b[4]-a[4])*t, side[k][4]); if(!a[5]&&!b[5])side[k][4]=a[4]+(b[4]-a[4])*t; side[k][6]=1;} i=j;}
     for(let i=0;i<side.length-1;i++){const s0=side[i], s1=side[i+1];
       const L0=[s0[0]+s0[2]*hw,s0[4],s0[1]+s0[3]*hw], R0=[s0[0]-s0[2]*hw,s0[4],s0[1]-s0[3]*hw], L1=[s1[0]+s1[2]*hw,s1[4],s1[1]+s1[3]*hw], R1=[s1[0]-s1[2]*hw,s1[4],s1[1]-s1[3]*hw];
       for(const T of [[[R0,-1],[L0,1],[L1,1]],[[R0,-1],[L1,1],[R1,-1]]]){ if(ttFlip(T[0][0],T[1][0],T[2][0],[0,1,0]))T.reverse(); for(const [v,u] of T){P.push(...v); N.push(0,1,0); C.push(1,1,1); U.push(u,r.w);}}
-      if(lod===0&&r.k!=='cycleway'&&mask){ // plowed snowbank on both shoulders: a rounded berm profile (offset out, height), skipped where it would cross another street
+      if(lod===0&&r.k!=='cycleway'&&mask&&!s0[6]){ // plowed snowbank on both shoulders: a rounded berm profile (offset out, height), skipped where it would cross another street
         for(const sg of [1,-1]){ const cx=(s0[0]+s1[0])/2+s0[2]*sg*(hw+0.7), cz=(s0[1]+s1[1])/2+s0[3]*sg*(hw+0.7); if(ttOnRoad(mask,cx,cz)||ttOnRoad(mask,cx+s0[2]*sg*0.9,cz+s0[3]*sg*0.9))continue;
           const e=(s,o,y)=>[s[0]+s[2]*sg*(hw+o),s[4]+y,s[1]+s[3]*sg*(hw+o)];
           for(let q=0;q<BERM.length-1;q++){const [o0,y0]=BERM[q],[o1,y1]=BERM[q+1], sl=Math.atan2(y1-y0,o1-o0), n=[-s0[2]*sg*Math.sin(sl),Math.cos(sl),-s0[3]*sg*Math.sin(sl)], c0=q===0?dirty:white, c1=white;
@@ -159,10 +169,27 @@ function roadGeo(list,lod,mask){ const P=[],N=[],C=[],U=[], BP=[],BN=[],BC=[], w
   if(BP.length){const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(BP,3)); g.setAttribute('normal',new THREE.Float32BufferAttribute(BN,3)); g.setAttribute('color',new THREE.Float32BufferAttribute(BC,3)); g.computeBoundingSphere(); for(const k in g.attributes)g.attributes[k].onUpload(ttDrop);
     const m=new THREE.Mesh(g,TT.mats.bank); m.receiveShadow=true; m.matrixAutoUpdate=false; out.push(m);}
   return out;}
-function ttBuild(t,lod){ const t0=performance.now(); const ms=[...townGeo(t.bld,lod),...roadGeo(t.roads,lod,lod===0&&t.roads.length?ttRoadMask(t):null)]; for(const m of ms){m.visible=false; scene.add(m);} if(lod===0)t.near=ms; else t.far=ms; TT.built++; TT.ms+=performance.now()-t0;}
+// river ribbons: water across the channel at the water level, ice shelves along both edges (near tiles only)
+function riverGeo(list,lod){ const P=[],N=[],U=[],C=[], IP=[],IN=[],IC=[], ice=new THREE.Color(0xe9f0f6);
+  for(const r of list){ let u=0; const S=[]; for(let i=0;i<r.pts.length;i++){const a=r.pts[Math.max(0,i-1)],b=r.pts[Math.min(r.pts.length-1,i+1)],l=Math.hypot(b[0]-a[0],b[1]-a[1])||1; if(i)u+=Math.hypot(r.pts[i][0]-r.pts[i-1][0],r.pts[i][1]-r.pts[i-1][1]); S.push([r.pts[i][0],r.pts[i][1],-(b[1]-a[1])/l,(b[0]-a[0])/l,r.h[i]+0.05,u]);}
+    const hw=r.W/2;
+    for(let i=0;i<S.length-1;i++){const s0=S[i],s1=S[i+1], v=(s,o,dy=0)=>[s[0]+s[2]*o,s[4]+dy,s[1]+s[3]*o];
+      const quad=(A,B,Cc,D,ua,ub,arrP,arrN,arrC,col,uvs)=>{for(const T of [[A,B,Cc],[A,Cc,D]]){ if(ttFlip(T[0],T[1],T[2],[0,1,0])){T.reverse();} for(const q of T){arrP.push(...q); arrN.push(0,1,0); if(col)arrC.push(col.r,col.g,col.b);} }
+        if(uvs)for(const T of [[[s0[5],0],[s1[5],0],[s1[5],1]],[[s0[5],0],[s1[5],1],[s0[5],1]]]){ /* uv per corner, matched below */ }};
+      // water (uv: u = metres along, v = across 0..1); winding fixed per triangle
+      const A=v(s0,-hw),B=v(s1,-hw),Cq=v(s1,hw),D=v(s0,hw), uA=[s0[5],0],uB=[s1[5],0],uC=[s1[5],r.W],uD=[s0[5],r.W];
+      for(const T of [[[A,uA],[B,uB],[Cq,uC]],[[A,uA],[Cq,uC],[D,uD]]]){ if(ttFlip(T[0][0],T[1][0],T[2][0],[0,1,0]))T.reverse(); for(const [q,uv] of T){P.push(...q); N.push(0,1,0); U.push(uv[0],uv[1]);}}
+      if(lod===0)for(const sg of [1,-1]){ // shore ice: ragged inner edge (0.55-0.9 of the half width), snow lip on the bank
+        const ri=(s)=>hw*(0.55+0.35*vnoise(s[0]*0.09+sg*7,s[1]*0.09)), e0=v(s0,sg*ri(s0),0.07),e1=v(s1,sg*ri(s1),0.07),o0=v(s0,sg*(hw+1.2),0.25),o1=v(s1,sg*(hw+1.2),0.25); quad(e0,e1,o1,o0,0,0,IP,IN,IC,ice);}}}
+  const out=[]; if(P.length){const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(P,3)); g.setAttribute('normal',new THREE.Float32BufferAttribute(N,3)); g.setAttribute('uv',new THREE.Float32BufferAttribute(U,2)); g.computeTangents?0:0; g.computeBoundingSphere(); for(const k in g.attributes)g.attributes[k].onUpload(ttDrop);
+    const m=new THREE.Mesh(g,TT.mats.water); m.receiveShadow=true; m.matrixAutoUpdate=false; out.push(m);}
+  if(IP.length){const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(IP,3)); g.setAttribute('normal',new THREE.Float32BufferAttribute(IN,3)); g.setAttribute('color',new THREE.Float32BufferAttribute(IC,3)); g.computeBoundingSphere(); for(const k in g.attributes)g.attributes[k].onUpload(ttDrop);
+    const m=new THREE.Mesh(g,TT.mats.bank); m.receiveShadow=true; m.matrixAutoUpdate=false; out.push(m);}
+  return out;}
+function ttBuild(t,lod){ const t0=performance.now(); const ms=[...townGeo(t.bld,lod),...roadGeo(t.roads,lod,lod===0&&t.roads.length?ttRoadMask(t):null),...riverGeo(t.rivers,lod)]; for(const m of ms){m.visible=false; scene.add(m);} if(lod===0)t.near=ms; else t.far=ms; TT.built++; TT.ms+=performance.now()-t0;}
 function ttFree(t,lod){const a=lod===0?t.near:t.far; if(!a)return; for(const m of a){scene.remove(m); m.geometry.dispose();} if(lod===0)t.near=null; else t.far=null;}
 let ttT=0;
-function updateTowns(dt,cx,cz,force){ if(!TT.ready)return; ttT+=dt; const now=performance.now(), t0=now; const want=[];
+function updateTowns(dt,cx,cz,force){ if(!TT.ready)return; TT.flow.value+=dt*0.12; ttT+=dt; const now=performance.now(), t0=now; const want=[];
   for(const t of TT.tiles.values()){const d=Math.hypot(t.x-cx,t.z-cz)-TT.tile*0.71, lod=d<TT.near?0:d<TT.far?1:2;
     if(lod<2)t.seen=now;
     const have=lod===0?t.near:lod===1?t.far:null;
