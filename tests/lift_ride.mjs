@@ -15,8 +15,9 @@ const H=(x,z)=>2000+0.32*z+3*Math.sin(x/40)*Math.cos(z/55), Hb=H, fineSnow=()=>0
 const normalAt=(x,z,o)=>o.set(0,1,0), Y=new THREE.Vector3(0,1,0), scene={add(){}}, camera={position:new THREE.Vector3(0,2000,-60)};
 const LIFTS=[{n:'Test',c:'chair_lift',p:[[0,0],[0,150],[0,300],[0,450],[0,600],[0,750],[0,900]]},
              {n:'Back',c:'chair_lift',p:[[300,700],[300,500],[300,300],[300,100]]}]; // drawn top first
-const sysStore=(k,d)=>Object.assign({},d,{save(){}}), system=()=>{}, KEYACTS=[], kmTable=()=>{}, kmName=c=>c, KMAP={};
+const sysStore=(k,d)=>Object.assign({},d,{save(){}}), system=(id,o)=>{SYSC[id]=o;}, KEYACTS=[], kmTable=()=>{}, kmName=c=>c, KMAP={};
 const addEventListener=()=>{}, document={createElement:()=>({style:{},hidden:true}),body:{appendChild(){}}}, BUS={on(){},emit(){}}, flash=()=>{};
+const SYSC={}, input={crouch:false}, head=new THREE.Object3D(), goggles=new THREE.Object3D();
 const NPC={list:[],paths:[]}, NPCF={show:900,speed:1,turns:1}; let placed=null;
 function npcSpawn(n){n.ox=n.oz=0; n.lq=null; n.onChair=null; n.P=NPC.paths[1]; n.s=50; n.ph=0.7; n.amp=5;}
 const S={pos:new THREE.Vector3(),vel:new THREE.Vector3(),psi:0,crashed:0}, skier=new THREE.Object3D(), O=()=>new THREE.Object3D(), V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z);
@@ -101,7 +102,30 @@ LR.cpos.set(0,0,0); LR.cq.identity(); LR.stand.set(0,-3,0); LR.standQ.identity()
  ok('seated: hands rest over the thighs, in front of the hips', wr.z>P.z+0.15&&wr.y>knee.y-0.05&&wr.y<P.y+0.45, 'wrist y '+wr.y.toFixed(2)+' z '+wr.z.toFixed(2));
  ok('seated: poles point forward and down, tips in front of the chair', tip.z>0.5&&tip.y<wr.y-0.6, 'tip y '+tip.y.toFixed(2)+' z '+tip.z.toFixed(2));}
 liftUnseat(); ok('getting off puts skis and bindings back', rider.skis[1].position.distanceTo(V(0.13,0.005,0.04))<1e-6&&rider.bind[1].position.distanceTo(V(0.13,0.05,-0.17))<1e-6, '');
+// replay: ride a chair as yourself with the recorder on, then play it back. The seated frames must show you seated on a
+// chair drawn where yours was at that moment (not standing in mid-air), and the frames before boarding standing.
+{ liftCam=()=>{}; updateCamera=()=>{}; head.visible=true; REPLAY.seconds=60; REPLAY.alloc(); const rec=SYSC.replay; LR.base=null; liftUnseat();
+  camera.position.set(sp.x,2000,sp.z); S.pos.set(sp.x+8,H(sp.x+8,sp.z-6),sp.z-6); skier.position.copy(S.pos); liftStart(sp);
+  const truth=[]; let f=0;
+  for(;f<60*40;f++){updateLifts(dt); liftAfter(dt); const h0=REPLAY.head; rec.update(dt,true); if(REPLAY.head!==h0)truth.push({on:LR.on&&!LR.wait, cp:LR.cpos.clone(), cq:LR.cq.clone(), k:LR.k||0, pos:skier.position.clone()});}
+  const seatedF=truth.filter(t=>t.on&&t.k>0.999).length, standF=truth.filter(t=>!t.on).length;
+  ok('replay records the chair ride', seatedF>200&&standF>5, seatedF+' seated frames, '+standF+' in line');
+  let worst=0, worstPos=0, ghostOff=0, wrongMode=0, hipErr=0; const sm={pos:new THREE.Vector3(),q:new THREE.Quaternion()};
+  for(let i=0;i<truth.length;i++){ const T=truth[truth.length-1-i]; rpSample(i/REPLAY.hz,sm); rpGhost(sm);
+    if(T.on!==(sm.seat>0))wrongMode++; if(!T.on){ if(RPG.chair&&RPG.chair.visible)ghostOff++; continue;}
+    worstPos=Math.max(worstPos,sm.pos.distanceTo(T.pos)); worst=Math.max(worst,RPG.chair.position.distanceTo(T.cp)+(1-Math.abs(RPG.chair.quaternion.dot(T.cq)))*10);
+    if(T.k>0.999&&i%15===0){ skier.position.copy(sm.pos); skier.quaternion.copy(sm.q); liftSeatPose(rider,sm.seat,0,dt,sm.seatX);
+      const hip=rider.pelvis.position.clone().applyQuaternion(skier.quaternion).add(skier.position).sub(RPG.chair.position).applyQuaternion(RPG.chair.quaternion.clone().invert());
+      hipErr=Math.max(hipErr,Math.hypot(hip.x-LSEATX[LIFTF.seat],hip.y+2.38,hip.z+0.05));}}
+  ok('replay: seated while you rode, standing before you got on', wrongMode===0, wrongMode+' frames wrong');
+  ok('replay: your chair is drawn where it was, and only while you rode it', worst<0.02&&ghostOff===0, 'off by '+worst.toFixed(3)+' m at most');
+  ok('replay: you sit on that chair (hips on its seat pad)', hipErr<0.03&&worstPos<0.02, 'hips '+(hipErr*100).toFixed(1)+' cm from the seat');
+  rpSample((truth.length-1-truth.findIndex(t=>!t.on))/REPLAY.hz,sm); liftUnseat(); rpGhost(null);
+  ok('replay: back on the snow the skis are under your feet again, and the chair is gone', rider.skis[1].position.distanceTo(V(0.13,0.005,0.04))<1e-6&&!RPG.chair.visible, '');
+  liftClear();}
 console.log(out.join('\\n')); console.log(fails?fails+' FAILED':'all passed'); if(fails)process.exitCode=1;
 `;
-const code=helpers+'\n'+stubs+'\n'+src('24_lifts.js')+'\n'+src('59_lift_ride.js')+'\n'+driver;
+const sysSrc=src('50_systems.js'), rpSrc=src('84_replay_photo.js');
+const replay=sysSrc.slice(sysSrc.indexOf('const REPLAY_DEF'),sysSrc.indexOf('\n',sysSrc.indexOf("settings:[{g:'Replay'")))+'\n'+rpSrc.slice(rpSrc.indexOf('const RPF='),rpSrc.indexOf('const _rps='));
+const code=helpers+'\n'+stubs+'\n'+src('24_lifts.js')+'\n'+src('59_lift_ride.js')+'\n'+replay+'\n'+driver;
 vm.runInNewContext(code,{THREE,console,Math,performance,process},{filename:'lift_ride_sandbox.js'});

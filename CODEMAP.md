@@ -163,7 +163,7 @@ sound: wind that rises with speed (muffled under the helmet in helmet cam) + sno
 clip recording (V): the game canvas + game sound, saved as a .webm
 - functions: toggleRec
 
-## 50_systems.js (56 lines)
+## 50_systems.js (58 lines)
 SYSTEMS: the frame every roadmap step plugs into
 - state/config: BUS, SYS, CLOCK_DEF, CLOCK, REPLAY_DEF, REPLAY, STATS
 - saved settings: baldy.clock, baldy.replay, baldy.best
@@ -199,11 +199,11 @@ NPC SKIERS: people skiing the real runs, linking turns, then "riding up" to star
 - saved settings: baldy.npc
 - functions: npcPaths, npcAt, npcGeo, npcMesh, npcSpawn, npcColor, npcPool, npcNear, npcInit, npcUpdate
 
-## 59_lift_ride.js (154 lines)
+## 59_lift_ride.js (157 lines)
 RIDEABLE LIFTS: load a chair (or the gondola) at the bottom, ride it up in real time or skip, unload at the top
 - state/config: LIFT_DEF, LIFTF, LR, LSPOTS, LIFT_JK, LSEATX, LB, LIFT_GROUP, LIFT_STATS
 - saved settings: baldy.lifts
-- functions: liftSideAt, chairDip, liftDips, liftInit, liftNearSpot, liftDistTo, liftStart, liftBoard, liftSeat, liftChairUp, liftSeats, liftPickSeats, liftFillSeats, liftUnseat, liftClear, liftOff, liftPose, liftAfter, liftCam, liftLoad, liftUnload, liftTopPath, liftNpcOff, liftNpcEnd, liftNpcQueue, liftHint
+- functions: liftSideAt, chairDip, liftDips, liftInit, liftNearSpot, liftDistTo, liftStart, liftBoard, liftSeat, liftChairUp, liftSeats, liftPickSeats, liftFillSeats, liftUnseat, liftClear, liftOff, liftPose, liftSeatPose, liftAfter, liftCam, liftLoad, liftUnload, liftTopPath, liftNpcOff, liftNpcEnd, liftNpcQueue, liftHint
 
 ## 60_editor_types.js (69 lines)
 EDITOR (F4 or menu): place cliffs, kickers, hills, rocks and trees; click any one to change just that one; sculpt the snow
@@ -271,7 +271,7 @@ loop
 - saved settings: baldy.dynres2
 - functions: dynRes, frame
 
-## 84_replay_photo.js (69 lines)
+## 84_replay_photo.js (79 lines)
 REPLAY (Y) + PHOTO MODE (O) + crash slow-mo
-- state/config: RP, PH, RPF, GRABN
-- functions: rpHud, rpSample, rpOpen, rpClose, rpFrame, phOpen, phClose, phFrame, phSave
+- state/config: RP, PH, RPF, RPG, GRABN
+- functions: rpHud, rpSample, rpGhost, rpOpen, rpClose, rpFrame, phOpen, phClose, phFrame, phSave

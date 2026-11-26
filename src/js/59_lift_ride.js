@@ -67,18 +67,21 @@ function liftOff(skip){ const sp=LR.spot; let x,z,fx,fz;
   flash('Top of '+sp.name,'',1400); BUS.emit('lift-off',{name:sp.name,skip:!!skip});}
 // seated on the chair: your full rider with hips on the seat, thighs level, shins hanging, skis under the footrest, poles across
 // the lap. k blends from your standing pose as the chair scoops you up.
-function liftPose(dt,k){ const t=performance.now()/1000, R=rider; LB.ar=-0.4*k;
+const _lsr=new THREE.Vector3(); // chair-local root of the seated rider, set by liftSeatPose
+function liftPose(dt,k){ liftSeatPose(rider,k,performance.now()/1000,dt,LIFTF.seat);
+  _lv.copy(_lsr).applyQuaternion(LR.cq).add(LR.cpos); skier.position.lerpVectors(LR.stand,_lv,k); skier.quaternion.slerpQuaternions(LR.standQ,LR.cq,k);}
+// the seated limbs alone (also used by the replay): leaves the chair-local root in _lsr
+function liftSeatPose(R,k,t,dt,seat){ LB.ar=-0.4*k;
   poseRider(R,0.3,-1.45*k,0,t,null,LB); const P=R.pelvis.position;
   if(!LR.base)LR.base={skis:R.skis.map(s=>s.position.clone()),bind:R.bind.map(m=>m.position.clone())};
-  const sx=LSEATX[Math.max(0,Math.min(3,Math.round(LIFTF.seat)))], ry=-2.38-P.y, rz=-0.05-P.z; // chair-local root: hips 12 cm over the seat pad
+  const sx=LSEATX[Math.max(0,Math.min(3,Math.round(seat)))], ry=-2.38-P.y, rz=-0.05-P.z; // chair-local root: hips 12 cm over the seat pad
   const fy=(-2.795-(ry+0.26))*k, fz=(0.42-(rz+0.03))*k; // ankles hang just behind the footrest
   for(const L of R.legs){L.ankle.copy(L.ank0); L.ankle.y+=fy; L.ankle.z+=fz; ik(L.hip,L.ankle,0.45,0.46,_lh.set(0,0.5,1),L.knee); L.foot.position.set(0,fy,fz);
     if(L.mesh.visible)setTube(L.mesh.geometry,[L.hip,L.knee,L.ankle],u=>0.092-0.018*u,_xax);}
   R.skis.forEach((s,i)=>{s.position.copy(LR.base.skis[i]); s.position.y+=fy; s.position.z+=fz;}); R.bind.forEach((m,i)=>{m.position.copy(LR.base.bind[i]); m.position.y+=fy; m.position.z+=fz;});
   for(const A of R.arms){ const dir=_ld.subVectors(A.wr,A.el).normalize(), hand=_lw.copy(A.wr).addScaledVector(dir,0.05);
     const tip=_lt.set(A.sx*0.3,0.1+fy,0.9).lerp(A.tip||_lt,1-k), pd=tip.clone().sub(hand).normalize(); A.pole.position.copy(hand); A.pole.quaternion.setFromUnitVectors(_lu,pd.negate()); if(A.tip)A.tip.copy(tip);}
-  driveMix(R); clothStep(R,dt);
-  _lv.set(sx,ry,rz).applyQuaternion(LR.cq).add(LR.cpos); skier.position.lerpVectors(LR.stand,_lv,k); skier.quaternion.slerpQuaternions(LR.standQ,LR.cq,k);}
+  driveMix(R); clothStep(R,dt); _lsr.set(sx,ry,rz);}
 // runs every frame after updateLifts while you're in line or on a chair
 function liftAfter(dt){ if(!LR.on)return;
   if(LR.wait){ const sp=LR.spot; LR.t+=dt; const u=Math.min(1,LR.t/LR.tg), k=u*u*(3-2*u), x=LR.p0.x+(sp.x-LR.p0.x)*k, z=LR.p0.z+(sp.z-LR.p0.z)*k;
@@ -86,7 +89,7 @@ function liftAfter(dt){ if(!LR.on)return;
     S.vel.set(Math.sin(go)*(u<1?LIFTF.skate:0),0,Math.cos(go)*(u<1?LIFTF.skate:0)); S.pos.set(x,H(x,z),z); S.psi=yaw; S.ground=true; S.lean=S.fore=0;
     skier.position.set(x,snowY(x,z),z); normalAt(x,z,_ln); _lq.setFromUnitVectors(_lu,_ln); skier.quaternion.copy(_lq).multiply(_lq2.setFromAxisAngle(_lu,yaw));
     LB.ar=0; poseRider(rider,0.3,0,0,performance.now()/1000,null,LB); driveMix(rider); clothStep(rider,dt); updateCamera(dt); return;}
-  LR.sitT=Math.min(1,LR.sitT+dt/0.6); const k=LR.sitT*LR.sitT*(3-2*LR.sitT); if(!LR.r.gond)liftPose(dt,k); else {skier.position.copy(LR.cpos); skier.position.y-=4.3;}
+  LR.sitT=Math.min(1,LR.sitT+dt/0.6); const k=LR.k=LR.sitT*LR.sitT*(3-2*LR.sitT); if(!LR.r.gond)liftPose(dt,k); else {skier.position.copy(LR.cpos); skier.position.y-=4.3;}
   if(LR.hasPrev&&dt>0)S.vel.subVectors(LR.cpos,LR.prev).divideScalar(dt); LR.prev.copy(LR.cpos); LR.hasPrev=true; S.pos.copy(skier.position); S.ground=false; S.airT=0;
   liftCam(dt);}
 function liftCam(dt){ _lf.set(0,0,1).applyQuaternion(LR.cq); LR.yawOff=Math.max(-2.8,Math.min(2.8,LR.yawOff-(input.lean||0)*LIFTF.lookSpeed*dt)); const yaw=Math.atan2(_lf.x,_lf.z)+LR.yawOff;
