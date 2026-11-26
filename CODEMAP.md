@@ -111,9 +111,9 @@ physics
 air and landing: predictLand, takeoff (spin/flip wind-up), land (judging, squash, powder burst), scoreAir, awardTrick
 - functions: predictLand, airPitchNow, airPitch, airFollowStep, endButter, takeoff, land, scoreAir, awardTrick
 
-## 40_body_pose.js (86 lines)
+## 40_body_pose.js (105 lines)
 visuals per frame
-- functions: fluidBody, updateSkier
+- functions: fluidBody, updateSkier, crashBody
 
 ## 42_spray.js (22 lines)
 spray particles (soft round snow puffs)
