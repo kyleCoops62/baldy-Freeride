@@ -5,7 +5,7 @@
 - Forest outline (tree-covered vs open runs): USDA NAIP aerial imagery via the USGS National Map ImageServer (public domain), traced by tools/forest/make_forest.mjs.
 - Lifts and pistes: OpenStreetMap contributors via Overture Maps, ODbL 1.0.
 - Sky light (environment map): original, rendered in Blender (multiple-scattering sky over a snowfield) by tools/blender/make_textures.py.
-- Map textures (snow, sparkle, groomer corduroy, wind ripples, crust, cliff rock, bark, river water, needle branch cards for subalpine fir, Douglas fir and lodgepole pine): original, built from procedural materials and geometry in Blender by tools/blender/make_textures.py.
+- Map textures (snow, sparkle, groomer corduroy, wind ripples, crust, cliff rock, bark, river water, boulder rock, needle branch cards for subalpine fir, Douglas fir and lodgepole pine): original, built from procedural materials and geometry in Blender by tools/blender/make_textures.py.
 - Rider fabric normal maps (weave, knit, nylon): CC0 (via @pmndrs/assets).
 - Renderer: three.js 0.160, MIT.
 - Fonts: Barlow, Barlow Condensed, IBM Plex Mono (Google Fonts, OFL).

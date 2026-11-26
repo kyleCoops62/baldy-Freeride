@@ -301,14 +301,15 @@ def t_bark(P):
 
 
 def t_water(P):
-    """River surface (uv: u = metres along the flow, v = 0..1 across): riffles stretched along the current, small chop."""
+    """River surface (25_towns overrides the uv to world x,z * 0.07 -> one tile = 14.3 m, scrolling downstream): riffles over
+    the cobbles, a finer chop on top."""
     def build(g):
-        u, v = g.uv(); vec, w = g.torus(u, v, 1, 2.5)
-        a = g.noise(vec, w, 1.2, 4, 0.55, dist=0.5)
-        b = g.noise(vec, w, 4.0, 4, 0.5)
-        return {'h': g.add(a, g.mul(b, 0.3))}
+        u, v = g.uv(); vec, w = g.torus(u, v, 1, 1)
+        a = g.noise(vec, w, 2.2, 4, 0.55, dist=0.5)
+        b = g.noise(vec, w, 7.0, 4, 0.5)
+        return {'h': g.add(a, g.mul(b, 0.35))}
     h = bake(P, build, RES(256))['h']
-    n = normal_map(norm01(h), 1.0, 0.03, tile_v=6.0)
+    n = normal_map(norm01(h), 14.3, 0.12)
     save('n_water.webp', n, q=92); lit_preview(n, 'n_water', albedo=np.full(n.shape, 0.3))
 
 
@@ -461,6 +462,54 @@ def t_sky(P):
     print('  -> sky_rgbe.png', png.shape, 'sky mean', round(target, 3), os.path.getsize(os.path.join(TEXD, 'sky_rgbe.png')) // 1024, 'KB')
     ldr = np.clip(a / (1 + a), 0, 1) ** (1 / 2.2)
     Image.fromarray((ldr[::-1] * 255).astype(np.uint8)).save(os.path.join(PREV, 'sky.png'))
+
+
+# ------------------------------------------------------------------ model materials (used by bf_common for the hero models)
+def bake_maps(build, res=512, tile_m=1.0, amp_m=0.01):
+    """Bake a node material in the CURRENT scene (no reset): build(g) -> {'col': colour socket, 'rough': float, 'h': float}.
+    Returns bf_common's tex dict (numpy col / rough / nrm), so models keep their glTF export path."""
+    sc = bpy.context.scene; eng = sc.render.engine; sc.render.engine = 'CYCLES'; sc.cycles.device = 'CPU'
+    sc.render.bake.margin = 0
+    act = bpy.context.view_layer.objects.active; sel = [o for o in sc.objects if o.select_get()]
+    bpy.ops.mesh.primitive_plane_add(size=1, location=(0, 0, -5000)); P = bpy.context.active_object
+    for o in sc.objects: o.select_set(o == P)
+    chans = tuple(k for k in ('col', 'rough', 'h') if k in build.__code__.co_names or True)
+    o = bake(P, build, res, channels=('col', 'rough', 'h'))
+    bpy.data.objects.remove(P)
+    for x in sel: x.select_set(True)
+    bpy.context.view_layer.objects.active = act; sc.render.engine = eng
+    return dict(col=np.clip(o['col'], 0, 1), rough=np.clip(o['rough'], 0.02, 1), nrm=normal_map(norm01(o['h']), tile_m, amp_m))
+
+
+def rock_local(seed=1):
+    """Boulder surface (tile 1.6 m): Bald Mountain's dark Milligen argillite and grey-brown quartzite, thin pale quartz veins,
+    rusty iron staining in the cracks, pale green-grey crustose lichen and a few orange Xanthoria spots on top."""
+    o = seed * 7.13
+    def build(g):
+        u, v = g.uv(); vec, w = g.torus(u, v, 1, 1, off=(o, o * 0.3, -o, o * 0.7))
+        tone = g.noise(vec, w, 1.6, 4, 0.55)
+        quartz = g.smooth(0.55, 0.7, g.noise(vec, w, 0.8, 2, 0.4))                 # quartzite beds vs argillite
+        vein = g.sub(1.0, g.smooth(0.0, 0.035, g.m('ABSOLUTE', g.m('SINE', g.mul(g.add(g.mul(v, 9.0), g.mul(g.noise(vec, w, 1.2, 3, 0.5), 3.0)), TAU)))))
+        cr = g.voronoi(vec, w, 0.55, 'DISTANCE_TO_EDGE'); crack = g.sub(1.0, g.smooth(0.0, 0.025, cr))
+        rust = g.mul(g.smooth(0.55, 0.75, g.noise(vec, w, 2.4, 3, 0.6)), g.add(0.35, g.mul(crack, 0.65)))
+        lich = g.smooth(0.56, 0.64, g.noise(vec, w, 3.0, 5, 0.6))
+        xan = g.smooth(0.78, 0.8, g.noise(vec, w, 7.0, 3, 0.5, lac=2.4))
+        grit = g.noise(vec, w, 30.0, 6, 0.6)
+        def rgb(r, gg, b): c = g.n('ShaderNodeCombineColor'); c.inputs[0].default_value, c.inputs[1].default_value, c.inputs[2].default_value = r, gg, b; return c.outputs[0]
+        def mixc(a, b, t):
+            m = g.n('ShaderNodeMix'); m.data_type = 'RGBA'; g.set(m.inputs['Factor'], t); g.set(m.inputs[6], a); g.set(m.inputs[7], b); return m.outputs[2]
+        base = mixc(rgb(0.15, 0.15, 0.16), rgb(0.29, 0.28, 0.27), tone)                      # weathered argillite
+        base = mixc(base, rgb(0.42, 0.39, 0.34), quartz)                                       # quartzite
+        base = mixc(base, rgb(0.55, 0.53, 0.49), g.mul(vein, 0.85))                            # quartz veins
+        base = mixc(base, rgb(0.28, 0.13, 0.05), g.mul(rust, 0.7))                             # iron staining
+        base = mixc(base, rgb(0.42, 0.45, 0.38), g.mul(lich, 0.8))                             # crustose lichen
+        base = mixc(base, rgb(0.62, 0.30, 0.06), xan)                                          # Xanthoria
+        gm = g.n('ShaderNodeMix'); gm.data_type = 'RGBA'; gm.blend_type = 'MULTIPLY'; g.set(gm.inputs['Factor'], 0.25); g.set(gm.inputs[6], base)
+        g.set(gm.inputs[7], g.n('ShaderNodeCombineXYZ', grit, grit, grit).outputs[0])
+        rough = g.add(0.72, g.mul(quartz, -0.12), g.mul(lich, 0.15), g.mul(grit, 0.08))
+        h = g.add(g.mul(tone, 0.5), g.mul(crack, -0.35), g.mul(vein, 0.15), g.mul(lich, 0.08), g.mul(grit, 0.25))
+        return {'col': gm.outputs[2], 'rough': rough, 'h': h}
+    return bake_maps(build, 512, 1.6, 0.03)
 
 
 TEXTURES = {'snow': t_snow, 'glint': t_glint, 'cord': t_cord, 'ripple': t_ripple, 'crust': t_crust, 'rock': t_rock,
