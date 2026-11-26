@@ -24,6 +24,7 @@ PREV = os.path.join(OUTDIR, 'preview')
 ARGS = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else sys.argv[1:]
 FAST = 'fast' in ARGS          # quick iteration: coarser voxels, fewer cloth frames, small previews
 VOX = 0.0032 if FAST else 0.0024
+EYE_X, EYE_Y, EYE_Z, EYE_R = 0.031, 1.727, 0.0795, 0.0125   # eyeball centre and radius (the game fits the goggles to them)
 V = Vector
 pi = math.pi
 
@@ -145,19 +146,23 @@ def build_body():
     P += limb([((0, 1.470, -0.034), 0.062, 0.062), ((0, 1.560, -0.020), 0.058, 0.058), ((0, 1.640, -0.004), 0.056, 0.056)], 'neck', hint=V((1, 0, 0)), caps=False)
     for s in (1, -1):
         P.append(ellipsoid((0.075 * s, 1.488, -0.045), (0.085, 0.030, 0.050), V((0, 0, 1)), hint=V((s * 0.95, -0.3, 0)), name='trap'))
-    # head: cranium, face plane, jaw, cheekbones, brow, nose, ears
+    # head: cranium, face plane, jaw, cheekbones, brow ridge, eyelid masses, nose (bridge, tip, wings), lips, ears
     P.append(ellipsoid((0, 1.736, 0.000), (0.077, 0.100, 0.098), V((0, 0, 1)), name='cranium'))
     P.append(ellipsoid((0, 1.688, 0.036), (0.067, 0.082, 0.066), V((0, 0, 1)), name='face'))
-    P.append(ellipsoid((0, 1.646, 0.036), (0.058, 0.036, 0.058), V((0, 0, 1)), name='jaw'))
-    P.append(ellipsoid((0, 1.632, 0.078), (0.024, 0.020, 0.020), V((0, 0, 1)), name='chin'))
+    P.append(ellipsoid((0, 1.648, 0.034), (0.052, 0.034, 0.056), V((0, 0, 1)), name='jaw'))
+    P.append(ellipsoid((0, 1.633, 0.077), (0.022, 0.018, 0.019), V((0, 0, 1)), name='chin'))
+    P.append(ellipsoid((0, 1.754, 0.071), (0.058, 0.011, 0.022), V((0, 0, 1)), name='browridge'))
     for s in (1, -1):
-        P.append(ellipsoid((0.052 * s, 1.655, 0.000), (0.020, 0.030, 0.030), V((0, 0, 1)), name='jawangle'))
-        P.append(ellipsoid((0.044 * s, 1.708, 0.058), (0.024, 0.016, 0.020), V((0, 0, 1)), name='cheek'))
-        P.append(ellipsoid((0.030 * s, 1.752, 0.078), (0.019, 0.007, 0.011), V((0, 0, 1)), name='brow'))
+        P.append(ellipsoid((0.044 * s, 1.660, 0.002), (0.014, 0.028, 0.026), V((0, 0, 1)), name='jawangle'))   # stays inside the jaw line: a bump here read as a lump under the ear
+        P.append(ellipsoid((0.043 * s, 1.704, 0.060), (0.019, 0.012, 0.017), V((0, 0, 1)), name='cheek'))
+        P.append(ellipsoid((EYE_X * s, EYE_Y, 0.084), (0.019, 0.015, 0.012), V((0, 0, 1)), name='lids'))   # eyelids: the almond opening is cut after the remesh
         P.append(ellipsoid((0.078 * s, 1.718, -0.006), (0.009, 0.029, 0.018), V((0, 0, 1)), name='ear'))
-    P += limb([((0, 1.748, 0.088), 0.007, 0.008), ((0, 1.722, 0.104), 0.008, 0.009), ((0, 1.703, 0.112), 0.0105, 0.0085)], 'nose', n=16, hint=V((1, 0, 0)))
-    for s in (1, -1): P.append(ellipsoid((0.010 * s, 1.700, 0.104), (0.008, 0.006, 0.007), V((0, 0, 1)), name='nostril'))
-    P.append(ellipsoid((0, 1.672, 0.094), (0.019, 0.007, 0.009), V((0, 0, 1)), name='lips'))
+        P.append(ellipsoid((0.083 * s, 1.722, -0.004), (0.004, 0.022, 0.013), V((0, 0, 1)), name='earrim'))
+    P += limb([((0, 1.745, 0.090), 0.0062, 0.007), ((0, 1.722, 0.103), 0.0072, 0.008), ((0, 1.707, 0.110), 0.0085, 0.008)], 'nose', n=16, hint=V((1, 0, 0)))
+    P.append(ellipsoid((0, 1.703, 0.111), (0.0105, 0.0095, 0.0095), V((0, 0, 1)), name='nosetip'))
+    for s in (1, -1): P.append(ellipsoid((0.0125 * s, 1.700, 0.101), (0.0085, 0.0075, 0.0085), V((0, 0, 1)), name='nosewing'))
+    P.append(ellipsoid((0, 1.6765, 0.0955), (0.0215, 0.0055, 0.0085), V((0, 0, 1)), name='upperlip'))
+    P.append(ellipsoid((0, 1.6660, 0.0940), (0.0185, 0.0065, 0.0085), V((0, 0, 1)), name='lowerlip'))
 
     def arm(s):
         y, z = 1.479, -0.055
@@ -204,8 +209,15 @@ def build_body():
     body = bf.join(P, 'Body')
     rm = body.modifiers.new('rm', 'REMESH'); rm.mode = 'VOXEL'; rm.voxel_size = VOX; rm.adaptivity = 0.0; rm.use_smooth_shade = True
     bf.apply_mods(body)
-    sm = body.modifiers.new('sm', 'LAPLACIANSMOOTH'); sm.lambda_factor = 0.6; sm.iterations = 6; sm.use_volume_preserve = True
-    bf.apply_mods(body)
+    vg = body.vertex_groups.new(name='smooth')   # the face keeps its features: a quarter of the smoothing there
+    for v in body.data.vertices: vg.add([v.index], 0.25 if (v.co.y > 1.62 and v.co.z > 0.03) else 1.0, 'REPLACE')
+    sm = body.modifiers.new('sm', 'LAPLACIANSMOOTH'); sm.lambda_factor = 0.6; sm.iterations = 6; sm.use_volume_preserve = True; sm.vertex_group = 'smooth'
+    bf.apply_mods(body); body.vertex_groups.remove(body.vertex_groups['smooth'])
+    # eye openings: an almond cut through the lid masses shows the eyeball behind (upper lid a touch lower than the lower lid is high)
+    for s in (1, -1):
+        c = ellipsoid((EYE_X * s, EYE_Y - 0.0005, 0.097), (0.0128, 0.0060, 0.0105), V((0, 0, 1)), hint=V((1, -0.08 * s, 0)), name='eyecut')
+        bo = body.modifiers.new('cut', 'BOOLEAN'); bo.operation = 'DIFFERENCE'; bo.object = c; bo.solver = 'EXACT'
+        bf.apply_mods(body); bpy.data.objects.remove(c)
     print('body voxel tris', bf.tris(body))
     return body
 
@@ -215,6 +227,22 @@ def retopo(o, tris):
     bf.decimate_to(o, tris)
     bm = bmesh.new(); bm.from_mesh(o.data); bmesh.ops.recalc_face_normals(bm, faces=bm.faces); bm.to_mesh(o.data); bm.free()
     for p in o.data.polygons: p.use_smooth = True
+    return o
+
+
+def retopo_body(o, tris, head_tris=4200):
+    """retopo in two passes so the head keeps a fixed share of the budget (a plain collapse leaves the face a few hundred triangles):
+    the trunk and limbs first with the head held, then the head with the rest held. A vertex-group weight of 0 holds a vertex."""
+    def pas(hold_head, target):
+        vg = o.vertex_groups.new(name='dec')
+        for v in o.data.vertices: vg.add([v.index], (0.0 if v.co.y > 1.60 else 1.0) if hold_head else (1.0 if v.co.y > 1.60 else 0.0), 'REPLACE')
+        md = o.modifiers.new('dec', 'DECIMATE'); md.ratio = min(1.0, target / bf.tris(o)); md.use_collapse_triangulate = True; md.vertex_group = 'dec'
+        bf.apply_mods(o); o.vertex_groups.remove(o.vertex_groups['dec'])
+    head = lambda: sum(len(p.vertices) - 2 for p in o.data.polygons if p.center.y > 1.60)
+    pas(True, tris - head_tris + head()); pas(False, tris)
+    bm = bmesh.new(); bm.from_mesh(o.data); bmesh.ops.recalc_face_normals(bm, faces=bm.faces); bm.to_mesh(o.data); bm.free()
+    for p in o.data.polygons: p.use_smooth = True
+    print('body tris', bf.tris(o), 'head', head())
     return o
 
 
@@ -571,6 +599,42 @@ def paint(o, fn, name='Col'):
     me.color_attributes.active_color = ca
 
 
+def paint_rgb(o, fn, name='Col'):
+    """vertex colour multiplier on the game's skin tone (white = the tone itself)"""
+    me = o.data; ca = me.color_attributes.new(name, 'FLOAT_COLOR', 'POINT')
+    for i, v in enumerate(me.vertices): ca.data[i].color = (*fn(v.co, v.normal), 1.0)
+    me.color_attributes.active_color = ca
+
+
+def sstep(e0, e1, x):
+    u = min(1.0, max(0.0, (x - e0) / (e1 - e0))); return u * u * (3 - 2 * u)
+
+
+def _mix(a, b, t): t = max(0.0, min(1.0, t)); return tuple(x + (y - x) * t for x, y in zip(a, b))
+
+
+def body_tint(co, n):
+    """skin multiplier: short dark hair, brows, lips, a little warmth in the cheeks, ears and nose; white elsewhere"""
+    c = (1.0, 1.0, 1.0); ax = abs(co.x)
+    if co.y < 1.60: return c
+    hair = (0.30, 0.24, 0.20)
+    # hairline: forehead at ~1.80 in front, down to the ears at the sides, to the nape at the back
+    line = 1.800 - 0.07 * sstep(0.03, 0.09, -co.z + 0.06) - 0.035 * sstep(0.04, 0.07, ax) * sstep(0.06, -0.01, co.z)
+    if co.z < -0.02: line = min(line, 1.665 + 0.02 * sstep(0.0, 0.05, ax))
+    if co.y > line and not (ax > 0.074 and abs(co.y - 1.718) < 0.03 and abs(co.z) < 0.02): c = _mix(c, hair, (co.y - line) / 0.006)
+    # brows: an arch over each eye
+    bx = ax - EYE_X; by = 1.7555 + 0.004 * (1 - (bx / 0.02) ** 2)
+    if co.z > 0.07 and abs(bx) < 0.021 and abs(co.y - by) < 0.0035 + 0.0015 * (bx < 0): c = _mix(c, (0.26, 0.20, 0.17), 1.0)
+    # lips, and the line between them
+    if co.z > 0.085 and ax < 0.021 and 1.6615 < co.y < 1.681: c = _mix(c, (0.78, 0.56, 0.54), sstep(0.021, 0.015, ax))
+    if co.z > 0.088 and ax < 0.017 and abs(co.y - 1.6712) < 0.0011: c = (0.42, 0.28, 0.27)
+    # warmth: cheeks, nose tip, ears
+    for (cx, cy, cz, r, k) in ((0.046, 1.693, 0.070, 0.022, 0.07), (0.0, 1.704, 0.112, 0.012, 0.06), (0.08, 1.718, -0.006, 0.03, 0.08)):
+        d = math.sqrt((ax - cx) ** 2 + (co.y - cy) ** 2 + (co.z - cz) ** 2)
+        if d < r: c = tuple(x * (1 - k * (1 - d / r) * w) for x, w in zip(c, (0.2, 1.0, 1.0)))
+    return c
+
+
 def jacket_tint(co, n, r):
     ax = abs(co.x); arm = ax > 0.24
     if r == 0: return 0.52
@@ -596,11 +660,113 @@ def pants_tint(co, n, r):
     return 1.0
 
 
+def _rbox(c, size, bev, name):
+    bm = bmesh.new(); bmesh.ops.create_cube(bm, size=1.0)
+    for v in bm.verts: v.co = V((v.co.x * size[0], v.co.y * size[1], v.co.z * size[2]))
+    bmesh.ops.bevel(bm, geom=list(bm.edges), offset=bev, segments=4, profile=0.5, affect='EDGES')
+    for v in bm.verts: v.co += c
+    me = bpy.data.meshes.new(name); bm.to_mesh(me); bm.free()
+    return bf.link(bpy.data.objects.new(name, me))
+
+
+def _colour(o, col):
+    ca = o.data.color_attributes.new('Col', 'FLOAT_COLOR', 'POINT')
+    for i in range(len(o.data.vertices)): ca.data[i].color = (*col, 1.0)
+    o.data.color_attributes.active_color = ca
+
+
+def make_pack(jk):
+    """a freeride pack that sits on the jacket's back, with shoulder straps that follow the jacket over the shoulders and down the chest,
+    a sternum strap, and the lower straps round the ribs into the pack's sides. Straps are skinned like the jacket under them."""
+    from mathutils.bvhtree import BVHTree
+    from mathutils import kdtree
+    me = jk.data; me.calc_loop_triangles(); jv = [v.co.copy() for v in me.vertices]
+    tree = BVHTree.FromPolygons(jv, [tuple(t.vertices) for t in me.loop_triangles])
+    hit = tree.ray_cast(V((0, 1.31, -0.6)), V((0, 0, 1)))[0]; zb = hit.z if hit else -0.15   # the jacket's back at the pack's middle
+    parts = []
+    body = _rbox(V((0, 1.31, zb - 0.068)), (0.27, 0.40, 0.13), 0.04, 'packbody'); _colour(body, (0.045, 0.048, 0.055)); parts.append(body)
+    lid = _rbox(V((0, 1.495, zb - 0.072)), (0.255, 0.07, 0.14), 0.03, 'packlid'); _colour(lid, (0.06, 0.062, 0.07)); parts.append(lid)
+    pk = _rbox(V((0, 1.235, zb - 0.137)), (0.21, 0.19, 0.04), 0.017, 'packpocket'); _colour(pk, (0.30, 0.10, 0.03)); parts.append(pk)
+    for s in (1, -1):   # side compression straps
+        cs = _rbox(V((0.136 * s, 1.30, zb - 0.07)), (0.008, 0.30, 0.03), 0.003, 'compress'); _colour(cs, (0.02, 0.02, 0.022)); parts.append(cs)
+    # the pack's body side hugs the jacket: anything that would sink into it sits 4 mm proud
+    for o in (body, lid):
+        for v in o.data.vertices:
+            loc, nrm, idx, d = tree.find_nearest(v.co)
+            if loc is None: continue
+            if nrm.z > 0: nrm = -nrm
+            if (v.co - loc).dot(nrm) < 0.004: v.co = loc + nrm * 0.004
+    # straps: a flat band swept along a path that is projected onto the jacket surface
+    def sweep(ctrl, w, th, name, col):
+        pts = []
+        for i in range(len(ctrl) - 1):
+            p0, p1, p2, p3 = ctrl[max(0, i - 1)], ctrl[i], ctrl[i + 1], ctrl[min(len(ctrl) - 1, i + 2)]
+            for k in range(8):
+                t = k / 8; pts.append(0.5 * ((2 * p1) + (-p0 + p2) * t + (2 * p0 - 5 * p1 + 4 * p2 - p3) * t * t + (-p0 + 3 * p1 - 3 * p2 + p3) * t ** 3))
+        pts.append(ctrl[-1])
+        sp, ns = [], []
+        for p in pts:
+            loc, nrm, idx, d = tree.find_nearest(p)
+            if nrm.dot(V((loc.x, 0, loc.z))) < 0: nrm = -nrm   # face outward from the torso's axis
+            sp.append(loc + nrm * (0.005 + th / 2)); ns.append(nrm)
+        bm = bmesh.new(); rings = []
+        for i, (p, n) in enumerate(zip(sp, ns)):
+            t = (sp[min(i + 1, len(sp) - 1)] - sp[max(i - 1, 0)]).normalized(); side = t.cross(n).normalized()
+            rings.append([bm.verts.new(p + side * a * w / 2 + n * b * th / 2) for a, b in ((-1, -1), (1, -1), (1, 1), (-1, 1))])
+        for r0, r1 in zip(rings, rings[1:]):
+            for j in range(4): bm.faces.new((r0[j], r0[(j + 1) % 4], r1[(j + 1) % 4], r1[j]))
+        bm.faces.new(rings[0][::-1]); bm.faces.new(rings[-1])
+        m = bpy.data.meshes.new(name); bm.to_mesh(m); bm.free(); o = bf.link(bpy.data.objects.new(name, m)); _colour(o, col); return o
+    for s in (1, -1):
+        up = [V((0.075 * s, 1.47, zb - 0.02)), V((0.095 * s, 1.545, -0.075)), V((0.10 * s, 1.55, 0.02)), V((0.105 * s, 1.48, 0.10)),
+              V((0.105 * s, 1.36, 0.135)), V((0.11 * s, 1.24, 0.13)), V((0.125 * s, 1.17, 0.115))]
+        lo = [V((0.125 * s, 1.17, 0.115)), V((0.165 * s, 1.15, 0.05)), V((0.175 * s, 1.15, -0.05)), V((0.135 * s, 1.16, zb - 0.01))]
+        parts.append(sweep(up, 0.050, 0.009, 'strap', (0.022, 0.022, 0.025)))
+        parts.append(sweep(lo, 0.025, 0.004, 'webbing', (0.03, 0.03, 0.033)))
+        loc, nrm, idx, d = tree.find_nearest(V((0.125 * s, 1.17, 0.13)))   # the buckle sits on the strap where it meets the webbing
+        bk = _rbox((loc if loc else V((0.125 * s, 1.17, 0.12))) + V((0, 0, 0.014)), (0.034, 0.022, 0.008), 0.003, 'buckle'); parts.append(bk); _colour(bk, (0.16, 0.16, 0.17))
+    parts.append(sweep([V((0.105, 1.37, 0.14)), V((0.0, 1.372, 0.15)), V((-0.105, 1.37, 0.14))], 0.018, 0.004, 'sternum', (0.03, 0.03, 0.033)))
+    for o in parts:
+        for p in o.data.polygons: p.use_smooth = True
+    pack = bf.join(parts, 'BFPack'); pack.data.name = 'BFPack'
+    pack.data.materials.clear(); pack.data.materials.append(bf.mat('PackM', (1.0, 1.0, 1.0), 0.8))
+    # skin: the pack body rides the upper back; straps copy the jacket under them
+    names = {g.index: g.name for g in jk.vertex_groups}
+    kd = kdtree.KDTree(len(jv))
+    for i, co in enumerate(jv): kd.insert(co, i)
+    kd.balance()
+    groups = {}
+    for v in pack.data.vertices:
+        c = v.co
+        if c.z < zb + 0.01 and abs(c.x) < 0.15:
+            w = {'Spine2': 0.55, 'Spine1': 0.30, 'Spine': 0.15} if c.y < 1.46 else {'Spine2': 0.8, 'Spine1': 0.2}
+        else:
+            w = {}
+            for co, i, d in kd.find_n(c, 4):
+                for g in me.vertices[i].groups:
+                    n = names[g.group]
+                    if n.startswith('Hem') or g.weight < 1e-4: continue
+                    w[n] = w.get(n, 0) + g.weight / (d + 0.003)
+        top = sorted(w.items(), key=lambda kv: -kv[1])[:4]; t = sum(x for _, x in top) or 1.0
+        for n, x in top:
+            g = groups.get(n) or pack.vertex_groups.get(n) or pack.vertex_groups.new(name=n); groups[n] = g
+            g.add([v.index], x / t, 'REPLACE')
+    print('pack tris', bf.tris(pack))
+    return pack
+
+
 def eyes():
     out = []
     for s in (1, -1):
-        e = sph((0.031 * s, 1.727, 0.080), 0.0125, name='eye'); out.append(e)
-    o = bf.join(out, 'Eyes'); o.data.materials.append(bf.mat('EyeM', (0.05, 0.05, 0.06), 0.15)); return o
+        e = sph((EYE_X * s, EYE_Y, EYE_Z), EYE_R, name='eye'); out.append(e)
+    o = bf.join(out, 'Eyes'); o.data.materials.append(bf.mat('EyeM', (1.0, 1.0, 1.0), 0.12))
+    ca = o.data.color_attributes.new('Col', 'FLOAT_COLOR', 'POINT')
+    for i, v in enumerate(o.data.vertices):
+        c = V((EYE_X * (1 if v.co.x > 0 else -1), EYE_Y, EYE_Z)); d = (v.co - c).normalized(); f = d.z   # how far round toward the front
+        col = (0.02, 0.02, 0.02) if f > 0.975 else ((0.16, 0.22, 0.27) if f > 0.90 else ((0.08, 0.11, 0.14) if f > 0.88 else (0.86, 0.84, 0.80)))
+        ca.data[i].color = (*col, 1.0)
+    o.data.color_attributes.active_color = ca
+    return o
 
 
 def export_rider(objs, arm, path):
@@ -648,7 +814,7 @@ def shot(name, at, eye, lens=50):
 def build(previews=True):
     t0 = time.time()
     bf.reset(7)
-    b = build_body(); retopo(b, 16000); bf.box_uv(b)
+    b = build_body(); retopo_body(b, 18000); bf.box_uv(b); paint_rgb(b, body_tint)
     b.data.materials.append(bf.mat('Skin', (0.72, 0.52, 0.42), 0.55))
     print('body', bf.tris(b), round(time.time() - t0, 1), 's')
     jk = jacket_volume(); pa = pants_volume()
@@ -668,12 +834,13 @@ def build(previews=True):
     tuck_under(pa, 0.80, 1.0, 0.012)   # the pants top is hidden under the jacket: pull it in for a wider gap between the layers
     separate(jk, pa, 0.018)   # the jacket tail sits a clear layer outside the pants, so skinning can't push the pants through it
     garment_weights(pa, b, 'pants'); garment_weights(jk, b, 'jacket', under=pa)
-    for o in (jk, pa):
+    pk = make_pack(jk)
+    for o in (jk, pa, pk):
         o.parent = arm; md = o.modifiers.new('arm', 'ARMATURE'); md.object = arm
     ey.vertex_groups.new(name='Head').add(list(range(len(ey.data.vertices))), 1.0, 'REPLACE'); ey.parent = arm
     md = ey.modifiers.new('arm', 'ARMATURE'); md.object = arm
     print('rigged', round(time.time() - t0, 1), 's')
-    export_rider([b, ey, jk, pa], arm, os.path.join(OUTDIR, 'bf_rider.json'))
+    export_rider([b, ey, jk, pa, pk], arm, os.path.join(OUTDIR, 'bf_rider.json'))
     if previews:
         studio()
         shot('rider_front', (0, 1.0, 0), (0.0, 1.1, 4.2), 45)

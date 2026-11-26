@@ -48,6 +48,11 @@ ok(Math.abs((hb.max.x-hb.min.x)-0.172)<0.03,'head width close to the helmet\'s 0
 ok(M.drape.jacket.visible&&M.drape.pants.visible,'default outfit (long jacket, baggy) uses the draped garments');
 const sw=M.drape.jacket.geometry.attributes.skinWeight; let bad=0; for(let i=0;i<sw.count;i++){const t=sw.getX(i)+sw.getY(i)+sw.getZ(i)+sw.getW(i); if(Math.abs(t-1)>0.02)bad++;} ok(bad===0,'jacket skin weights sum to 1 ('+bad+' off)');
 ok(!!M.drape.jacket.geometry.attributes.color,'jacket carries vertex colours (zip, cuffs, seams)');
+ok(!!M.drape.pack&&R.st.pack.on.length===1&&R.st.pack.on[0]===M.drape.pack,'the Blender pack replaces the built-in pack and flat straps');
+ok(M.drape.pack&&M.drape.pack.layers.mask===8,'pack stays out of the chest cam (layer 3)');
+ok(M.body.material.vertexColors&&!!M.body.geometry.attributes.color,'body has painted hair, brows and lips');
+{const E=G.getMix().scene.getObjectByName('Eyes'); ok(E&&E.geometry.attributes.color,'eyes have whites, irises and pupils');}
+if(M.drape.pack){const b=new THREE.Box3().setFromBufferAttribute(M.drape.pack.geometry.attributes.position); ok(b.max.y<G.getMix().neckY+0.12&&b.min.y>G.getMix().hipsY&&Math.max(-b.min.x,b.max.x)<0.3,'every pack part (buckles too) sits on the back and chest, nothing floats ('+b.max.y.toFixed(2)+' m top)');}
 // --- poses ---
 const V=new THREE.Vector3();
 function skinned(m,i,out){out.fromBufferAttribute(m.geometry.attributes.position,i); m.applyBoneTransform(i,out); return out.applyMatrix4(m.matrixWorld);}
@@ -68,7 +73,7 @@ function thighClear(){thighClear.h={};const J=M.drape.jacket, P=J.geometry.attri
     if(rad(best,seg[s[1]])[0]>s[0]+0.006){through++; if(process.env.TAILDBG){const k=Math.round(Math.atan2(P.getX(i),P.getZ(i)+0.02)*180/Math.PI/22.5)*22.5; thighClear.h[k+'@'+(P.getY(i)>0.9?'hi':'lo')]=(thighClear.h[k+'@'+(P.getY(i)>0.9?'hi':'lo')]||0)+1;}}}
   return through/Math.max(1,n);}
 const poses={};
-const tdbg=()=>{if(process.env.TAILDBG){const T=M.tail, hp=M.P.Hips, f=v=>v.clone().sub(hp).toArray().map(x=>+x.toFixed(3)); for(const c of T.ch)console.log('     ',c.n[0],'s0',c.s0.map(x=>x.toFixed(3)),'r',c.r.map(x=>x.toFixed(3)),'root',f(c.root),'x',f(c.x[0]),f(c.x[1])); console.log('      plane n',T.n.toArray().map(x=>x.toFixed(3)),'kneeL',f(M.P.LeftUpLeg),'hipsWQ',M.WQ.Hips.toArray().map(x=>x.toFixed(3)));}};
+const tdbg=()=>{if(process.env.TAILDBG){const T=M.tail, hp=M.P.Hips, f=v=>v.clone().sub(hp).toArray().map(x=>+x.toFixed(3)); for(const c of T.ch)console.log('     ',c.n[0],'s0',c.s0.map(x=>x.toFixed(3)),'r',c.r.map(x=>x.toFixed(3)),'root',f(c.root),'rp',f(c.rp[1]),'ax',c.ax.toArray().map(x=>+x.toFixed(2)),'x',f(c.x[0]),f(c.x[1])); console.log('      lift',T.lift.map(x=>x.toFixed(2)),'kneeR',f(M.P.RightUpLeg),'plane n',T.n.toArray().map(x=>x.toFixed(3)),'kneeL',f(M.P.LeftUpLeg),'hipsWQ',M.WQ.Hips.toArray().map(x=>x.toFixed(3)));}};
 function snap(name){if(process.env.TAILDBG)console.log('   --',name); tdbg();R.root.updateMatrixWorld(true); const h=hipsW(); poses[name]={hips:h.toArray(),tips:Object.fromEntries(['F','L','B','R'].map(d=>[d,tailTip(d).sub(h).toArray().map(x=>+x.toFixed(3))])),thigh:thighClear()};
   if(OUTD)dump(name); return poses[name];}
 const base={}; const reset=()=>{Object.assign(S,{lean:0,leanV:0,fore:0,ground:true,yawRate:0,spinR:0,load:1,flex:0,carving:false,grabAmt:0}); S.vel.set(0,0,0);};
@@ -91,6 +96,8 @@ S.crouch=0;
 ok(cv.tips.B[1]<-0.12,'carve: back of the jacket hangs below the hips ('+cv.tips.B[1]+')');
 ok(cv.thigh<0.03,'carve: pants show through the jacket tail under 3% ('+(cv.thigh*100).toFixed(1)+'%)');
 ok(cr.thigh<0.05,'tuck: pants show through the jacket tail under 5% ('+(cr.thigh*100).toFixed(1)+'%)');
+ok(cr.tips.L[1]<-0.12&&cr.tips.R[1]<-0.12&&cr.tips.B[1]<-0.12&&cr.tips.B[2]>-0.27,'tuck: the tail drapes over the seat and the sides hang, nothing bunched up at the hips (L '+cr.tips.L[1]+', R '+cr.tips.R[1]+', back '+cr.tips.B+')');
+for(const [n,p] of [['tuck',cr],['air',air],['spin',sp]])ok(Math.abs(p.tips.L[0]+p.tips.R[0])<0.03&&Math.abs(p.tips.L[1]-p.tips.R[1])<0.03,n+': the tail hangs the same on both sides');
 ok(air.tips.B[1]>st.tips.B[1]+0.02,'air: the tail floats up compared with standing ('+st.tips.B[1]+' -> '+air.tips.B[1]+')');
 const rad=t=>Math.hypot(t[0],t[2]); ok(rad(sp.tips.L)>rad(st.tips.L)+0.01,'spin: the tail flares out ('+rad(st.tips.L).toFixed(3)+' -> '+rad(sp.tips.L).toFixed(3)+')');
 let nan=false; for(const m of [M.drape.jacket,M.drape.pants,M.body])for(let i=0;i<m.geometry.attributes.position.count;i+=97){skinned(m,i,V); if(!isFinite(V.x+V.y+V.z))nan=true;} ok(!nan,'no NaN in skinned meshes');
@@ -104,8 +111,8 @@ function dump(name){const dir=path.join(OUTD,name); fs.mkdirSync(dir,{recursive:
   R.root.traverse(o=>{if(!o.isMesh||!o.geometry||!o.geometry.attributes.position)return; let vis=true; for(let p=o;p;p=p.parent)if(!p.visible){vis=false;break;} if(!vis)return;
     const g=o.geometry, P=g.attributes.position, C=g.attributes.color, mat=Array.isArray(o.material)?o.material[0]:o.material; if(!mat||!mat.color||mat.transparent&&mat.opacity<0.3)return;
     const col=mat.color, n=P.count, idx=g.index?g.index.array:null, nt=idx?(g.drawRange&&g.drawRange.count<idx.length?g.drawRange.count:idx.length)/3:n/3;
-    const vs=[]; for(let i=0;i<n;i++){if(o.isSkinnedMesh)skinned(o,i,V);else V.fromBufferAttribute(P,i).applyMatrix4(o.matrixWorld); const c=C?C.getX(i):1;
-      vs.push(`${V.x.toFixed(5)} ${V.y.toFixed(5)} ${V.z.toFixed(5)} ${Math.round(255*Math.min(1,col.r*c))} ${Math.round(255*Math.min(1,col.g*c))} ${Math.round(255*Math.min(1,col.b*c))}`);}
+    const vs=[]; for(let i=0;i<n;i++){if(o.isSkinnedMesh)skinned(o,i,V);else V.fromBufferAttribute(P,i).applyMatrix4(o.matrixWorld); const cr=C?C.getX(i):1, cg=C?C.getY(i):1, cb=C?C.getZ(i):1;
+      vs.push(`${V.x.toFixed(5)} ${V.y.toFixed(5)} ${V.z.toFixed(5)} ${Math.round(255*Math.min(1,col.r*cr))} ${Math.round(255*Math.min(1,col.g*cg))} ${Math.round(255*Math.min(1,col.b*cb))}`);}
     const fs_=[]; for(let t=0;t<nt;t++){const a=idx?idx[3*t]:3*t,b=idx?idx[3*t+1]:3*t+1,c=idx?idx[3*t+2]:3*t+2; fs_.push(`3 ${a} ${b} ${c}`);}
     const rough=mat.roughness??0.6;
     fs.writeFileSync(path.join(dir,`${String(k++).padStart(3,'0')}_${(o.name||'part').replace(/\W/g,'')}_r${Math.round(rough*100)}.ply`),

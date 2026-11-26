@@ -2,7 +2,7 @@
 
     python3 tools/blender/render_pose.py <pose dir with .ply files> <out.png> [view ...]
 
-views: front, side, back, 34, low (default: 34 side back). Each .ply holds one visible mesh of the rider with its colour baked
+views: face (head close-up, standing poses), front, side, back, 34, low (default: 34 side back). Each .ply holds one visible mesh of the rider with its colour baked
 per vertex (material colour x the garment's vertex colour); _rNN in the name is the material roughness x100.
 Game axes: Y up, +Z forward, +X left; Blender here keeps Y up too (the scene is rotated so Blender's Z-up camera math works).
 """
@@ -39,6 +39,7 @@ for f in sorted(glob.glob(os.path.join(src, '*.ply'))):
 bpy.context.view_layer.update()
 # centre in Blender space (game x, -z, y)
 c = (lo + hi) / 2; ctr = Vector((c.x, -c.z, c.y))
+hd = Vector((c.x, hi.y - 0.15, c.z))  # face shots aim at the head (a standing pose)
 w = sc.world = bpy.data.worlds.new('w'); w.use_nodes = True
 w.node_tree.nodes['Background'].inputs['Color'].default_value = (0.62, 0.70, 0.82, 1); w.node_tree.nodes['Background'].inputs['Strength'].default_value = 0.9
 sun = bpy.data.objects.new('sun', bpy.data.lights.new('sun', 'SUN')); sun.data.energy = 3.2; sun.data.angle = 0.08
@@ -48,12 +49,13 @@ gm = bpy.data.materials.new('snow'); gm.use_nodes = True; gm.node_tree.nodes['Pr
 bpy.context.object.data.materials.append(gm)
 cam = bpy.data.objects.new('cam', bpy.data.cameras.new('cam')); cam.data.lens = 50; sc.collection.objects.link(cam); sc.camera = cam
 # camera directions in game space (x left, y up, z forward) -> Blender (x, -z, y)
-VIEW = {'front': (0, 0.15, 1), 'side': (-1, 0.12, 0), 'back': (0.25, 0.25, -1), '34': (-0.8, 0.3, 0.75), 'low': (-0.6, -0.1, 0.8)}
+VIEW = {'face': (0.35, 0.05, 1), 'face2': (-0.9, 0.05, 0.45), 'front': (0, 0.15, 1), 'side': (-1, 0.12, 0), 'back': (0.25, 0.25, -1), '34': (-0.8, 0.3, 0.75), 'low': (-0.6, -0.1, 0.8)}
 shots = []
 for vname in views:
     gx, gy, gz = VIEW[vname]; d = Vector((gx, -gz, gy)).normalized()
-    cam.location = ctr + d * 4.6
-    cam.rotation_euler = (ctr - cam.location).to_track_quat('-Z', 'Y').to_euler()
+    tg = ctr if vname[:4] != 'face' else Vector((hd.x, -hd.z, hd.y))   # face: a close-up of the head
+    cam.location = tg + d * (4.6 / float(os.environ.get('ZOOM', 1)) if vname[:4] != 'face' else 0.75)   # ZOOM=2 frames the rider twice as close
+    cam.rotation_euler = (tg - cam.location).to_track_quat('-Z', 'Y').to_euler()
     fp = out.replace('.png', '_%s.png' % vname); sc.render.filepath = fp; bpy.ops.render.render(write_still=True); shots.append(fp)
 try:
     from PIL import Image
