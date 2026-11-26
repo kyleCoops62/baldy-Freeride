@@ -13,7 +13,7 @@ async function loadMixamo(){
     const want=CLOTH.model>=0.5?1:0; let g;
     try{g=await new GLTFLoader().loadAsync(MIXSRCS[want]);}catch(e){if(!want)throw e; console.warn('Blender rider not loaded, trying the uploaded one',e); g=await new GLTFLoader().loadAsync(MIXSRCS[0]);}
     MIX={scene:g.scene,SU,shells:{},drape:{}};
-    let body=null; g.scene.traverse(o=>{if(o.isSkinnedMesh&&o.name==='Body')body=o; if(o.isSkinnedMesh&&o.name==='BFJacket')MIX.drape.jacket=o; if(o.isSkinnedMesh&&o.name==='BFPants')MIX.drape.pants=o;});
+    let body=null; g.scene.traverse(o=>{if(o.isSkinnedMesh&&o.name==='Body')body=o; if(o.isSkinnedMesh&&o.name==='BFJacket')MIX.drape.jacket=o; if(o.isSkinnedMesh&&o.name==='BFPants')MIX.drape.pants=o; if(o.isSkinnedMesh&&o.name==='BFPack')MIX.drape.pack=o;});
     MIX.bf=!!MIX.drape.jacket; // the Blender rider: skin all over, draped garments, its own skin tone follows the customizer
     if(!body)throw new Error('no Body mesh');
     analyzeMix(body);
@@ -118,11 +118,11 @@ function mixOutfit(){
 }
 function attachMix(R){
   const inst=MIX.SU.clone(MIX.scene); const bones={}; let body=null,hair=null; const meshes=[];
-  const drape={}; inst.traverse(o=>{if(o.isBone)bones[o.name]=o; if(o.isSkinnedMesh){meshes.push(o);if(o.name==='Body')body=o;if(o.name==='Hair')hair=o;if(o.name==='BFJacket')drape.jacket=o;if(o.name==='BFPants')drape.pants=o;} if(o.isMesh){o.castShadow=true;o.receiveShadow=true;o.frustumCulled=false;}});
+  const drape={}; inst.traverse(o=>{if(o.isBone)bones[o.name]=o; if(o.isSkinnedMesh){meshes.push(o);if(o.name==='Body')body=o;if(o.name==='Hair')hair=o;if(o.name==='BFJacket')drape.jacket=o;if(o.name==='BFPants')drape.pants=o;if(o.name==='BFPack')drape.pack=o;} if(o.isMesh){o.castShadow=true;o.receiveShadow=true;o.frustumCulled=false;}});
   inst.updateMatrixWorld(true);
   const bindWQ={},bindPos={}; for(const [k,b] of Object.entries(bones)){bindWQ[k]=b.getWorldQuaternion(new THREE.Quaternion());bindPos[k]=b.getWorldPosition(new THREE.Vector3());}
   const M={root:inst,b:bones,bindWQ,bindPos,body,hair,drape,WQ:{},P:{},shellMeshes:[],key:''};
-  if(MIX.bf)body.material=MAT.skin; // the Blender body has no texture: its tone follows the customizer's skin colour
+  if(MIX.bf)body.material=body.geometry.attributes.color?MAT.skinV:MAT.skin; // the Blender body has no texture: its tone follows the customizer's skin colour (painted hair, brows, lips on top)
   // aim frames: primary = toward the child joint, secondary = which way the joint bends at bind
   M.aim={}; const mk=(bn,child,hint)=>{const a=bones[child].position.clone().normalize(); const s=hint.clone().applyQuaternion(bindWQ[bn].clone().invert()); s.addScaledVector(a,-s.dot(a)).normalize(); const c=new THREE.Vector3().crossVectors(a,s);
     M.aim[bn]=new THREE.Matrix4().makeBasis(a,s,c).transpose();};
@@ -155,6 +155,8 @@ function attachMix(R){
   const tm=new THREE.Matrix4().compose(bindPos.Spine1,bindWQ.Spine1,new THREE.Vector3(1,1,1)).invert().multiply(new THREE.Matrix4().compose(new THREE.Vector3(bindPos.Hips.x,bindPos.Hips.y-0.02,bindPos.Hips.z+0.02),new THREE.Quaternion(),new THREE.Vector3(sT*0.92,sT,0.74)));
   tm.decompose(tg.position,tg.quaternion,tg.scale); bones.Spine1.add(tg); M.backGroup=tg;
   const keep=new Set([R.st.hoodDown,...R.st.pack.on]); for(const c of [...R.torso.children])if(keep.has(c))tg.add(c);
+  // the Blender rider brings its own pack, its straps modelled over the jacket: it replaces the built-in capsule and flat straps
+  if(drape.pack){for(const m of R.st.pack.on)if(m.parent)m.parent.remove(m); R.st.pack.on=[drape.pack]; drape.pack.layers.set(3); drape.pack.visible=prefs.pack==='on';}
   // the built-in body parts are now hidden; skis, bindings, boots and poles stay
   R.pelvis.visible=false; R.torso.visible=false; R.legs.forEach(L=>L.mesh.visible=false); R.arms.forEach(A=>{A.mesh.visible=false;A.glove.visible=false;});
   // per-instance materials (vertex colours carry the zips, cuffs and seams; colours follow the customizer)

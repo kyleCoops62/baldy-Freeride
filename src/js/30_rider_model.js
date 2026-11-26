@@ -25,7 +25,8 @@ for(const m of [MAT.jacketBody,MAT.puffBody])m.onBeforeCompile=sh=>{sh.uniforms.
       { float hem=clamp((0.1-position.y)/0.3,0.0,1.0); float back=clamp(-position.z*6.0+0.4,0.0,1.0);
         float w=sin(uT*19.0+position.x*23.0+position.y*9.0)*0.6+sin(uT*31.0+position.x*41.0)*0.4;
         transformed+=normal*w*0.014*uFlap*hem*(0.4+back); transformed.z-=0.03*uFlap*hem*back; }`);};
-function applyColors(){for(const k of ['jacket','pants','helmet','lens','gloves','skin'])MAT[k].color.setHex(prefs[k]);MAT.puff.color.setHex(prefs.jacket);MAT.beanie.color.setHex(prefs.helmet);
+MAT.skinV=MAT.skin.clone(); MAT.skinV.vertexColors=true; /* skin with painted hair, brows and lips (Blender rider) */
+function applyColors(){for(const k of ['jacket','pants','helmet','lens','gloves','skin'])MAT[k].color.setHex(prefs[k]);MAT.skinV.color.setHex(prefs.skin);MAT.puff.color.setHex(prefs.jacket);MAT.beanie.color.setHex(prefs.helmet);
   if(MAT.jacketBody){MAT.jacketBody.color.setHex(prefs.jacket);MAT.puffBody.color.setHex(prefs.jacket);} MAT.fleece.color.setHex(prefs.gloves===0x111418?0x2a2d33:prefs.gloves);}
 applyColors();
 function roundBox(w,h,d,r){const s=new THREE.Shape(),x=-w/2,y=-d/2;s.moveTo(x+r,y);s.lineTo(x+w-r,y);s.quadraticCurveTo(x+w,y,x+w,y+r);s.lineTo(x+w,y+d-r);s.quadraticCurveTo(x+w,y+d,x+w-r,y+d);s.lineTo(x+r,y+d);s.quadraticCurveTo(x,y+d,x,y+d-r);s.lineTo(x,y+r);s.quadraticCurveTo(x,y,x+r,y);
