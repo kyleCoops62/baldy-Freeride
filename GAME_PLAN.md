@@ -16,7 +16,7 @@ Status keys: D=done P=partial T=todo. Update after each milestone; don't reread 
 ## Tricks
 - D spins (wind-up Space+A/D, late pop), flips (fore/aft), air tuck (tap Space again in air: faster spin, instant grab; grab no longer slows spin v11; untucked grab ramps slow, must time), grabs, butters, switch takeoff naming
 - D rotation/landing assist (predictLand, spin/flip target nudge, spotting slerp; FEEL.assist)
-- P cork naming only; T true corks/off-axis input, presses, rails+boxes (bottom of College, top at Saddle per real trail map)
+- D v26i true corks: spin + S at the lip = cork, spin + W = bio; the spin axis leans over mid-air (FEEL.corkTilt 40°) and stands up for the landing so every 180 lands on your feet (tests/cork.js: 6/6 land, Cork 540-1080, Bio 720-1080); T presses, rails+boxes (bottom of College, top at Saddle per real trail map)
 - P HUD trick names/scores (flash); T keep minimal + polish
 ## Terrain
 - D DEM 512² (baldy.png), detail.png 4m, features.png (sat rock, feature height, snow type), sat.jpg Sentinel-2, lines.json (101 OSM runs, 13 classic lines), run signs, cornices/pillows/spines/lips, windpack/sastrugi
