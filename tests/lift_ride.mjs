@@ -70,9 +70,16 @@ ok('everyone on a chair at the top gets off as a skier (riders shown = skiers of
   ok('with no free skiers, riders stay on and ride down instead of vanishing in view', LIFT_STATS.stay>0&&down===1&&upLoaded===0&&!NPC.list.some(n=>n.onChair&&!n.onChair.seats.some(q=>q.npc===n)), LIFT_STATS.stay+' stayed on; chairs below the loading spot with riders: '+upLoaded);
   for(const m of pool)m.m.visible=false; LIFT_STATS.off=LIFT_STATS.stay=0;}
 // you: line up, board, ride, get off
-S.pos.set(sp.x+12,0,sp.z-8); liftStart(sp); ok('L near the loading spot puts you in line', LR.on&&LR.wait, 'wait '+LR.tg.toFixed(2)+' s skate');
-let t=0, tBoard=null, tOff=null, minSeat=99; const r=LR.r;
-while(t<600&&LR.on){ updateLifts(dt); t+=dt; if(tBoard===null&&r.player)tBoard=t; if(r.player){const sY=LR.cpos.y-2.5-H(LR.cpos.x,LR.cpos.z);  minSeat=Math.min(minSeat,sY);} }
+liftCam=()=>{}; updateCamera=()=>{}; S.pos.set(sp.x+12,0,sp.z-8); liftStart(sp); ok('L near the loading spot puts you in line', LR.on&&LR.wait, 'wait '+LR.tg.toFixed(2)+' s skate');
+let t=0, tBoard=null, tOff=null, minSeat=99, minClear=99, clearWho='', sawStep=false, atSpot=99; const r=LR.r, _cv=new THREE.Vector3();
+// Kyle 11-26: "the first chair goes straight through me". While you wait, no other chair may come near you (chair is 2.36 m wide, so its
+// centre must stay 1.9 m+ away), and you must be standing on the loading spot when your own chair gets there.
+const clearCheck=()=>{ if(!LR.wait)return; if(LR.ph===2)sawStep=true; for(const q of riders){ if(q===r||q.gond)continue; if(q.arc!=null)liftArcPose(q,_cv); else liftSideAt(q.sd,q.s,_cv);
+  const d=Math.hypot(_cv.x-S.pos.x,_cv.z-S.pos.z); if(d<minClear){minClear=d; clearWho='ph '+LR.ph+' at '+t.toFixed(1)+' s';}}
+  if(r.arc==null&&r.sd===sp.sd){liftSideAt(r.sd,r.s,_cv); const d=Math.hypot(_cv.x-sp.x,_cv.z-sp.z); if(d<1.5)atSpot=Math.min(atSpot,Math.hypot(S.pos.x-sp.x,S.pos.z-sp.z));}};
+while(t<600&&LR.on){ updateLifts(dt); liftAfter(dt); t+=dt; clearCheck(); if(tBoard===null&&r.player)tBoard=t; if(r.player){const sY=LR.cpos.y-2.5-H(LR.cpos.x,LR.cpos.z);  minSeat=Math.min(minSeat,sY);} }
+ok('no other chair comes through you while you wait in line', minClear>=1.9, 'closest chair centre '+minClear.toFixed(2)+' m ('+clearWho+')');
+ok('you step onto the spot just before your own chair', sawStep&&atSpot<0.3, sawStep?('you were '+atSpot.toFixed(2)+' m from the spot as it arrived'):'never stepped up');
 tOff=t; ok('the chair picked you up after you reached the spot', tBoard!==null&&tBoard>=LR.tg, 'boarded at '+(tBoard||0).toFixed(1)+' s, skate took '+LR.tg.toFixed(1)+' s');
 const upLen=sp.sd.len-2*LS, want=upLen/(4.6*LIFTF.speed); ok('ride takes real time for the rope length', Math.abs((tOff-tBoard)-want)/want<0.12, (tOff-tBoard).toFixed(1)+' s ride, rope '+upLen.toFixed(0)+' m at 4.6 m/s = '+want.toFixed(1)+' s (chairs slow near the terminals)');
 ok('you got off at the top spot', placed&&Math.hypot(placed.x-sp.top.x,placed.z-sp.top.z)<1.5, placed?('off '+Math.hypot(placed.x-sp.top.x,placed.z-sp.top.z).toFixed(2)+' m from the spot'):'never');
