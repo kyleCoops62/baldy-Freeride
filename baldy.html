@@ -2278,7 +2278,7 @@ function rdAt(x,z){ if(!RD.segs.length)return 0; const l=RD.grid.get(Math.floor(
   let best=1e9, bh=0; for(const S of l){const dx=S.bx-S.ax,dz=S.bz-S.az,L=dx*dx+dz*dz||1,t=Math.max(0,Math.min(1,((x-S.ax)*dx+(z-S.az)*dz)/L)),e=Math.hypot(S.ax+dx*t-x,S.az+dz*t-z)-S.hw; if(e<best){best=e; bh=S.ha+(S.hb-S.ha)*t;}}
   if(best>=RD.edge)return 0; RD.h=bh; if(best<=0)return 1; const u=1-best/RD.edge; return u*u*(3-2*u);}
 // ----- town look: every number is a setting (Settings > Towns); roof changes rebuild the town tiles, wall look changes are live -----
-const TOWN_DEF={pitchMin:27,pitchMax:38,maxRise:5.5,eave:0.6,housePitched:1,wallTex:1,wallBump:1,texScale:1,stoneBase:0.45,buildMs:0.75,doors:1,signs:1,chimney:0.6,deck:0.45,deckDepth:2.4,deckLen:7,baluster:0.4}; // buildMs: least time a tile build gets each frame
+const TOWN_DEF={pitchMin:27,pitchMax:38,maxRise:5.5,eave:0.6,housePitched:1,wallTex:1,wallBump:1,texScale:1,stoneBase:0.45,buildMs:0.75,doors:1,signs:1,chimney:0.6,deck:0.45,deckDepth:2.4,deckLen:7,baluster:0.4,wingMinArea:6,wingFill:0.55,wingOut:0.1}; // buildMs: least time a tile build gets each frame
 const TOWN=Object.assign({},TOWN_DEF); try{Object.assign(TOWN,JSON.parse(localStorage.getItem('baldy.town')||'{}'));}catch(e){}
 function saveTown(){try{localStorage.setItem('baldy.town',JSON.stringify(TOWN));}catch(e){}}
 function townRebuild(){ TT.rbT=performance.now()+400;} // settings slider: rebuild once it stops moving
@@ -2400,6 +2400,9 @@ const LANDMARK={'Sun Valley Resort':{h:15.5,wall:0xa88a63,m:4,win:3,roof:'hip'},
   'Hailey Air Traffic Control Tower':{h:30,wall:0xb8ad97,m:4,win:1,roof:'flat'}, 'Zenergy Health Club & Spa':{h:9,wall:0x56504a,m:0,base:1.2,win:7}};
 function ttFlip(a,b,c,n){const ux=b[0]-a[0],uy=b[1]-a[1],uz=b[2]-a[2],vx=c[0]-a[0],vy=c[1]-a[1],vz=c[2]-a[2]; return (uy*vz-uz*vy)*n[0]+(uz*vx-ux*vz)*n[1]+(ux*vy-uy*vx)*n[2]<0;}
 function bGround(B){let lo=1e9,hi=-1e9; for(const [x,z] of B.p){const h=padGround(x,z,Hb(x,z)+RES(x,z)); lo=Math.min(lo,h); hi=Math.max(hi,h);} return [lo,hi];}
+function ttHull(P){ const p=P.slice().sort((a,b)=>a[0]-b[0]||a[1]-b[1]), cr=(o,a,b)=>(a[0]-o[0])*(b[1]-o[1])-(a[1]-o[1])*(b[0]-o[0]), L=[], U=[]; // monotone chain convex hull
+  for(const q of p){while(L.length>1&&cr(L[L.length-2],L[L.length-1],q)<=0)L.pop(); L.push(q);} for(let i=p.length-1;i>=0;i--){const q=p[i]; while(U.length>1&&cr(U[U.length-2],U[U.length-1],q)<=0)U.pop(); U.push(q);}
+  return L.slice(0,-1).concat(U.slice(0,-1));}
 // minimum-area rectangle around the footprint (rotating calipers over its edges): centre, axes, half sizes
 function bOBB(p){let best=null; for(let i=0;i<p.length;i++){const a=p[i], b=p[(i+1)%p.length], l=Math.hypot(b[0]-a[0],b[1]-a[1]); if(l<0.5)continue; const ux=(b[0]-a[0])/l, uz=(b[1]-a[1])/l;
     let u0=1e9,u1=-1e9,v0=1e9,v1=-1e9; for(const q of p){const u=q[0]*ux+q[1]*uz, v=-q[0]*uz+q[1]*ux; u0=Math.min(u0,u); u1=Math.max(u1,u); v0=Math.min(v0,v); v1=Math.max(v1,v);}
@@ -2434,6 +2437,22 @@ function roofPlan(B){ if(B.rp)return B.rp; const rp=B.rp={flat:true}, O=bOBB(B.p
     for(let j=best.j0;j<best.j1;j++)for(let i=best.i0;i<best.i1;i++)G[j*nu+i]=2; left-=(best.i1-best.i0)*(best.j1-best.j0);
     const cu=(u0+u1)/2, cv=(v0+v1)/2, R={cx:O.cx+cu*ux-cv*uz,cz:O.cz+cu*uz+cv*ux,ux,uz,hu,hv,lu:cu,lv:cv}; if(hu<hv){[R.ux,R.uz]=[-uz,ux]; [R.hu,R.hv]=[hv,hu]; R.rot=1;} pieces.push(R);}
   if(!pieces.length||(pieces[0].hu*pieces[0].hv*4<0.3*B.a&&tot-left<0.65*tot))return rp; // no clear body (curved or jagged): flat snow roof with a parapet
+  // angled wings and bays: the box-frame rectangles can't cover a wing set at an angle, so each big uncovered patch gets its own piece
+  // along its own long side (its box, snapped back to the real walls), when the patch fills that box well; slivers keep the flat cap
+  if(left>0){ const seen=new Uint8Array(nu*nv), Q=[], minA=Math.max(TOWN.wingMinArea,0.04*B.a);
+    for(let k0=0;k0<nu*nv&&pieces.length<maxP+4;k0++){ if(G[k0]!==1||seen[k0])continue; const cells=[]; Q.length=0; Q.push(k0); seen[k0]=1;
+      while(Q.length){const k=Q.pop(); cells.push(k); const i=k%nu, j=(k-i)/nu; for(const [a,b] of [[i-1,j],[i+1,j],[i,j-1],[i,j+1]]){ if(a<0||b<0||a>=nu||b>=nv)continue; const q=b*nu+a; if(G[q]===1&&!seen[q]){seen[q]=1; Q.push(q);}}}
+      const cA=cells.length*du*dv; if(cA<minA)continue;
+      const ex=new Map(); for(const k of cells){const i=k%nu, j=(k-i)/nu, e=ex.get(j); if(!e)ex.set(j,[i,i]); else{if(i<e[0])e[0]=i; if(i>e[1])e[1]=i;}} // the hull only needs each row's end cells
+      const pts=[]; for(const [j,[ia,ib]] of ex){const v0=-O.hv+j*dv, v1=v0+dv, ua=-O.hu+ia*du, ub=-O.hu+(ib+1)*du; pts.push([ua,v0],[ua,v1],[ub,v0],[ub,v1]);}
+      const hull=ttHull(pts).map(([u,v])=>[O.cx+u*ux-v*uz,O.cz+u*uz+v*ux]), W2=bOBB(hull); if(!W2)continue;
+      const pu=B.p.map(([x,z])=>(x-W2.cx)*W2.ux+(z-W2.cz)*W2.uz), pv=B.p.map(([x,z])=>-(x-W2.cx)*W2.uz+(z-W2.cz)*W2.ux), cs2=Math.max(du,dv);
+      const u0=snap(-W2.hu+cs2/2,pu,0.9*cs2), u1=snap(W2.hu-cs2/2,pu,0.9*cs2), v0=snap(-W2.hv+cs2/2,pv,0.9*cs2), v1=snap(W2.hv-cs2/2,pv,0.9*cs2);
+      const hu=(u1-u0)/2, hv=(v1-v0)/2; if(Math.min(hu,hv)<1.6||cA<TOWN.wingFill*4*hu*hv)continue; // a triangle or a sliver: leave it flat
+      const cu=(u0+u1)/2, cv=(v0+v1)/2, R={cx:W2.cx+cu*W2.ux-cv*W2.uz,cz:W2.cz+cu*W2.uz+cv*W2.ux,ux:W2.ux,uz:W2.uz,hu,hv,ang:1};
+      let out=0; for(let a=-3;a<=3;a++)for(let b=-3;b<=3;b++)if(!insideW(R.cx+R.ux*hu*a/3.5-R.uz*hv*b/3.5,R.cz+R.uz*hu*a/3.5+R.ux*hv*b/3.5))out++;
+      if(out>49*TOWN.wingOut)continue; // its box would hang past the walls: leave it flat
+      if(hu<hv){[R.ux,R.uz]=[-R.uz,R.ux]; [R.hu,R.hv]=[hv,hu];} pieces.push(R); for(const k of cells)G[k]=2; left-=cells.length;}}
   const deg=TOWN.pitchMin+(TOWN.pitchMax-TOWN.pitchMin)*hashU(B.id,7), tp=Math.tan(deg*Math.PI/180*(com||B.a>600?0.82:1));
   const M=pieces[0], asp=M.hu/M.hv;
   if(pieces.length===1&&asp<1.3&&B.roof&&B.roof[4]&&!(LM&&LM.roof)){[M.ux,M.uz]=[-M.uz,M.ux]; [M.hu,M.hv]=[M.hv,M.hu];} // near-square: the photo picks the ridge
@@ -2445,7 +2464,7 @@ function roofPlan(B){ if(B.rp)return B.rp; const rp=B.rp={flat:true}, O=bOBB(B.p
       if(k&&pieces.slice(0,k).some(Q=>inPiece(Q,ex,ez))){R.e[s]=Math.min(R.rise/tp,R.hv*1.5); R.gab[s]=true;} // runs into a bigger roof: ridge dives into it
       else if(R.gab[s]){ const wx=R.cx+R.ux*sg*(R.hu-0.3), wz=R.cz+R.uz*sg*(R.hu-0.3); R.wall[s]=!insideW(ex,ez)&&insideW(wx,wz); if(!R.wall[s])R.gab[s]=false;}}}); // gable only over a real end wall, else hip
   function insideW(x,z){return inside((x-O.cx)*ux+(z-O.cz)*uz,-(x-O.cx)*uz+(z-O.cz)*ux);}
-  rp.flat=false; rp.rects=pieces; rp.cap=!(pieces.length===1&&left<0.02*tot); return rp;}
+  rp.flat=false; rp.rects=pieces; rp.cap=!(pieces.length===1&&left<0.02*tot); rp.open=left/tot; return rp;} // open: share of the footprint no piece covers (flat snow cap)
 // street details, decided once per building (cleared by townRebuild): a door on the wall facing the nearest street (porch roof on houses,
 // a sign board over shop doors), a deck on a house's sunniest long wall, a chimney on some house roofs
 function detailPlan(B){ if(B.dp)return B.dp; const dp=B.dp={door:null,deck:null,chim:null,sign:false}, t=B.t||'', p=B.p, h=k=>hashU(B.id,k);
@@ -5498,7 +5517,7 @@ function settingsList(){const L=[], fu=Object.fromEntries(FEEL_UI.map(r=>[r[0],r
   TW('wallTex','Photo walls (0 = plain colour)',0,1,0.05); TW('wallBump','Wall relief (siding, brick, stone)',0,2,0.05); TW('texScale','Wall texture size',0.5,2,0.05);
   TW('stoneBase','Houses with a stone base (share)',0,1,0.05,true); TW('housePitched','Houses always pitched (1 on, 0 trust photo)',0,1,1,true);
   TW('doors','Doors, porches and steps (1 on)',0,1,1,true); TW('signs','Shop sign boards (1 on)',0,1,1,true); TW('chimney','Houses with a chimney (share)',0,1,0.05,true); TW('deck','Houses with a deck (share)',0,1,0.05,true); TW('deckDepth','Deck depth (m)',1.2,4,0.1,true); TW('deckLen','Deck length, longest (m)',3,12,0.5,true); TW('baluster','Deck baluster gap (m, 0 = none)',0,1,0.05,true);
-  TW('buildMs','Town build time a frame, at least (ms)',0.25,4,0.25); TW('pitchMin','Roof pitch, lowest (degrees)',10,45,1,true); TW('pitchMax','Roof pitch, steepest (degrees)',10,50,1,true); TW('maxRise','Tallest roof rise (m)',2,10,0.25,true); TW('eave','Eave overhang (m)',0,1.5,0.05,true);
+  TW('buildMs','Town build time a frame, at least (ms)',0.25,4,0.25); TW('pitchMin','Roof pitch, lowest (degrees)',10,45,1,true); TW('pitchMax','Roof pitch, steepest (degrees)',10,50,1,true); TW('maxRise','Tallest roof rise (m)',2,10,0.25,true); TW('eave','Eave overhang (m)',0,1.5,0.05,true); TW('wingMinArea','Angled wing roof, smallest patch (m²)',4,40,1,true); TW('wingFill','Angled wing roof, how boxy a patch must be',0.5,0.95,0.01,true); TW('wingOut','Angled wing roof, most it may hang past the walls',0,0.4,0.01,true);
   sysSettings(L);
   return L;}
 function saveWorld(){try{localStorage.setItem('baldy.world',JSON.stringify(WORLD));}catch(e){}}
