@@ -67,7 +67,7 @@ function rdAt(x,z){ if(!RD.segs.length)return 0; const l=RD.grid.get(Math.floor(
   let best=1e9, bh=0; for(const S of l){const dx=S.bx-S.ax,dz=S.bz-S.az,L=dx*dx+dz*dz||1,t=Math.max(0,Math.min(1,((x-S.ax)*dx+(z-S.az)*dz)/L)),e=Math.hypot(S.ax+dx*t-x,S.az+dz*t-z)-S.hw; if(e<best){best=e; bh=S.ha+(S.hb-S.ha)*t;}}
   if(best>=RD.edge)return 0; RD.h=bh; if(best<=0)return 1; const u=1-best/RD.edge; return u*u*(3-2*u);}
 // ----- town look: every number is a setting (Settings > Towns); roof changes rebuild the town tiles, wall look changes are live -----
-const TOWN_DEF={pitchMin:27,pitchMax:38,maxRise:5.5,eave:0.6,housePitched:1,wallTex:1,wallBump:1,texScale:1,stoneBase:0.45,buildMs:0.75,doors:1,signs:1,chimney:0.6,deck:0.45,deckDepth:2.4,deckLen:7,baluster:0.4,wingMinArea:6,wingFill:0.55,wingOut:0.1}; // buildMs: least time a tile build gets each frame
+const TOWN_DEF={pitchMin:27,pitchMax:38,maxRise:5.5,eave:0.6,housePitched:1,wallTex:1,wallBump:1,texScale:1,stoneBase:0.45,buildMs:0.75,doors:1,signs:1,chimney:0.6,deck:0.45,deckDepth:2.4,deckLen:7,baluster:0.4,wingMinArea:6,wingFill:0.55,wingOut:0.1,wingSplit:3,wingThin:1.0}; // buildMs: least time a tile build gets each frame
 const TOWN=Object.assign({},TOWN_DEF); try{Object.assign(TOWN,JSON.parse(localStorage.getItem('baldy.town')||'{}'));}catch(e){}
 function saveTown(){try{localStorage.setItem('baldy.town',JSON.stringify(TOWN));}catch(e){}}
 function townRebuild(){ TT.rbT=performance.now()+400;} // settings slider: rebuild once it stops moving
@@ -228,8 +228,13 @@ function roofPlan(B){ if(B.rp)return B.rp; const rp=B.rp={flat:true}, O=bOBB(B.p
     const cu=(u0+u1)/2, cv=(v0+v1)/2, R={cx:O.cx+cu*ux-cv*uz,cz:O.cz+cu*uz+cv*ux,ux,uz,hu,hv,lu:cu,lv:cv}; if(hu<hv){[R.ux,R.uz]=[-uz,ux]; [R.hu,R.hv]=[hv,hu]; R.rot=1;} pieces.push(R);}
   if(!pieces.length||(pieces[0].hu*pieces[0].hv*4<0.3*B.a&&tot-left<0.65*tot))return rp; // no clear body (curved or jagged): flat snow roof with a parapet
   // angled wings and bays: the box-frame rectangles can't cover a wing set at an angle, so each big uncovered patch gets its own piece
-  // along its own long side (its box, snapped back to the real walls), when the patch fills that box well; slivers keep the flat cap
+  // along its own long side (its box, snapped back to the real walls) when the patch fills that box well; an L- or T-shaped patch is
+  // split into its biggest rectangles in that frame instead (up to wingSplit); slivers and pieces that would hang past the walls stay flat
   if(left>0){ const seen=new Uint8Array(nu*nv), Q=[], minA=Math.max(TOWN.wingMinArea,0.04*B.a);
+    const wing=(W2,a0,a1,b0,b1,pu,pv,cs2)=>{ const u0=snap(a0,pu,0.9*cs2), u1=snap(a1,pu,0.9*cs2), v0=snap(b0,pv,0.9*cs2), v1=snap(b1,pv,0.9*cs2), hu=(u1-u0)/2, hv=(v1-v0)/2;
+      if(Math.min(hu,hv)<TOWN.wingThin||4*hu*hv<minA)return null; const cu=(u0+u1)/2, cv=(v0+v1)/2, R={cx:W2.cx+cu*W2.ux-cv*W2.uz,cz:W2.cz+cu*W2.uz+cv*W2.ux,ux:W2.ux,uz:W2.uz,hu,hv,ang:1};
+      let out=0; for(let a=-3;a<=3;a++)for(let c=-3;c<=3;c++)if(!insideW(R.cx+R.ux*hu*a/3.5-R.uz*hv*c/3.5,R.cz+R.uz*hu*a/3.5+R.ux*hv*c/3.5))out++;
+      if(out>49*TOWN.wingOut)return null; if(hu<hv){[R.ux,R.uz]=[-R.uz,R.ux]; [R.hu,R.hv]=[hv,hu];} return R;}; // its box would hang past the walls: none
     for(let k0=0;k0<nu*nv&&pieces.length<maxP+4;k0++){ if(G[k0]!==1||seen[k0])continue; const cells=[]; Q.length=0; Q.push(k0); seen[k0]=1;
       while(Q.length){const k=Q.pop(); cells.push(k); const i=k%nu, j=(k-i)/nu; for(const [a,b] of [[i-1,j],[i+1,j],[i,j-1],[i,j+1]]){ if(a<0||b<0||a>=nu||b>=nv)continue; const q=b*nu+a; if(G[q]===1&&!seen[q]){seen[q]=1; Q.push(q);}}}
       const cA=cells.length*du*dv; if(cA<minA)continue;
@@ -237,12 +242,19 @@ function roofPlan(B){ if(B.rp)return B.rp; const rp=B.rp={flat:true}, O=bOBB(B.p
       const pts=[]; for(const [j,[ia,ib]] of ex){const v0=-O.hv+j*dv, v1=v0+dv, ua=-O.hu+ia*du, ub=-O.hu+(ib+1)*du; pts.push([ua,v0],[ua,v1],[ub,v0],[ub,v1]);}
       const hull=ttHull(pts).map(([u,v])=>[O.cx+u*ux-v*uz,O.cz+u*uz+v*ux]), W2=bOBB(hull); if(!W2)continue;
       const pu=B.p.map(([x,z])=>(x-W2.cx)*W2.ux+(z-W2.cz)*W2.uz), pv=B.p.map(([x,z])=>-(x-W2.cx)*W2.uz+(z-W2.cz)*W2.ux), cs2=Math.max(du,dv);
-      const u0=snap(-W2.hu+cs2/2,pu,0.9*cs2), u1=snap(W2.hu-cs2/2,pu,0.9*cs2), v0=snap(-W2.hv+cs2/2,pv,0.9*cs2), v1=snap(W2.hv-cs2/2,pv,0.9*cs2);
-      const hu=(u1-u0)/2, hv=(v1-v0)/2; if(Math.min(hu,hv)<1.6||cA<TOWN.wingFill*4*hu*hv)continue; // a triangle or a sliver: leave it flat
-      const cu=(u0+u1)/2, cv=(v0+v1)/2, R={cx:W2.cx+cu*W2.ux-cv*W2.uz,cz:W2.cz+cu*W2.uz+cv*W2.ux,ux:W2.ux,uz:W2.uz,hu,hv,ang:1};
-      let out=0; for(let a=-3;a<=3;a++)for(let b=-3;b<=3;b++)if(!insideW(R.cx+R.ux*hu*a/3.5-R.uz*hv*b/3.5,R.cz+R.uz*hu*a/3.5+R.ux*hv*b/3.5))out++;
-      if(out>49*TOWN.wingOut)continue; // its box would hang past the walls: leave it flat
-      if(hu<hv){[R.ux,R.uz]=[-R.uz,R.ux]; [R.hu,R.hv]=[hv,hu];} pieces.push(R); for(const k of cells)G[k]=2; left-=cells.length;}}
+      const whole=cA>=TOWN.wingFill*4*W2.hu*W2.hv&&wing(W2,-W2.hu+cs2/2,W2.hu-cs2/2,-W2.hv+cs2/2,W2.hv-cs2/2,pu,pv,cs2);
+      if(whole){pieces.push(whole); for(const k of cells)G[k]=2; left-=cells.length; continue;}
+      // split: rasterise the patch in its own frame and take its biggest rectangles (histogram method), each checked like a whole wing
+      const mu=Math.max(1,Math.round(2*W2.hu/cs2)), mv=Math.max(1,Math.round(2*W2.hv/cs2)), eu=2*W2.hu/mu, ev=2*W2.hv/mv, P2=new Uint8Array(mu*mv), cw=[];
+      for(const k of cells){const i=k%nu, j=(k-i)/nu, u=-O.hu+(i+0.5)*du, v=-O.hv+(j+0.5)*dv, x=O.cx+u*ux-v*uz, z=O.cz+u*uz+v*ux, a=(x-W2.cx)*W2.ux+(z-W2.cz)*W2.uz, c=-(x-W2.cx)*W2.uz+(z-W2.cz)*W2.ux;
+        cw.push([k,a,c]); const I=Math.floor((a+W2.hu)/eu), J=Math.floor((c+W2.hv)/ev); if(I>=0&&J>=0&&I<mu&&J<mv)P2[J*mu+I]=1;}
+      const h2=new Int32Array(mu), S2=new Int32Array(mu+1), T2=new Int32Array(mu+1);
+      for(let it=0;it<TOWN.wingSplit&&pieces.length<maxP+4;it++){ let bst=null; h2.fill(0);
+        for(let j=0;j<mv;j++){ for(let i=0;i<mu;i++)h2[i]=P2[j*mu+i]?h2[i]+1:0;
+          let n=0; for(let i=0;i<=mu;i++){const h=i<mu?h2[i]:0; let st=i; while(n&&T2[n-1]>=h){n--; const si=S2[n], sh=T2[n], A=sh*(i-si); if(sh>0&&(!bst||A>bst.A))bst={A,i0:si,i1:i,j0:j-sh+1,j1:j+1}; st=si;} S2[n]=st; T2[n++]=h;}}
+        if(!bst||bst.A*eu*ev<minA)break; for(let j=bst.j0;j<bst.j1;j++)for(let i=bst.i0;i<bst.i1;i++)P2[j*mu+i]=0; // tried once, kept or not
+        const a0=-W2.hu+bst.i0*eu, a1=-W2.hu+bst.i1*eu, b0=-W2.hv+bst.j0*ev, b1=-W2.hv+bst.j1*ev, R=wing(W2,a0,a1,b0,b1,pu,pv,cs2); if(!R)continue;
+        pieces.push(R); for(const [k,a,c] of cw)if(G[k]===1&&a>a0&&a<a1&&c>b0&&c<b1){G[k]=2; left--;}}}}
   const deg=TOWN.pitchMin+(TOWN.pitchMax-TOWN.pitchMin)*hashU(B.id,7), tp=Math.tan(deg*Math.PI/180*(com||B.a>600?0.82:1));
   const M=pieces[0], asp=M.hu/M.hv;
   if(pieces.length===1&&asp<1.3&&B.roof&&B.roof[4]&&!(LM&&LM.roof)){[M.ux,M.uz]=[-M.uz,M.ux]; [M.hu,M.hv]=[M.hv,M.hu];} // near-square: the photo picks the ridge
