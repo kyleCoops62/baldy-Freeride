@@ -19,12 +19,12 @@ function wtIndex(){ if(WT.idx)return WT.idx; const n=WT.cells, v=n+1, I=[];
   sk(N); sk(S); sk(Wl); sk(E);
   WT.idx=new THREE.BufferAttribute(new Uint32Array(I),1); return WT.idx;}
 function wtNode(lv,x0,z0,size,parent){return {lv,x0,z0,size,parent,kids:null,mesh:null,used:0,queued:false,cx:x0+size/2,cz:z0+size/2,y:0};}
-function wtInit(){ system('worldTerrain',{step:6,name:'Open-world terrain streaming (detail near you, coarse far away)',status:'live',live:true,settings:[   {g:'Performance',lab:'Terrain detail distance (node splits at this × its size)',mn:1,mx:3,st:0.1,get:()=>WT.split,set:v=>{WT.split=v;},def:1.5},   {g:'Performance',lab:'Terrain build budget per frame (ms)',mn:1,mx:12,st:0.5,get:()=>WT.budget,set:v=>{WT.budget=v;},def:4}]});
+function wtInit(){ system('worldTerrain',{step:6,name:'Open-world terrain streaming (detail near you, coarse far away)',status:'live',live:true,settings:[   {g:'Performance',lab:'Terrain detail distance (node splits at this × its size)',mn:1,mx:3,st:0.1,get:()=>WT.split,set:v=>{WT.split=v;},def:1.5},   {g:'Performance',lab:'World streaming budget per frame (ms: terrain, towns, forest)',mn:1,mx:12,st:0.5,get:()=>STREAM.budget,set:v=>{STREAM.budget=v;},def:4}]});
   const cx=(WLD.x0+WLD.x1)/2, cz=(WLD.z0+WLD.z1)/2, S0=WT.leaf*128; WT.root=wtNode(0,cx-S0/2,cz-S0/2,S0,null); wtBuild(WT.root);}
 // build one node's mesh: heights (+lidar relief on fine nodes), normals from the node's own grid, colour from the snow model
 function wtBuild(nd){ const t0=performance.now(), n=WT.cells, v=n+1, st=nd.size/n, fine=st<=8.01, G=v+2;
   const h=new Float32Array(G*G);
-  for(let j=0;j<G;j++)for(let i=0;i<G;i++){const x=nd.x0+(i-1)*st, z=nd.z0+(j-1)*st; h[j*G+i]=Hb(x,z)+(fine?RES(x,z):0)-0.45;}
+  for(let j=0;j<G;j++)for(let i=0;i<G;i++){const x=nd.x0+(i-1)*st, z=nd.z0+(j-1)*st; let y=Hb(x,z)+(fine?RES(x,z):0); if(fine){const cw=ctAt(x,z); if(cw>0)y+=(CT.h-y)*cw;} h[j*G+i]=y-0.45;}
   const nv=v*v+4*v, P=new Float32Array(nv*3), Nn=new Int8Array(nv*3), C=new Uint8Array(nv*3), SF=new Uint8Array(nv*3), nrm=new THREE.Vector3(), col=new THREE.Color();
   let ymin=1e9,ymax=-1e9;
   for(let j=0;j<v;j++)for(let i=0;i<v;i++){const k=j*v+i, x=nd.x0+i*st, z=nd.z0+j*st, g=(j+1)*G+i+1, y=h[g];
@@ -63,7 +63,7 @@ function updateWorldTerrain(cx,cy,cz,force){ if(!WT.root)return; const now=perfo
   for(const nd of wtShown)if(nd.mesh)nd.mesh.visible=false; for(const nd of out)nd.mesh.visible=true; wtShown=out; WT.drawn=out.length;
   // build queue: nearest (relative to size) first, within the frame budget (forced: build everything needed now, e.g. teleports)
   if(WT.queue.length){ WT.queue.sort((a,b)=>Math.hypot(a.cx-cx,a.cz-cz)/a.size-Math.hypot(b.cx-cx,b.cz-cz)/b.size);
-    const t0=performance.now(); while(WT.queue.length&&(force||performance.now()-t0<WT.budget)){const nd=WT.queue.shift(); if(!nd.mesh&&nd.parent&&nd.parent.kids&&nd.parent.kids.includes(nd))wtBuild(nd); else nd.queued=false;}
+    const t0=performance.now(); while(WT.queue.length&&(force||streamLeft()>0)){const nd=WT.queue.shift(); if(!nd.mesh&&nd.parent&&nd.parent.kids&&nd.parent.kids.includes(nd))wtBuild(nd); else nd.queued=false;}
     if(force&&!WT.queue.length){updateWorldTerrain(cx,cy,cz,true);return;} } // a forced pass keeps going until nothing is missing
   // free whole subtrees that have not been drawn for WT.keep seconds (or the oldest when over the cap)
   if(++WT.t%30===0){ const prune=(nd)=>{ if(!nd.kids)return; for(const k of nd.kids)prune(k);

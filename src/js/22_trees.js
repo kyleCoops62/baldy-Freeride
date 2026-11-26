@@ -190,7 +190,7 @@ function updateWorldTrees(cx,cz,force){ if(!WLD.on||!TREELOD)return; const R=Q.t
   const t0=performance.now(), need=[];
   for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){const x=(i+0.5)*CH-W/2, z=(j+0.5)*CH-Hd/2, d=Math.hypot(x-cx,z-cz); if(d>R||WTREES.has(i+','+j))continue;
     if(inB(x-CH/2,z-CH/2)&&inB(x+CH/2,z+CH/2))continue; if(outOfWorld(x,z,-CH))continue; need.push([d,i,j]);}
-  need.sort((a,b)=>a[0]-b[0]); for(const [d,i,j] of need){ if(!force&&performance.now()-t0>4)break; worldTreeChunk(i,j);}
+  need.sort((a,b)=>a[0]-b[0]); for(const [d,i,j] of need){ if(!force&&streamLeft()<=0)break; worldTreeChunk(i,j);}
   for(const c of [...WTREES.values()])if(Math.hypot(c.x-cx,c.z-cz)>R+900)worldTreeFree(c);}
 function nearWorldTree(x,z){ if(!WTREES.size)return null; const c=WTREES.get(Math.floor((x+W/2)/CH)+','+Math.floor((z+Hd/2)/CH)); if(!c)return null;
   const gx=Math.floor(x/TG),gz=Math.floor(z/TG);
@@ -202,7 +202,7 @@ function updateChunks(dt,cx,cz,force){chunkT+=dt;if(chunkT<0.4&&!force)return;ch
   let built=0;
   for(const sg of signs){const v=Math.hypot(sg.x-cx,sg.z-cz)<260;sg.sp.visible=sg.post.visible=v;}
   for(const c of chunks){const d=Math.hypot(c.x-cx,c.z-cz), hi=d<Q.treeHi+CH*0.5;
-    if(hi&&!c.hi&&built<(force?99:3)){buildHiChunk(c);built++;}
+    if(hi&&!c.hi&&(force||(built<2&&streamLeft()>0))){buildHiChunk(c);built++;}
     const F=window.__treeLOD; // test hook: 'mid' or 'far' forces that LOD everywhere
     const useHi=hi&&c.hi&&!F; if(c.hi)c.hi.forEach(m=>m.visible=useHi);
     const mid=F==='mid'?1e9:F==='far'?0:Q.treeMid??Q.treeFar; c.m.visible=!useHi&&d<mid; c.m.castShadow=d<Q.shadowR+CH; const vf=Q.treeFar*TREEVF.at; if(c.lo)c.lo.visible=!useHi&&d>=mid&&d<Math.max(mid,vf); if(c.vlo)c.vlo.visible=!useHi&&d>=Math.max(mid,vf)&&d<Q.treeFar;

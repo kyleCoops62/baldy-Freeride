@@ -28,7 +28,8 @@ function edLoad(){let s=null; try{s=localStorage.getItem((TESTMAP?'baldy.edits.t
   if(!ED.parkSeeded&&parkDir){const rot=Math.atan2(parkDir[0],parkDir[1]);
     for(const K of KICK){const o={id:ED.nextId++,t:'kicker',x:PARK.a[0]+parkDir[0]*K.u0,z:PARK.a[1]+parkDir[1]*K.u0,rot,name:'Park '+K.n,p:Object.assign(edDefaults('kicker'),{lip:K.lip,ang:K.ang,gap:K.gap,width:+(2*(4+K.lip*0.9)).toFixed(1),landAng:kLandAng(K.lip),vIn:K.vIn})}; ED.objs.push(o);}
     ED.parkSeeded=true; edRebuildAll(); edSave();}
-  if(WLD.on&&!ED.dollarSeeded){dollarSeed(); edRebuildAll(); edSave();}
+  if(WLD.on&&(ED.dollarSeeded||0)<DL.ver){ // (re)seed Dollar's park when its layout version moves on; your own objects stay
+    for(const o of ED.objs.filter(o=>/^(Dollar big|Prospector)/.test(o.name||''))){edDisposeMesh(o); ED.objs.splice(ED.objs.indexOf(o),1);} dollarSeed(); edRebuildAll(); edSave();}
   seedRails(); loadRailModels();}
 // run-in speed check and lip dye for every editor kicker that has them
 function edSpeedCheck(x,z){ if(!ED.grid.size)return 0; const l=ED.grid.get(EDK(Math.floor(x/32),Math.floor(z/32))); if(!l)return 0; let vc=0;

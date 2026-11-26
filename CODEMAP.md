@@ -14,12 +14,17 @@ terrain data
 - state/config: MAPID, DEM, N, LIFTS, RW
 - functions: loadDEM, FEAT, STYPE, SAT, samp4, GROOM, FOREST, ROCKM, buildPowder, powderGrid, sampN, offPiste, POW, CRUST, RES, resB, MOG, buildMoguls
 
-## 12_world_data.js (60 lines)
+## 12_world_data.js (62 lines)
 open world data: the Wood River Valley grid (WLD), lidar regions (REG: Dollar), and how heights/layers blend
-- state/config: WLD, REG
+- state/config: WLD, STREAM, REG
 - functions: outOfWorld, inB, edgeW, loadPx, loadWorld, loadRegion, gridS, Hw, regHb, regRes, regIn, regGroom, regRock, worldForest, worldPow, buildWorldPowder, dollarRegionLines
 
-## 13_height.js (34 lines)
+## 13_cat_tracks.js (43 lines)
+CAT TRACKS (Kyle 11-25: "make them flatter but still let you gain momentum")
+- state/config: CT
+- functions: ctBuild, ctAt
+
+## 13_height.js (35 lines)
 snow height: H() is the surface you ride (terrain + park + features + editor), Hb() the bare DEM, normals, lat/lon
 - functions: groundY, H, fineSnow, Hb, HbB, COV, normalAt, lonlat
 
@@ -38,7 +43,7 @@ three setup
 - state/config: QUALITY, QK, Q, SKY, SUNDIR, FISH
 - functions: loadEnv, fixDepthNormals, halfDepthAO, setupPost, setQuality, resize
 
-## 17_dollar.js (35 lines)
+## 17_dollar.js (37 lines)
 DOLLAR MOUNTAIN: Sun Valley's park hill, part of the open world (real 1 m lidar, real runs, lifts and lodge from OSM)
 - state/config: DL
 - functions: dollarLifts, dlRun, dlDown, dollarStarts, dollarSeed
@@ -78,7 +83,7 @@ lifts (OpenStreetMap aerialway lines via Overture Maps)
 - state/config: STEEL, LIFTR, TERM
 - functions: nearLiftBox, mergeColored, towerGeo, terminalGeo, chairGeo, cabinGeo, lowSki, seatedGeo, seatedGeoLo, buildLifts, gltfParts, instParts, termModels, updateTerms, liftModels, updateLifts
 
-## 25_towns.js (181 lines)
+## 25_towns.js (185 lines)
 TOWNS: Ketchum, Sun Valley Village, Hailey, Bellevue (OpenStreetMap streets + buildings, streamed with distance LOD)
 - state/config: TOWNS, MAINROADS, TT, TPAL, BERM
 - functions: roadNear, townStarts, townCar, ttKey, ttDrop, townsInit, townMats, ttFlip, bGround, bOBB, townGeo, ttRoadMask, ttOnRoad, roadGeo, ttBuild, ttFree, updateTowns, roadMask, nearBuilding, worldForce
@@ -201,13 +206,13 @@ JUMP CUSTOMIZER: every kicker number grouped, presets, and a live flight preview
 an object's height change reaches its neighbours' meshes too, so rebuild everything it overlaps
 - functions: edRefresh, edRebuildAll, edPatchSoon, edState, edApply, edDefaults, edPush, edUndo, edRedo, edExport, edEnter, edExit, edPick, edPickObj, edSelBox, edBrushRing, edSculpt, edFrame, edPanel, edDelete
 
-## 67_editor_ghost_kick.js (48 lines)
+## 67_editor_ghost_kick.js (49 lines)
 editor placement ghost, edLoad (Baldy or test-map save), kicker speed checks (kickSweet auto sweet spot) and lip dye
 - functions: edGhostUpdate, edLoad, edSpeedCheck, kLandAng, kLandAng24, kickSweet, edLip
 
-## 68_hud_minimap.js (76 lines)
+## 68_hud_minimap.js (100 lines)
 HUD + minimap
-- functions: buildMap, drawGauge, drawMap, updateHUD
+- functions: buildMap, buildWorldMap, drawGauge, drawMap, updateHUD
 
 ## 70_heli_map.js (57 lines)
 helicopter map
@@ -228,10 +233,10 @@ input
 menu
 - functions: showScreen
 
-## 78_settings.js (101 lines)
+## 78_settings.js (108 lines)
 settings: every tuned number is a player setting (search, per-row + per-group reset, presets)
 - state/config: FEEL_GROUPS, PRESETS
-- functions: settingsList, saveWorld, savePark, buildSettings, flashSet, fillReport, setPaused, lineEntry, startLine, buildLineList, buildSigns, start
+- functions: settingsList, saveWorld, savePark, buildSettings, flashSet, fillReport, setPaused, lineEntry, startLine, buildLineList, signSpot, buildSigns, start
 
 ## 80_menu_customizer.js (56 lines)
 menu tabs, customizer, ski picker, 3D preview

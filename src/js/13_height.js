@@ -2,6 +2,7 @@
 function groundY(x,z,sinkMax=1.2){const h=H(x,z), lo=Hb(x,z)-0.45; return h-Math.min(sinkMax,Math.max(0,h-lo))*0.8-0.1;}
 function H(x,z){
   let h=Hb(x,z)+RES(x,z);
+  const cw=ctAt(x,z); if(cw>0)h+=(CT.h-h)*cw; // graded cat tracks (13_cat_tracks)
   const gr=GROOM(x,z), bumpRun=Math.max(0,1-Math.abs(gr-0.5)/0.22), groomed=Math.max(0,(gr-0.6)/0.4);
   const m=Math.max(MOG(x,z),bumpRun)*(1-groomed); if(m>0.02)h+=m*0.26*TER.moguls*(vnoise(x/4.2+3.3,z/4.2-8.1)*2-1);
   const st=stA?STYPE(x,z):0; if(st===2)h+=0.07*TER.sastrugi*Math.sin(x*1.9+z*0.7+vnoise(x/6,z/6)*4); // sastrugi ridges

@@ -115,7 +115,7 @@ function step(dt){
     // no edge catches: sliding sideways on the downhill edge just scrubs speed
     // friction: wax on snow, scraping when skidding, plowing through deep untracked snow
     vf=S.vel.dot(f);
-    const muLong=(0.03+0.02*Math.exp(-speed/8))*SK.glide*WORLD.friction*(groomed>0.5?0.9:stp===1?0.85:1)*(1-0.15*crustK)+0.15*Math.min(1,Math.abs(vs)/6)*(1-0.5*Math.min(1,pd/0.3))+(S.fore<-0.6?0.03:0);
+    const muLong=(0.03+0.02*Math.exp(-speed/8))*SK.glide*WORLD.friction*(groomed>0.5?0.9:stp===1?0.85:1)*(ctAt(S.pos.x,S.pos.z)>0.5?CT.glide:1)*(1-0.15*crustK)+0.15*Math.min(1,Math.abs(vs)/6)*(1-0.5*Math.min(1,pd/0.3))+(S.fore<-0.6?0.03:0);
     // plowing: snow in front of the boots and shins has to be pushed aside, more when you sink deeper
     if(S.sink>0.01){const pr=S.sink*(1.3+0.2*speed)/Math.pow(floatK,1.5)*(1+0.5*Math.max(0,S.fore));S.vel.addScaledVector(S.vel,-Math.min(1,pr*dt/Math.max(speed,0.5)));}
     if(Math.abs(vf)>0.05) S.vel.addScaledVector(f,-Math.sign(vf)*Math.min(Math.abs(vf),muLong*N0*dt));

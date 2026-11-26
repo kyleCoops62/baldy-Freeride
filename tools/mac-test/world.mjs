@@ -8,7 +8,7 @@ const browser = await chromium.launch({ channel: 'chrome', headless: false, args
 const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp' };
 const ctx = await browser.newContext({ viewport: { width: 1280, height: 720 }, deviceScaleFactor: 2 });
 await ctx.route('http://game.local/**', r => { const f = path.join(root, decodeURIComponent(new URL(r.request().url()).pathname)); if (!fs.existsSync(f) || fs.statSync(f).isDirectory()) return r.fulfill({ status: 404, body: '' }); r.fulfill({ status: 200, body: fs.readFileSync(f), headers: { 'content-type': MIME[path.extname(f)] || 'application/octet-stream' } }); });
-const page = await ctx.newPage(); const errs = []; page.on('pageerror', e => { errs.push(e.message); console.log('pageerror', e.message); }); page.on('console', m => { if (m.type() === 'error' || m.type() === 'warning') console.log('console', m.type(), m.text().slice(0, 300)); });
+const page = await ctx.newPage(); const errs = []; page.on('pageerror', e => { errs.push(e.message); console.log('pageerror', e.message); }); page.on('console', m => { if (m.type() === 'error' || m.type() === 'warning') console.log('console', m.type(), m.text().slice(0, 6000)); });
 const t0 = Date.now();
 await page.goto('http://game.local/baldy.html'); await page.evaluate(() => { localStorage.setItem('baldy.q', 'ultra'); localStorage.setItem('baldy.map', 'baldy'); }); await page.reload();
 await page.waitForFunction(() => window.__game && !document.getElementById('b-start').disabled, null, { timeout: 300000 });

@@ -3,6 +3,8 @@
 // satellite), world/<region>.json + _dem.png (8 m base) + _detail.png (2 m lidar: R relief, G rock, B groomed), world/osm.json.
 // Frame: same linear lat/lon -> metres as Baldy's box (x east, z south, origin at the Baldy box centre), so Baldy data is untouched.
 const WLD={on:false, nx:0,nz:0,x0:0,x1:0,z0:0,z1:0,dx:10,dz:10, dem:null, fw:0,fh:0,fs:8, forest:null, pow:null,crust:null,pn:0,pm:0,ps:30, osm:null};
+// one streaming budget per frame shared by terrain nodes, town tiles and forest chunks (they used to add up to ~11 ms)
+const STREAM={budget:4,t0:0}; function streamLeft(){return STREAM.budget-(performance.now()-STREAM.t0);}
 const REG=[]; const REG_BLEND=110; // metres over which a lidar region fades into the valley grid at its edges
 // the edge of the playable map (the whole valley in the open world, Baldy's box otherwise), m metres inside
 function outOfWorld(x,z,m=30){return WLD.on?(x<WLD.x0+m||x>WLD.x1-m||z<WLD.z0+m||z>WLD.z1-m):(Math.abs(x)>W/2-m||Math.abs(z)>Hd/2-m);}

@@ -30,6 +30,9 @@ function townsInit(){ if(!WLD.osm)return; const O=WLD.osm, T=TT.tile;
     for(let gi=Math.floor(x0/TT.gs);gi<=Math.floor(x1/TT.gs);gi++)for(let gj=Math.floor(z0/TT.gs);gj<=Math.floor(z1/TT.gs);gj++){const k=ttKey(gi,gj);(TT.grid.get(k)||TT.grid.set(k,[]).get(k)).push(B);}
     return B;});
   // roads: split into runs of consecutive points inside one tile (each run carries one overlap point so pieces join)
+  // winter: dirt tracks and every road inside a ski area (Baldy's summer service roads, Dollar's) are under the snow, not plowed
+  const inPoly=(p,x,z)=>{let c=false; for(let i=0,j=p.length-2;i<p.length;j=i,i+=2){const xi=p[i]/10,zi=p[i+1]/10,xj=p[j]/10,zj=p[j+1]/10; if((zi>z)!==(zj>z)&&x<(xj-xi)*(z-zi)/(zj-zi)+xi)c=!c;} return c;};
+  O.roads=O.roads.filter(r=>{ if(r.k==='track'||r.k==='cycleway')return false; for(let i=0;i<r.p.length;i+=2)for(const A of O.areas)if(inPoly(A.p,r.p[i]/10,r.p[i+1]/10))return false; return true;});
   for(const r of O.roads){const p=r.p; let cur=null, ck=null;
     for(let i=0;i<p.length;i+=2){const x=p[i]/10, z=p[i+1]/10, k=ttKey(Math.floor(x/T),Math.floor(z/T));
       if(k!==ck){ if(cur)cur.pts.push([x,z]); cur={w:r.w,k:r.k,pts:cur?[cur.pts[cur.pts.length-2],[x,z]]:[[x,z]]}; ck=k; tileOf(x,z).roads.push(cur);} else cur.pts.push([x,z]);}}
@@ -50,7 +53,8 @@ function townMats(){
         float winM=0.0; float st=floor(vWuv.z+0.5);
         if(st>0.5){ float h1=fract(sin(st*12.9898)*43758.5), h2=fract(sin(st*78.233)*12345.6), h3=fract(sin(st*39.17)*24680.1);
           float bay=2.4+1.4*h1, fh=2.9+0.5*h2, ww=0.38+0.3*h3, wh=0.42+0.22*h1, sill=0.25+0.1*h2;
-          vec2 c=vec2(vWuv.x/bay,(vWuv.y-0.4)/fh); vec2 f=fract(c); float fl=floor(c.y);
+          // chalet styles: windows start above the stone base
+          vec2 c=vec2(vWuv.x/bay,(vWuv.y-(st<4.5?1.0:0.4))/fh); vec2 f=fract(c); float fl=floor(c.y);
           float shop=step(fl,0.5)*step(6.5,st); // styles 7-8: storefront glass on the ground floor
           float hx=mix(ww,0.86,shop)*0.5, y0=mix(sill,0.12,shop), y1=mix(sill+wh,0.82,shop);
           float inWin=step(0.5-hx,f.x)*step(f.x,0.5+hx)*step(y0,f.y)*step(f.y,y1)*step(0.0,c.y);
@@ -167,7 +171,7 @@ function updateTowns(dt,cx,cz,force){ if(!TT.ready)return; ttT+=dt; const now=pe
     const nearOn=lod===0&&!!t.near, farOn=lod===1&&!!t.far || (lod===0&&!t.near&&!!t.far);
     const X=window.__townHide; if(t.near)for(const m of t.near)m.visible=nearOn&&!X; if(t.far)for(const m of t.far)m.visible=farOn&&!X;
     if(lod!==0&&t.near&&d>TT.near+600)ttFree(t,0); if(lod===2&&t.far&&d>TT.far+1500)ttFree(t,1);}
-  want.sort((a,b)=>a[0]-b[0]); for(const [d,t,lod] of want){ if(!force&&performance.now()-t0>TT.budget)break; ttBuild(t,lod);
+  want.sort((a,b)=>a[0]-b[0]); for(const [d,t,lod] of want){ if(!force&&streamLeft()<=0)break; ttBuild(t,lod);
     const ms=lod===0?t.near:t.far; for(const m of ms)m.visible=true; if(lod===0&&t.far)for(const m of t.far)m.visible=false;}}
 function roadMask(x,z){ if(!TT.rmask)return 0; const i=Math.floor((x-WLD.x0)/TT.rs), j=Math.floor((z-WLD.z0)/TT.rs); return i>=0&&j>=0&&i<TT.rw&&j<TT.rh?TT.rmask[j*TT.rw+i]:0;}
 // is (x,z) inside a building? returns a tree-like record [cx, y, cz, 1, 'building'] for crash/collision code

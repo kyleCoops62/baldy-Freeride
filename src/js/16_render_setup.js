@@ -4,7 +4,7 @@ const QUALITY={
   low:   {name:'Low',   pr:1,    shadow:1024,shadowR:35, treeHi:0,  treeMid:500, treeFar:900, post:false,ao:false,fog:5000, patch:1},
   medium:{name:'Medium',pr:1.25, shadow:2048,shadowR:50, treeHi:160,treeMid:700, treeFar:1500,post:true, ao:false,fog:7000, patch:1},
   high:  {name:'High',  pr:1.5,  shadow:4096,shadowR:70, treeHi:320,treeMid:800, treeFar:2500,post:true, ao:true, fog:9000, patch:1},
-  ultra: {name:'Ultra', pr:2.5,  shadow:4096,shadowR:90, treeHi:520,treeMid:900, treeFar:3800,post:true, ao:true, fog:11000,patch:1}};
+  ultra: {name:'Ultra', pr:2.5,  shadow:4096,shadowR:90, treeHi:280,treeMid:900, treeFar:3800,post:true, ao:true, fog:11000,patch:1}};
 let QK='ultra'; try{const q=localStorage.getItem('baldy.q');if(QUALITY[q])QK=q;}catch(e){}
 let Q=QUALITY[QK];
 const canvas=document.getElementById('c');

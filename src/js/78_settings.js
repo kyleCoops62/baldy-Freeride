@@ -62,7 +62,14 @@ function startLine(L){if(L.tm!=null){tmGo(L.tm);return;} const [ex,ez]=lineEntry
 function buildLineList(){const el=document.getElementById('linelist'); el.innerHTML='';
   for(const L of LINES.lines){const b=document.createElement('button');b.className='start k-'+(L.k==='glade'?'g':L.k==='chute'?'dd':'d');b.innerHTML=`<b>${L.t}</b><span>${Math.round(L.drop*3.28084).toLocaleString()} ft · ${L.tm!=null?'test lane '+(L.tm+1)+' (key '+((L.tm+1)%10)+')':L.k==='bowl'?'bowl':L.k==='chute'?'chutes':L.k==='glade'?'trees':'top to bottom'}</span>`;
     b.onclick=()=>startLine(L); el.appendChild(b);}}
-// run signs at the top of every named run
+// run signs at the top of every named run (Kyle 11-25: where resorts put them, never in the middle of the run):
+// at the run's entrance, set off to the side just past the groomed edge (or ~9 m out on open runs), clear of trees
+function signSpot(r){ const sg=r.segs.reduce((a,b)=>b.length>a.length?b:a,r.segs[0]); const [x,z]=r.top;
+  let q=sg[0]; for(const p of sg)if(Math.hypot(p[0]-x,p[1]-z)>25){q=p;break;} const dl=Math.hypot(q[0]-x,q[1]-z)||1, dx=(q[0]-x)/dl, dz=(q[1]-z)/dl, nx=-dz, nz=dx;
+  const ax=x+dx*6, az=z+dz*6; let best=null;
+  for(const s of [1,-1]){ let o=4; while(o<26&&GROOM(ax+nx*s*o,az+nz*s*o)>0.35)o+=1; o=Math.min(26,Math.max(o+2.5,9)); const px=ax+nx*s*o, pz=az+nz*s*o;
+    const sc=(nearTree(px,pz)?10:0)+o+(GROOM(px,pz)>0.35?20:0)+Math.abs(Hb(px,pz)-Hb(ax,az))*0.5; if(!best||sc<best[2])best=[px,pz,sc];}
+  return [best[0],best[1]];}
 const signs=[];
 function buildSigns(){
   for(const r of LINES.runs){const cv=document.createElement('canvas');cv.width=512;cv.height=128;const c=cv.getContext('2d');
@@ -72,7 +79,7 @@ function buildSigns(){
     c.fillStyle='#fff';c.font='700 46px Archivo, Arial Narrow, sans-serif';c.textBaseline='middle';c.fillText(r.n.slice(0,22),112,66);
     const t=new THREE.CanvasTexture(cv);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;
     // a real board on two posts, planted 1.2 m into the snow so it never floats over the coarser far terrain; faces uphill, readable both sides
-    const [x,z]=r.top; let px=x+3,pz=z+3; const gy=Math.min(H(px,pz),Hb(px,pz)-0.45,H(px-1.6,pz),H(px+1.6,pz),H(px,pz-1.6),H(px,pz+1.6));
+    const [px,pz]=signSpot(r); const gy=Math.min(H(px,pz),Hb(px,pz)-0.45,H(px-1.6,pz),H(px+1.6,pz),H(px,pz-1.6),H(px,pz+1.6));
     const nrm=normalAt(px,pz,new THREE.Vector3()), face=Math.atan2(-nrm.x,-nrm.z);
     const sp=new THREE.Group(); sp.position.set(px,gy,pz); sp.rotation.y=face; const bm=new THREE.MeshStandardMaterial({map:t,roughness:0.7});
     for(const ry of [0,Math.PI]){const b=new THREE.Mesh(new THREE.PlaneGeometry(3.2,0.8),bm); b.position.set(0,2.75,ry?-0.03:0.03); b.rotation.y=ry; sp.add(b);}
