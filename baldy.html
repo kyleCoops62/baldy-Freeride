@@ -1412,43 +1412,84 @@ function updateWorldTerrain(cx,cy,cz,force){ if(!WT.root)return; const now=perfo
       const stale=nd.kids.every(k=>!k.kids&&now-k.used>WT.keep*1000&&(!k.mesh||!k.mesh.visible)); if(stale&&WT.nodes>WT.maxNodes*0.5){for(const k of nd.kids)wtFree(k); nd.kids=null;}}; prune(WT.root);}
 }
 // ski tracks: two thin grooves laid behind the skis
-// Kyle 11-26 "skis carving into the snow": a carving ski now leaves a cut groove at its buried edge: a dark shadow line where the snow wall
-// stands on the inside of the edge, a shaded floor under the base that fades out toward the outside, and a faint bright lip of displaced
-// snow. Skids and powder keep the old soft trail. A live head segment runs from the last stored point up under the ski, so the cut shows
-// right where the edge goes into the snow. Ring buffer: only the new segment's vertices are written (was every vertex each 0.45 m).
-const TN=900, TQ=8, TV=TQ*4; // slots, quads per slot (per ski: trail, cut line, floor, lip), vertices per slot
+// Kyle 11-26 "the carve groove is drawn on the snow, not dented into it": a carving ski now leaves a real V-notch trench. Each ski's cut is a
+// cross-section of 5 lit strips: a ridge of displaced snow outside the cut, the floor the ski base pressed (slope = edge angle), the bottom at
+// the buried edge (depth = (FEEL.carveDepth + FEEL.bite) cm x FEEL.carveGroove x carve engagement: where the ski's low edge sits, 40_body_pose), the steep
+// inside wall back up to the surface, and a fade strip. The strips carry their real normals and snow material, so the sun shades the walls like
+// the slope around them (no painted colours). Points below the drawn snow are moved toward the camera along their view ray in the vertex shader
+// until they sit just above the snow: they project exactly where a sunken point would and still pass the depth test against the terrain
+// (parallax dent). Skids and powder keep the old soft trail. Live head segment under the ski; ring buffer writes only new segments.
+const TN=900, TQ=12, TV=TQ*4; // slots, quads per slot (per ski: soft trail + 5 cut strips), vertices per slot
 const track={last:null,slot:0};
 const trackGeo=new THREE.BufferGeometry();
-trackGeo.setAttribute('position',new THREE.BufferAttribute(new Float32Array((TN+1)*TV*3),3)); trackGeo.setAttribute('color',new THREE.BufferAttribute(new Float32Array((TN+1)*TV*4),4));
+{const nv=(TN+1)*TV; trackGeo.setAttribute('position',new THREE.BufferAttribute(new Float32Array(nv*3),3)); trackGeo.setAttribute('normal',new THREE.BufferAttribute(new Float32Array(nv*3),3));
+ trackGeo.setAttribute('color',new THREE.BufferAttribute(new Float32Array(nv*4),4)); trackGeo.setAttribute('snrm',new THREE.BufferAttribute(new Float32Array(nv*3),3)); trackGeo.setAttribute('sdep',new THREE.BufferAttribute(new Float32Array(nv),1));}
 {const idx=[];for(let q=0;q<(TN+1)*TQ;q++){const b=q*4;idx.push(b,b+1,b+2,b+1,b+3,b+2);}trackGeo.setIndex(idx);}
-const trackMesh=new THREE.Mesh(trackGeo,new THREE.MeshBasicMaterial({vertexColors:true,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}));
+const trackMat=new THREE.MeshStandardMaterial({vertexColors:true,transparent:true,depthWrite:false,roughness:0.7,metalness:0,emissive:0xffffff,emissiveIntensity:0.2,envMapIntensity:0.6,
+  polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});
+// trkShift below is the JS twin of the GLSL shift (tests/carvegroove.mjs checks it); keep the two in step
+const TRK_LIFT=0.012, TRK_CLEAR=0.004, TRK_MAXS=0.15;
+trackMat.onBeforeCompile=sh=>{
+  sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute vec3 snrm; attribute float sdep;')
+    .replace('#include <begin_vertex>',`#include <begin_vertex>
+      if(sdep>0.0){ vec3 vd=normalize(cameraPosition-transformed); float c=max(dot(vd,snrm),0.12); transformed+=vd*min((sdep+${TRK_CLEAR.toFixed(4)})/c,${TRK_MAXS.toFixed(3)}); }`);
+  sh.fragmentShader=sh.fragmentShader.replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\ntotalEmissiveRadiance*=vColor.rgb;');};
+// sdep = how far a vertex sits below the drawn snow (m); the shader slides it toward the camera along its view ray until it is TRK_CLEAR above
+function trkShift(P,cam,n,dep){if(dep<=0)return P; const vx=cam.x-P.x, vy=cam.y-P.y, vz=cam.z-P.z, l=Math.hypot(vx,vy,vz)||1, c=Math.max((vx*n.x+vy*n.y+vz*n.z)/l,0.12), s=Math.min((dep+TRK_CLEAR)/c,TRK_MAXS);
+  return {x:P.x+vx/l*s,y:P.y+vy/l*s,z:P.z+vz/l*s};}
+const trackMesh=new THREE.Mesh(trackGeo,trackMat); trackMesh.receiveShadow=true;
 trackMesh.frustumCulled=false; scene.add(trackMesh);
-const TCOL={trail:new THREE.Color(0x93a9c4),cut:new THREE.Color(0x45566f),floor:new THREE.Color(0x7d90ab),lip:new THREE.Color(0xffffff)};
+// strip tints: lip = loose bright snow, floor = ski-polished, bottom = ambient occlusion in the corner (it sees about half the sky), soft = old skid trail
+const TCOL={trail:new THREE.Color(0x93a9c4),lip:new THREE.Color(0xffffff),floor:new THREE.Color(0xf2f5fb),bot:new THREE.Color(0xa7b6cb),wall:new THREE.Color(0xdde4ef)};
 function trackBreak(){track.last=null;}
-// one track point: boot position, sideways axis, soft-trail width, and the carve cut (e = strength, es = side of the buried edge, half = ski
-// centre offset on the snow, hw = projected half base width, d = edge depth)
+const _tkn=new THREE.Vector3(), _tkc=new THREE.Color();
+// one track point: boot position, sideways axis (made level with the snow), snow normal, soft-trail width, and the carve cut (e = how much it
+// shows 0..1, es = side of the buried edge, half = ski centre offset on the snow, hw = projected half base width, th = edge angle, d = depth m)
 function trackPoint(x,z){const fx=Math.sin(S.psi), fz=Math.cos(S.psi), tilt=Math.min(1.1,Math.max(-1.1,S.visLean||0))*MAXEDGE*0.75, ed=S.carveEdge||Math.abs(tilt);
-  return {x,z,rx:-fz,rz:fx,w:S.sink>0.08?0.06+S.sink*0.12:S.carving?0.018:0.03+Math.min(0.14,S.skid*0.035),
-    e:Math.min(1,(S.carveEng||0)*(S.carving?1:0.35))*Math.min(2,FEEL.carveGroove), es:Math.sign(S.visLean||0)||1, half:Math.min(0.2,0.13/Math.max(0.6,Math.cos(tilt))), hw:SK.waist*0.5*Math.cos(ed), d:0.01*FEEL.carveDepth};}
+  const n=normalAt(x,z,_tkn,1); let rx=-fz, ry=0, rz=fx; const rd=rx*n.x+rz*n.z; rx-=n.x*rd; ry-=n.y*rd; rz-=n.z*rd; const rl=Math.hypot(rx,ry,rz)||1;
+  terrainColor(x,z,n,_tkc); const G=Math.max(0,FEEL.carveGroove), e=Math.min(1,(S.carveEng||0)*(S.carving?1:0.35))*Math.min(1,G*4);
+  return {x,z,rx:rx/rl,ry:ry/rl,rz:rz/rl,nx:n.x,ny:n.y,nz:n.z,cr:_tkc.r,cg:_tkc.g,cb:_tkc.b,w:S.sink>0.08?0.06+S.sink*0.12:S.carving?0.018:0.03+Math.min(0.14,S.skid*0.035),
+    e, es:Math.sign(S.visLean||0)||1, half:Math.min(0.2,0.13/Math.max(0.6,Math.cos(tilt))), hw:SK.waist*0.5*Math.cos(ed), th:Math.min(1.25,Math.max(0.2,ed)),
+    d:0.01*(FEEL.carveDepth+Math.max(0,FEEL.bite||0))*Math.min(2,G)*Math.min(1,(S.carveEng||0)*(S.carving?1:0.35))};}
+// cross-section of one ski's cut at point p, as [offset along p's right axis (m), height above the drawn snow along its normal (m), tint, alpha]
+// sun shadows inside the notch: a profile point is in shadow when the line toward the sun (in the cut's cross-section plane) hits the profile
+// again (the far rim and its ridge shade the floor or the wall when the sun is low or comes from the side). Baked at write time (the sun moves
+// slowly). Returns a light factor per profile point: 1 lit, 1-TSHADE shaded. Night (sun below the snow): no change.
+const TSHADE=0.42;
+function trackShade(p,pr){const sr=SUNDIR.x*p.rx+SUNDIR.y*p.ry+SUNDIR.z*p.rz, sn=SUNDIR.x*p.nx+SUNDIR.y*p.ny+SUNDIR.z*p.nz; if(sn<=0.02)return pr.map(()=>1);
+  const l=Math.hypot(sr,sn), dx=sr/l, dy=sn/l;
+  return pr.map((q,i)=>{for(let j=0;j<pr.length-1;j++){if(j===i||j+1===i)continue; const ax=pr[j][0]-q[0], ay=pr[j][1]-q[1], bx=pr[j+1][0]-pr[j][0], by=pr[j+1][1]-pr[j][1], den=dx*by-dy*bx; if(Math.abs(den)<1e-12)continue;
+    const t=(ax*by-ay*bx)/den, u=(ax*dy-ay*dx)/den; if(t>1e-5&&u>=0&&u<=1)return 1-TSHADE;} return 1;});}
+function trackProfile(p,sd){const E=sd*p.half+p.es*p.hw, es=p.es, d=p.d, t=Math.tan(p.th);
+  const wf=Math.min(d/Math.max(t,0.05),SK.waist*Math.cos(p.th)), ww=Math.min(d*t,0.06), lw=0.012+0.5*d, lh=d*0.35*(FEEL.grooveLip??1);
+  return [[E-es*(wf+lw*2.2),0,TCOL.lip,0],[E-es*(wf+lw*0.8),lh,TCOL.lip,1],[E-es*wf,0,TCOL.floor,1],[E,-d,TCOL.bot,1],[E+es*ww,0,TCOL.wall,1],[E+es*(ww+0.02),0,TCOL.wall,0]];}
 // write segment a->b into slot q
-function trackSeg(q,a,b){const P=trackGeo.attributes.position.array, C=trackGeo.attributes.color.array; let v=q*TV;
-  // one quad across the track: lo/hi = sideways offsets (m) along each point's right axis, col, alpha at the lo and hi side, st = strength per point
-  const quad=(lo,hi,col,alo,ahi,st)=>{for(const p of [a,b])for(const [o,al] of [[lo(p),alo],[hi(p),ahi]]){const x=p.x+p.rx*o, z=p.z+p.rz*o, i3=v*3, i4=v*4;
-    P[i3]=x; P[i3+1]=Hdisp(x,z)+0.015; P[i3+2]=z; C[i4]=col.r; C[i4+1]=col.g; C[i4+2]=col.b; C[i4+3]=al*st(p); v++;}};
-  const soft=p=>1-Math.min(1,p.e), cut=p=>p.e;
-  for(const sd of [-1,1]){const E=p=>sd*p.half+p.es*p.hw; // the buried edge of this ski
-    quad(p=>sd*p.half-p.w,p=>sd*p.half+p.w,TCOL.trail,0.32,0.32,soft); // old soft trail, fades out as the edge locks into a carve
-    quad(p=>E(p),p=>E(p)+p.es*(0.008+0.35*p.d),TCOL.cut,0.62,0.4,cut); // shadowed wall of the cut, just inside the edge
-    quad(p=>E(p)-p.es*p.hw*2,p=>E(p),TCOL.floor,0,0.42,cut); // floor under the base: shaded at the edge, fading toward the outside
-    quad(p=>E(p)-p.es*(p.hw*2+0.025),p=>E(p)-p.es*p.hw*2,TCOL.lip,0,0.3,cut);} // displaced snow just outside the cut
-  const ps=trackGeo.attributes.position, cs=trackGeo.attributes.color; ps.addUpdateRange(q*TV*3,TV*3); cs.addUpdateRange(q*TV*4,TV*4); ps.needsUpdate=cs.needsUpdate=true;}
+function trackSeg(q,a,b){
+  // winding: each quad is (a lo, a hi, b lo, b hi); it faces up only when a->b runs forward along the right axis' left-hand side. Riding switch,
+  // sliding sideways or a 180 reverses that, so swap lo/hi there (front faces only: the trench's hidden walls must be culled)
+  const ddx=b.x-a.x, ddz=b.z-a.z, flip=(a.ny*(a.rz*ddx-a.rx*ddz)+a.nx*(a.ry*ddz)-a.nz*(a.ry*ddx))<0;
+  const A=trackGeo.attributes, P=A.position.array, N=A.normal.array, C=A.color.array, SN=A.snrm.array, SD=A.sdep.array; let v=q*TV;
+  // one vertex: offset o along the point's right axis, height h along its snow normal, normal (nx,ny,nz) in the (right, normal) plane
+  const vert=(p,o,h,cr,cn,col,al,lt=1)=>{const x=p.x+p.rx*o, z=p.z+p.rz*o, y=Hdisp(x,z)+(h<0?0:TRK_LIFT), i3=v*3; // the cut is measured from the drawn snow itself; flat and raised parts sit TRK_LIFT above it
+    P[i3]=x+p.nx*h; P[i3+1]=y+p.ny*h; P[i3+2]=z+p.nz*h;
+    let nx=p.nx*cn+p.rx*cr, ny=p.ny*cn+p.ry*cr, nz=p.nz*cn+p.rz*cr; const nl=Math.hypot(nx,ny,nz)||1; N[i3]=nx/nl; N[i3+1]=ny/nl; N[i3+2]=nz/nl;
+    SN[i3]=p.nx; SN[i3+1]=p.ny; SN[i3+2]=p.nz; SD[v]=Math.max(0,-h); C[v*4]=col.r*p.cr*lt; C[v*4+1]=col.g*p.cg*lt; C[v*4+2]=col.b*p.cb*lt; C[v*4+3]=al; v++;};
+  const flat=(lo,hi,col,al)=>{for(const p of [a,b]){const l=lo(p), h=hi(p); vert(p,flip?h:l,0,0,1,col,al(p)); vert(p,flip?l:h,0,0,1,col,al(p));}};
+  for(const sd of [-1,1]){
+    flat(p=>sd*p.half-p.w,p=>sd*p.half+p.w,TCOL.trail,p=>0.32*(1-p.e)); // old soft trail, fades out as the edge locks into a carve
+    const pa=trackProfile(a,sd), pb=trackProfile(b,sd), sa=trackShade(a,pa), sb=trackShade(b,pb); pa.forEach((q,i)=>q[4]=sa[i]); pb.forEach((q,i)=>q[4]=sb[i]);
+    for(let k=0;k<5;k++){ // strip k from profile point k to k+1, lit by its own slope
+      for(const [p,pr] of [[a,pa],[b,pb]]){const [u,w]=pr[k][0]<=pr[k+1][0]?[pr[k],pr[k+1]]:[pr[k+1],pr[k]], dO=w[0]-u[0], dH=w[1]-u[1], sg=Math.sign(dO)||1, cr=-sg*dH, cn=Math.abs(dO)+1e-6;
+        const [m1,m2]=flip?[w,u]:[u,w]; vert(p,m1[0],m1[1],cr,cn,m1[2],m1[3]*p.e,m1[4]); vert(p,m2[0],m2[1],cr,cn,m2[2],m2[3]*p.e,m2[4]);}}}
+  for(const k of ['position','normal','snrm'])A[k].addUpdateRange(q*TV*3,TV*3); A.color.addUpdateRange(q*TV*4,TV*4); A.sdep.addUpdateRange(q*TV,TV);
+  for(const k of ['position','normal','color','snrm','sdep'])A[k].needsUpdate=true;}
 function trackClear(q){const cs=trackGeo.attributes.color, C=cs.array; for(let i=q*TV*4+3;i<(q+1)*TV*4;i+=4)C[i]=0; cs.addUpdateRange(q*TV*4,TV*4); cs.needsUpdate=true;}
 function updateTracks(){
   if(!S.ground||S.crashed){if(track.last){trackBreak(); trackClear(TN);}return;}
   const p=S.pos, cur=trackPoint(p.x,p.z);
   if(!track.last||Math.hypot(p.x-track.last.x,p.z-track.last.z)>=0.45){if(track.last){trackSeg(track.slot,track.last,cur); track.slot=(track.slot+1)%TN;} track.last=cur;}
   // live head: last stored point -> under the ski toward its tip while carving (the ski hides most of it; the cut shows where the edge enters)
-  const ext=0.55*Math.min(1,cur.e); trackSeg(TN,track.last,trackPoint(p.x+Math.sin(S.psi)*ext,p.z+Math.cos(S.psi)*ext));
+  const ext=0.85*Math.min(1,cur.e); trackSeg(TN,track.last,trackPoint(p.x+Math.sin(S.psi)*ext,p.z+Math.cos(S.psi)*ext)); // to the shovel: the skis' buried strip shows through this open trench (skiDent, 40_body_pose)
 }
 // ---------- boot prints: alternating left/right prints pressed into the snow while you walk with skis off (deeper and darker in powder) ----------
 const BPN=400, bootPrints={n:0,last:null,side:1};
@@ -2785,12 +2826,12 @@ function dragK(){const alt=S.pos.y+BASE, rho=1.225*Math.exp(-alt/8500);
   return 0.5*rho*cda/MASS;}
 let g=9.81*WORLD.gravity; const MAXEDGE=THREE.MathUtils.degToRad(62);
 // every value that shapes how the skiing feels lives here; the tuning panel (` key) edits it live
-const FEEL_DEF={hipBend:0.65,lowerBody:1,skiAngul:0.8,edgeLead:0.6,carveDepth:1.5,carveGroove:1,landAlign:11,corkTilt:40,footLevel:1,leanOutTol:1.5,powForgive:0.45,powDive:0.6,airSpinRate:9,airSpinCap:6.5,airFlipRate:9,airFlipCap:6,popHoldMax:8,tumbleTime:1.6,leanInTol:1.9,rpBack:10,crashSlow:0.3,crashSlowLen:1.2,revTime:0.7,nbTilt:0.32,nbBend:0.12,carveLoad:1,hipDrop:0.6,legDrive:0.75,ankleFlex:1,pressTilt:0.22,pressPts:250,switchSteer:1,bodyFoot:1.4,airFollow:1,legReach:1,loose:1,foot:0.9,hopAir:0.3,lipPop:0.35,turn:1,leanEase:10,wipeTol:1,wipeTime:0.5,spin:1,airCtl:1,flip:1,pop:1,landClean:30,landCrash:60,pump:1,absorb:1,assist:0.45,bodyK:44,bodyD:0.52,inSmooth:1,drift:1.3,angul:1,camLag:1,slowmo:0.48,poleF:1,carveFlow:6,slowLen:4,slowRecharge:30,plant:1,plantTime:0.55,camFollowY:10,bite:1,powSink:0.45,powSpray:1,landSquash:1,squashTime:0.12,squashRise:0.15,squashDepth:0.45,edgeSnap:1.45,landSpray:1,carveSpray:1,legsTerrain:1,flipSpread:1,straighten:0.3,camAirUp:1.6,camAirIn:0.45,spinBase:6,headSteady:1,sprayAmt:1,camBack:6.5,camUp:2.4,landBurst:1,railBal:1,railFric:1,railCatch:1};
+const FEEL_DEF={hipBend:0.65,lowerBody:1,skiAngul:0.8,edgeLead:0.6,carveDepth:1.5,carveGroove:1,grooveLip:1,landAlign:11,corkTilt:40,footLevel:1,leanOutTol:1.5,powForgive:0.45,powDive:0.6,airSpinRate:9,airSpinCap:6.5,airFlipRate:9,airFlipCap:6,popHoldMax:8,tumbleTime:1.6,leanInTol:1.9,rpBack:10,crashSlow:0.3,crashSlowLen:1.2,revTime:0.7,nbTilt:0.32,nbBend:0.12,carveLoad:1,hipDrop:0.6,legDrive:0.75,ankleFlex:1,pressTilt:0.22,pressPts:250,switchSteer:1,bodyFoot:1.4,airFollow:1,legReach:1,loose:1,foot:0.9,hopAir:0.3,lipPop:0.35,turn:1,leanEase:10,wipeTol:1,wipeTime:0.5,spin:1,airCtl:1,flip:1,pop:1,landClean:30,landCrash:60,pump:1,absorb:1,assist:0.45,bodyK:44,bodyD:0.52,inSmooth:1,drift:1.3,angul:1,camLag:1,slowmo:0.48,poleF:1,carveFlow:6,slowLen:4,slowRecharge:30,plant:1,plantTime:0.55,camFollowY:10,bite:1,powSink:0.45,powSpray:1,landSquash:1,squashTime:0.12,squashRise:0.15,squashDepth:0.45,edgeSnap:1.45,landSpray:1,carveSpray:1,legsTerrain:1,flipSpread:1,straighten:0.3,camAirUp:1.6,camAirIn:0.45,spinBase:6,headSteady:1,sprayAmt:1,camBack:6.5,camUp:2.4,landBurst:1,railBal:1,railFric:1,railCatch:1};
 const FEEL_UI=[['turn','Turn speed',0.5,2,0.05],['leanEase','Lean responsiveness',3,15,0.5],['wipeTol','Wipeout tolerance',0.5,2.5,0.05],['wipeTime','Wipeout delay (s)',0.2,1.5,0.05],
   ['spin','Spin rate',0.5,2,0.05],['airCtl','Air control',0,2,0.05],['flip','Flip rate',0.5,2,0.05],['pop','Pop',0.5,2,0.05],
   ['landClean','Clean landing (°)',10,50,1],['landCrash','Crash landing (°)',40,85,1],['pump','Pumping',0,2,0.05],['absorb','Roller absorb',0,2,0.05],
   ['assist','Spin landing assist',0,1,0.05],['bodyK','Body stiffness',15,160,1],['bodyD','Body damping',0.2,1.4,0.05],['inSmooth','Input smoothing',0,2,0.05],
-  ['landAlign','Landing: how fast the body squares up to the snow (higher = snappier)',4,30,1],['corkTilt','Corks: how far the spin axis leans over mid-air (°; spin + S = cork, spin + W = bio)',0,75,1],['footLevel','Carving: inside leg folds so both skis stay on the snow (0 = rigid legs)',0,1.5,0.05],['leanOutTol','Forgiveness for not leaning enough for a turn (higher = harder to high-side)',1,3,0.05],['powForgive','Powder forgives messy landings (extra angle you can land off by in deep snow)',0,1.5,0.05],['powDive','Powder: how easily your tips dive if you drive your shins slow',0,2,0.05],['airSpinRate','Spin started in the air: how fast it winds up',1,20,0.5],['airSpinCap','Spin started in the air: top rate',1,12,0.5],['airFlipRate','Flip started in the air: how fast it winds up',1,20,0.5],['airFlipCap','Flip started in the air: top rate',1,12,0.5],['popHoldMax','Pop still fires after holding Space this long (s)',1,20,0.5],['tumbleTime','Wipeouts: how long you tumble before you come to rest (s)',0.3,3,0.1],['leanInTol','Forgiveness for leaning into a turn too far (higher = harder to fall inside)',1,3,0.05],['rpBack','Replay (Y) starts this many seconds back',3,60,1],['crashSlow','Crash slow-mo speed (1 = off)',0.1,1,0.05],['crashSlowLen','Crash slow-mo length (s)',0.2,3,0.1],['revTime','Butter 180 (Q): time to come round (s)',0.25,1.2,0.05],['nbTilt','Butter 180: how far up onto the tips (rad)',0,0.5,0.01],['nbBend','Butter 180: how much the skis bend',0,0.25,0.01],['carveLoad','Carve grip from your weight on the edge (1 = real, 0 = old tail-sliding carves)',0,1.5,0.05],['hipDrop','Hips drop toward the snow in fast carves',0,2,0.05],['legDrive','Legs work through turns (knees into the hill, flex and extend)',0,2,0.05],['ankleFlex','Ankles flex: shins press forward into the boots as you sink and load',0,2,0.05],['hipBend','Hips fold forward as you sink (1 = old, lower = taller chest, more bend in the ankles)',0.4,1.2,0.02],['lowerBody','Lower body works the turn: hips and knees drive inside, legs flex and extend edge to edge (0 = old)',0,2,0.05],['skiAngul','Skis tip further on edge than the body leans (knees and ankles angulate; 0 = skis match the body)',0,1.5,0.05],['edgeLead','Edge changes: skis roll onto the new edges ahead of the body (0 = skis and body together)',0,1.5,0.05],['carveDepth','Carving: how deep the edge cuts into the snow (cm)',0,6,0.1],['carveGroove','Carving: how strongly the cut groove shows behind the skis (0 = old thin line)',0,2,0.05],['pressTilt','Rail/box press: how far you tip over the pressed ski end (rad)',0,0.5,0.01],['pressPts','Rail/box press bonus points',0,1000,10],['switchSteer','Riding switch: A/D turn where you are going (1) or to your own left/right (0)',0,1,1],['loose','Loose body linking turns (0 = old stiff, 2 = very loose)',0,2,0.05],['bodyFoot','Body follows the snow shape (m, lower = tighter to ramps and bumps)',0.4,4,0.1],['airFollow','In the air, skis go from the lip angle to the landing slope (0 = stay at lip angle)',0,1.5,0.05],['legReach','Legs soak up crests and rollers (0 = launch off every crest)',0,3,0.05],['foot','Ski footprint: how much of the snow the skis feel (m, lower = sharper lips and bumps)',0.4,3,0.05],['lipPop','Pop off a kicker lip (the ramp already throws you)',0,1.5,0.05],['hopAir','Small hops under this many seconds ride out like the snow (s)',0,0.6,0.02],['drift','End-of-turn drift',0,2,0.05],['angul','Angulation',0,2,0.05],['camLag','Camera lag',0,2,0.05],['slowmo','Slow-time speed',0.3,0.9,0.05],['poleF','Pole push strength',0.5,2.5,0.05],['camFollowY','Camera follows bumps (higher = more connected)',2,20,0.5],['bite','Skis bite into the snow',0,2,0.05],['powSink','How deep you ride in powder',0.1,1.2,0.05],['powSpray','Powder spray to the sides',0,2.5,0.05],['carveFlow','Carve snap (lower = more flowing)',3,25,0.5],['slowLen','Slow time lasts (s)',1,12,0.5],['slowRecharge','Slow time refill (s)',5,90,1],['plant','Turn pole plants',0,1.5,0.05],['plantTime','Pole plant length (s)',0.3,1.2,0.05],['landSquash','Landing knee squash',0,2,0.05],['squashTime','Landing squash hold (s)',0.02,0.6,0.02],['squashRise','Landing: time to stand back up (s)',0.05,0.8,0.01],['squashDepth','Landing squash depth',0.1,1,0.05],['edgeSnap','Edge-to-edge quickness',1,2,0.05],['landSpray','Landing spray burst',0,2.5,0.05],['carveSpray','Carving spray plume',0,2.5,0.05],['legsTerrain','Legs soak up bumps and rollers',0,2,0.05],['flipSpread','Big airs: flips spread over the air',0,1.5,0.05],['straighten','Sketchy landing: time to swing skis straight (s)',0.05,1,0.05],['camAirUp','Camera rises in the air (m)',0,4,0.1],['camAirIn','Camera pulls in on big airs',0,0.7,0.05],['spinBase','Wind-up spin speed',3,10,0.1],['headSteady','Head stays steady on your line',0,1.5,0.05],['sprayAmt','Snow spray amount (all)',0,3,0.05],['camBack','Camera distance behind (m)',2,14,0.1],['camUp','Camera height (m)',0.8,6,0.1],['landBurst','Powder landing explosion',0,3,0.05],['railBal','Rail balance room',0.4,3,0.05],['railFric','Rail and box friction',0,3,0.05],['railCatch','How easily you lock onto rails',0.3,3,0.05]];
+  ['landAlign','Landing: how fast the body squares up to the snow (higher = snappier)',4,30,1],['corkTilt','Corks: how far the spin axis leans over mid-air (°; spin + S = cork, spin + W = bio)',0,75,1],['footLevel','Carving: inside leg folds so both skis stay on the snow (0 = rigid legs)',0,1.5,0.05],['leanOutTol','Forgiveness for not leaning enough for a turn (higher = harder to high-side)',1,3,0.05],['powForgive','Powder forgives messy landings (extra angle you can land off by in deep snow)',0,1.5,0.05],['powDive','Powder: how easily your tips dive if you drive your shins slow',0,2,0.05],['airSpinRate','Spin started in the air: how fast it winds up',1,20,0.5],['airSpinCap','Spin started in the air: top rate',1,12,0.5],['airFlipRate','Flip started in the air: how fast it winds up',1,20,0.5],['airFlipCap','Flip started in the air: top rate',1,12,0.5],['popHoldMax','Pop still fires after holding Space this long (s)',1,20,0.5],['tumbleTime','Wipeouts: how long you tumble before you come to rest (s)',0.3,3,0.1],['leanInTol','Forgiveness for leaning into a turn too far (higher = harder to fall inside)',1,3,0.05],['rpBack','Replay (Y) starts this many seconds back',3,60,1],['crashSlow','Crash slow-mo speed (1 = off)',0.1,1,0.05],['crashSlowLen','Crash slow-mo length (s)',0.2,3,0.1],['revTime','Butter 180 (Q): time to come round (s)',0.25,1.2,0.05],['nbTilt','Butter 180: how far up onto the tips (rad)',0,0.5,0.01],['nbBend','Butter 180: how much the skis bend',0,0.25,0.01],['carveLoad','Carve grip from your weight on the edge (1 = real, 0 = old tail-sliding carves)',0,1.5,0.05],['hipDrop','Hips drop toward the snow in fast carves',0,2,0.05],['legDrive','Legs work through turns (knees into the hill, flex and extend)',0,2,0.05],['ankleFlex','Ankles flex: shins press forward into the boots as you sink and load',0,2,0.05],['hipBend','Hips fold forward as you sink (1 = old, lower = taller chest, more bend in the ankles)',0.4,1.2,0.02],['lowerBody','Lower body works the turn: hips and knees drive inside, legs flex and extend edge to edge (0 = old)',0,2,0.05],['skiAngul','Skis tip further on edge than the body leans (knees and ankles angulate; 0 = skis match the body)',0,1.5,0.05],['edgeLead','Edge changes: skis roll onto the new edges ahead of the body (0 = skis and body together)',0,1.5,0.05],['carveDepth','Carving: how deep the edge cuts into the snow (cm)',0,6,0.1],['carveGroove','Carving: how deep the trench behind the skis is cut, x the edge depth (0 = old thin line)',0,2,0.05],['grooveLip','Carving: ridge of snow the edge pushes up beside the trench (0 = none)',0,2.5,0.05],['pressTilt','Rail/box press: how far you tip over the pressed ski end (rad)',0,0.5,0.01],['pressPts','Rail/box press bonus points',0,1000,10],['switchSteer','Riding switch: A/D turn where you are going (1) or to your own left/right (0)',0,1,1],['loose','Loose body linking turns (0 = old stiff, 2 = very loose)',0,2,0.05],['bodyFoot','Body follows the snow shape (m, lower = tighter to ramps and bumps)',0.4,4,0.1],['airFollow','In the air, skis go from the lip angle to the landing slope (0 = stay at lip angle)',0,1.5,0.05],['legReach','Legs soak up crests and rollers (0 = launch off every crest)',0,3,0.05],['foot','Ski footprint: how much of the snow the skis feel (m, lower = sharper lips and bumps)',0.4,3,0.05],['lipPop','Pop off a kicker lip (the ramp already throws you)',0,1.5,0.05],['hopAir','Small hops under this many seconds ride out like the snow (s)',0,0.6,0.02],['drift','End-of-turn drift',0,2,0.05],['angul','Angulation',0,2,0.05],['camLag','Camera lag',0,2,0.05],['slowmo','Slow-time speed',0.3,0.9,0.05],['poleF','Pole push strength',0.5,2.5,0.05],['camFollowY','Camera follows bumps (higher = more connected)',2,20,0.5],['bite','Skis bite into the snow',0,2,0.05],['powSink','How deep you ride in powder',0.1,1.2,0.05],['powSpray','Powder spray to the sides',0,2.5,0.05],['carveFlow','Carve snap (lower = more flowing)',3,25,0.5],['slowLen','Slow time lasts (s)',1,12,0.5],['slowRecharge','Slow time refill (s)',5,90,1],['plant','Turn pole plants',0,1.5,0.05],['plantTime','Pole plant length (s)',0.3,1.2,0.05],['landSquash','Landing knee squash',0,2,0.05],['squashTime','Landing squash hold (s)',0.02,0.6,0.02],['squashRise','Landing: time to stand back up (s)',0.05,0.8,0.01],['squashDepth','Landing squash depth',0.1,1,0.05],['edgeSnap','Edge-to-edge quickness',1,2,0.05],['landSpray','Landing spray burst',0,2.5,0.05],['carveSpray','Carving spray plume',0,2.5,0.05],['legsTerrain','Legs soak up bumps and rollers',0,2,0.05],['flipSpread','Big airs: flips spread over the air',0,1.5,0.05],['straighten','Sketchy landing: time to swing skis straight (s)',0.05,1,0.05],['camAirUp','Camera rises in the air (m)',0,4,0.1],['camAirIn','Camera pulls in on big airs',0,0.7,0.05],['spinBase','Wind-up spin speed',3,10,0.1],['headSteady','Head stays steady on your line',0,1.5,0.05],['sprayAmt','Snow spray amount (all)',0,3,0.05],['camBack','Camera distance behind (m)',2,14,0.1],['camUp','Camera height (m)',0.8,6,0.1],['landBurst','Powder landing explosion',0,3,0.05],['railBal','Rail balance room',0.4,3,0.05],['railFric','Rail and box friction',0,3,0.05],['railCatch','How easily you lock onto rails',0.3,3,0.05]];
 const FEEL=Object.assign({},FEEL_DEF); try{Object.assign(FEEL,JSON.parse(localStorage.getItem('baldy.feel')||'{}'));}catch(e){}
 if(FEEL.lipPop===0.55)FEEL.lipPop=FEEL_DEF.lipPop; if(FEEL.squashTime===0.28)FEEL.squashTime=FEEL_DEF.squashTime; if(FEEL.assist===0.6)FEEL.assist=FEEL_DEF.assist; if(FEEL.leanEase===7)FEEL.leanEase=FEEL_DEF.leanEase; if(FEEL.spinBase===6.6)FEEL.spinBase=FEEL_DEF.spinBase; if(FEEL.bodyK===55)FEEL.bodyK=FEEL_DEF.bodyK; if(FEEL.bodyD===0.6)FEEL.bodyD=FEEL_DEF.bodyD; // v19: looser, more fluid body if(FEEL.slowmo===0.6)FEEL.slowmo=FEEL_DEF.slowmo; if(FEEL.carveFlow===8)FEEL.carveFlow=FEEL_DEF.carveFlow; if(FEEL.drift===1)FEEL.drift=FEEL_DEF.drift; // v10 defaults: slower slow-time, more drift
 const S={slowE:1,slowLock:0,wind:0,leanV:0,foreV:0,poleT:0,poleOn:false,revT:0,revDir:1,sinceLand:9,tLand:0,tLandK:0,assistQ:0,fluid:null,overT:0,wobT:0,airAdd:0,airAddF:0,sink:0,powder:0,crust:0,diveT:0,score:0,combo:0,comboT:99,spinV:0,flipV:0,yawRate:0,grab:null,airGrab:null,grabT:0,grabAmt:0,butterRot:0,surface:'',pos:new THREE.Vector3(),vel:new THREE.Vector3(),psi:0,ground:true,lean:0,fore:0,crouch:0,
@@ -3192,11 +3233,7 @@ function fluidBody(dt){
   [B.lean,B.lv]=spr(B.lean,B.lv,S.lean,k*1.3);
   // edges (Kyle 11-26: "fluid edge changes"): the skis roll on their own quicker, critically damped spring, so the knees and ankles tip them onto
   // the new edges a touch ahead of the body and further than the body leans (angulation). B.skiRoll = extra roll about each ski's long axis (rad).
-  {const on=S.ground&&!S.crashed&&!S.rail&&!(typeof BOOT!=='undefined'&&BOOT.on), EL=FEEL.edgeLead||0, SA=FEEL.skiAngul||0, kr=420-240*Math.min(1,FEEL.loose||0), kE=kr*(1+0.4*EL);
-   const tgt=THREE.MathUtils.clamp(on?S.lean+(S.leanV||0)*(0.06+0.1*EL):0,-1.1,1.1); if(B.er===undefined||(on&&S.sinceLand<0.05)){B.er=tgt;B.erv=0;} /* leads by anticipating the lean, not by a stiffer (snappier) spring */
-   [B.er,B.erv]=spr(B.er,B.erv,tgt,kE,2*Math.sqrt(kE));
-   const vl=on?THREE.MathUtils.clamp(S.visLean??S.lean,-1.1,1.1):0, want=THREE.MathUtils.clamp(B.er,-1.1,1.1)*(0.75+0.25*SA)-vl*0.75;
-   B.skiRoll=EL<=0&&SA<=0?0:on?THREE.MathUtils.clamp(want*MAXEDGE,-0.45,0.45):(B.skiRoll||0)*Math.max(0,1-dt*12);}
+  {const on=S.ground&&!S.crashed&&!S.rail&&!(typeof BOOT!=='undefined'&&BOOT.on); edgeRoll(B,on,S.lean,S.leanV||0,on?S.visLean??S.lean:0,on&&S.sinceLand<0.05,dt);}
   // hips swing across under you on a softer, less damped spring (a touch of overshoot), the chest follows them late,
   // and the hands ride that lag instead of being bolted to the shoulders
   B.hx=B.hx??S.lean; B.hxv=B.hxv||0; B.ch=B.ch??S.lean; B.chv=B.chv||0;
@@ -3219,12 +3256,37 @@ function fluidBody(dt){
    if(ls&&ls!==B.lastLs&&B.lastLs!==undefined&&S.ground&&sp>4&&B.pole<0&&B.tp<0&&FEEL.plant>0){B.tp=0;B.tpS=-ls;}
    if(ls)B.lastLs=ls;}
   return B;}
+// ski edge roll (shared by you, replays record it, and the NPC riders in 58_npc): B.er = edge spring that anticipates the lean (FEEL.edgeLead) on
+// its own quicker critically damped spring; B.skiRoll = how much further than the body each ski rolls about its own long axis (rad), so the skis
+// reach 0.75+0.25*skiAngul of the edge while the body tilts 0.75 of it. lean, leanV = edge input (lean units) and its rate, vl = body visual lean.
+function edgeRoll(B,on,lean,leanV,vl,snap,dt){const EL=FEEL.edgeLead||0, SA=FEEL.skiAngul||0, kr=420-240*Math.min(1,FEEL.loose||0), kE=kr*(1+0.4*EL);
+  const tgt=THREE.MathUtils.clamp(on?lean+leanV*(0.06+0.1*EL):0,-1.1,1.1); if(B.er===undefined||snap){B.er=tgt;B.erv=0;} /* leads by anticipating the lean, not by a stiffer (snappier) spring */
+  const h=Math.min(dt,1/30); B.erv+=(kE*(tgt-B.er)-2*Math.sqrt(kE)*B.erv)*h; B.er+=B.erv*h;
+  const v=on?THREE.MathUtils.clamp(vl,-1.1,1.1):0, want=THREE.MathUtils.clamp(B.er,-1.1,1.1)*(0.75+0.25*SA)-v*0.75;
+  B.skiRoll=EL<=0&&SA<=0?0:on?THREE.MathUtils.clamp(want*MAXEDGE,-0.45,0.45):(B.skiRoll||0)*Math.max(0,1-dt*12); return B.skiRoll;}
 // tipped on edge each ski turns about its centre line (both centres ride the snow plane, 31_rider_pose), so the low edge would dig in by
 // half the ski width x sin(edge). Lift by exactly that, then let the edge cut in by FEEL.carveDepth (cm) once it is really carving
 // (Kyle 11-26: "carving into the snow, not going through it or sitting on top of it"). Was a fixed 3 cm x sin(body tilt).
-function carveLift(B){S.carveEng=0; if(!S.ground||S.crashed||BOOT.on)return;
+// skis in their own trench (Kyle 11-26 "carves visibly cut into the snow"): 20_tracks draws the trench open, but the flat snow mesh still hid the
+// buried strip of each ski (the bit inside the trench), so the skis looked like they went through the snow. The rider's skis get their own copy of
+// the ski material whose vertex shader slides any point that is under the drawn snow plane (but no deeper than the trench, SKID.u.dep) toward
+// the camera along its view ray until it is 1 cm above the snow: same pixel, now in front of the snow and of the trench walls, whose sunk points
+// land 4 mm up (TRK_CLEAR, 20_tracks), as the ski really is (same parallax trick as the trench).
+const SKID={mat:null,u:{uSnowP:{value:new THREE.Vector3()},uSnowN:{value:new THREE.Vector3(0,1,0)},uDent:{value:0}}};
+function skiDentMat(src){const m=src.clone(); m.customProgramCacheKey=()=>'skident'; m.onBeforeCompile=sh=>{Object.assign(sh.uniforms,SKID.u);
+  sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nuniform vec3 uSnowP; uniform vec3 uSnowN; uniform float uDent;')
+   .replace('#include <project_vertex>',`#include <project_vertex>
+     if(uDent>0.0){ vec4 wq=modelMatrix*vec4(transformed,1.0); float dd=dot(wq.xyz-uSnowP,uSnowN);
+       if(dd<0.0&&dd>-uDent){ vec3 vd=normalize(cameraPosition-wq.xyz); float c=max(dot(vd,uSnowN),0.12); wq.xyz+=vd*min((0.01-dd)/c,0.15); mvPosition=viewMatrix*wq; gl_Position=projectionMatrix*mvPosition; } }`);};
+  return m;}
+// x,z = where the skis are, dep = trench depth (m, 0 = off). Swaps the dent material onto the rider's skis (they can be rebuilt by the customizer).
+const _sdn=new THREE.Vector3();
+function skiDent(x,z,dep){const sk=rider.skis; if(!sk||!sk.length)return; if(!SKID.mat||SKID.src!==sk[0].material&&sk[0].material!==SKID.mat){SKID.src=sk[0].material; SKID.mat=skiDentMat(SKID.src);}
+  for(const k of sk)if(k.material!==SKID.mat)k.material=SKID.mat; if(SKID.mat.map!==SKID.src.map){SKID.mat.map=SKID.src.map; SKID.mat.needsUpdate=true;}
+  SKID.u.uDent.value=dep>0?dep+0.012:0; if(dep>0){SKID.u.uSnowP.value.set(x,Hdisp(x,z),z); SKID.u.uSnowN.value.copy(normalAt(x,z,_sdn,1));}}
+function carveLift(B){S.carveEng=0; skiDent(0,0,0); if(!S.ground||S.crashed||BOOT.on)return;
   const ed=Math.abs(Math.min(1.1,Math.max(-1.1,S.visLean||0))*MAXEDGE*0.75+(B.skiRoll||0)), sp=Math.hypot(S.vel.x,S.vel.z);
-  const eng=Math.min(1,Math.max(0,(ed-0.12)/0.45))*Math.min(1,Math.max(0,(sp-3)/6))*Math.max(0,1-3*(S.visSink||0))*(S.rail?0:1); S.carveEng=eng; S.carveEdge=ed;
+  const eng=Math.min(1,Math.max(0,(ed-0.12)/0.45))*Math.min(1,Math.max(0,(sp-3)/6))*Math.max(0,1-3*(S.visSink||0))*(S.rail?0:1); S.carveEng=eng; S.carveEdge=ed; if(S.carving&&eng>0.05&&FEEL.carveGroove>0)skiDent(S.pos.x,S.pos.z,0.01*(FEEL.carveDepth+Math.max(0,FEEL.bite||0))*Math.min(2,FEEL.carveGroove)*eng);
   skier.position.y+=SK.waist*0.5*Math.sin(ed)-0.01*FEEL.carveDepth*eng;}
 function updateSkier(dt){
   skier.position.copy(S.pos);
@@ -3431,12 +3493,13 @@ system('clock',{step:6,name:'Game clock',status:'live (sun hookup in step 6)',li
 // ---- replay buffer (step 7: crash slow-mo, drone/replay cam, photo mode, clips all read this) ----
 const REPLAY_DEF={seconds:30,hz:30};
 const REPLAY=Object.assign(sysStore('baldy.replay',REPLAY_DEF),{buf:null,n:0,head:0,acc:0});
-// one frame = pos xyz, quat xyzw, speed, crouch, air flag, lean, fore, body crouch, grab amount, grab type = 15 floats
-REPLAY.stride=15; REPLAY.alloc=()=>{REPLAY.n=Math.ceil(REPLAY.seconds*REPLAY.hz); REPLAY.buf=new Float32Array(REPLAY.n*REPLAY.stride); REPLAY.head=0; REPLAY.count=0;};
+// one frame = pos xyz, quat xyzw, speed, crouch, air flag, lean, fore, body crouch, grab amount, grab type, ski roll, visual lean, visual height
+// offset = 18 floats (Kyle 11-26: replays show the extra ski roll; the last two keep the skis on the snow and the feet levelled as you rode)
+REPLAY.stride=18; REPLAY.alloc=()=>{REPLAY.n=Math.ceil(REPLAY.seconds*REPLAY.hz); REPLAY.buf=new Float32Array(REPLAY.n*REPLAY.stride); REPLAY.head=0; REPLAY.count=0;};
 REPLAY.frame=(i)=>{const k=((REPLAY.head-1-i)%REPLAY.n+REPLAY.n)%REPLAY.n; return REPLAY.buf.subarray(k*REPLAY.stride,k*REPLAY.stride+REPLAY.stride);}; // i=0 newest
 system('replay',{step:7,name:'Replay buffer',status:'recording (viewer in step 7)',live:true,init(){REPLAY.alloc();},
   update(dt,playing){if(!playing||!REPLAY.buf)return; REPLAY.acc+=dt; const step=1/REPLAY.hz; if(REPLAY.acc<step)return; REPLAY.acc%=step;
-    const b=REPLAY.buf, o=REPLAY.head*REPLAY.stride, q=skier.quaternion, F=S.fluid||{}; b[o]=S.pos.x;b[o+1]=S.pos.y;b[o+2]=S.pos.z;b[o+3]=q.x;b[o+4]=q.y;b[o+5]=q.z;b[o+6]=q.w;b[o+7]=S.vel.length();b[o+8]=input.crouch?1:0;b[o+9]=S.ground?0:1; b[o+10]=F.lean??S.lean; b[o+11]=F.fore??S.fore; b[o+12]=F.c??0.3; b[o+13]=S.grabAmt||0; b[o+14]=Math.max(0,Object.keys(GRABT).indexOf(S.grab||S.airGrab||''));
+    const b=REPLAY.buf, o=REPLAY.head*REPLAY.stride, q=skier.quaternion, F=S.fluid||{}; b[o]=S.pos.x;b[o+1]=S.pos.y;b[o+2]=S.pos.z;b[o+3]=q.x;b[o+4]=q.y;b[o+5]=q.z;b[o+6]=q.w;b[o+7]=S.vel.length();b[o+8]=input.crouch?1:0;b[o+9]=S.ground?0:1; b[o+10]=F.lean??S.lean; b[o+11]=F.fore??S.fore; b[o+12]=F.c??0.3; b[o+13]=S.grabAmt||0; b[o+14]=Math.max(0,Object.keys(GRABT).indexOf(S.grab||S.airGrab||'')); b[o+15]=F.skiRoll||0; b[o+16]=S.ground&&!S.crashed?(S.visLean||0):0; b[o+17]=skier.position.y-S.pos.y;
     REPLAY.head=(REPLAY.head+1)%REPLAY.n; REPLAY.count=Math.min(REPLAY.n,(REPLAY.count||0)+1);},
   settings:[{g:'Replay',lab:'Seconds kept for replays',mn:5,mx:120,st:1,get:()=>REPLAY.seconds,set:v=>{REPLAY.seconds=v;REPLAY.save();REPLAY.alloc();},def:REPLAY_DEF.seconds}]});
 
@@ -3829,6 +3892,11 @@ function npcNear(dt){ if(!NPC.pool)return; const cx=S.pos.x, cz=S.pos.z; const c
     if(!R)continue; used.add(R); n.full=R; if(R.npcCol[0]!==n.col[0]||R.npcCol[1]!==n.col[1]){R.npcCol=n.col; npcColor(R);}
     n.m.visible=false; R.root.visible=true; R.root.position.copy(n.m.position); normalAt(n.m.position.x,n.m.position.z,_nn); _nq.setFromUnitVectors(_ny,_nn); _nq2.setFromAxisAngle(_ny,n.yaw); R.root.quaternion.copy(_nq).multiply(_nq2).multiply(_nq2.setFromAxisAngle(Zv,n.lean*0.9));
     const t=performance.now()/1000, B=n.B||(n.B={ang:1,ar:0,pole:-1,sw:0,tp:-1,tpS:1,tw:0,wob:0}); B.tw+=(-n.lean*0.6-B.tw)*Math.min(1,dt*5); B.sw=0; B.t=t;
+    // Kyle 11-26: other skiers get the same edge roll as you: the root tilts n.lean*0.9 rad, i.e. vl lean units of a 0.75*MAXEDGE body tilt; skis
+    // roll further on edge and lead the edge changes (edgeRoll, 40_body_pose; tests/carvegroove.mjs); vlean levels the feet for that tilt (was lean*1.5: inside ski too high)
+    {const u=0.9/(MAXEDGE*0.75), vl=n.lean*u, li=(n.lean+((n.tl??n.lean)-n.lean)*0.3)*u, lv=(li-(B.pli??li))/Math.max(dt,1e-3); B.pli=li; B.vlean=vl; edgeRoll(B,true,li,THREE.MathUtils.clamp(lv,-8,8),vl,false,dt);} // input lean: a little ahead of the body, which eases after the turn (the body lags your lean the same way)
+    // stand on the drawn snow like you do (was the stand-in's height, 4 cm under it, burying the skis): the low edge sits FEEL.bite cm in
+    {const ed=Math.abs(n.lean*0.9+(B.skiRoll||0)); R.root.position.y=Hdisp(n.m.position.x,n.m.position.z)-0.01*FEEL.bite+SK.waist*0.5*Math.sin(ed);}
     poseRider(R,0.32+0.12*Math.abs(Math.sin(t*0.7+n.ph)),0.1,n.lean*1.5,t,null,B); driveMix(R);}
   for(const R of NPC.pool)if(!used.has(R))R.root.visible=false; for(const n of NPC.list)if(n.full&&!used.has(n.full))n.full=null;}
 function npcInit(){ npcPaths(); if(!NPC.paths.length)return; npcPool(); const R=rng(4242); for(let i=0;i<NPCF.count;i++){const n={m:npcMesh(R),lean:0,yaw:0,p:[0,0,0,0],R}; n.col=n.m.userData.col; npcSpawn(n,R); NPC.list.push(n);}}
@@ -3837,7 +3905,7 @@ function npcUpdate(dt,playing){ if(!NPC.list.length)return; const cx=camera.posi
     npcAt(P,n.s,n.p); const [px,pz,dx,dz]=n.p; const ph=n.s/n.wav*Math.PI+n.ph, off=Math.sin(ph)*n.amp*NPCF.turns, rx=dz, rz=-dx;
     const x=px+rx*off, z=pz+rz*off, d=Math.hypot(x-cx,z-cz), vis=d<NPCF.show; n.m.visible=vis; if(!vis)continue;
     const slope=Math.cos(ph)*n.amp*NPCF.turns*Math.PI/n.wav; // sideways drift per meter along the run
-    const yaw=Math.atan2(dx+rx*slope,dz+rz*slope); n.lean+=(-Math.sin(ph)*0.5*NPCF.turns-n.lean)*Math.min(1,dt*6);
+    const yaw=Math.atan2(dx+rx*slope,dz+rz*slope); n.tl=-Math.sin(ph)*0.5*NPCF.turns; n.lean+=(n.tl-n.lean)*Math.min(1,dt*6);
     n.m.position.set(x,H(x,z)+fineSnow(x,z)*0.85-0.02,z); n.yaw=yaw; n.m.rotation.set(0,yaw,0); n.m.rotateZ(n.lean); n.m.children[0].rotation.x=0.35;}
   npcNear(dt);}
 system('npc',{step:8,name:'NPC skiers on the runs',status:'live: skiers ski the real runs',live:true,init(){npcInit();},update(dt,playing){npcUpdate(dt,playing);},
@@ -4594,7 +4662,7 @@ document.getElementById('b-char').onclick=()=>showScreen('char');
 document.getElementById('b-set').onclick=()=>showScreen('set');
 // ---------- settings: every tuned number is a player setting (search, per-row + per-group reset, presets) ----------
 const FEEL_GROUPS={Turning:['loose','turn','leanEase','edgeSnap','carveFlow','drift','angul','inSmooth'],'Carving body':['hipBend','ankleFlex','lowerBody','skiAngul','edgeLead','hipDrop','legDrive','footLevel','carveLoad'],'Snow contact':['legReach','foot','hopAir','lipPop'],'Balance and crashes':['wipeTol','wipeTime','landClean','landCrash'],
-  Air:['pop','spinBase','spin','flip','flipSpread','airCtl','assist'],Landing:['landSquash','squashTime','squashRise','squashDepth','landSpray','landBurst','straighten'],Body:['bodyK','bodyD','headSteady','legsTerrain','pump','absorb'],Camera:['camBack','camUp','camLag','camFollowY','camAirUp','camAirIn'],Snow:['bite','carveDepth','carveGroove','powSink','powSpray','carveSpray','sprayAmt'],Rails:['railBal','railFric','railCatch'],Abilities:['slowmo','slowLen','slowRecharge','poleF'],Poles:['plant','plantTime']};
+  Air:['pop','spinBase','spin','flip','flipSpread','airCtl','assist'],Landing:['landSquash','squashTime','squashRise','squashDepth','landSpray','landBurst','straighten'],Body:['bodyK','bodyD','headSteady','legsTerrain','pump','absorb'],Camera:['camBack','camUp','camLag','camFollowY','camAirUp','camAirIn'],Snow:['bite','carveDepth','carveGroove','grooveLip','powSink','powSpray','carveSpray','sprayAmt'],Rails:['railBal','railFric','railCatch'],Abilities:['slowmo','slowLen','slowRecharge','poleF'],Poles:['plant','plantTime']};
 function settingsList(){const L=[], fu=Object.fromEntries(FEEL_UI.map(r=>[r[0],r]));
   for(const [grp,keys] of Object.entries(FEEL_GROUPS))for(const k of keys){const r=fu[k]; if(r)L.push({g:'Ski feel · '+grp,lab:r[1],mn:r[2],mx:r[3],st:r[4],get:()=>FEEL[k],set:v=>{FEEL[k]=v;saveFeel();},def:FEEL_DEF[k]});}
   const W2=(k,lab,mn,mx,st,after)=>L.push({g:'Snow and world',lab,mn,mx,st,get:()=>WORLD[k],set:v=>{WORLD[k]=v;saveWorld();after&&after();},def:WORLD_DEF[k]});
@@ -4849,7 +4917,7 @@ function rpHud(txt){if(!rpEl){rpEl=document.createElement('div'); rpEl.id='rphud
 const _rpq=new THREE.Quaternion(), _rpq1=new THREE.Quaternion(), _rpv=new THREE.Vector3(), _rpv1=new THREE.Vector3();
 function rpSample(back,out){const n=REPLAY.count||0; const f=Math.min(n-1.001,Math.max(0,back*REPLAY.hz)), i=Math.floor(f), a=f-i, A=REPLAY.frame(i), Bf=REPLAY.frame(Math.min(n-1,i+1));
   out.pos.set(A[0]+(Bf[0]-A[0])*a,A[1]+(Bf[1]-A[1])*a,A[2]+(Bf[2]-A[2])*a); _rpq.set(A[3],A[4],A[5],A[6]); _rpq1.set(Bf[3],Bf[4],Bf[5],Bf[6]); out.q.copy(_rpq).slerp(_rpq1,a);
-  const L=(k)=>RPF>k?A[k]+(Bf[k]-A[k])*a:0; out.speed=L(7); out.air=L(9)>0.5; out.lean=L(10); out.fore=L(11); out.c=RPF>12?L(12):(A[8]?0.8:0.3); out.grab=L(13); out.grabT=RPF>14?Math.round(A[14]):0; return out;}
+  const L=(k)=>RPF>k?A[k]+(Bf[k]-A[k])*a:0; out.speed=L(7); out.air=L(9)>0.5; out.lean=L(10); out.fore=L(11); out.c=RPF>12?L(12):(A[8]?0.8:0.3); out.grab=L(13); out.grabT=RPF>14?Math.round(A[14]):0; out.skiRoll=L(15); out.vlean=L(16); out.dy=RPF>17?L(17):0; return out;}
 const _rps={pos:new THREE.Vector3(),q:new THREE.Quaternion()}, _rps2={pos:new THREE.Vector3(),q:new THREE.Quaternion()};
 function rpOpen(){if(!running||(REPLAY.count||0)<REPLAY.hz)return flash('Nothing to replay yet','Ride for a few seconds first',1500); RP.on=true; RP.len=(REPLAY.count-1)/REPLAY.hz; RP.t=Math.min(RP.len,FEEL.rpBack); RP.paused=false; RP.side=null; RP.init=false;
   RP.saved={pos:skier.position.clone(),q:skier.quaternion.clone()}; head.visible=goggles.visible=true; camera.layers.enable(3); if(typeof fishPass!=='undefined'&&fishPass)fishPass.enabled=false; document.body.classList.add('replaying');}
@@ -4858,9 +4926,10 @@ const GRABN=Object.keys(GRABT);
 function rpFrame(dt){
   if(!RP.paused){RP.t-=dt*RP.speed; if(RP.t<0){RP.t=0; RP.paused=true; if(RP.rec&&recM){RP.rec=false; toggleRec();}}}
   if(PH.keys.has('ArrowLeft'))RP.t=Math.min(RP.len,RP.t+dt*1.5); if(PH.keys.has('ArrowRight'))RP.t=Math.max(0,RP.t-dt*1.5);
-  const s=rpSample(RP.t,_rps); skier.position.copy(s.pos); skier.quaternion.copy(s.q);
-  const B={c:s.c,fore:s.fore,lean:s.lean,ang:FEEL.angul,tw:-s.lean*0.25,sw:0,ar:s.air?0.6:0,pole:-1,wob:0,Lz:0,hx:s.lean,ch:s.lean,hd:0};
+  const s=rpSample(RP.t,_rps); skier.position.copy(s.pos); skier.position.y+=s.dy; skier.quaternion.copy(s.q); // dy: the snow offset + edge lift the live frame added (was riding 2+ cm into the snow)
+  const B={c:s.c,fore:s.fore,lean:s.lean,ang:FEEL.angul,tw:-s.lean*0.25,sw:0,ar:s.air?0.6:0,pole:-1,wob:0,Lz:0,hx:s.lean,ch:s.lean,hd:0,skiRoll:s.skiRoll,vlean:s.vlean}; // skiRoll: the extra ski roll you had (knees and ankles), vlean: foot leveling
   poseRider(rider,Math.min(1.15,Math.max(s.c,s.grab)),s.fore,s.lean,performance.now()/1000,s.grab>0.05?{type:GRABN[s.grabT]||'Mute',amt:s.grab}:null,B); driveMix(rider); clothStep(rider,dt);
+  {const e=Math.min(1,Math.max(0,(Math.abs(s.vlean)-0.25)/0.4))*Math.min(1,Math.max(0,(s.speed-3)/6)); skiDent(s.pos.x,s.pos.z,s.air?0:0.01*(FEEL.carveDepth+Math.max(0,FEEL.bite||0))*Math.min(2,FEEL.carveGroove)*e);} // skis ride in the trench they cut
   // travel direction from the path a little later
   const s2=rpSample(Math.max(0,RP.t-0.25),_rps2); _rpv.subVectors(s2.pos,s.pos); _rpv.y=0; if(_rpv.lengthSq()<1e-4)_rpv.set(Math.sin(S.psi),0,Math.cos(S.psi)); _rpv.normalize();
   const tgt=_rpv1.copy(s.pos).add(new THREE.Vector3(0,0.9,0)); let want=null, k=Math.min(1,dt*3.5);

@@ -34,11 +34,7 @@ function fluidBody(dt){
   [B.lean,B.lv]=spr(B.lean,B.lv,S.lean,k*1.3);
   // edges (Kyle 11-26: "fluid edge changes"): the skis roll on their own quicker, critically damped spring, so the knees and ankles tip them onto
   // the new edges a touch ahead of the body and further than the body leans (angulation). B.skiRoll = extra roll about each ski's long axis (rad).
-  {const on=S.ground&&!S.crashed&&!S.rail&&!(typeof BOOT!=='undefined'&&BOOT.on), EL=FEEL.edgeLead||0, SA=FEEL.skiAngul||0, kr=420-240*Math.min(1,FEEL.loose||0), kE=kr*(1+0.4*EL);
-   const tgt=THREE.MathUtils.clamp(on?S.lean+(S.leanV||0)*(0.06+0.1*EL):0,-1.1,1.1); if(B.er===undefined||(on&&S.sinceLand<0.05)){B.er=tgt;B.erv=0;} /* leads by anticipating the lean, not by a stiffer (snappier) spring */
-   [B.er,B.erv]=spr(B.er,B.erv,tgt,kE,2*Math.sqrt(kE));
-   const vl=on?THREE.MathUtils.clamp(S.visLean??S.lean,-1.1,1.1):0, want=THREE.MathUtils.clamp(B.er,-1.1,1.1)*(0.75+0.25*SA)-vl*0.75;
-   B.skiRoll=EL<=0&&SA<=0?0:on?THREE.MathUtils.clamp(want*MAXEDGE,-0.45,0.45):(B.skiRoll||0)*Math.max(0,1-dt*12);}
+  {const on=S.ground&&!S.crashed&&!S.rail&&!(typeof BOOT!=='undefined'&&BOOT.on); edgeRoll(B,on,S.lean,S.leanV||0,on?S.visLean??S.lean:0,on&&S.sinceLand<0.05,dt);}
   // hips swing across under you on a softer, less damped spring (a touch of overshoot), the chest follows them late,
   // and the hands ride that lag instead of being bolted to the shoulders
   B.hx=B.hx??S.lean; B.hxv=B.hxv||0; B.ch=B.ch??S.lean; B.chv=B.chv||0;
@@ -61,12 +57,37 @@ function fluidBody(dt){
    if(ls&&ls!==B.lastLs&&B.lastLs!==undefined&&S.ground&&sp>4&&B.pole<0&&B.tp<0&&FEEL.plant>0){B.tp=0;B.tpS=-ls;}
    if(ls)B.lastLs=ls;}
   return B;}
+// ski edge roll (shared by you, replays record it, and the NPC riders in 58_npc): B.er = edge spring that anticipates the lean (FEEL.edgeLead) on
+// its own quicker critically damped spring; B.skiRoll = how much further than the body each ski rolls about its own long axis (rad), so the skis
+// reach 0.75+0.25*skiAngul of the edge while the body tilts 0.75 of it. lean, leanV = edge input (lean units) and its rate, vl = body visual lean.
+function edgeRoll(B,on,lean,leanV,vl,snap,dt){const EL=FEEL.edgeLead||0, SA=FEEL.skiAngul||0, kr=420-240*Math.min(1,FEEL.loose||0), kE=kr*(1+0.4*EL);
+  const tgt=THREE.MathUtils.clamp(on?lean+leanV*(0.06+0.1*EL):0,-1.1,1.1); if(B.er===undefined||snap){B.er=tgt;B.erv=0;} /* leads by anticipating the lean, not by a stiffer (snappier) spring */
+  const h=Math.min(dt,1/30); B.erv+=(kE*(tgt-B.er)-2*Math.sqrt(kE)*B.erv)*h; B.er+=B.erv*h;
+  const v=on?THREE.MathUtils.clamp(vl,-1.1,1.1):0, want=THREE.MathUtils.clamp(B.er,-1.1,1.1)*(0.75+0.25*SA)-v*0.75;
+  B.skiRoll=EL<=0&&SA<=0?0:on?THREE.MathUtils.clamp(want*MAXEDGE,-0.45,0.45):(B.skiRoll||0)*Math.max(0,1-dt*12); return B.skiRoll;}
 // tipped on edge each ski turns about its centre line (both centres ride the snow plane, 31_rider_pose), so the low edge would dig in by
 // half the ski width x sin(edge). Lift by exactly that, then let the edge cut in by FEEL.carveDepth (cm) once it is really carving
 // (Kyle 11-26: "carving into the snow, not going through it or sitting on top of it"). Was a fixed 3 cm x sin(body tilt).
-function carveLift(B){S.carveEng=0; if(!S.ground||S.crashed||BOOT.on)return;
+// skis in their own trench (Kyle 11-26 "carves visibly cut into the snow"): 20_tracks draws the trench open, but the flat snow mesh still hid the
+// buried strip of each ski (the bit inside the trench), so the skis looked like they went through the snow. The rider's skis get their own copy of
+// the ski material whose vertex shader slides any point that is under the drawn snow plane (but no deeper than the trench, SKID.u.dep) toward
+// the camera along its view ray until it is 1 cm above the snow: same pixel, now in front of the snow and of the trench walls, whose sunk points
+// land 4 mm up (TRK_CLEAR, 20_tracks), as the ski really is (same parallax trick as the trench).
+const SKID={mat:null,u:{uSnowP:{value:new THREE.Vector3()},uSnowN:{value:new THREE.Vector3(0,1,0)},uDent:{value:0}}};
+function skiDentMat(src){const m=src.clone(); m.customProgramCacheKey=()=>'skident'; m.onBeforeCompile=sh=>{Object.assign(sh.uniforms,SKID.u);
+  sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nuniform vec3 uSnowP; uniform vec3 uSnowN; uniform float uDent;')
+   .replace('#include <project_vertex>',`#include <project_vertex>
+     if(uDent>0.0){ vec4 wq=modelMatrix*vec4(transformed,1.0); float dd=dot(wq.xyz-uSnowP,uSnowN);
+       if(dd<0.0&&dd>-uDent){ vec3 vd=normalize(cameraPosition-wq.xyz); float c=max(dot(vd,uSnowN),0.12); wq.xyz+=vd*min((0.01-dd)/c,0.15); mvPosition=viewMatrix*wq; gl_Position=projectionMatrix*mvPosition; } }`);};
+  return m;}
+// x,z = where the skis are, dep = trench depth (m, 0 = off). Swaps the dent material onto the rider's skis (they can be rebuilt by the customizer).
+const _sdn=new THREE.Vector3();
+function skiDent(x,z,dep){const sk=rider.skis; if(!sk||!sk.length)return; if(!SKID.mat||SKID.src!==sk[0].material&&sk[0].material!==SKID.mat){SKID.src=sk[0].material; SKID.mat=skiDentMat(SKID.src);}
+  for(const k of sk)if(k.material!==SKID.mat)k.material=SKID.mat; if(SKID.mat.map!==SKID.src.map){SKID.mat.map=SKID.src.map; SKID.mat.needsUpdate=true;}
+  SKID.u.uDent.value=dep>0?dep+0.012:0; if(dep>0){SKID.u.uSnowP.value.set(x,Hdisp(x,z),z); SKID.u.uSnowN.value.copy(normalAt(x,z,_sdn,1));}}
+function carveLift(B){S.carveEng=0; skiDent(0,0,0); if(!S.ground||S.crashed||BOOT.on)return;
   const ed=Math.abs(Math.min(1.1,Math.max(-1.1,S.visLean||0))*MAXEDGE*0.75+(B.skiRoll||0)), sp=Math.hypot(S.vel.x,S.vel.z);
-  const eng=Math.min(1,Math.max(0,(ed-0.12)/0.45))*Math.min(1,Math.max(0,(sp-3)/6))*Math.max(0,1-3*(S.visSink||0))*(S.rail?0:1); S.carveEng=eng; S.carveEdge=ed;
+  const eng=Math.min(1,Math.max(0,(ed-0.12)/0.45))*Math.min(1,Math.max(0,(sp-3)/6))*Math.max(0,1-3*(S.visSink||0))*(S.rail?0:1); S.carveEng=eng; S.carveEdge=ed; if(S.carving&&eng>0.05&&FEEL.carveGroove>0)skiDent(S.pos.x,S.pos.z,0.01*(FEEL.carveDepth+Math.max(0,FEEL.bite||0))*Math.min(2,FEEL.carveGroove)*eng);
   skier.position.y+=SK.waist*0.5*Math.sin(ed)-0.01*FEEL.carveDepth*eng;}
 function updateSkier(dt){
   skier.position.copy(S.pos);
