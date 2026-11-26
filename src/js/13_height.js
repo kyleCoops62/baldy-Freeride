@@ -13,7 +13,9 @@ function H(x,z){
 }
 // fine wind ripples: drawn but too small to steer the skier
 function fineSnow(x,z){const gr=GROOM(x,z), k=gr>0.6?0.15:0.5+1.3*(1-Math.min(1,gr*2));return TER.ripples*k*(0.05*vnoise(x/2.6,z/2.6)+0.025*vnoise(x/1.1+7.1,z/0.8-3.3));}
-function Hb(x,z){
+const RLF={n:0,src:[],dst:[],grid:new Map(),sig:'',cache:new Map()}; // lidar cliffs the editor moved: filled by reliefSync (69_editor_entities)
+function Hb(x,z){const h=Hb0(x,z); return RLF.n?h+reliefH(x,z):h;} // + lidar cliffs moved in the F4 editor (69_editor_entities)
+function Hb0(x,z){
   if(WLD.on){const wb=inB(x,z)?edgeW(x,z,-W/2,-Hd/2,W/2,Hd/2):0; if(wb>=1)return HbB(x,z); const h=regHb(x,z); return wb>0?h+(HbB(x,z)-h)*wb:h;}
   return HbB(x,z);}
 function HbB(x,z){

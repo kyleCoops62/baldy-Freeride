@@ -3,7 +3,7 @@
 const edGhostMat=new THREE.MeshStandardMaterial({color:0xf2d39a,emissive:0x6a4a10,emissiveIntensity:0.35,roughness:0.85}); // solid preview: you see the jump's real shape before you drop it
 let edGhostM=null, edGhostKey='';
 ED.ghostRot=0;
-function edGhostUpdate(){const placing=ED.on&&ED_TYPES[ED.tool]&&ED.mouse&&!ED.drag;
+function edGhostUpdate(){const placing=ED.on&&ED_TYPES[ED.tool]&&!ED_TYPES[ED.tool].grab&&ED.mouse&&!ED.drag;
   if(!placing){if(edGhostM)edGhostM.visible=false; return;}
   const p=edPick(ED.mouse[0],ED.mouse[1]); if(!p){if(edGhostM)edGhostM.visible=false; return;}
   const rnd=ED.tool==='tree'||ED.tool==='rock';

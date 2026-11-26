@@ -14,10 +14,10 @@ the sun: original drawn mark; player can swap in their own image (kept only in t
 world, terrain-build and helmet-cam settings (saved in this browser; every value is in the Settings menu)
 - state/config: WORLD_DEF, TER_DEF, TER, CAM_DEF, CAM, WORLD
 
-## 12_terrain_data.js (120 lines)
+## 12_terrain_data.js (121 lines)
 terrain data
 - state/config: MAPID, DEM, N, LIFTS, RW
-- functions: loadDEM, FEAT, STYPE, SAT, samp4, GROOM, FOREST, ROCKM, buildPowder, powderGrid, sampN, offPiste, POW, CRUST, RES, resB, MOG, buildMoguls
+- functions: loadDEM, FEAT, STYPE, SAT, samp4, GROOM, FOREST, ROCKM, ROCKM0, buildPowder, powderGrid, sampN, offPiste, POW, CRUST, RES, resB, MOG, buildMoguls
 
 ## 12_world_data.js (65 lines)
 open world data: the Wood River Valley grid (WLD), lidar regions (REG: Dollar), and how heights/layers blend
@@ -29,10 +29,10 @@ CAT TRACKS (Kyle 11-25: "make them flatter but still let you gain momentum")
 - state/config: CT
 - functions: ctBuild, ctAt
 
-## 13_height.js (85 lines)
+## 13_height.js (87 lines)
 snow height: H() is the surface you ride (terrain + park + features + editor), Hb() the bare DEM, normals, lat/lon
-- state/config: PAD
-- functions: groundY, H, fineSnow, Hb, HbB, COV, normalAt, lonlat, liftKeep, padBuild, padGround, padCap, padTrim, padAt
+- state/config: RLF, PAD
+- functions: groundY, H, fineSnow, Hb, Hb0, HbB, COV, normalAt, lonlat, liftKeep, padBuild, padGround, padCap, padTrim, padAt
 
 ## 13_rivers.js (32 lines)
 RIVERS (Kyle 11-26: "there's no Big Wood River")
@@ -85,15 +85,15 @@ boot prints: alternating left/right prints pressed into the snow while you walk 
 - state/config: BPN
 - functions: updateBootPrints
 
-## 22_trees.js (225 lines)
+## 22_trees.js (238 lines)
 trees
 - state/config: CH, TREEGEO, CWV, TREEVF, TREELOD
-- functions: rng, vnoise, distToLifts, pickVariant, branchTexture, treeGeometry, cottonwoodGeometry, makeTreeAssets, buildHiChunk, skirtTree, treeMidGeo, treeFarGeo, treeVFarGeo, buildTrees, worldTreeChunk, worldTreeFree, updateWorldTrees, nearWorldTree, updateChunks, nearTree
+- functions: rng, vnoise, distToLifts, pickVariant, branchTexture, treeGeometry, cottonwoodGeometry, makeTreeAssets, treeHiMat, treeMidMat, treeCwMat, treeWrite, buildHiChunk, skirtTree, treeMidGeo, treeFarGeo, treeVFarGeo, buildTrees, worldTreeChunk, worldTreeFree, updateWorldTrees, nearWorldTree, updateChunks, nearTree
 
-## 23_rocks.js (72 lines)
+## 23_rocks.js (77 lines)
 rocks: fractured granite boulders (shared by the mountain scatter and the F4 editor)
 - state/config: ROCK_DEF, ROCKGEO
-- functions: weldGeo, rockGeo, rockAssets, rockSnow, rockModels, buildRocks, updateRocks
+- functions: weldGeo, rockGeo, rockAssets, rockSnow, rockModels, rockMat, rockWrite, buildRocks, updateRocks
 
 ## 24_lifts.js (222 lines)
 lifts (OpenStreetMap aerialway lines via Overture Maps)
@@ -231,7 +231,7 @@ RIDEABLE LIFTS: load a chair (or the gondola) at the bottom, ride it up in real 
 - saved settings: baldy.lifts
 - functions: liftSideAt, chairDip, liftDips, liftInit, liftNearSpot, liftDistTo, liftEta, liftWaitSpot, liftStart, liftBoard, liftSeat, liftChairUp, liftSeats, liftPickSeats, liftFillSeats, liftUnseat, liftClear, liftOff, liftPose, liftSeatPose, liftAfter, liftCam, liftLoad, liftUnload, liftTopPath, liftNpcOff, liftNpcEnd, liftNpcQueue, liftHint
 
-## 60_editor_types.js (77 lines)
+## 60_editor_types.js (79 lines)
 EDITOR (F4 or menu): place cliffs, kickers, hills, rocks and trees; click any one to change just that one; sculpt the snow
 - state/config: ED_TYPES, ED, EDK
 - functions: edLocal, kickAutoRun, edDims, edObjH, edRegrid, edSculptAt, editH, edCover, edDisposeMesh, edBuildMesh
@@ -260,7 +260,7 @@ JUMP CUSTOMIZER: every kicker number grouped, presets, and a live flight preview
 - state/config: JC
 - functions: jcFly, jcLipV, jcPop, jcClear, jcUpdate, jcPanel, jcOpenAhead
 
-## 66_editor_core.js (128 lines)
+## 66_editor_core.js (131 lines)
 an object's height change reaches its neighbours' meshes too, so rebuild everything it overlaps
 - functions: edRefresh, edRebuildAll, edPatchSoon, edState, edApply, edDefaults, edPush, edUndo, edRedo, edExport, edEnter, edExit, edPick, edPickObj, edSelBox, edBrushRing, edSculpt, edFrame, edPanel, edDelete
 
@@ -278,6 +278,11 @@ challenges: goals with bronze, silver and gold medals, and your best at each (v3
 - state/config: FT, CHL, MEDALS, GOALS_DEF, GOALS, GS
 - saved settings: baldy.goals
 - functions: chMark, chToast, chNext, chHud, chBoardDraw, chBoard
+
+## 69_editor_entities.js (115 lines)
+editor entities: every tree and boulder the map placed, and every real lidar cliff, can be picked up in F4 and moved
+- state/config: SCAT, RLF_ST, RLFK
+- functions: scatKey, scatModded, treeName, treeGridMove, rockGridMove, scatApply, scatState, scatFind, scatLoad, scatProxy, scatUpdate, scatPick, scatPanel, relT, reliefGrab, reliefData, relSamp, relSrc, reliefH, reliefRock, reliefSync, reliefFarSoon, reliefFar
 
 ## 70_heli_map.js (67 lines)
 helicopter map

@@ -1,13 +1,13 @@
 // an object's height change reaches its neighbours' meshes too, so rebuild everything it overlaps
-function edRefresh(o){edRegrid(); const hit=new Set([o]); for(const q of ED.objs)if(q!==o&&Math.hypot(q.x-o.x,q.z-o.z)<q.R+o.R)hit.add(q); for(const q of hit)if(ED.objs.includes(q))edBuildMesh(q); edPatchSoon(); edSave(); edSelBox();}
+function edRefresh(o){if(o.t==='scat'){scatUpdate(o); edSave(); edSelBox(); return;} edRegrid(); const hit=new Set([o]); for(const q of ED.objs)if(q!==o&&Math.hypot(q.x-o.x,q.z-o.z)<q.R+o.R)hit.add(q); for(const q of hit)if(ED.objs.includes(q))edBuildMesh(q); edPatchSoon(); edSave(); edSelBox();}
 function edRebuildAll(){edRegrid(); for(const o of ED.objs)edBuildMesh(o); edPatchSoon(); edSelBox();}
 function edPatchSoon(){ED.patchT=0.12;}
 
 // ---- save, undo, export ----
-function edState(){return JSON.stringify({v:2,park:ED.parkSeeded?1:0,rails:ED.railSeeded?1:0,dol:ED.dollarSeeded||0,objs:ED.objs.map(o=>({id:o.id,t:o.t,x:+o.x.toFixed(2),z:+o.z.toFixed(2),rot:+o.rot.toFixed(4),name:o.name,p:o.p})),sculpt:[...ED.sculpt].filter(e=>Math.abs(e[1])>0.005).map(([k,v])=>[k,+v.toFixed(3)])});}
+function edState(){return JSON.stringify({v:2,park:ED.parkSeeded?1:0,rails:ED.railSeeded?1:0,dol:ED.dollarSeeded||0,objs:ED.objs.map(o=>({id:o.id,t:o.t,x:+o.x.toFixed(2),z:+o.z.toFixed(2),rot:+o.rot.toFixed(4),name:o.name,p:o.p})),scat:scatState(),sculpt:[...ED.sculpt].filter(e=>Math.abs(e[1])>0.005).map(([k,v])=>[k,+v.toFixed(3)])});}
 function edApply(str){let d; try{d=JSON.parse(str);}catch(e){return false;} if(!d||!Array.isArray(d.objs))return false;
   for(const o of ED.objs)edDisposeMesh(o); ED.objs=d.objs.filter(o=>ED_TYPES[o.t]).map(o=>({id:o.id,t:o.t,x:+o.x,z:+o.z,rot:+o.rot||0,name:o.name,p:Object.assign(edDefaults(o.t),o.p||{})})); if(d.park!==undefined)ED.parkSeeded=!!d.park; if(d.dol!==undefined)ED.dollarSeeded=+d.dol||0; if(d.rails!==undefined)ED.railSeeded=!!d.rails;
-  ED.nextId=Math.max(1,...ED.objs.map(o=>o.id+1)); ED.sculpt=new Map(d.sculpt||[]); ED.sel=null; edRebuildAll(); edPanel(); return true;}
+  ED.nextId=Math.max(1,...ED.objs.map(o=>o.id+1)); ED.sculpt=new Map(d.sculpt||[]); ED.sel=null; edRebuildAll(); scatLoad(d.scat||[]); edPanel(); return true;}
 function edDefaults(t){const r={}; for(const [k,a] of Object.entries(ED_TYPES[t].p))r[k]=a[0]; return r;}
 let edSaveT=0; function edSave(){clearTimeout(edSaveT); edSaveT=setTimeout(()=>{try{localStorage.setItem((TESTMAP?'baldy.edits.test'+TM.ver:'baldy.edits'),edState());}catch(e){}},400);}
 function edPush(){ED.undo.push(edState()); if(ED.undo.length>80)ED.undo.shift(); ED.redo.length=0;}
@@ -23,7 +23,7 @@ function edEnter(){ if(!hgt)return; ED.on=true; ED.wasRunning=running; menu.hidd
   const sp0=starts.park||starts.summit, p=running?S.pos:new THREE.Vector3(sp0[0],H(sp0[0],sp0[1]),sp0[1]); const nn=normalAt(p.x,p.z,new THREE.Vector3()), fx=running?Math.sin(S.psi):nn.x/Math.hypot(nn.x,nn.z||1e-6), fz=running?Math.cos(S.psi):nn.z/Math.hypot(nn.x,nn.z||1e-6);
   ED.cam.x=p.x-fx*30; ED.cam.z=p.z-fz*30; ED.cam.y=Math.max(p.y,H(ED.cam.x,ED.cam.z))+22; ED.cam.yaw=Math.atan2(fx,fz); ED.cam.pitch=-0.42;
   camera.fov=TER.fov; camera.near=0.1; camera.layers.enable(3); camera.updateProjectionMatrix(); if(fishPass)fishPass.enabled=false; head.visible=goggles.visible=true;
-  edPanel(); edToast('Editor: WASD fly · Q/E down/up · right-drag look · click to place or select');}
+  edPanel(); edToast('Editor: WASD fly · Q/E down/up · right-drag look · click any tree, boulder or object to move it');}
 function edExit(play){ED.on=false; jcClear(); if(edGhostM)edGhostM.visible=false; if(fishPass)fishPass.enabled=camMode===1; hcInit=false; for(const k in ED.keys)ED.keys[k]=false; keys.clear(); document.body.classList.remove('editing'); document.getElementById('edui').hidden=true; edSelBox(true); if(edBrushM)edBrushM.visible=false;
   if(play){const t=edPick(innerWidth/2,innerHeight/2)||{x:ED.cam.x,z:ED.cam.z}; placeAt(t.x,t.z); S.psi=ED.cam.yaw; S.vert=0; camInit=false; running=true; setPaused(false);}
   else if(ED.wasRunning){setPaused(false);} else {setPaused(true);}
@@ -32,9 +32,10 @@ function edExit(play){ED.on=false; jcClear(); if(edGhostM)edGhostM.visible=false
 const edRay=new THREE.Raycaster(), edV=new THREE.Vector2();
 function edPick(mx,my){edV.set(mx/innerWidth*2-1,-(my/innerHeight)*2+1); edRay.setFromCamera(edV,camera); const o=edRay.ray.origin, d=edRay.ray.direction;
   let t=0, prev=0; for(let i=0;i<900;i++){t+=2+t*0.01; const x=o.x+d.x*t,y=o.y+d.y*t,z=o.z+d.z*t; if(y<H(x,z)){let a=prev,b=t; for(let k=0;k<14;k++){const m=(a+b)/2;(o.y+d.y*m<H(o.x+d.x*m,o.z+d.z*m))?b=m:a=m;} return {x:o.x+d.x*b,y:o.y+d.y*b,z:o.z+d.z*b};} prev=t;} return null;}
-function edPickObj(mx,my){edV.set(mx/innerWidth*2-1,-(my/innerHeight)*2+1); edRay.setFromCamera(edV,camera); const list=[...ED.meshes.values()]; const h=edRay.intersectObjects(list,true)[0];
-  if(h){let n=h.object; while(n&&n.userData.edId===undefined)n=n.parent; if(n)return ED.objs.find(o=>o.id===n.userData.edId)||null;}
-  const p=edPick(mx,my); if(!p)return null; let best=null,bd=1e9; for(const o of ED.objs){if(!ED_TYPES[o.t].crisp&&o.t!=='hill')continue; const [u,v]=edLocal(o,p.x,p.z); const b=o.box; const inside=b?(u>b[0]&&u<b[1]&&v>b[2]&&v<b[3]):Math.hypot(u,v)<o.p.r; if(inside){const d=Math.hypot(o.x-p.x,o.z-p.z); if(d<bd){bd=d;best=o;}}} return best;}
+function edPickObj(mx,my){edV.set(mx/innerWidth*2-1,-(my/innerHeight)*2+1); edRay.setFromCamera(edV,camera); const list=[...ED.meshes.values()]; const h=edRay.intersectObjects(list,true)[0], sc=scatPick(edRay);
+  if(h&&(!sc||h.distance<=sc.dist)){let n=h.object; while(n&&n.userData.edId===undefined)n=n.parent; if(n)return ED.objs.find(o=>o.id===n.userData.edId)||null;}
+  if(sc)return sc; // a tree or boulder the map placed
+  const p=edPick(mx,my); if(!p)return null; let best=null,bd=1e9; for(const o of ED.objs){if(!ED_TYPES[o.t].crisp&&o.t!=='hill'&&o.t!=='relief')continue; const [u,v]=edLocal(o,p.x,p.z); const b=o.box; const inside=b?(u>b[0]&&u<b[1]&&v>b[2]&&v<b[3]):Math.hypot(u,v)<o.p.r; if(inside){const d=Math.hypot(o.x-p.x,o.z-p.z); if(d<bd){bd=d;best=o;}}} return best;}
 // ---- selection outline + brush ring ----
 let edSelM=null, edBrushM=null;
 function edSelBox(hide){if(edSelM){scene.remove(edSelM);edSelM.geometry.dispose();edSelM=null;} const o=ED.sel; if(hide||!o||!ED.on)return;
@@ -71,26 +72,27 @@ function edFrame(dt){ edGhostUpdate();const C=ED.cam, k=ED.keys, sp=(k.ShiftLeft
 let edToastT=0; function edToast(t){const el=document.getElementById('edtoast'); el.textContent=t; el.classList.add('on'); clearTimeout(edToastT); edToastT=setTimeout(()=>el.classList.remove('on'),2600);}
 function edPanel(){const tb=document.getElementById('edtools'); if(!tb.childElementCount){
     const tools=[['select','Select / move'],...Object.entries(ED_TYPES).map(([k,v])=>[k,v.n]),['sculpt','Sculpt snow']];
-    for(const [k,n] of tools){const b=document.createElement('button');b.className='ghost';b.dataset.tool=k;b.textContent=n;b.onclick=()=>{ED.tool=k;edPanel();};tb.appendChild(b);}}
+    for(const [k,n] of tools){const b=document.createElement('button');b.className='ghost';b.dataset.tool=k;b.textContent=n;b.onclick=()=>{ED.tool=k;edPanel(); if(ED_TYPES[k]&&ED_TYPES[k].hint)edToast(ED_TYPES[k].hint);};tb.appendChild(b);}}
   for(const b of tb.children)b.setAttribute('aria-pressed',b.dataset.tool===ED.tool);
   const sc=document.getElementById('edsculpt'); sc.hidden=ED.tool!=='sculpt'; for(const b of sc.querySelectorAll('[data-mode]'))b.setAttribute('aria-pressed',b.dataset.mode===ED.mode);
   document.getElementById('edbr').value=ED.brushR; document.getElementById('edbs').value=ED.brushS;
   const pr=document.getElementById('edprops'), o=ED.sel; pr.innerHTML=''; pr.hidden=!o; jcClear(); if(!o)return;
-  const h=document.createElement('header'); h.innerHTML=`<h3></h3><span class="eyebrow">#${o.id}</span>`; h.querySelector('h3').textContent=o.name||ED_TYPES[o.t].n; pr.appendChild(h);
+  const h=document.createElement('header'); h.innerHTML=`<h3></h3><span class="eyebrow"></span>`; h.querySelector('h3').textContent=o.name||ED_TYPES[o.t].n; h.querySelector('.eyebrow').textContent=o.t==='scat'?o.tag:'#'+o.id; pr.appendChild(h);
   const row=(lab,val,mn,mx,st,set)=>{const r=document.createElement('div');r.className='srow';r.innerHTML=`<label><span></span><input type="range" min="${mn}" max="${mx}" step="${st}" value="${val}"></label><input type="number" min="${mn}" max="${mx}" step="${st}" value="${+(+val).toFixed(3)}"><span></span>`;
     r.querySelector('label span').textContent=lab; const [rg,nb]=r.querySelectorAll('input'); let pushed=false;
     const up=v=>{v=Math.min(mx,Math.max(mn,+v)); if(!isFinite(v))return; if(!pushed){edPush();pushed=true;} rg.value=v; nb.value=+v.toFixed(3); set(v); edRefresh(o); if(o.t==='kicker')jcUpdate(o);};
     rg.oninput=()=>up(rg.value); rg.onchange=()=>{pushed=false;}; nb.onchange=()=>{up(nb.value);pushed=false;}; pr.appendChild(r);};
+  if(o.t==='scat'){scatPanel(o,pr,row); return;}
   if(o.t==='kicker'){const P=ED_TYPES.kicker.p, done=new Set(); for(const [gn,ks] of JC.groups){const gh=document.createElement('p'); gh.className='eyebrow jcgrp'; gh.textContent=gn; pr.appendChild(gh); for(const k of ks)if(P[k]){row(P[k][4],o.p[k],P[k][1],P[k][2],P[k][3],v=>{o.p[k]=v;}); done.add(k);}}
     for(const [k,a] of Object.entries(P))if(!done.has(k))row(a[4],o.p[k],a[1],a[2],a[3],v=>{o.p[k]=v;});}
   else for(const [k,a] of Object.entries(ED_TYPES[o.t].p))row(a[4],o.p[k],a[1],a[2],a[3],v=>{o.p[k]=v;});
   row('Facing (°)',Math.round(((o.rot*180/Math.PI)%360+360)%360),0,359,1,v=>{o.rot=v*Math.PI/180;});
   const f=document.createElement('div');f.className='edrow'; f.innerHTML='<button class="ghost" data-a="dup">Duplicate</button><button class="ghost" data-a="def">Reset shape</button><button class="ghost go" data-a="del">Delete</button>'; pr.appendChild(f);
   f.querySelector('[data-a=dup]').onclick=()=>{edPush(); const n={id:ED.nextId++,t:o.t,x:o.x+(o.R||6)*0.8,z:o.z,rot:o.rot,p:{...o.p},name:o.name?o.name+' copy':undefined}; ED.objs.push(n); ED.sel=n; edRefresh(n); edPanel();};
-  f.querySelector('[data-a=def]').onclick=()=>{edPush(); o.p=edDefaults(o.t); edRefresh(o); edPanel();};
+  f.querySelector('[data-a=def]').onclick=()=>{edPush(); o.p=o.t==='relief'?Object.assign(edDefaults(o.t),{sx:o.p.sx,sz:o.p.sz,r0:o.p.r0,r:o.p.r0||o.p.r}):edDefaults(o.t); edRefresh(o); edPanel();};
   f.querySelector('[data-a=del]').onclick=()=>edDelete(o);
   if(o.t==='kicker')jcPanel(o,pr);}
-function edDelete(o){edPush(); edDisposeMesh(o); ED.objs=ED.objs.filter(q=>q!==o); ED.sel=null; edRegrid(); for(const q of ED.objs)if(Math.hypot(q.x-o.x,q.z-o.z)<q.R+o.R)edBuildMesh(q); edPatchSoon(); edSave(); edSelBox(); edPanel();}
+function edDelete(o){if(o.t==='scat'){edPush(); o.del=1; scatUpdate(o); ED.sel=null; edSave(); edSelBox(); edPanel(); return;} edPush(); edDisposeMesh(o); ED.objs=ED.objs.filter(q=>q!==o); ED.sel=null; edRegrid(); for(const q of ED.objs)if(Math.hypot(q.x-o.x,q.z-o.z)<q.R+o.R)edBuildMesh(q); edPatchSoon(); edSave(); edSelBox(); edPanel();}
 (function edWire(){const cv=renderer.domElement;
   addEventListener('keydown',e=>{ if(e.code==='F4'){e.preventDefault(); if(ED.on)edExit(false); else edEnter(); return;}
     if(!ED.on)return; if(/INPUT|SELECT|TEXTAREA/.test((document.activeElement||{}).tagName||''))return; e.stopImmediatePropagation(); if(e.code==='Space')e.preventDefault(); ED.keys[e.code]=true;
@@ -109,11 +111,12 @@ function edDelete(o){edPush(); edDisposeMesh(o); ED.objs=ED.objs.filter(q=>q!==o
     if(ED.tool==='sculpt'){const p=edPick(e.clientX,e.clientY); if(p){edPush(); ED.drag={kind:'sculpt'}; edSculpt(p,1/60,true);} return;}
     if(ED.tool==='select'){const o=edPickObj(e.clientX,e.clientY); ED.sel=o; edSelBox(); edPanel(); if(o){const p=edPick(e.clientX,e.clientY); ED.drag={kind:'move',o,ox:p?o.x-p.x:0,oz:p?o.z-p.z:0,pushed:false};} return;}
     const p=edPick(e.clientX,e.clientY); if(!p)return; edPush(); const n={id:ED.nextId++,t:ED.tool,x:p.x,z:p.z,rot:ED.cam.yaw+ED.ghostRot,p:edDefaults(ED.tool)};
+    if(ED_TYPES[n.t].grab){if(!reliefGrab(n,p)){ED.undo.pop(); return;} ED.objs.push(n); ED.sel=n; edRefresh(n); ED.tool='select'; edPanel(); ED.drag={kind:'move',o:n,ox:n.x-p.x,oz:n.z-p.z,pushed:true}; edToast('Picked up. Drag it, R to turn it'); return;}
     if(n.t==='tree'||n.t==='rock')n.rot=Math.random()*Math.PI*2; ED.objs.push(n); ED.sel=n; edRefresh(n); edPanel();
     if(!e.shiftKey&&n.t!=='tree'&&n.t!=='rock'){ED.tool='select'; edPanel();} });
   cv.addEventListener('pointermove',e=>{ if(!ED.on)return; const d=ED.drag; ED.mouse=[e.clientX,e.clientY]; if(!d)return;
     if(d.kind==='look'){ED.cam.yaw-=(e.clientX-d.x)*0.004; ED.cam.pitch=Math.max(-1.5,Math.min(1.2,ED.cam.pitch-(e.clientY-d.y)*0.004)); d.x=e.clientX; d.y=e.clientY;}
-    else if(d.kind==='move'){const p=edPick(e.clientX,e.clientY); if(!p)return; if(!d.pushed){edPush();d.pushed=true;} d.o.x=p.x+d.ox; d.o.z=p.z+d.oz; edRegrid(); edBuildMesh(d.o); edSelBox(); edPatchSoon();} });
+    else if(d.kind==='move'){const p=edPick(e.clientX,e.clientY); if(!p)return; if(!d.pushed){edPush();d.pushed=true;} d.o.x=p.x+d.ox; d.o.z=p.z+d.oz; if(d.o.t==='scat')scatUpdate(d.o); else{edRegrid(); edBuildMesh(d.o);} edSelBox(); edPatchSoon();} });
   cv.addEventListener('pointerup',e=>{ if(!ED.on)return; const d=ED.drag; ED.drag=null; if(d&&d.kind==='move'&&d.pushed)edRefresh(d.o); if(d&&d.kind==='sculpt')edSave(); });
   cv.addEventListener('wheel',e=>{ if(!ED.on)return; e.preventDefault(); if(ED.tool==='sculpt'&&e.altKey){ED.brushR=Math.max(2,Math.min(80,ED.brushR*(e.deltaY>0?0.9:1.1)));edPanel();return;}
     const C=ED.cam, s=-e.deltaY*0.05*Math.max(1,(C.y-H(C.x,C.z))/30), q=new THREE.Vector3(0,0,-1).applyQuaternion(camera.quaternion); C.x+=q.x*s; C.y+=q.y*s; C.z+=q.z*s;},{passive:false});

@@ -10,6 +10,7 @@ let m=[...html.matchAll(/<script type="module">([\s\S]*?)<\/script>/g)].map(x=>x
 m=m.replace("import * as THREE from 'three';","import * as THREE_ from 'three'; const THREE=Object.assign({},THREE_,{WebGLRenderer:function(){return globalThis.__mock();}});");
 m=m.replace(/from 'three\/addons\/([^']+)'/g,"from 'three/examples/jsm/$1'");
 m+="\nglobalThis.__X={FEEL,tmGo,skier,get skis(){return skis;},S,get DL(){return typeof DL!=='undefined'?DL:null;},get lonlat(){return typeof lonlat!=='undefined'?lonlat:null;},get kickSweet(){return kickSweet;},get edDims(){return edDims;},get edRebuildAll(){return edRebuildAll;},get loadMixamo(){return loadMixamo;},get MIX(){return typeof MIX!=='undefined'?MIX:null;},get TRK(){return typeof TRK!=='undefined'?TRK:null;},get GRABT(){return GRABT;}};"; // extra handles for tests (module scope)
+m+="\nglobalThis.__EV=s=>eval(s);"; // tests can read/drive any module binding (tests/node/entities.mjs)
 globalThis.__mock=mock;
 const out=path.join(here,'game.gen.mjs'); fs.writeFileSync(out,m);
 const t0=Date.now(); await import(pathToFileURL(out).href);

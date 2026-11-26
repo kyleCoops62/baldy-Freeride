@@ -36,9 +36,9 @@ south faces.
 - [ ] Park rails + boxes (HDPE top, painted steel, legs)
 
 ## Objects (each its own movable entity in the editor, F4)
-- [ ] Scatter trees: click any tree on the mountain to move, rotate, resize or delete it (saved)
-- [ ] Scatter boulders: same
-- [ ] Lidar cliffs: select a cliff band of the real terrain and move it as one piece (saved)
+- [x] Scatter trees: click any tree on the mountain to move, rotate, resize or delete it (saved)
+- [x] Scatter boulders: same
+- [x] Lidar cliffs: select a cliff band of the real terrain and move it as one piece (saved). Pieces up to 80 m across; a longer band is grabbed in several pieces
 - [ ] Douglas fir model (Blender)
 - [ ] Lodgepole pine model (Blender)
 - [ ] Subalpine fir model (Blender)
