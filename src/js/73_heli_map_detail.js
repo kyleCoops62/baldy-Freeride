@@ -109,7 +109,7 @@ function* mdPixels(t,lay,img,G,PX,sat,RV,RD){
       const a1=1-a, sh=RV[k0]*a1+RV[k1]*a, ft=RV[k0+1]*a1+RV[k1+1]*a, f=RV[k0+2]*a1+RV[k1+2]*a, rk=RV[k0+3]*a1+RV[k1+3]*a, gr=RV[k0+4]*a1+RV[k1+4]*a, sl=RV[k0+5]*a1+RV[k1+5]*a, x=x0+(pi+0.5)*mpp, z=z0+(pj+0.5)*mpp; let r,g,bb;
       if(sat&&inB(x,z)){const c=mdSatAt(sat,x,z); r=c[0]; g=c[1]; bb=c[2];}
       else{ const e=(ft-5700)/3500; r=150+sh*95+e*12; g=165+sh*82+e*10; bb=190+sh*60;
-        if(gr>0.6){r+=8;g+=10;bb+=12;}
+        if(gr>0.35){const q=gr>=0.85?1:(gr-0.35)*2, w=q*q*(3-2*q); r+=8*w;g+=10*w;bb+=12*w;} /* groomed snow: a soft ramp, not a hard 0.6 cut that steps along the groom raster */
         r=r*(1-f)+70*f; g=g*(1-f)+104*f; bb=bb*(1-f)+80*f;
         if(rk>0.35){const q=Math.min(1,(rk-0.35)*2)*0.75; r=r*(1-q)+150*q; g=g*(1-q)+112*q; bb=bb*(1-q)+96*q;}
         if(rk>0.5&&sl>0.6){const q=Math.min(1,(rk-0.5)*4)*Math.min(1,(sl-0.6)*4)*0.7; r=r*(1-q)+222*q; g=g*(1-q)+38*q; bb=bb*(1-q)+30*q;}}
@@ -130,11 +130,11 @@ function* mdBake(t){
   for(let j=0;j<G3;j++){ for(let i=0;i<G3;i++)hg[j*G3+i]=H(x0+(i-1)*dx,z0+(j-1)*dx); if((j&15)===15)yield;}
   const G1=G+1, nrm=own?new Float32Array(G1*G1*3):Q.nrm, lay=own?new Float32Array(G1*G1*6):Q.lay; // sh, feet, forest, rock, groom, slope
   const Lx=-0.6,Ly=0.7,Lz=-0.4, Ll=Math.hypot(Lx,Ly,Lz);
-  // the forest raster steps along cut lines (one source pixel each): soften it with a 2x2 box of samples, on every level a step could show (same filter on neighbours: no seams)
-  const fr=inB(x0+s/2,z0+s/2)?W/RW:(WLD.fs||30), fo=fr*0.55, FOR=dx<fr*4?(x,z)=>(FOREST(x-fo,z-fo)+FOREST(x+fo,z-fo)+FOREST(x-fo,z+fo)+FOREST(x+fo,z+fo))*0.25:FOREST; // (an early out on all-forest/no-forest brings the steps back)
+  // the forest and groom rasters step along cut lines (one source pixel each): soften them with a 2x2 box of samples, on every level a step could show (same filter on neighbours: no seams)
+  const fr=inB(x0+s/2,z0+s/2)?W/RW:(WLD.fs||30), fo=fr*0.55, FOR=dx<fr*4?(x,z)=>(FOREST(x-fo,z-fo)+FOREST(x+fo,z-fo)+FOREST(x-fo,z+fo)+FOREST(x+fo,z+fo))*0.25:FOREST, GRM=dx<fr*4?(x,z)=>(GROOM(x-fo,z-fo)+GROOM(x+fo,z-fo)+GROOM(x-fo,z+fo)+GROOM(x+fo,z+fo))*0.25:GROOM; // (an early out on all-forest/no-forest brings the steps back)
   for(let j=0;j<G1;j++){ for(let i=0;i<G1;i++){const k=j*G1+i, c=(j+1)*G3+i+1, hx=(hg[c+1]-hg[c-1])/(2*dx), hz=(hg[c+G3]-hg[c-G3])/(2*dx), nl=Math.hypot(hx,1,hz);
       nrm[k*3]=-hx/nl; nrm[k*3+1]=1/nl; nrm[k*3+2]=-hz/nl; const x=x0+i*dx, z=z0+j*dx;
-      lay[k*6]=Math.max(0,(-hx*Lx+Ly-hz*Lz)/Ll/nl); lay[k*6+1]=(hg[c]+BASE)*3.28084; lay[k*6+2]=FOR(x,z)*0.8; lay[k*6+3]=ROCKM(x,z); lay[k*6+4]=GROOM(x,z); lay[k*6+5]=Math.hypot(hx,hz);}
+      lay[k*6]=Math.max(0,(-hx*Lx+Ly-hz*Lz)/Ll/nl); lay[k*6+1]=(hg[c]+BASE)*3.28084; lay[k*6+2]=FOR(x,z)*0.8; lay[k*6+3]=ROCKM(x,z); lay[k*6+4]=GRM(x,z); lay[k*6+5]=Math.hypot(hx,hz);}
     if((j&15)===15)yield;}
   const sat=t.mode==='sat'?mdSatPx():null, W2=!sat&&mdWk();
   let img=null;
