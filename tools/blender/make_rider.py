@@ -593,16 +593,33 @@ def tuck_under(o, y0, y1, d, body=None, keep=0.003):
 
 
 def separate(outer, inner, gap):
+    """push `outer` clear of `inner` by gap where it is closer. The pushes are spread to the neighbouring vertices (each keeps at least its own),
+    so a vertex that dips toward a lump in the layer under it moves out with its neighbours instead of leaving a spike in the cloth"""
     from mathutils.bvhtree import BVHTree
     dg = bpy.context.evaluated_depsgraph_get(); tree = BVHTree.FromObject(inner, dg)
-    n = 0
-    for v in outer.data.vertices:
+    me = outer.data; nv = len(me.vertices); req = [None] * nv; n = 0
+    for v in me.vertices:
         if v.co.y > 1.08: continue
         loc, nrm, idx, dist = tree.find_nearest(v.co)
         if loc is None: continue
+        out = V((loc.x, 0, loc.z + 0.02))   # outward from the hip axis: the pants' folded-in waistband faces inward, and a vertex nearest it
+        if nrm.dot(out) < 0: nrm = -nrm      # was being pulled inside, leaving dents in the jacket at the waist
         d = (v.co - loc).dot(nrm)
-        if d < gap: v.co = loc + nrm * gap + (v.co - loc - nrm * (v.co - loc).dot(nrm)); n += 1
-    outer.data.update(); print('separate', outer.name, 'moved', n)
+        if d < gap: req[v.index] = nrm * (gap - d); n += 1
+    nb = [[] for _ in range(nv)]
+    for e in me.edges:
+        a_, b_ = e.vertices; nb[a_].append(b_); nb[b_].append(a_)
+    zero = V((0, 0, 0)); disp = [r.copy() if r is not None else zero for r in req]
+    for _ in range(10):
+        new = list(disp)
+        for i in range(nv):
+            if me.vertices[i].co.y > 1.10 or not nb[i]: continue
+            avg = sum((disp[j] for j in nb[i]), V((0, 0, 0))) / len(nb[i]); x = disp[i] * 0.5 + avg * 0.5
+            if req[i] is not None and x.dot(req[i]) < req[i].length_squared: x = x + req[i] * (1 - x.dot(req[i]) / req[i].length_squared)
+            new[i] = x
+        disp = new
+    for i, v in enumerate(me.vertices): v.co += disp[i]
+    me.update(); print('separate', outer.name, 'moved', n)
 
 
 def smooth_region(o, body, pred, iters=12, keep=0.007):
@@ -630,6 +647,105 @@ def smooth_region(o, body, pred, iters=12, keep=0.007):
             if s < keep: c = c + nrm * (keep - s)
         v.co = c; moved += 1
     me.update(); print('smooth_region', o.name, moved, 'verts')
+
+
+def refit_tail(o, under, y0=0.76, y1=1.18, gap=0.026):
+    """the jacket tail (hips to hem) drapes over the untucked pants and the seat, and comes out dented and folded into itself, with the hem
+    riding up at the back; once the pants are tucked and the tail pushed clear of them, the dents showed as dark slits and specks at the hip.
+    Rebuild it as a clean tube: level the hem, then set every tail vertex's distance from the hip axis to a smoothed profile of the drape
+    (radius by angle and height), never closer than gap to whatever is under it (the skin and the tucked pants), faded out toward the chest"""
+    import bmesh as _bm
+    from mathutils.bvhtree import BVHTree
+    me = o.data; ZC = -0.02; NT, DY = 72, 0.01; NY = int(round((y1 - y0) / DY)) + 1
+    ang = lambda c: math.atan2(c.x, c.z - ZC)
+    tb = lambda a: (a + math.pi) / (2 * math.pi) * NT
+    bm = _bm.new(); bm.from_mesh(me); bm.verts.ensure_lookup_table()
+    hem = {v.index for e in bm.edges if e.is_boundary for v in e.verts if v.co.y < 1.0}; bm.free()
+
+    def circ_smooth(row, rad, passes):
+        for _ in range(passes):
+            row = [sum(row[(k + d) % NT] for d in range(-rad, rad + 1)) / (2 * rad + 1) for k in range(NT)]
+        return row
+
+    def fill(row):   # empty bins take their nearest filled neighbours round the circle
+        idx = [k for k in range(NT) if row[k] is not None]
+        if not idx: return None
+        out = []
+        for k in range(NT):
+            if row[k] is not None: out.append(row[k]); continue
+            l = next(k - d for d in range(1, NT) if row[(k - d) % NT] is not None); r = next(k + d for d in range(1, NT) if row[(k + d) % NT] is not None)
+            t = (k - l) / (r - l); out.append(row[l % NT] * (1 - t) + row[r % NT] * t)
+        return out
+    # 1. level the hem: the measured hem line, and a target with the ride-up at the back taken out
+    hy = [[] for _ in range(NT)]
+    for i in hem: hy[int(tb(ang(me.vertices[i].co))) % NT].append(me.vertices[i].co.y)
+    cur = fill([sorted(h)[len(h) // 2] if h else None for h in hy]); cur = circ_smooth(cur, 1, 2)
+    med = sorted(cur)[NT // 2]; tgt = circ_smooth([min(max(h, med - 0.008), med + 0.008) for h in cur], 3, 3)
+    for v in me.vertices:
+        c = v.co
+        if c.y > 1.05: continue
+        k = tb(ang(c)); k0 = int(k) % NT; t = k - int(k); hc = cur[k0] * (1 - t) + cur[(k0 + 1) % NT] * t; ht = tgt[k0] * (1 - t) + tgt[(k0 + 1) % NT] * t
+        u = max(0.0, 1.0 - (c.y - hc) / 0.12)
+        if u > 0: c.y += (ht - hc) * min(1.0, u)
+    # 2. the radius profile
+    R = [[[] for _ in range(NT)] for _ in range(NY)]
+    for v in me.vertices:
+        c = v.co
+        if not (y0 <= c.y <= y1): continue
+        j = int(round((c.y - y0) / DY)); R[j][int(tb(ang(c))) % NT].append(math.hypot(c.x, c.z - ZC))
+    grid = [fill([max(r) if r else None for r in row]) for row in R]   # the outer layer of each bin: folds tucked inside don't pull it in
+    for j in range(NY):
+        if grid[j] is None: grid[j] = grid[j - 1] if j else None
+    for j in range(NY - 2, -1, -1):
+        if grid[j] is None: grid[j] = grid[j + 1]
+    def blur(g, passes):
+        g = [circ_smooth(row, 2, passes) for row in g]
+        for _ in range(passes + 1):   # and along the height
+            g = [[(g[max(j - 1, 0)][k] + 2 * g[j][k] + g[min(j + 1, NY - 1)][k]) / 4 for k in range(NT)] for j in range(NY)]
+        return g
+    grid = blur(grid, 3); clear = [[0.0] * NT for _ in range(NY)]
+    trees = []
+    for u in under:
+        u.data.calc_loop_triangles(); trees.append(BVHTree.FromPolygons([v.co for v in u.data.vertices], [tuple(t.vertices) for t in u.data.loop_triangles]))
+    for j in range(NY):
+        y = y0 + j * DY
+        for k in range(NT):
+            a = (k + 0.5) / NT * 2 * math.pi - math.pi; d = V((math.sin(a), 0, math.cos(a))); org = V((0, y, ZC))
+            for tree in trees:
+                h = tree.ray_cast(org, d, 0.6); far = None
+                while h[0] is not None:   # the last surface out along this ray
+                    far = (h[0] - org).length; h = tree.ray_cast(h[0] + d * 0.001, d, 0.6)
+                if far is not None: clear[j][k] = max(clear[j][k], far + gap)
+    # the pants under the tail are lumpy: spread each clearance to its neighbours, soften it, and only then lift the profile over it,
+    # so the jacket clears the lumps as one smooth surface instead of copying them
+    clear = [[max(clear[jj][(k + d) % NT] for jj in range(max(j - 2, 0), min(j + 3, NY)) for d in range(-3, 4)) for k in range(NT)] for j in range(NY)]
+    clear = blur(clear, 2)
+    grid = blur([[max(grid[j][k], clear[j][k]) for k in range(NT)] for j in range(NY)], 1)
+    # 3. untangle: the drape's folds would land on the new surface as flipped triangles (dark specks), so first spread the tail's vertices
+    # evenly over the surface (smoothing their angle and height, the hem keeps its height, the chest above is held), then set their radius
+    nv = len(me.vertices); nb = [[] for _ in range(nv)]
+    for e in me.edges:
+        a_, b_ = e.vertices; nb[a_].append(b_); nb[b_].append(a_)
+    W = [min(1.0, max(0.0, (y1 - v.co.y) / 0.08)) if y0 <= v.co.y <= y1 else 0.0 for v in me.vertices]
+    th = [ang(v.co) for v in me.vertices]; yy = [v.co.y for v in me.vertices]; RM = 0.2
+    for _ in range(60):
+        nth, nyy = list(th), list(yy)
+        for i in range(nv):
+            if W[i] <= 0 or not nb[i]: continue
+            dth = sum((th[j] - th[i] + math.pi) % (2 * math.pi) - math.pi for j in nb[i]) / len(nb[i])
+            nth[i] = th[i] + dth * 0.7 * W[i]
+            if i not in hem: nyy[i] = yy[i] + (sum(yy[j] for j in nb[i]) / len(nb[i]) - yy[i]) * 0.7 * W[i]
+        th, yy = nth, nyy
+    n = 0
+    for i, v in enumerate(me.vertices):
+        c = v.co
+        if W[i] <= 0: continue
+        r0 = math.hypot(c.x, c.z - ZC); c.y = min(max(yy[i], y0), y1); w = min(1.0, max(0.0, (y1 - c.y) / 0.08))
+        a = th[i]; k = tb(a) - 0.5; k0 = math.floor(k); t = k - k0; jf = (c.y - y0) / DY; j0 = min(int(jf), NY - 2); s = jf - j0
+        g = lambda jj: grid[jj][k0 % NT] * (1 - t) + grid[jj][(k0 + 1) % NT] * t
+        r = g(j0) * (1 - s) + g(j0 + 1) * s; rn = r0 + (r - r0) * w
+        c.x, c.z = math.sin(a) * rn, ZC + math.cos(a) * rn; n += 1
+    me.update(); print('refit_tail', o.name, n, 'verts, hem levelled to', round(med, 3))
 
 
 def follow_outer(inner, outer, y0, y1):
@@ -823,7 +939,8 @@ def make_pack(jk):
         for r0, r1 in zip(rings, rings[1:]):
             for j in range(m_): bm.faces.new((r0[j], r0[(j + 1) % m_], r1[(j + 1) % m_], r1[j]))
         bm.faces.new(rings[0][::-1]); bm.faces.new(rings[-1])
-        m = bpy.data.meshes.new(name); bm.to_mesh(m); bm.free(); o = bf.link(bpy.data.objects.new(name, m)); _colour(o, col); return o
+        m = bpy.data.meshes.new(name); bm.to_mesh(m); bm.free(); o = bf.link(bpy.data.objects.new(name, m)); _colour(o, col)
+        o.vertex_groups.new(name='_strap').add(list(range(len(m.vertices))), 1.0, 'REPLACE'); return o   # straps skin from the jacket, even where they reach the pack
     for s in (1, -1):
         up = [V((0.075 * s, 1.47, zb - 0.02)), V((0.095 * s, 1.545, -0.075)), V((0.10 * s, 1.55, 0.02)), V((0.105 * s, 1.48, 0.10)),
               V((0.105 * s, 1.36, 0.135)), V((0.11 * s, 1.24, 0.13)), V((0.125 * s, 1.17, 0.115))]
@@ -842,10 +959,11 @@ def make_pack(jk):
     kd = kdtree.KDTree(len(jv))
     for i, co in enumerate(jv): kd.insert(co, i)
     kd.balance()
-    groups = {}
+    groups = {}; sg = pack.vertex_groups.get('_strap')
     for v in pack.data.vertices:
         c = v.co
-        if c.z < zb + 0.01 and abs(c.x) < 0.15:
+        strap = sg is not None and any(g.group == sg.index for g in v.groups)
+        if c.z < zb + 0.01 and abs(c.x) < 0.15 and not strap:
             w = {'Spine2': 0.55, 'Spine1': 0.30, 'Spine': 0.15} if c.y < 1.46 else {'Spine2': 0.8, 'Spine1': 0.2}
         else:   # the exact point of the jacket under it (barycentric on its triangle), so the strap moves in lockstep with the cloth
             w = {}; loc, nrm, idx, d = tree.find_nearest(c)
@@ -868,6 +986,7 @@ def make_pack(jk):
         for n, x in top:
             g = groups.get(n) or pack.vertex_groups.get(n) or pack.vertex_groups.new(name=n); groups[n] = g
             g.add([v.index], x / t, 'REPLACE')
+    if sg is not None: pack.vertex_groups.remove(sg)
     print('pack tris', bf.tris(pack))
     return pack
 
@@ -1096,6 +1215,10 @@ def build(previews=True):
     drape(jk, [b, pa], lambda c: 1.0 if c.y > 1.43 and abs(c.x) < 0.32 else (0.5 if c.y > 1.40 and abs(c.x) < 0.30 else 0.0), NF, shrink=0.05, bend=0.12)
     # the sleeves crumple into small facets in the T-pose drape; they show once the arms come down
     smooth_region(jk, b, lambda c: min(1.0, max(0.0, (abs(c.x) - 0.19) / 0.06)) * min(1.0, max(0.0, (c.y - 1.22) / 0.06)), 20)
+    # the torso above the tail crumples too, worst at the sides under the arms where the pack's hip webbing runs: a lighter pass
+    smooth_region(jk, b, lambda c: min(1.0, max(0.0, (c.y - 1.02) / 0.06)) * min(1.0, max(0.0, (0.24 - abs(c.x)) / 0.04)) * min(1.0, max(0.0, (1.50 - c.y) / 0.05)), 8)
+    tuck_under(pa, 0.80, 1.075, 0.016, body=b)   # the pants top is hidden under the jacket: pull it in (to 3 mm off the skin) so hips and seat can't push it through
+    refit_tail(jk, [b, pa])
     hem_roll(jk); hem_roll(pa)
     for o, n in ((jk, 11000), (pa, 9000)):
         bf.decimate_to(o, n); bf.box_uv(o)
@@ -1106,7 +1229,6 @@ def build(previews=True):
     ey = eyes(); gear = make_gear(b)
     arm = build_rig(); skin_auto(b, arm); clamp_body_weights(b)
     add_hem_bones(arm)
-    tuck_under(pa, 0.80, 1.075, 0.016, body=b)   # the pants top is hidden under the jacket: pull it in (to 3 mm off the skin) so hips and seat can't push it through
     separate(jk, pa, 0.018)   # the jacket tail sits a clear layer outside the pants, so skinning can't push the pants through it
     garment_weights(pa, b, 'pants'); garment_weights(jk, b, 'jacket', under=pa)
     follow_outer(pa, jk, 0.90, 0.98)
