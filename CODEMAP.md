@@ -7,7 +7,7 @@ KEY REMAPPING: every keyboard action can be moved to any key (menu → Controls)
 - state/config: KEYACTS, KMAP, KM_T
 - functions: kmTable, kmSave, kmPanel
 
-## 10_ui_sun.js (24 lines)
+## 10_ui_sun.js (25 lines)
 the sun: original drawn mark; player can swap in their own image (kept only in this browser)
 
 ## 11_settings_world_cam.js (13 lines)
@@ -55,10 +55,10 @@ PHYSICS TEST MAP: a compact course built from the game's own pieces, for tuning 
 - state/config: TESTMAP, TM
 - functions: tmLane, tmIdx, tmLaneH, tmH, buildTestWorld, tmGo, tmStarts, tmSeed, tmMarkers
 
-## 16_render_setup.js (130 lines)
+## 16_render_setup.js (133 lines)
 three setup
 - state/config: QUALITY, QK, Q, SKY, SUNDIR, FISH
-- functions: loadEnv, fixDepthNormals, halfDepthAO, setupPost, setQuality, resize
+- functions: loadEnv, setAA, fixDepthNormals, halfDepthAO, setupPost, setQuality, resize
 
 ## 17_dollar.js (47 lines)
 DOLLAR MOUNTAIN: Sun Valley's park hill, part of the open world (real 1 m lidar, real runs, lifts and lodge from OSM)
@@ -95,10 +95,10 @@ rocks: fractured granite boulders (shared by the mountain scatter and the F4 edi
 - state/config: ROCK_DEF, ROCKGEO
 - functions: weldGeo, rockGeo, rockAssets, rockSnow, rockModels, buildRocks, updateRocks
 
-## 24_lifts.js (208 lines)
+## 24_lifts.js (222 lines)
 lifts (OpenStreetMap aerialway lines via Overture Maps)
 - state/config: STEEL, LIFTR, TERMH, TERM
-- functions: nearLiftBox, mergeColored, towerGeo, terminalGeo, chairGeo, cabinGeo, lowSki, seatedGeo, seatedGeoLo, buildLifts, gltfParts, instParts, termModels, updateTerms, liftModels, liftArcPose, updateLifts
+- functions: nearLiftBox, mergeColored, towerGeo, terminalGeo, chairGeo, cabinGeo, lowSki, seatedGeo, seatedGeoLo, buildLifts, gltfParts, instParts, termModels, liftSeen, liftTowersCull, updateTerms, liftModels, liftArcPose, updateLifts
 
 ## 25_towns.js (510 lines)
 TOWNS: Ketchum, Sun Valley Village, Hailey, Bellevue (OpenStreetMap streets + buildings, streamed with distance LOD)
@@ -278,7 +278,7 @@ menu tabs, customizer, ski picker, 3D preview
 - state/config: TABS, STATLAB
 - functions: showTab, buildSwatches, buildSkiList, buildStyles, setSpeedo, saveFeel, buildTune, toggleTune, renderPreview
 
-## 82_loop_init.js (79 lines)
+## 82_loop_init.js (81 lines)
 loop
 - state/config: DYNRES, DR
 - saved settings: baldy.dynres2

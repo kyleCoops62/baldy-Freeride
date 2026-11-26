@@ -191,6 +191,12 @@ v12: no edge catch, easier flips (flipUp 5.4), cliff zones red fill on maps. M1 
 - Measured (tests/node/airspin.mjs, test map S/M/L/XL): full wind-up was 550-600°/s open, 830°/s with a held lean, 1,220°/s tucked (720 on S, 2,250 on XL); now 410-490°/s open, 530-650 tucked: S 540, M 720, L 900, XL 900 (1080 tucked). Flips 650-1,000°/s -> 180-310 open (one flip spread over the air), 440-470 tucked. Every rotation still finishes after 90% of the air. kicklanding 48 + 120, pipe (its "360" bot now lands 1080s, was 1620s), carvepose, riderfit, carvegroove, npcstand, lift_ride pass.
 - New Settings group "Air rotation" (search + reset): spinMax, flipMax, tuckSpin, tuckFlip, airOver, airAddT, bodyTime, openUp, skiSpinK and the in-air spin/flip rate + cap rows.
 
+## v30 (2026-11-26) frame rate + anti-aliasing (Kyle: "do all of them", audit items 1 + 3)
+- 24_lifts: chairs, chair riders, cabins, towers and terminals were instanced meshes with frustumCulled off, so every lift part on the map was drawn twice (scene + shadow pass) from anywhere. updateLifts now builds the view frustum once (_lfr) and liftSeen() keeps a part if it is within Q.shadowR+25 m (can shadow the view) or inside the view (margin 6 m + 2% of distance) and within LIFTF.drawFar (3000 m); seated riders past LIFTF.riderFar (1500 m) are left out; towers compacted per frame (liftTowersCull). Settings > Lifts: draw distances.
+- Headless count (procedural fallback models, 240 frames, frustum-culled): park 7.23M -> 1.77M tris (shadow pass 6.40M -> 0.94M), Ketchum 6.44M -> 0.91M, Dollar park 6.16M -> 0.65M, summit 10.12M -> 6.98M. Draw calls unchanged (trees dominate them).
+- 16_render_setup: SMAA pass after OutputPass when post effects are on (EffectComposer targets have no MSAA, so Medium+ had no anti-aliasing at all). Settings > Performance: Anti-aliasing (baldy.aa, default on).
+- Dynamic resolution left off by default (Kyle's rule: never lower quality for fps).
+- tests/lift_ride.mjs: real PerspectiveCamera stub + 3 culling checks.
 ## Weak list (fix as we go; each ship clears some)
 - v29: the landing assist's own tuck/open (S.shS/S.shF) changes the rotation rate but the drawn body doesn't show it yet (pose work, air trick animation thread). A tuck held through a backflip on the S kicker over-rotates the single (realistic, not assisted). Rates not felt in a browser yet.
 - (fixed v27c, numbers only) carving pose: knees and hips pushed toward the OUTSIDE of the turn (hint/offset sign was flipped), bindings stayed put while the skis levelled on edge (9.9 cm off), skis only matched the body's tilt; still to check on the Mac: the look from every camera, the cut groove on bright and flat light, and fps (tools/mac-test/carve_edge_look.mjs)
@@ -212,6 +218,7 @@ v12: no edge catch, easier flips (flipUp 5.4), cliff zones red fill on maps. M1 
 - replay: crash body is a procedural tumble, not physics ragdoll (no limb collisions); (v26h) V in replay saves the replay as a .webm clip from replay (V records live), drone cam does not avoid trees
 - weather: no falling-snow accumulation or wind-blown ground snow; lamp posts are plain poles; flakes nearly invisible against white snow in daylight (true to life, but subtle)
 - headless capture can't measure Ultra fps (Mac run pending)
+- (fixed v30) every lift part on the map was drawn (and shadowed) from anywhere, ~5M triangles a frame away from Baldy; Medium+ had no anti-aliasing. Still: trees are ~500-1000 draw calls at the summit; SMAA not yet seen on a real GPU
 - helmet cam: ground view on steeps shows little horizon; skis disappear under deep powder (hands only)
 - rollers lane pops 1 s airs at 20+ m/s (physically right; absorb with Space) - check against refs
 - deep-landing ~45° roll in helmet cam not reproduced in cloud tests (needs Mac recheck)

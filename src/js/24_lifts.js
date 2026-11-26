@@ -82,7 +82,7 @@ function seatedGeoLo(part){ // one simple seated rider; part 'top' takes the jac
       [new THREE.CapsuleGeometry(0.07,0.38,4,8).translate(x+0.1,-2.78,0.6),0x23262c],[new THREE.BoxGeometry(0.09,0.03,1.6).translate(x-0.1,-3.06,0.7),0x14d2c8],[new THREE.BoxGeometry(0.09,0.03,1.6).translate(x+0.1,-3.06,0.7),0x14d2c8]);}
   return mergeColored(part==='top'?top:low);
 }
-const LIFTR={near:140};
+const LIFTR={near:140}; const _lfr=new THREE.Frustum(), _lpm=new THREE.Matrix4(), _lsp=new THREE.Sphere();
 // bullwheel (rope) height over the terminal origin, which sits 0.3 m under the graded pad: level with the rope at the loading
 // spot (seat LIFTF.seatH over the snow, or the gondola floor 0.3 m), matching models/lift_terminal_*.json
 const TERMH={chair:3.45,gond:5.15};
@@ -167,9 +167,17 @@ async function termModels(){ const {GLTFLoader}=await import('three/addons/loade
     kinds.push({hi:mk(hi),lo:mk(lo),r:k?2.8:2.4});}
   TERM.kinds=kinds; if(window._termProc)_termProc.visible=false; window.__termReady=1; }
 const _tm=new THREE.Matrix4(), _tw=new THREE.Matrix4();
-function updateTerms(dt){ if(!TERM.kinds)return; TERM.spin+=dt;
+// v30: one visibility test for lift parts (frustum _lfr is set at the top of updateLifts): kept when close enough to throw a shadow into view,
+// else only inside the view (sphere radius r plus a margin for the camera moving after this) and within LIFTF.drawFar
+function liftSeen(x,y,z,d2,r){ const k=Q.shadowR+25+r; if(d2<k*k)return true; if(d2>LIFTF.drawFar**2)return false;
+  _lsp.center.set(x,y,z); _lsp.radius=r+6+0.02*Math.sqrt(d2); return _lfr.intersectsSphere(_lsp); }
+function liftTowersCull(){ const ims=window._twIms; if(!ims)return; const cp=camera.position; let n=0;
+  for(let i=0;i<_chairTw.length;i++){const t=_chairTw[i], d2=(t[0]-cp.x)**2+(t[2]-cp.z)**2; if(!liftSeen(t[0],t[1]+8,t[2],d2,10))continue; for(const m of ims)m.setMatrixAt(n,m.userData.mt[i]); n++;}
+  for(const m of ims){m.count=n; m.instanceMatrix.needsUpdate=true;} }
+function updateTerms(dt){ liftTowersCull(); if(!TERM.kinds)return; TERM.spin+=dt;
   for(let k=0;k<2;k++){const K=TERM.kinds[k]; if(!K)continue; let nh=0,nl=0;
-    for(const [x,y,z,yaw,g] of _terms){ if(g!==k)continue; const near=(x-camera.position.x)**2+(z-camera.position.z)**2<TERM.near*TERM.near;
+    for(const [x,y,z,yaw,g] of _terms){ if(g!==k)continue; const d2=(x-camera.position.x)**2+(z-camera.position.z)**2, near=d2<TERM.near*TERM.near;
+      if(!liftSeen(x,y+8,z,d2,28))continue; // v30: out of view and too far to shadow it
       _tm.makeRotationY(yaw).setPosition(x,y,z); _tw.makeRotationY(TERM.spin*(k?5.5:4.6)/K.r).premultiply(_tm);
       const set=near?K.hi:K.lo, i=near?nh++:nl++; for(const m of set)m.setMatrixAt(i,m.userData.w?_tw:_tm);}
     for(const m of K.hi){m.count=nh; m.visible=nh>0; m.instanceMatrix.needsUpdate=true;} for(const m of K.lo){m.count=nl; m.visible=nl>0; m.instanceMatrix.needsUpdate=true;}}}
@@ -177,8 +185,9 @@ async function liftModels(){ termModels().catch(e=>console.warn('terminal models
   try{const T=await gltfParts('lift/lift_tower.json'); const cy=T.nodes.cable_L?T.nodes.cable_L.position.y:11.95;
     const ims=instParts(T,_chairTw.length), m4=new THREE.Matrix4(), q=new THREE.Quaternion(), sc=new THREE.Vector3();
     _chairTw.forEach(([x,y,z,yaw,cab],i)=>{q.setFromAxisAngle(Y,yaw); sc.set(1,cab/cy,1); m4.compose(_rp.set(x,y,z),q,sc); ims.forEach(m=>m.setMatrixAt(i,m4));});
-    ims.forEach(m=>m.instanceMatrix.needsUpdate=true); if(window._chairTwProc)_chairTwProc.visible=false;}catch(e){console.warn('lift tower model not loaded',e);}
-  try{const C=await gltfParts('lift/lift_chair.json'); _chairModel=instParts(C,_chairs.count); _chairs.visible=false;}catch(e){console.warn('lift chair model not loaded',e);}
+    ims.forEach(m=>m.instanceMatrix.needsUpdate=true); if(window._chairTwProc)_chairTwProc.visible=false;
+    const mt=_chairTw.map((t,i)=>{const M=new THREE.Matrix4(); ims[0].getMatrixAt(i,M); return M;}); ims.forEach(m=>m.userData.mt=mt); window._twIms=ims;}catch(e){console.warn('lift tower model not loaded',e);}
+  try{const C=await gltfParts('lift/lift_chair.json'); _chairModel=instParts(C,_chairs.instanceMatrix.count); _chairs.visible=false;}catch(e){console.warn('lift chair model not loaded',e);}
 }
 // the haul rope is one loop: a chair climbs the up side, swings round the top bullwheel (a half circle of radius gap) onto the
 // down side, and round the bottom one back again. The rope runs level through each station at seat height (graded pads, 13_height PAD), so chairDip (59_lift_ride) is only a safety net (measured < 5 cm).
@@ -188,8 +197,12 @@ function liftArcPose(r,out){ // position on the half circle round a bullwheel; r
   _ra.addVectors(E,O).multiplyScalar(0.5); const ux=E.x-_ra.x, uz=E.z-_ra.z, fl=Math.hypot(E.x-F.x,E.z-F.z)||1, fx=(E.x-F.x)/fl, fz=(E.z-F.z)/fl, g=Math.hypot(ux,uz)||1;
   const th=Math.min(Math.PI,r.arc/g), c=Math.cos(th), sn=Math.sin(th);
   out.set(_ra.x+ux*c+fx*g*sn,E.y+(O.y-E.y)*th/Math.PI,_ra.z+uz*c+fz*g*sn); _rf.set(-ux*sn+fx*g*c,0,-uz*sn+fz*g*c).normalize(); return g*Math.PI;}
-function updateLifts(dt){ updateTerms(dt);
+function updateLifts(dt){ camera.updateMatrixWorld(); _lpm.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse); _lfr.setFromProjectionMatrix(_lpm); updateTerms(dt);
   let ic=0,ig=0,ir=0,irF=0; const spK=LIFTF.speed, LS=LIFTF.loadS;
+  // v30 draw only what can be seen: a chair is kept when it is inside the view (with a margin for the camera moving after this) and within LIFTF.drawFar,
+  // or close enough to throw a shadow into view; seated riders past LIFTF.riderFar (under a pixel) are left out. Instanced meshes are never culled by three,
+  // so every chair on the map used to be drawn twice (scene + shadow) wherever you were: ~3M triangles a frame.
+  const cp=camera.position, keep2=(Q.shadowR+25)**2, far2=LIFTF.drawFar**2, rf2=LIFTF.riderFar**2;
   riders.forEach(r=>{let sd=r.sd; const de=r.arc!=null?0:Math.min(r.s,sd.len-r.s), det=r.gond?1:0.3+0.7*THREE.MathUtils.smoothstep(de,4,22); // detachable grips slow the chair to walking pace at the terminals
     const v=Math.abs(r.speed)*spK*det*dt;
     if(r.arc!=null){ r.arc+=v; const L=liftArcPose(r,_rp); if(r.arc>=L){const over=r.arc-L, top=r.s>0, to=sd.other; r.arc=null; r.sd=sd=to; r.speed=-r.speed; r.s=top?to.len-over:over; if(!top)liftChairUp(r);}}
@@ -201,8 +214,9 @@ function updateLifts(dt){ updateTerms(dt);
       const A=sd.pts[k-1],B=sd.pts[k],u=(r.s-sd.cum[k-1])/Math.max(1e-6,sd.cum[k]-sd.cum[k-1]);
       _rp.copy(A).lerp(B,u); _rp.y-=chairDip(r); const fwd=r.speed>0?1:-1; _rq.setFromAxisAngle(Y,Math.atan2((B.x-A.x)*fwd,(B.z-A.z)*fwd)); }
     _rm.compose(_rp,_rq,_rs); if(r.player)liftSeat(r,_rp,_rq);
-    if(r.gond)_cabs.setMatrixAt(ig++,_rm); else {if(_chairModel)for(const m of _chairModel)m.setMatrixAt(ic,_rm); _chairs.setMatrixAt(ic++,_rm); for(const st of r.seats){const near=_rp.distanceToSquared(camera.position)<LIFTR.near*LIFTR.near, T=near?_rtop:_rtopF, L=near?_rlow:_rlowF, k=near?ir++:irF++; _rm2.makeTranslation(st.x,0,0).premultiply(_rm); T.setMatrixAt(k,_rm2); L.setMatrixAt(k,_rm2); if(T.instanceColor&&T.userData.c?.[k]!==st.col){T.setColorAt(k,_rcol.setHex(st.col)); (T.userData.c||(T.userData.c=[]))[k]=st.col; T.instanceColor.needsUpdate=true;}}}});
-  if(_chairModel)for(const m of _chairModel)m.instanceMatrix.needsUpdate=true;
-  _chairs.instanceMatrix.needsUpdate=_cabs.instanceMatrix.needsUpdate=true; _rtop.count=_rlow.count=ir; _rtopF.count=_rlowF.count=irF;
+    const d2=_rp.distanceToSquared(cp); if(!r.player&&d2>keep2){ if(d2>far2)return; _lsp.center.copy(_rp); _lsp.radius=6+0.02*Math.sqrt(d2); if(!_lfr.intersectsSphere(_lsp))return; }
+    if(r.gond)_cabs.setMatrixAt(ig++,_rm); else {if(_chairModel)for(const m of _chairModel)m.setMatrixAt(ic,_rm); _chairs.setMatrixAt(ic++,_rm); if(d2>rf2&&!r.player)return; for(const st of r.seats){const near=d2<LIFTR.near*LIFTR.near, T=near?_rtop:_rtopF, L=near?_rlow:_rlowF, k=near?ir++:irF++; _rm2.makeTranslation(st.x,0,0).premultiply(_rm); T.setMatrixAt(k,_rm2); L.setMatrixAt(k,_rm2); if(T.instanceColor&&T.userData.c?.[k]!==st.col){T.setColorAt(k,_rcol.setHex(st.col)); (T.userData.c||(T.userData.c=[]))[k]=st.col; T.instanceColor.needsUpdate=true;}}}});
+  if(_chairModel)for(const m of _chairModel){m.count=ic; m.instanceMatrix.needsUpdate=true;}
+  _chairs.count=ic; _cabs.count=ig; _chairs.instanceMatrix.needsUpdate=_cabs.instanceMatrix.needsUpdate=true; _rtop.count=_rlow.count=ir; _rtopF.count=_rlowF.count=irF;
   for(const m of [_rtop,_rlow,_rtopF,_rlowF])m.instanceMatrix.needsUpdate=true;
 }

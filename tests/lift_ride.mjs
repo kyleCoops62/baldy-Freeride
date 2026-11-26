@@ -12,7 +12,7 @@ function fn(file,name){const s=src(file), i=s.indexOf('function '+name+'('); if(
 const helpers=[fn('22_trees.js','rng'),fn('30_rider_model.js','roundBox'),fn('58_npc.js','npcAt'),fn('30_rider_model.js','ik'),'const _ik1=new THREE.Vector3(),_ik2=new THREE.Vector3();',src('31_rider_pose.js')].join('\n');
 const stubs=`globalThis.window=globalThis;
 const Hraw=(x,z)=>2000+0.32*z+3*Math.sin(x/40)*Math.cos(z/55), Hb=Hraw, RES=()=>0, H=(x,z)=>{const h=Hraw(x,z), w=padAt(x,z); return padCap(w?padTrim(h+(PAD.h-h)*w,h):h);}, fineSnow=()=>0, groundY=(x,z)=>H(x,z)-0.1, lonlat=(lat,lon)=>[lon,lat];
-const normalAt=(x,z,o)=>o.set(0,1,0), Y=new THREE.Vector3(0,1,0), scene={add(){}}, camera={position:new THREE.Vector3(0,2000,-60)};
+const normalAt=(x,z,o)=>o.set(0,1,0), Y=new THREE.Vector3(0,1,0), scene={add(){}}, camera=Object.assign(new THREE.PerspectiveCamera(60,16/9,0.1,20000),{}), Q={shadowR:90}; camera.position.set(0,2000,-60); // v30: a real camera (updateLifts culls chairs against its view)
 const LIFTS=[{n:'Test',c:'chair_lift',p:[[0,0],[0,150],[0,300],[0,450],[0,600],[0,750],[0,900]]},
              {n:'Back',c:'chair_lift',p:[[300,700],[300,500],[300,300],[300,100]]}]; // drawn top first
 const sysStore=(k,d)=>Object.assign({},d,{save(){}}), system=(id,o)=>{SYSC[id]=o;}, KEYACTS=[], kmTable=()=>{}, kmName=c=>c, KMAP={};
@@ -31,7 +31,7 @@ const out=[]; let fails=0; const ok=(name,pass,info)=>{out.push((pass?'PASS ':'F
 padBuild(); buildLifts(); liftInit();
 const chairs=riders.filter(r=>!r.gond), pos=chairs.map(()=>new THREE.Vector3()), last=chairs.map(()=>null);
 const m4=new THREE.Matrix4(), q=new THREE.Quaternion(), sc=new THREE.Vector3(), seen=chairs.map(()=>({up:0,down:0,arcs:0}));
-_chairs.setMatrixAt=(i,m)=>{m.decompose(pos[i],q,sc);};
+_chairs.setMatrixAt=(i,m)=>{m.decompose(pos[i],q,sc);}; Q.shadowR=1e7; // chairs are indexed by rider here, so keep every chair drawn (culling has its own checks below)
 const dt=1/60, LS=LIFTF.loadS; let maxJump=0, maxRatio=0, maxKink=0; const lastD=chairs.map(()=>null);
 const back=liftW.find(L=>L.n==='Back'); ok('lift drawn top-first is reversed so the up side climbs', back.p[0][1]<back.p[back.p.length-1][1], 'bottom z '+back.p[0][1]);
 for(const L of liftW){ const up=L.sides.find(s=>s.up); ok(L.n+': up side climbs', up.pts[up.pts.length-1].y>up.pts[0].y+50, 'rise '+(up.pts[up.pts.length-1].y-up.pts[0].y).toFixed(0)+' m');
@@ -128,6 +128,16 @@ liftUnseat(); ok('getting off puts skis and bindings back', rider.skis[1].positi
   rpSample((truth.length-1-truth.findIndex(t=>!t.on))/REPLAY.hz,sm); liftUnseat(); rpGhost(null);
   ok('replay: back on the snow the skis are under your feet again, and the chair is gone', rider.skis[1].position.distanceTo(V(0.13,0.005,0.04))<1e-6&&!RPG.chair.visible, '');
   liftClear();}
+// v30 culling: chairs out of view and past the shadow radius are not drawn (instanced meshes are never culled by three); chairs near you
+// always are (they can shadow the view), and seated riders past LIFTF.riderFar are left out
+{ Q.shadowR=90; delete _chairs.setMatrixAt; const nc=riders.filter(r=>!r.gond).length, c=riders[0].sd.pts[Math.floor(riders[0].sd.pts.length/2)];
+  camera.position.set(c.x+9000,c.y+50,c.z); camera.lookAt(c.x+20000,c.y+50,c.z); updateLifts(0);
+  ok('culling: chairs 9 km behind you are not drawn', _chairs.count===0&&_rtopF.count===0, _chairs.count+' of '+nc+' drawn');
+  camera.position.set(c.x+400,c.y+80,c.z); camera.lookAt(c.x,c.y,c.z); updateLifts(0); const seen=_chairs.count;
+  camera.lookAt(c.x+2000,c.y+80,c.z); updateLifts(0); const away=_chairs.count;
+  ok('culling: looking at the lift from 400 m draws its chairs, looking away draws fewer', seen>0&&away<seen, seen+' in view, '+away+' looking away');
+  camera.position.set(c.x+30,c.y+5,c.z); camera.lookAt(c.x+2000,c.y+5,c.z); updateLifts(0); let near=0; for(const r of riders)if(!r.gond){const P=new THREE.Vector3(); if(r.arc==null){let k=1;while(k<r.sd.cum.length-1&&r.sd.cum[k]<r.s)k++; P.copy(r.sd.pts[k-1]);} else liftArcPose(r,P); if(P.distanceTo(camera.position)<Q.shadowR)near++;}
+  ok('culling: chairs within the shadow radius are drawn even behind you', _chairs.count>=near, _chairs.count+' drawn, '+near+' within '+Q.shadowR+' m');}
 // OSM buildings at a lift terminal (25_towns stationClear): the station house on the terminal is dropped, a hut that clips the
 // housing slides just clear, one off the station is left as it is
 { const sq=(x0,z0,x1,z1)=>[[x0,z0],[x1,z0],[x1,z1],[x0,z1]];
