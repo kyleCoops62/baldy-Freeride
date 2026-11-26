@@ -26,7 +26,7 @@ function takeoff(kind){
   const isPop=kind==='pop';
   const windUp=-S.wind*FEEL.spinBase*FEEL.spin*SK.spin-S.lean*1.3*FEEL.spin*SK.spin, flipUp=S.fore*6.6*FEEL.flip*(0.6+0.4*SK.spin);
   if(late){S.spinV+=windUp; S.flipV=flipUp+S.flipV*0.3;}             // popped just after the lip: the coil releases now
-  else if(S.lipTO){S.spinV=(S.yawRate||0)*0.4; S.flipV=S.fore*1.6*FEEL.flip*(0.5+0.5*SK.spin); S.airAdd=0; S.airAddF=0; return;} // still holding: keep the coil for the late pop
+  else if(S.lipTO){S.spinV=(S.yawRate||0)*0.4; S.flipV=S.fore*1.6*FEEL.flip*(0.5+0.5*SK.spin); S.airAdd=0; S.airAddF=0; rotCapTO(); return;} // still holding: keep the coil for the late pop
   else if(kind==='pipe'){S.spinV=0; S.flipV=0;} // off the vert your carve doesn't spin you: wind up + pop at the coping (or air control) does
   else if(isPop){S.spinV=(S.yawRate||0)*0.7+windUp; S.flipV=flipUp;}
   else {S.spinV=(S.yawRate||0)*0.4-S.lean*0.7*FEEL.spin*SK.spin; S.flipV=S.fore*2.4*FEEL.flip*(0.5+0.5*SK.spin);}
@@ -36,10 +36,28 @@ function takeoff(kind){
   // true corks (cork7-style input, own feel): spin + S at the lip = cork (axis tips back), spin + W = bio (axis tips forward);
   // the spin axis leans over mid-air and stands back up for the landing, so every 180 lands on your feet
   S.cork=0; if(FEEL.corkTilt>0&&Math.abs(input.lean)>0.35&&Math.abs(input.fore)>0.35&&(isPop||S.lipTO||kind==='lip')){S.cork=input.fore<0?1:-1; S.flipV=0;}
+  rotCapTO();
   S.wind=0; S.airAdd=0; S.airAddF=0;
   if(Math.abs(S.butterRot)>0.01)endButter();
 }
-function land(){
+// v29 realistic rotation (Kyle 11-26: "slow down the rotations ... too unreal and arcady, make it realistic with the physics"):
+// the angular momentum you leave the lip with is limited by what a real pop can give (FEEL.spinMax / flipMax, °/s with the body open),
+// a soft limit so a small wind-up still scales; in the air only your body shape changes the rate (tuck = faster, open = slower)
+function softCap(v,m){const r=Math.abs(v)/m; return v/Math.pow(1+r*r*r*r,0.25);}
+function rotCap(flip){const k=Math.pow(Math.max(0.3,flip?0.6+0.4*SK.spin:SK.spin),FEEL.skiSpinK); return (flip?FEEL.flipMax*FEEL.flip:FEEL.spinMax*FEEL.spin)*Math.PI/180*k;}
+function rotCapTO(){S.spinV=softCap(S.spinV,rotCap(0)); S.flipV=softCap(S.flipV,rotCap(1)); S.shS=1; S.shF=1;}
+// landing assist the way a real rider times a spin: pick the next clean finish (a 180 for spins, a full turn for flips) that tucking or
+// opening up can reach, ease the body shape (sh: <1 tucked, >1 open) toward it, and only nudge the momentum itself for what the body can't make
+function rotPace(ang,L,I0,sh,tl,step,lo,dt,Lmax){const out=_rotP; out.sh=sh; out.L=L; const base=Math.abs(L)/I0, s=Math.sign(L)||Math.sign(ang)||1, a=ang*s, hi=1+FEEL.openUp;
+  const proj=a+base/sh*tl, n0=Math.max(0,Math.floor(proj/step)); let bt=0, bc=1e9, bsh=1;
+  for(let n=n0;n<=n0+1;n++){const tgt=n*step; if(tgt<=a+0.01)continue; const need=(tgt-a)/tl, shN=base/need, ok=shN>=lo&&shN<=hi, Lreq=need*I0*Math.min(hi,Math.max(lo,shN));
+    const c=(ok?0:10)+(Lreq>Math.max(Lmax,Math.abs(L))*1.02?20:0)+Math.abs(Math.log(shN))-(n>n0?0.05:0); if(c<bc){bc=c;bt=need;bsh=shN;}}
+  if(bc>=1e9)return out;
+  const shT=Math.min(hi,Math.max(lo,bsh)), ka=Math.min(1,FEEL.assist/0.45); out.sh=sh+(shT-sh)*Math.min(1,dt/FEEL.bodyTime*ka);
+  if(bsh<lo||bsh>hi){const k=Math.min(1,FEEL.assist*2.2*dt), Lt=Math.min(bt*I0*out.sh,Math.max(Lmax,Math.abs(L))); out.L=L+(s*Lt-L)*k;} // never more momentum than a real pop gives
+  return out;}
+const _rotP={sh:1,L:0};
+function land(){ S.shS=1; S.shF=1;
   S.pipeLast=S.pipeAir; S.pipeAir=null; S.pipeZ=pipeKeep(pipeAt(S.pos.x,S.pos.z));
   normalAt(S.pos.x,S.pos.z,n,Math.max(FEEL.foot,1.2));
   const vn=S.vel.dot(n); let impact=-vn; S.vel.addScaledVector(n,-vn);
