@@ -50,7 +50,7 @@ function fluidBody(dt){
   const swT=S.ground?-(S.yawRate||0)*speed*0.004*(1+2.2*L):(S.flipR||0)*0.05;
   [B.sw,B.swv]=spr(B.sw,B.swv,THREE.MathUtils.clamp(swT,-0.35-0.1*L,0.35+0.1*L),k*0.6*Lk,d*0.6*(1-0.3*Math.min(1,L)));
   // arms float up and out in the air, and out to the sides to catch your balance on a sketchy landing
-  const arT=B.air*0.7*(1-0.5*(B.tk||0))+(S.wobT>0?0.8:0)+Math.min(0.4,S.overT*0.6)+L*0.22*Math.min(1,Math.abs(S.yawRate||0)/1.5); // arms ride out a little through each turn
+  const arT=B.air*0.7*(1-0.8*(B.tk||0))+(S.wobT>0?0.8:0)+Math.min(0.4,S.overT*0.6)+L*0.22*Math.min(1,Math.abs(S.yawRate||0)/1.5); // arms ride out a little through each turn
   [B.ar,B.arv]=spr(B.ar,B.arv,arT,k*0.5*Lk,d*(1-0.25*Math.min(1,L)));
   B.wob=S.wobT>0?S.wobT:0; B.ang=FEEL.angul; B.L=L; B.pole=S.poleT>0?1-S.poleT/0.85:-1; B.t=performance.now()/1000;
   // turn pole plant: the new inside hand taps the snow as you roll onto the new edges

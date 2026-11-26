@@ -7,8 +7,8 @@
 // a multiple of 360 and T ends exactly upright (the old step-by-step spin x flip ended tilted: rodeos and misties landed 60° sideways).
 // Body: shoulders and head lead the spin, knees come up, the hands wrap or grab the shins in a flip tuck, the head finds the landing in the last
 // half second and the body opens up (legs reach, arms out, grab let go). The drawn body turns about its middle, not about the feet (airPivot).
-const TRK_DEF={offAxis:35,corkSide:60,corkOpen:0.85,pivot:1,pivotH:0.9,tuck:1,headLead:1,shLead:1,armWrap:1,flipArms:1,spot:1,open:1,coil:1,throwT:0.2,grabRelease:0.16,spring:14};
-const TRK=sysStore('baldy.airtricks',TRK_DEF);
+const TRK_DEF={offAxis:35,corkSide:60,corkOpen:0.85,pivot:1,pivotH:0.9,tuck:1,headLead:1,shLead:1,armWrap:1,flipArms:1,spot:1,open:1,coil:1,throwT:0.2,grabRelease:0.16,spring:14,shape:1,freeArm:1};
+const TRK=sysStore('baldy.airtricks',TRK_DEF); const trkSync=()=>{if(typeof POSE_FREEARM!=='undefined')POSE_FREEARM=TRK.freeArm;}; trkSync();
 system('airtricks',{step:9,name:'Air tricks: off-axis rotation + trick body',status:'live',live:true,
   settings:[['offAxis','Rodeos and misties: how far the flip axis leans toward your lead shoulder when you also spin (°, 0 = plain flip + spin)',0,60,1],
     ['corkSide','Corks: how far to the lead side (vs back or forward) you lie over (°, 90 = straight sideways)',0,90,1],
@@ -25,8 +25,10 @@ system('airtricks',{step:9,name:'Air tricks: off-axis rotation + trick body',sta
     ['coil','Wind-up: shoulders coil against the skis while you crouch and lean',0,2,0.05],
     ['throwT','Take-off throw: how long the arms and head whip into the spin (s)',0.05,0.5,0.01],
     ['grabRelease','Grabs: let go this long before touchdown (s)',0,0.5,0.01],
-    ['spring','Trick body: how fast the body moves into each shape (higher = snappier)',4,30,0.5]]
-   .map(([k,lab,mn,mx,st])=>({g:'Air tricks',lab,mn,mx,st,get:()=>TRK[k],set:v=>{TRK[k]=v;TRK.save();},def:TRK_DEF[k]}))});
+    ['spring','Trick body: how fast the body moves into each shape (higher = snappier)',4,30,0.5],
+    ['freeArm','Grabs: the free arm hangs relaxed with the elbow bent (0 = held straight out to the side)',0,1,0.05],
+    ['shape','Trick body shows the timing: pulls in tighter to speed a spin or flip up, opens arms and legs to slow it (0 = off)',0,2,0.05]]
+   .map(([k,lab,mn,mx,st])=>({g:'Air tricks',lab,mn,mx,st,get:()=>TRK[k],set:v=>{TRK[k]=v;TRK.save(); trkSync();},def:TRK_DEF[k]}))});
 
 // ---- rotation ----
 const _tkK=new THREE.Vector3(), _tkQ=new THREE.Quaternion(), _tkQ2=new THREE.Quaternion(), _tkI=new THREE.Quaternion();
@@ -57,6 +59,10 @@ function airBody(B,dt){const h=Math.min(dt,1/30), air=!S.ground&&!S.crashed&&!S.
   const rot=air&&S.airT>0.04?Math.max(sp,fl,ck,S.cork?0.8:0):0;
   const op=air?_sm(1-(tl-0.12)/0.3):0, spot=air&&S.airT>0.3?_sm(1-(tl-0.18)/0.32):0, thr=air?Math.max(0,1-S.airT/TRK.throwT):0;
   const w=TRK.spring; abSpr(B,'tk',rot*(1-0.85*op),w*0.8,h); const tk=Math.max(0,Math.min(1,B.tk));
+  // the landing assist times the rotation with the body's shape (S.shS/S.shF <1 tucked tighter, >1 opened up, 38_physics rotPace): show it
+  const shMin=air?Math.min(S.shS||1,S.shF||1):1, shMax=air?Math.max(S.shS||1,S.shF||1):1;
+  abSpr(B,'shT',TRK.shape*Math.max(0,Math.min(1,(1-shMin)/0.22)),w,h); abSpr(B,'shO',TRK.shape*Math.max(0,Math.min(1,(shMax-1)/Math.max(0.05,FEEL.openUp||0.2))),w,h);
+  const shT=Math.max(0,B.shT), shO=Math.max(0,B.shO);
   // head: leads the spin (and further in a cork, looking back under the lead shoulder); back for backflips and rodeos, chin down for front flips and misties
   abSpr(B,'hy',sg*TRK.headLead*(0.55*sp+0.2*ck+0.25*thr*sp)*tk,w*1.2,h);
   abSpr(B,'hp',TRK.headLead*((fd<0?-0.55*(1-0.5*_sm(S.airT/0.5)):0.5)*fl+(S.cork>0?-0.25:S.cork<0?0.3:0)*ck)*tk,w,h);
@@ -65,9 +71,9 @@ function airBody(B,dt){const h=Math.min(dt,1/30), air=!S.ground&&!S.crashed&&!S.
   abSpr(B,'atp',(fl*(fd>0?0.45:0.25-0.45*thr)+(S.cork<0?0.25:S.cork>0?-0.05:0)*ck)*tk,w,h);
   abSpr(B,'atr',-sg*0.38*ck*tk,w,h);
   // arms: wrap into the spin (lead arm back, trailing arm across the chest), whipped hardest at take-off; hands to the shins in a flip tuck
-  abSpr(B,'aw',sg*TRK.armWrap*(0.75*sp*(1-0.6*fl)+0.45*thr*sp)*tk,w*1.3,h);
-  abSpr(B,'at',TRK.flipArms*fl*0.9*tk*(S.grabAmt>0.1?0:1),w,h);
-  abSpr(B,'opA',TRK.open*op*(air&&S.airT>0.35?1:0),w*1.2,h);
+  abSpr(B,'aw',sg*TRK.armWrap*(0.75*sp*(1-0.6*fl)*(1+0.35*shT-0.6*shO)+0.45*thr*sp)*tk,w*1.3,h);
+  abSpr(B,'at',TRK.flipArms*fl*Math.min(1,0.9+0.3*shT-0.5*shO)*tk*(S.grabAmt>0.1?0:1),w,h);
+  abSpr(B,'opA',TRK.open*Math.max(op,0.3*shO)*(air&&S.airT>0.35?1:0),w*1.2,h);
   // looking for the landing: a direction below the line of travel, in the rider's own frame (poseRider turns the head toward it, within the neck's reach)
   B.spW=TRK.spot*spot*(air?1:0); if(B.spW>0){const vh=Math.hypot(S.vel.x,S.vel.z)||1; (B.spD||(B.spD=new THREE.Vector3())).set(S.vel.x/vh*0.8,-0.6,S.vel.z/vh*0.8).applyQuaternion(_abQ.copy(skier.quaternion).invert());}
   // grabs let go just before touchdown
@@ -75,7 +81,7 @@ function airBody(B,dt){const h=Math.min(dt,1/30), air=!S.ground&&!S.crashed&&!S.
   // shoulder lead in the air (40_body_pose twist target) and the wind-up coil on the snow: shoulders turn against the spin you are loading
   B.twA=sg*TRK.shLead*(0.42*sp+0.12*ck+0.2*thr*sp)*tk*(1-op);
   B.coil=S.ground&&input.crouch&&!S.crashed?TRK.coil*0.5*Math.max(-1,Math.min(1,S.wind||0)):0;
-  return TRK.tuck*tk*(0.18*sp+0.4*fl+0.3*ck)*(1-op);}
+  return TRK.tuck*tk*((0.18*sp+0.4*fl+0.3*ck)*(1-0.7*shO)+0.22*shT*Math.max(sp,fl,ck))*(1-op);}
 // the drawn body turns about its middle (pelvis + a little), not the feet: offset the skier so that point follows the untricked body
 function airPivot(B,c){B.pvx=B.pvy=B.pvz=0; if(S.ground||S.crashed||S.rail||!(TRK.pivot>0))return; const tl=Math.max(0,S.tLand||1);
   const w=TRK.pivot*_sm(S.airT/0.12)*_sm((tl-0.03)/0.2); if(w<=0)return;

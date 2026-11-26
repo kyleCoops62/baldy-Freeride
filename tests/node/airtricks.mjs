@@ -4,7 +4,25 @@
 // Per trick: awarded name, crash, peak body tilt off vertical, where the head went at the peak (lateral vs back/forward, rider's takeoff frame),
 // how far the hips stray from their own smooth arc (rotation about the centre of mass, not the feet), head lead into the spin, spotting
 // (head facing the landing in the last 0.3 s), opening up (tuck, arms, grab, tilt to the snow in the last 0.12 s), and ski penetration after touchdown.
-export default async G=>{const S=G.S,I=G.input,T=G.THREE; G.start('park'); globalThis.__hold=true; let why='',last=''; G.BUS.on('crash',e=>why=e.why); G.BUS.on('trick',e=>last=e.name);
+export default async G=>{const S=G.S,I=G.input,T=G.THREE;
+ const fs=await import('fs'), path=await import('path'), DUMP=process.env.DUMP;
+ if(DUMP&&G.loadMixamo){ // the Blender rider, as in the game (data: URIs and relative URLs need a little help in Node)
+  globalThis.ProgressEvent=globalThis.ProgressEvent||class extends Event{constructor(t,o){super(t);Object.assign(this,o);}};
+  const R0=globalThis.Request; globalThis.Request=class extends R0{constructor(u,o){super(typeof u==='string'?new URL(u,'http://localhost/'):u,o);}};
+  const f0=globalThis.fetch; globalThis.fetch=(u,o)=>{u=u&&u.url?u.url:String(u); if(u.startsWith('data:')){const i=u.indexOf(','); return Promise.resolve(new Response(Buffer.from(u.slice(i+1),'base64')));} return f0(u,o);};
+  await Promise.race([G.loadMixamo(),new Promise(r=>setTimeout(r,60000))]);}
+ const W=new T.Vector3();
+ const skinned=(m,i,o)=>{o.fromBufferAttribute(m.geometry.attributes.position,i); m.applyBoneTransform(i,o); return o.applyMatrix4(m.matrixWorld);};
+ // .ply of everything visible on the rider and skis (world space, centred on the hips), colours = material x vertex colour, for tools/blender/render_pose.py
+ const dumpPly=(dir,ctr)=>{fs.mkdirSync(dir,{recursive:true}); let k=0; G.skier.updateMatrixWorld(true);
+  G.skier.traverse(o=>{if(!o.isMesh||!o.geometry||!o.geometry.attributes.position)return; for(let p=o;p;p=p.parent)if(!p.visible)return;
+   const g=o.geometry, P=g.attributes.position, C=g.attributes.color, mat=Array.isArray(o.material)?o.material[0]:o.material; if(!mat||!mat.color||mat.transparent&&mat.opacity<0.3)return;
+   const col=mat.color, n=P.count, idx=g.index?g.index.array:null, nt=Math.floor((idx?(g.drawRange&&g.drawRange.count<idx.length?g.drawRange.count:idx.length):n)/3); if(n>200000)return;
+   const vs=[]; for(let i=0;i<n;i++){if(o.isSkinnedMesh)skinned(o,i,W);else W.fromBufferAttribute(P,i).applyMatrix4(o.matrixWorld); W.sub(ctr);
+    vs.push(`${W.x.toFixed(4)} ${W.y.toFixed(4)} ${W.z.toFixed(4)} ${Math.round(255*Math.min(1,col.r*(C?C.getX(i):1)))} ${Math.round(255*Math.min(1,col.g*(C?C.getY(i):1)))} ${Math.round(255*Math.min(1,col.b*(C?C.getZ(i):1)))}`);}
+   const f_=[]; for(let t=0;t<nt;t++){const a=idx?idx[3*t]:3*t,b=idx?idx[3*t+1]:3*t+1,c=idx?idx[3*t+2]:3*t+2; f_.push(`3 ${a} ${b} ${c}`);}
+   fs.writeFileSync(path.join(dir,`${String(k++).padStart(3,'0')}_${(o.name||'part').replace(/\W/g,'')}_r${Math.round((mat.roughness??0.6)*100)}.ply`),
+    `ply\nformat ascii 1.0\nelement vertex ${n}\nproperty float x\nproperty float y\nproperty float z\nproperty uchar red\nproperty uchar green\nproperty uchar blue\nelement face ${nt}\nproperty list uchar int vertex_indices\nend_header\n${vs.join('\n')}\n${f_.join('\n')}\n`);});}; G.start('park'); globalThis.__hold=true; let why='',last=''; G.BUS.on('crash',e=>why=e.why); G.BUS.on('trick',e=>last=e.name);
  const V=new T.Vector3(), V2=new T.Vector3(), Q=new T.Quaternion(), R=G.rider;
  // trick inputs, by distance r to the lip (m, <0 = run-in) and airborne: wind = crouch+lean on the run-in, lip = what you hold as you leave, air = in the air
  const TR={
@@ -47,7 +65,9 @@ export default async G=>{const S=G.S,I=G.input,T=G.THREE; G.start('park'); globa
      // spotting: in the last 0.3 s the face points toward the landing (horizontal angle between the face and the line of travel)
      const tl=S.tLand||1; if(tl<0.3&&tl>0.05){const hf=new T.Vector3(0,0,1).applyQuaternion((R.mix?R.mix.b.Head:R.headG).getWorldQuaternion(new T.Quaternion())); const vh=Math.hypot(S.vel.x,S.vel.z); const a=Math.acos(Math.max(-1,Math.min(1,(hf.x*S.vel.x+hf.z*S.vel.z)/(Math.hypot(hf.x,hf.z)*vh+1e-6))))*57.3; spotE.push(a);}
      if(tl<0.12&&openC==null){const B=S.fluid||{}; const e=1.2,lx=S.landX,lz=S.landZ, nn=new T.Vector3(-(G.H(lx+e,lz)-G.H(lx-e,lz))/(2*e),1,-(G.H(lx,lz+e)-G.H(lx,lz-e))/(2*e)).normalize(); openC={c:B.c,ar:B.ar,grab:S.grabVis??S.grabAmt,tilt:Math.acos(Math.max(-1,Math.min(1,up.dot(nn))))*57.3};}
-     if(process.env.DUMP&&i%Math.round(240*0.05)===0)frames.push(air);}
+     if(process.env.VERBOSE&&i%24===0)console.log(`  t ${air.toFixed(2)} tl ${(S.tLand||0).toFixed(2)} grab ${(S.grabAmt||0).toFixed(2)} vis ${(S.grabVis||0).toFixed(2)} ${S.grab?S.grab.type||S.grab:''}/${S.airGrab||''} c ${((S.fluid||{}).c||0).toFixed(2)} tk ${((S.fluid||{}).tk||0).toFixed(2)} shT ${((S.fluid||{}).shT||0).toFixed(2)} shO ${((S.fluid||{}).shO||0).toFixed(2)} spinR ${(S.spinR||0).toFixed(1)}`);
+     if(DUMP){const nf=+process.env.FRAMES||8, tot=air+Math.max(0,S.tLand||0), want=frames.length/(nf-1)*tot; if(frames.length<nf&&air>=want-1e-9){frames.push(air);
+       dumpPly(path.join(DUMP,`${kn}_${tn}`,String(frames.length).padStart(2,'0')),hipW());}}}
    if(!g0&&S.ground&&to!=null&&air>0.2&&ld==null){ld={u}; after=0;}
    if(after>=0){after+=dt; if(after<0.6&&!S.crashed){for(const m of G.rider.skis){const a=m.geometry.attributes.position; for(let j=0;j<a.count;j+=Math.max(1,Math.floor(a.count/80))){V.fromBufferAttribute(a,j).applyMatrix4(m.matrixWorld); pen=Math.max(pen,G.H(V.x,V.z)+0.02-V.y);}}} if(after>1.2)break;}
   }

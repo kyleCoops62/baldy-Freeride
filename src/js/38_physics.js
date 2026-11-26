@@ -205,7 +205,7 @@ function step(dt){
       const tl=S.tLand;
       if(tl>0.12&&tl<4){
         if(Math.abs(spinR)>1.2||Math.abs(S.spin)>1){const r=rotPace(S.spin,S.spinV,I0s,S.shS||1,tl,Math.PI,(1-FEEL.tuckSpin)/I0s,dt,LsM); S.shS=r.sh; S.spinV=r.L;}
-        if(Math.abs(flipR)>1.2||Math.abs(S.flip)>1.2){const r=rotPace(S.flip,S.flipV,I0f,S.shF||1,Math.max(0.08,tl-0.14*TRK.open),2*Math.PI,(1-FEEL.tuckFlip)/I0f,dt,LfM); S.shF=r.sh; S.flipV=r.L;} // the flip finishes a beat early so the rider opens up and sees the landing (53_air_tricks)
+        if(Math.abs(flipR)>1.2||Math.abs(S.flip)>1.2){const r=rotPace(S.flip,S.flipV,I0f,S.shF||1,tl,2*Math.PI,(1-FEEL.tuckFlip)/I0f,dt,LfM); S.shF=r.sh; S.flipV=r.L;}
       }
       airFollowStep();
       // spotting: in the last moment you see the landing and your body pulls into line with the slope
