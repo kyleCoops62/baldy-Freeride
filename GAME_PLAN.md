@@ -147,7 +147,7 @@ v12: no edge catch, easier flips (flipUp 5.4), cliff zones red fill on maps. M1 
 - no roads (car drives on terrain)
 - (boot prints fixed v24) knees a bit bent walking
 - (fixed 11-25, Mac) Ultra steady 60: carving 60/56.5, helmet cam 60/56.4, park jump 59.9/46 (AO 4x cheaper, teleport shader stall gone); re-verify once the Mac is on power
-- (fixed v26g) skis sank ~5 cm under the drawn snow; small spine snaps linking turns (Mac test)
+- (fixed v26g) skis sank ~5 cm under the drawn snow; (checked v26j) linking turns on the snow has no snaps (tests/snap.js: twist peak/median 1.8, root 6 rad/s at the edge change); the snap was the body squaring up after an air landed off-rotation (15 rad/s), now eased (FEEL.landAlign 11, was 22)
 - snow sticking on rider not built
 - open-loop lane test (A/D every 0.6 s even in the air) now spins in long airs on the green/rollers lanes and lands sideways: real input wiggled mid-air spins you now
 - character realism (connected look): next pass
