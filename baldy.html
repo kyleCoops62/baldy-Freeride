@@ -1319,10 +1319,81 @@ function setQuality(k){QK=k;Q=QUALITY[k];if(typeof DR!=='undefined')DR.pr=0;try{
   renderer.setPixelRatio(Math.min(devicePixelRatio,Q.pr));
   sun.shadow.mapSize.set(Q.shadow,Q.shadow); if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null;}
   sc.left=-Q.shadowR;sc.right=Q.shadowR;sc.top=Q.shadowR;sc.bottom=-Q.shadowR;sc.updateProjectionMatrix();
-  scene.fog.far=Q.fog*TER.view; resize(); setupPost(); if(typeof updateChunks==='function')updateChunks(1,camera.position.x,camera.position.z,true);}
+  scene.fog.far=Q.fog*TER.view; resize(); setupPost(); if(typeof updateChunks==='function')updateChunks(1,camera.position.x,camera.position.z,true); try{farShadowSetup();}catch(e){}}
 function resize(){const w=innerWidth,h=innerHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();if(composer){composer.setPixelRatio(renderer.getPixelRatio());composer.setSize(w,h);}}
 addEventListener('resize',resize); resize(); setupPost();
 
+// ---------- far shadows (v34, audit item 7) ----------
+// The sun's own shadow map covers only the ground near you (Q.shadowR, 90 m on Ultra), so past that the mountain was lit flat: no ridge
+// shadows across a valley at the end of the day, no trees standing out on the far slopes. A second, wide shadow map (FARSH, about ±1.1 km on
+// Ultra) fills in everything past the near one: it is drawn from a small scene of its own (a coarse cast of the terrain plus one cheap cone
+// per tree, sharing the forest's own tree positions), only when you have moved a good way, the sun has moved, or every few seconds, so on
+// most frames it costs one extra shadow lookup on far pixels. The near shadow keeps all its detail; the two blend at the near map's edge.
+// How: a second directional light (sunFar) with no light of its own casts the far map, and three's light loop is patched (below, before
+// anything compiles) so the sun reads the near map up close and the far map further out. Only a scene with exactly two shadow-casting sun
+// lights takes the far path, so every other scene (the heli map, the menu preview) is untouched.
+const FARSH_DEF={on:1,dist:1,every:20,terrain:1,trees:1,move:0.2};
+const FARSH=sysStore('baldy.farshadow',FARSH_DEF);
+const FARQ={low:{map:0,R:0},medium:{map:2048,R:700},high:{map:4096,R:900},ultra:{map:4096,R:1100}};
+{const L=THREE.ShaderChunk.lights_fragment_begin;
+  const OLD="\t\tdirectionalLightShadow = directionalLightShadows[ i ];\n\t\tdirectLight.color *= ( directLight.visible && receiveShadow ) ? getShadow( directionalShadowMap[ i ], directionalLightShadow.shadowMapSize, directionalLightShadow.shadowBias, directionalLightShadow.shadowRadius, vDirectionalShadowCoord[ i ] ) : 1.0;\n";
+  const NEW=`		#if NUM_DIR_LIGHT_SHADOWS == 2 && UNROLLED_LOOP_INDEX == 1
+		/* far sun (16b_far_shadow): no light of its own; its map is read in the sun's own pass */
+		#elif NUM_DIR_LIGHT_SHADOWS == 2 && UNROLLED_LOOP_INDEX == 0
+		directionalLightShadow = directionalLightShadows[ i ];
+		if ( directLight.visible && receiveShadow ) {
+			vec3 fsN = vDirectionalShadowCoord[ 0 ].xyz / vDirectionalShadowCoord[ 0 ].w;
+			float fsE = min( min( fsN.x, 1.0 - fsN.x ), min( fsN.y, 1.0 - fsN.y ) );
+			float fsW = ( fsN.z > 1.0 || fsN.z < 0.0 ) ? 1.0 : 1.0 - smoothstep( 0.03, 0.14, fsE );
+			float fsA = fsW < 1.0 ? getShadow( directionalShadowMap[ 0 ], directionalLightShadow.shadowMapSize, directionalLightShadow.shadowBias, directionalLightShadow.shadowRadius, vDirectionalShadowCoord[ 0 ] ) : 1.0;
+			float fsB = fsW > 0.0 ? getShadow( directionalShadowMap[ 1 ], directionalLightShadows[ 1 ].shadowMapSize, directionalLightShadows[ 1 ].shadowBias, directionalLightShadows[ 1 ].shadowRadius, vDirectionalShadowCoord[ 1 ] ) : 1.0;
+			directLight.color *= mix( fsA, fsB, fsW );
+		}
+		#else
+${OLD}		#endif
+`;
+  FARSH.patched=L.includes(OLD); if(FARSH.patched)THREE.ShaderChunk.lights_fragment_begin=L.replace(OLD,NEW); else console.warn('far shadows: three light loop changed, far shadows off');}
+const sunFar=new THREE.DirectionalLight(0xffffff,0); sunFar.name='sunFar';
+const FS={scene:new THREE.Scene(),c:new THREE.Vector3(1e9,0,1e9),dir:new THREE.Vector3(),R:0,map:0,t:0,updates:0,job:null,terr:null,trees:new Map(),treeN:0,cones:0,ms:0,want:false,chunkN:-1};
+FS.mat=new THREE.MeshBasicMaterial({color:0}); FS.mat.shadowSide=THREE.DoubleSide; /* the terrain cast is a single sheet seen from above */ FS.scene.matrixWorldAutoUpdate=true;
+// the size and resolution follow the quality setting; low quality has none
+function farShadowSetup(){const q=FARQ[QK]||FARQ.high, on=FARSH.on>0&&FARSH.patched&&q.map>0;
+  if(!sunFar.parent){scene.add(sunFar); scene.add(sunFar.target);} sunFar.visible=on; sunFar.castShadow=on; if(!on){FS.R=0; return;}
+  const R=Math.round(q.R*FARSH.dist), sh=sunFar.shadow; if(FS.map!==q.map){sh.mapSize.set(q.map,q.map); if(sh.map){sh.map.dispose(); sh.map=null;} FS.map=q.map;}
+  sh.autoUpdate=false; sh.radius=2; sh.bias=-0.0001; sh.normalBias=0.6*R/1100*4096/q.map; const c=sh.camera; c.left=-R; c.right=R; c.top=R; c.bottom=-R; c.near=10; c.far=8000; c.updateProjectionMatrix();
+  if(FS.R!==R){FS.R=R; FS.c.set(1e9,0,1e9);} FS.want=true;
+  /* until the first real draw, give the shader an empty (all lit) far map rather than none */
+  if(!sh.map){sunFar.updateMatrixWorld(); sunFar.target.updateMatrixWorld(); sh.needsUpdate=true; try{renderer.shadowMap.render([sunFar],FS.scene,camera);}catch(e){} sh.needsUpdate=false;}}
+// the terrain's cast: a coarse height grid (built over a few frames so it never stutters), dropped 1 m so it never shades the snow it copies
+const FS_N=160;
+function fsTerrainStart(cx,cz){const R=FS.R, n=FS_N, P=new Float32Array((n+1)*(n+1)); FS.job={cx,cz,R,n,P,row:0};}
+function fsTerrainStep(budget){const J=FS.job; if(!J)return true; const t0=performance.now(), n=J.n, st=2*J.R/n;
+  while(J.row<=n&&performance.now()-t0<budget){const z=J.cz-J.R+J.row*st; for(let i=0;i<=n;i++){const x=J.cx-J.R+i*st, h=H(x,z); J.P[J.row*(n+1)+i]=Number.isFinite(h)?h-1:-1e4;} J.row++;}
+  if(J.row<=n)return false;
+  if(!FS.terr){const g=new THREE.PlaneGeometry(2,2,n,n); g.rotateX(-Math.PI/2); FS.terr=new THREE.Mesh(g,FS.mat); FS.terr.castShadow=true; FS.terr.frustumCulled=false; FS.scene.add(FS.terr);}
+  const g=FS.terr.geometry, A=g.attributes.position; for(let k=0;k<A.count;k++){const i=k%(n+1), j=Math.floor(k/(n+1)); A.setXYZ(k,-J.R+i*st,J.P[j*(n+1)+i],-J.R+j*st);} A.needsUpdate=true;
+  FS.terr.position.set(J.cx,0,J.cz); FS.terr.updateMatrixWorld(true); FS.jobC=[J.cx,J.cz]; FS.job=null; return true;}
+// trees: one cheap cone per tree, using each forest chunk's own instance matrices (no copies), only the chunks inside the far map
+function fsTrees(cx,cz){if(typeof chunks==='undefined')return; const R=FS.R+CH, seen=new Set(); let n=0;
+  for(const c of chunks){const src=c.vlo||c.lo; for(const [m,key] of [[src,'m'],[c.cw,'cw']]){if(!m||!m.instanceMatrix)continue; const id=m.uuid; seen.add(id);
+      let p=FS.trees.get(id); if(!p){p=new THREE.InstancedMesh(src?src.geometry:m.geometry,FS.mat,m.count); p.instanceMatrix=m.instanceMatrix; p.castShadow=true; p.frustumCulled=false; p.matrixAutoUpdate=false; FS.scene.add(p); FS.trees.set(id,p);}
+      p.count=m.count; p.visible=FARSH.trees>0&&Math.abs(c.x-cx)<R&&Math.abs(c.z-cz)<R; if(p.visible)n+=p.count;}}
+  for(const [id,p] of FS.trees)if(!seen.has(id)){FS.scene.remove(p); FS.trees.delete(id);} FS.cones=n;}
+// draw the far map now, from its own scene, centred on (cx,cz)
+const _fsV=new THREE.Vector3();
+function fsDraw(cx,cz){const t0=performance.now(); const y=H(cx,cz); sunFar.target.position.set(cx,Number.isFinite(y)?y:0,cz); sunFar.position.copy(sunFar.target.position).addScaledVector(SUNDIR,4000);
+  sunFar.updateMatrixWorld(); sunFar.target.updateMatrixWorld(); FS.dir.copy(SUNDIR); FS.c.set(cx,0,cz);
+  if(FS.terr)FS.terr.visible=FARSH.terrain>0; fsTrees(cx,cz); FS.scene.updateMatrixWorld();
+  sunFar.shadow.needsUpdate=true; try{renderer.shadowMap.render([sunFar],FS.scene,camera);}catch(e){console.warn('far shadow',e);} sunFar.shadow.needsUpdate=false;
+  FS.updates++; FS.t=0; FS.ms=performance.now()-t0; FS.chunkN=typeof chunks!=='undefined'?chunks.length:0;}
+// each frame: is the far map still right for where you are and where the sun is? (centre = the near shadow's centre)
+function farShadowFrame(dt){if(!(FS.R>0)||!sunFar.castShadow)return; FS.t+=dt; const T=sun.target.position, R=FS.R;
+  const moved=Math.hypot(T.x-FS.c.x,T.z-FS.c.z)>R*FARSH.move, sunMoved=FS.dir.dot(SUNDIR)<0.99998, old=FARSH.every>0&&FS.t>FARSH.every;
+  if(FS.job){if(fsTerrainStep(2))fsDraw(FS.jobC[0],FS.jobC[1]); return;}
+  if(moved||FS.want){FS.want=false; if(FARSH.terrain>0){fsTerrainStart(T.x,T.z); if(moved&&FS.c.x>1e8)while(!fsTerrainStep(50)){} if(!FS.job)fsDraw(T.x,T.z);} else fsDraw(T.x,T.z); return;}
+  if(sunMoved||old)fsDraw(FS.c.x,FS.c.z);}
+farShadowSetup();
+// settings live in 50c_far_shadow_system.js (system() is defined in 50_systems)
 // ---------- DOLLAR MOUNTAIN: Sun Valley's park hill, part of the open world (real 1 m lidar, real runs, lifts and lodge from OSM) ----------
 // Terrain + grooming: world/dollar_* (tools/world/make_region.mjs + make_dollar.mjs). Runs: OSM pistes (dollarRegionLines).
 // Lifts: OSM aerialways (Dollar, Half Dollar, Quarter Dollar, Elkhorn, the carpets) joined to LIFTS here. Lodge + base village: world/osm.json buildings (25_towns).
@@ -4410,6 +4481,16 @@ system('spray',{step:6,name:'Snow spray and powder clouds',status:'live',live:tr
     {g:'Snow spray',lab:'Wind carries the clouds (x weather wind)',mn:0,mx:3,st:0.05,get:()=>SPRAY.wind,set:v=>{SPRAY.wind=v;SPRAY.save();},def:SPRAY_DEF.wind},
     {g:'Snow spray',lab:'Face shots: deep powder up to your chest',mn:0,mx:3,st:0.05,get:()=>SPRAY.face,set:v=>{SPRAY.face=v;SPRAY.save();},def:SPRAY_DEF.face},
     {g:'Snow spray',lab:'Crystals off the tails when gliding fast',mn:0,mx:3,st:0.05,get:()=>SPRAY.glide,set:v=>{SPRAY.glide=v;SPRAY.save();},def:SPRAY_DEF.glide}]});
+// ---------- far shadows (16b_far_shadow): per-frame check and the settings ----------
+system('farShadow',{step:7,name:'Far shadows: ridges and trees past the near shadow',status:'live',live:true,
+  update(dt){farShadowFrame(dt);},
+  settings:[
+    {g:'Shadows',lab:'Far shadows: ridges and trees far away (0 off)',mn:0,mx:1,st:1,get:()=>FARSH.on,set:v=>{FARSH.on=v;FARSH.save();farShadowSetup();},def:FARSH_DEF.on},
+    {g:'Shadows',lab:'Far shadow reach (x, bigger = further but softer)',mn:0.5,mx:2,st:0.05,get:()=>FARSH.dist,set:v=>{FARSH.dist=v;FARSH.save();farShadowSetup();},def:FARSH_DEF.dist},
+    {g:'Shadows',lab:'Far shadows redraw at least every (s, 0 = only when you move or the sun moves)',mn:0,mx:60,st:1,get:()=>FARSH.every,set:v=>{FARSH.every=v;FARSH.save();},def:FARSH_DEF.every},
+    {g:'Shadows',lab:'Far shadows: redraw after you move this share of their reach',mn:0.05,mx:0.6,st:0.05,get:()=>FARSH.move,set:v=>{FARSH.move=v;FARSH.save();},def:FARSH_DEF.move},
+    {g:'Shadows',lab:'Mountains cast far shadows (0 off)',mn:0,mx:1,st:1,get:()=>FARSH.terrain,set:v=>{FARSH.terrain=v;FARSH.save();FS.want=true;},def:FARSH_DEF.terrain},
+    {g:'Shadows',lab:'Trees cast far shadows (0 off)',mn:0,mx:1,st:1,get:()=>FARSH.trees,set:v=>{FARSH.trees=v;FARSH.save();FS.want=true;},def:FARSH_DEF.trees}]});
 // ---------- SKY + WEATHER: the real sun path over Sun Valley from the game clock, sky/fog/light colours, weather, snowfall, night ----------
 // Sun: NOAA-style solar position for 43.7°N 114.35°W on WX.doy (day of year), clock hours in local standard time.
 // Weather presets set how much direct sun gets through, flat light, visibility and snowfall; every number is a setting.
@@ -7003,7 +7084,7 @@ function frame(now){
       sun.position.copy(sp); sun.target.position.copy(st); sun.target.updateMatrixWorld(); if(fe!==null)fishPass.enabled=fe;
       renderer.shadowMap.needsUpdate=true; if(typeof composer!=="undefined"&&composer)composer.render(); else renderer.render(scene,camera);}catch(e){console.warn("precompile",e);} for(const o of hidden)o.visible=false;} // compile every shader (incl. shadow + post) now, not mid-ride
   document.getElementById('loading').textContent='Pick where to drop in'; document.getElementById('b-start').disabled=false;
-  window.__game={Q,H3,HV,setHeliView,RV,rvAt,CT,ctAt,Hb,RES,wt:()=>({nodes:WT.nodes,drawn:WT.drawn,queue:WT.queue.length,built:WT.built,ms:Math.round(WT.ms)}),townCar,WLD,starts,THREE,crash,sky:{solarPos,WX,SKYS,CLOCK,sun,hemi,renderer},jc:{fly:jcFly,lipV:jcLipV,pop:jcPop,JC,sweet:kickSweet},terms:()=>_terms,bootPrints:()=>bootPrints,spray,edRebuildAll,renderer,scene,chunks,patch,patchAt:(x,z)=>updatePatch(x,z,true),treeList:()=>trees,tracks:typeof updateTracks!=="undefined"?updateTracks:null,camReset:()=>{camInit=false;camInit2=false;S.camRel=null;hcInit=false;},setCam:m=>{camMode=m;input.fp=m===2;hcInit=false;},railTry,updateLifts,KICK_:()=>KICK,groundY,NPC,CAR,BOOT,bootToggle,carEnter,carNear,CARF,SYS,BUS,CLOCK,REPLAY,STATS,CAREER,RESORTS,JOBS,HOUSING,careerNextDay,careerHire,careerNew,ED,treeAt:i=>trees[i],GROOM,FOREST,COV,scene:()=>scene,gtao:()=>gtao,drawnAt:drawnSnowY,towerAt:i=>towers[i],camera,park:()=>({PARK,parkDir,KICK,kickDims}),FEEL,setSkiType,SKIS,S,starts,input,start,step,H,heliDrop,openHeli,trees:()=>trees.length,riders:()=>riders.length,towers:()=>towers.length,upd:updateSkier,loopStep:dt=>{physFrame(dt); updateSkier(dt);},CB,CRASH,crashStart,crashGetUp,PHYS,PHYSL,normalAt,GOALS,CHL,GS,chBoard,chNext,SPR,SPRAY,sprayBurst,sprayLive:()=>{let n=0,k=[0,0,0];for(let i=0;i<pLife.length;i++)if(pLife[i]>0){n++;k[pA[i*4+2]]++;}return {n,k};},sprayAt:i=>[pPos[i*3],pPos[i*3+1],pPos[i*3+2],pFl[i],pA[i*4+2],pLife[i],pVel[i*3],pVel[i*3+1],pVel[i*3+2]],sideV:()=>s,sprayN:()=>pLife.length,rider,skier,updCam:updateCamera,LINES:()=>LINES,startLine,HV:()=>HV,zoomAt:typeof zoomAt!=="undefined"?zoomAt:null};
+  window.__game={Q,SUNDIR,FS,FARSH,FARQ,sunFar,farShadowSetup,farShadowFrame,fsDraw,setQuality,QK:()=>QK,H3,HV,setHeliView,RV,rvAt,CT,ctAt,Hb,RES,wt:()=>({nodes:WT.nodes,drawn:WT.drawn,queue:WT.queue.length,built:WT.built,ms:Math.round(WT.ms)}),townCar,WLD,starts,THREE,crash,sky:{solarPos,WX,SKYS,CLOCK,sun,hemi,renderer},jc:{fly:jcFly,lipV:jcLipV,pop:jcPop,JC,sweet:kickSweet},terms:()=>_terms,bootPrints:()=>bootPrints,spray,edRebuildAll,renderer,scene,chunks,patch,patchAt:(x,z)=>updatePatch(x,z,true),treeList:()=>trees,tracks:typeof updateTracks!=="undefined"?updateTracks:null,camReset:()=>{camInit=false;camInit2=false;S.camRel=null;hcInit=false;},setCam:m=>{camMode=m;input.fp=m===2;hcInit=false;},railTry,updateLifts,KICK_:()=>KICK,groundY,NPC,CAR,BOOT,bootToggle,carEnter,carNear,CARF,SYS,BUS,CLOCK,REPLAY,STATS,CAREER,RESORTS,JOBS,HOUSING,careerNextDay,careerHire,careerNew,ED,treeAt:i=>trees[i],GROOM,FOREST,COV,scene:()=>scene,gtao:()=>gtao,drawnAt:drawnSnowY,towerAt:i=>towers[i],camera,park:()=>({PARK,parkDir,KICK,kickDims}),FEEL,setSkiType,SKIS,S,starts,input,start,step,H,heliDrop,openHeli,trees:()=>trees.length,riders:()=>riders.length,towers:()=>towers.length,upd:updateSkier,loopStep:dt=>{physFrame(dt); updateSkier(dt);},CB,CRASH,crashStart,crashGetUp,PHYS,PHYSL,normalAt,GOALS,CHL,GS,chBoard,chNext,SPR,SPRAY,sprayBurst,sprayLive:()=>{let n=0,k=[0,0,0];for(let i=0;i<pLife.length;i++)if(pLife[i]>0){n++;k[pA[i*4+2]]++;}return {n,k};},sprayAt:i=>[pPos[i*3],pPos[i*3+1],pPos[i*3+2],pFl[i],pA[i*4+2],pLife[i],pVel[i*3],pVel[i*3+1],pVel[i*3+2]],sideV:()=>s,sprayN:()=>pLife.length,rider,skier,updCam:updateCamera,LINES:()=>LINES,startLine,HV:()=>HV,zoomAt:typeof zoomAt!=="undefined"?zoomAt:null};
 })();
 requestAnimationFrame(frame);
 // ---------- REPLAY (Y) + PHOTO MODE (O) + crash slow-mo ----------
