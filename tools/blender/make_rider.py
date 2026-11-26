@@ -531,7 +531,7 @@ def garment_weights(g, body, kind, under=None):
                 ang = math.atan2(co.x, co.z + 0.02) % (2 * pi); seg = ang / (pi / 4); i0 = int(seg) % 8; f = seg - int(seg)
                 # along the chain: segment 1 from the root to the middle joint, segment 2 below it
                 u = min(1.0, max(0.0, (HEM_Y[0] - co.y) / (HEM_Y[0] - HEM_Y[1])))
-                s2 = min(1.0, max(0.0, (HEM_Y[1] + 0.03 - co.y) / 0.06))
+                s2 = min(1.0, max(0.0, (HEM_Y[1] + 0.06 - co.y) / 0.12)); s2 = s2 * s2 * (3 - 2 * s2)   # a wide, eased hand-over to the lower links, so they don't crease the cloth along one line
                 hw = {}
                 for di, fw in ((i0, 1 - f), ((i0 + 1) % 8, f)):
                     d = HEM_DIRS[di]
@@ -556,15 +556,20 @@ def garment_weights(g, body, kind, under=None):
     nb = [[] for _ in g.data.vertices]
     for e in g.data.edges:
         a, b = e.vertices; nb[a].append(b); nb[b].append(a)
-    for _ in range(3):
+    def cap4(w):
+        top = sorted(w.items(), key=lambda kv: -kv[1])[:4]; t = sum(x for _, x in top) or 1
+        return {k: x / t for k, x in top if x / t > 1e-3}
+    tail = [kind == 'jacket' and v.co.y < 1.12 for v in g.data.vertices]
+    for it in range(12):   # the tail gets more passes, each capped to the 4 influences the game keeps, so the cap itself leaves no seams
         new = []
         for i, w in enumerate(res):
+            if it >= 3 and not tail[i]: new.append(w); continue
             acc = dict((k, x * 0.5) for k, x in w.items())
             if nb[i]:
                 k2 = 0.5 / len(nb[i])
                 for j in nb[i]:
                     for k, x in res[j].items(): acc[k] = acc.get(k, 0) + x * k2
-            new.append(acc)
+            new.append(cap4(acc) if it >= 3 and tail[i] else acc)
         res = new
     for gname in {k for w in res for k in w}:
         if gname not in g.vertex_groups: g.vertex_groups.new(name=gname)
@@ -756,7 +761,9 @@ def follow_outer(inner, outer, y0, y1):
     for v in outer.data.vertices: kd.insert(v.co, v.index)
     kd.balance(); IW = body_weights(inner); n = 0
     for v in inner.data.vertices:
-        u = min(1.0, max(0.0, (v.co.y - y0) / (y1 - y0)))
+        if callable(y0): a_, b_ = y0(v.co), y1(v.co)
+        else: a_, b_ = y0, y1
+        u = min(1.0, max(0.0, (v.co.y - a_) / (b_ - a_)))
         if u <= 0: continue
         u = u * u * (3 - 2 * u); near = kd.find_n(v.co, 4); ws = [1 / (d + 1e-3) for _, _, d in near]; t = sum(ws)
         ow = {}
@@ -1231,7 +1238,10 @@ def build(previews=True):
     add_hem_bones(arm)
     separate(jk, pa, 0.018)   # the jacket tail sits a clear layer outside the pants, so skinning can't push the pants through it
     garment_weights(pa, b, 'pants'); garment_weights(jk, b, 'jacket', under=pa)
-    follow_outer(pa, jk, 0.90, 0.98)
+    # at the back the tail hangs over the seat from the chains while the thigh bones swing the seat out: there the pants under it follow
+    # the jacket right down to its hem, or the seat showed through as a dark patch above the hem when standing
+    bk = lambda c: (lambda t: t * t * (3 - 2 * t))(min(1.0, max(0.0, -math.cos(math.atan2(c.x, c.z + 0.02)) / 0.6)))
+    follow_outer(pa, jk, lambda c: 0.90 - 0.08 * bk(c), lambda c: 0.98 - 0.10 * bk(c))
     pk = make_pack(jk)
     for o in (jk, pa, pk):
         o.parent = arm; md = o.modifiers.new('arm', 'ARMATURE'); md.object = arm
