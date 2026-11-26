@@ -174,6 +174,18 @@ function updatePatch(x,z,force){
   patch.cx=J.cx; patch.cz=J.cz; patch.job=null; farHole(J.cx,J.cz);
 }
 
+// height of the snow as it is drawn at (x,z), for things that stand on it far from you (NPC skiers, 58_npc): inside the detail patch it reads the
+// patch's own vertices (same triangles, so exact even in the patch's fade band, where Hdisp is up to 0.45 m high); past it, the world node
+// height (19_world_terrain wtY) or the old far mesh (hgt, 0.45 m under the DEM). While the patch is being rebuilt (time-sliced) its rows mix old and
+// new positions, so it falls back to Hdisp near the old centre. Was H + fineSnow·0.85 - 0.02: 4 cm under the patch, ~0.4 m above the far terrain.
+function snowSurfY(x,z){
+  if(patch.mesh&&!patch.job){const P=patch.mesh.geometry.attributes.position.array, n=PS+1, px=(x-P[0])/PSTEP, pz=(z-P[2])/PSTEP;
+    if(px>=0&&pz>=0&&px<PS&&pz<PS){const i=px|0, j=pz|0, fx=px-i, fz=pz-j, k=(j*n+i)*3, a=P[k+1], b=P[k+4], c=P[k+n*3+1], d=P[k+n*3+4];
+      return fx+fz<=1? a+(b-a)*fx+(c-a)*fz : d+(c-d)*(1-fx)+(b-d)*(1-fz);}}
+  else if(patch.mesh&&Math.max(Math.abs(x-patch.cx),Math.abs(z-patch.cz))<(PS/2-14)*PSTEP)return Hdisp(x,z);
+  if(WLD.on)return wtY(x,z,true);
+  let gx=(x+W/2)/DX, gz=(z+Hd/2)/DZ; gx=Math.min(Math.max(gx,0),N-1.001); gz=Math.min(Math.max(gz,0),N-1.001); const i=gx|0, j=gz|0, fx=gx-i, fz=gz-j;
+  const a=hgt[j*N+i], b=hgt[j*N+i+1], c=hgt[(j+1)*N+i], d=hgt[(j+1)*N+i+1]; return (fx+fz<=1? a+(b-a)*fx+(c-a)*fz : d+(c-d)*(1-fx)+(b-d)*(1-fz))-0.45;}
 // test hook: the height of the snow actually drawn at (x,z) — far mesh (unless hidden under the patch) and detail patch
 function drawnSnowY(x,z){
   const tri=(A,n,i,j,fx,fz,o,st)=>{const a=A[(j*n+i)*st+o],b=A[(j*n+i+1)*st+o],c=A[((j+1)*n+i)*st+o],d=A[((j+1)*n+i+1)*st+o];

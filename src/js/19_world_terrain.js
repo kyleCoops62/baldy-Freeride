@@ -21,10 +21,13 @@ function wtIndex(){ if(WT.idx)return WT.idx; const n=WT.cells, v=n+1, I=[];
 function wtNode(lv,x0,z0,size,parent){return {lv,x0,z0,size,parent,kids:null,mesh:null,used:0,queued:false,cx:x0+size/2,cz:z0+size/2,y:0};}
 function wtInit(){ system('worldTerrain',{step:6,name:'Open-world terrain streaming (detail near you, coarse far away)',status:'live',live:true,settings:[   {g:'Performance',lab:'Terrain detail distance (node splits at this × its size)',mn:1,mx:3,st:0.1,get:()=>WT.split,set:v=>{WT.split=v;},def:1.5},   {g:'Performance',lab:'World streaming budget per frame (ms: terrain, towns, forest)',mn:1,mx:12,st:0.5,get:()=>STREAM.budget,set:v=>{STREAM.budget=v;},def:4}]});
   const cx=(WLD.x0+WLD.x1)/2, cz=(WLD.z0+WLD.z1)/2, S0=WT.leaf*128; WT.root=wtNode(0,cx-S0/2,cz-S0/2,S0,null); wtBuild(WT.root);}
+// height of a world node's snow at (x,z): bare DEM (+ lidar relief, cat tracks, streets on fine nodes), rivers carved, 0.45 m under (the detail
+// patch fades onto this at its edge). Shared with snowSurfY (18_terrain_mesh), which puts far NPC skiers on it.
+function wtY(x,z,fine){let y=Hb(x,z)+(fine?RES(x,z):0); if(fine){const cw=ctAt(x,z); if(cw>0)y+=(CT.h-y)*cw;} y=rvCarve(x,z,y); if(fine){const rw=rdAt(x,z); if(rw>0)y+=(RD.h-y)*rw;} return y-0.45;}
 // build one node's mesh: heights (+lidar relief on fine nodes), normals from the node's own grid, colour from the snow model
 function wtBuild(nd){ const t0=performance.now(), n=WT.cells, v=n+1, st=nd.size/n, fine=st<=8.01, G=v+2;
   const h=new Float32Array(G*G);
-  for(let j=0;j<G;j++)for(let i=0;i<G;i++){const x=nd.x0+(i-1)*st, z=nd.z0+(j-1)*st; let y=Hb(x,z)+(fine?RES(x,z):0); if(fine){const cw=ctAt(x,z); if(cw>0)y+=(CT.h-y)*cw;} y=rvCarve(x,z,y); if(fine){const rw=rdAt(x,z); if(rw>0)y+=(RD.h-y)*rw;} h[j*G+i]=y-0.45;}
+  for(let j=0;j<G;j++)for(let i=0;i<G;i++){const x=nd.x0+(i-1)*st, z=nd.z0+(j-1)*st; h[j*G+i]=wtY(x,z,fine);}
   const nv=v*v+4*v, P=new Float32Array(nv*3), Nn=new Int8Array(nv*3), C=new Uint8Array(nv*3), SF=new Uint8Array(nv*3), nrm=new THREE.Vector3(), col=new THREE.Color();
   let ymin=1e9,ymax=-1e9;
   for(let j=0;j<v;j++)for(let i=0;i<v;i++){const k=j*v+i, x=nd.x0+i*st, z=nd.z0+j*st, g=(j+1)*G+i+1, y=h[g];

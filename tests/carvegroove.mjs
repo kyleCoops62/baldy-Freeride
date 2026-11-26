@@ -122,7 +122,7 @@ export {THREE,MAXEDGE,FEEL,buildRider,poseRider};`;
 // skis in their trench (40_body_pose skiDent): shader lifts only points under the snow and no deeper than the trench; NPC riders stand on the snow
 {const s40=rd(SRC,'40_body_pose.js'), s58=rd(SRC,'58_npc.js'), s84=rd(SRC,'84_replay_photo.js');
  const okS=/dd<0\.0&&dd>-uDent/.test(s40)&&/wq\.xyz\+=vd\*min\(\(0\.01-dd\)\/c,0\.15\)/.test(s40)&&/TRK_CLEAR=0\.004/.test(rd(SRC,'20_tracks.js'))&&/customProgramCacheKey=\(\)=>'skident'/.test(s40)&&/skiDent\(S\.pos\.x,S\.pos\.z,/.test(s40)&&/skiDent\(s\.pos\.x,s\.pos\.z,/.test(s84);
- const okH=/R\.root\.position\.y=Hdisp\(n\.m\.position\.x,n\.m\.position\.z\)-0\.01\*FEEL\.bite\+SK\.waist\*0\.5\*Math\.sin\(ed\)/.test(s58);
+ const okH=/R\.root\.position\.y=(Hdisp|snowSurfY)\(n\.m\.position\.x,n\.m\.position\.z\)-0\.01\*FEEL\.bite\+SK\.waist\*0\.5\*Math\.sin\(ed\)/.test(s58);
  P(okS,'your skis draw their buried strip inside the open trench (live and in replays), only down to the trench depth, 1 cm up so they sit in front of the trench walls (4 mm up)');
  P(okH,'NPC riders stand on the drawn snow, low edge FEEL.bite cm in (were 4 cm under it)');}
 console.log(pass.every(Boolean)?`ALL ${pass.length} PASS`:`${pass.filter(x=>!x).length} of ${pass.length} FAIL`);
