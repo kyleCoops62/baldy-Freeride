@@ -67,11 +67,13 @@ function updateSkier(dt){
     // butter 180: rock up onto the tips (or tails), pivoting on them, so the other end lifts off the snow (part of the target pose, not stacked each frame)
     {const nb=S.revT>0&&S.revDur?Math.sin(Math.PI*Math.min(1,1-S.revT/S.revDur)):0; S.nb=(S.nb||0)+(nb-(S.nb||0))*Math.min(1,dt*18);}
     groundQuat(qSk,S.visLean); const nbA=(S.nb||0)*FEEL.nbTilt*(S.revTail?-1:1); if(Math.abs(nbA)>1e-3){qSk.multiply(qa.setFromAxisAngle(Xv,nbA)); skier.position.y+=0.82*Math.sin(Math.abs(nbA));}
-    skier.quaternion.slerp(qSk,Math.min(1,dt*(S.sinceLand<0.25?22:S.nb>0.01?24:10)));}
+    skier.quaternion.slerp(qSk,Math.min(1,dt*(S.sinceLand<0.25?22:S.nb>0.01?24:10)));
+    // tipped on edge the skis turn about the boot, which sank the inside half of the ski into the snow: lift so the edge rides on the surface and bites in just a little (FEEL.bite)
+    skier.position.y+=0.03*Math.sin(Math.min(1.1,Math.abs(S.visLean||0))*MAXEDGE*0.75);}
   else skier.quaternion.slerp(S.qAir,Math.min(1,dt*(S.airT<0.25?14:30)));
   FLAP.value=Math.min(1,S.vel.length()/22); FLAPT.value=performance.now()/1000;
   const B=fluidBody(dt);
-  poseRider(rider,Math.min(1.15,Math.max(B.c,S.grabAmt)),B.fore,B.lean,performance.now()/1000,S.grabAmt>0.05?{type:S.grab||S.airGrab,amt:S.grabAmt}:null,B); driveMix(rider); clothStep(rider,dt);
+  B.vlean=S.ground&&!S.crashed?(S.visLean||0):0; poseRider(rider,Math.min(1.15,Math.max(B.c,S.grabAmt)),B.fore,B.lean,performance.now()/1000,S.grabAmt>0.05?{type:S.grab||S.airGrab,amt:S.grabAmt}:null,B); driveMix(rider); clothStep(rider,dt);
   // ski flex: load bends the ski into reverse camber, impacts make the tips chatter
   S.flexV+=(-(S.load-1)*0.5-S.flex)*120*dt - S.flexV*9*dt; S.flex+=S.flexV*dt;
   const amp=THREE.MathUtils.clamp(-S.flex,-0.6,1.2)*0.06+(S.ground?Math.abs(S.lean)*0.03:0);

@@ -11,13 +11,19 @@ function poseRider(R,c,fore,lean,t=0,grab=null,B=null){
   // loose: hips follow their own swinging spring (B.hx) and the chest rolls with the late one (B.ch)
   const Lz=B&&B.Lz!==undefined?B.Lz:0, hx=B&&B.hx!==undefined?B.hx:lean, chL=B&&B.ch!==undefined?B.ch:lean, rl=lean+(chL-lean)*Math.min(1,Lz*0.7);
   const hd=B&&B.hd?B.hd:0, ld=typeof FEEL!=='undefined'?FEEL.legDrive:1; // hip drop at speed: hips move further inside the turn as they sink
-  const P=_v1.set(lean*(0.05+0.07*ang+0.1*hd)+Lz*0.07*(hx-lean)+Lz*0.035*hx,0.98-0.42*c,-0.07-0.14*c+fore*0.08);
+  // ankles (Kyle 11-26): shins press forward into the boots as you sink, so the knees travel over the toes and the hips stay over the feet instead of folding back
+  const af=typeof FEEL!=='undefined'?FEEL.ankleFlex:1, ak=af*(0.05*c+0.03*Math.max(0,Math.min(1,(B&&B.load||1)-1)));
+  const P=_v1.set(lean*(0.05+0.07*ang+0.06*hd)+Lz*0.07*(hx-lean)+Lz*0.035*hx,0.98-0.42*c,-0.07-0.14*c+fore*0.08+ak);
   const pitch=0.22+c*0.62+fore*0.28+sw*0.5, roll=-rl*0.2+rl*0.32*ang+sw*0.4+Lz*(0.12*(hx-chL)+0.2*rl);
-  _q.setFromEuler(_e.set(0.22+c*0.5+fore*0.2,0,-lean*(0.2+0.12*ld+0.1*hd))); // pelvis tips with the legs: inside hip low, outside leg long
+  _q.setFromEuler(_e.set(0.22+c*0.5+fore*0.2,0,-lean*(0.2+0.08*ld+0.06*hd))); // pelvis tips with the legs: inside hip low, outside leg long
   R.pelvis.position.copy(P); R.pelvis.quaternion.copy(_q);
   const _qp=_q.clone();
   _q.setFromEuler(_e.set(pitch,tw,roll,'YXZ'));
   R.torso.position.copy(P); R.torso.quaternion.copy(_q);
+  // both skis on the snow (Kyle 11-26: "skis physically on top of the snow"): the body tips on edge about the middle of the stance,
+  // so the inside foot rises and that leg folds more while the outside leg stays long (they were rigid, burying the inside ski)
+  const walking=R.walk&&R.walk.amp>0.005, th=B&&!walking&&typeof FEEL!=='undefined'?Math.max(-1.1,Math.min(1.1,(B.vlean??lean)))*MAXEDGE*0.75*FEEL.footLevel:0;
+  if(!walking)for(const L of R.legs){const dy=-L.sx*Math.tan(th); L.ankle.copy(L.ank0); L.ankle.y+=dy; L.foot.position.set(0,dy,0); for(const sk of R.skis||[])if(Math.sign(sk.position.x)===Math.sign(L.sx))sk.position.y=0.005+dy;}
   // legs
   for(const L of R.legs){
     L.hip.set(L.sx*0.78,0,0).applyQuaternion(_qp).add(P);

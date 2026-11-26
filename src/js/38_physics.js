@@ -25,7 +25,7 @@ function step(dt){
   {const press=input.crouch&&!S.spacePrev; S.spacePrev=input.crouch; if(press&&!S.ground)S.airTuck=true; if(!input.crouch||S.ground)S.airTuck=false;}
   if(input.crouch){S.crouch=Math.min(1,S.crouch+dt*(S.airTuck?6:2.2));S.crouchHeld=true;S.holdT=(S.holdT||0)+dt;}
   else {
-    if(S.crouchHeld&&(S.ground||(S.lipTO&&S.airT<0.1))&&!S.crashed&&(S.holdT||0)<1.6){ // a pop just after the lip still counts (late pop); on a lip, leaning into a spin no longer adds height (spun airs overshot the landing by ~1 m)
+    if(S.crouchHeld&&(S.ground||(S.lipTO&&S.airT<0.1))&&!S.crashed&&(S.holdT||0)<FEEL.popHoldMax){ // a pop just after the lip still counts (late pop); on a lip, leaning into a spin no longer adds height (spun airs overshot the landing by ~1 m)
       S.lipTO=false; // pop: timing it while the skis are loaded (in a transition or ramp) adds spring
       const spring=1+Math.min(0.6,Math.max(0,S.load-1)*0.8), kr=S.ground&&kickRampAt(S.pos.x,S.pos.z), onLip=kr||!S.ground;
       const mag=(1.4+2.8*S.crouch)*SK.pop*FEEL.pop*spring*(onLip?1:1+0.3*Math.abs(S.lean))*(1-0.8*Math.min(0.5,S.sink))*(onLip?FEEL.lipPop:1);
@@ -68,8 +68,8 @@ function step(dt){
     S.surface=groomed>0.5?'groomed':gr>0.3?'bumps':pd>0.12?'powder':crustK>0.45?'crust':stp===1?'windpack':stp===2?'sastrugi':'off-piste';
     const floaty=(SK===SKIS.powder?0.5:1)*(1-Math.min(1,pd/0.35)); // deep snow is smooth, so chop fades out
     // tips dive when you drive your shins hard in deep snow at low speed (the classic over-the-bars faceplant)
-    if(pd>0.3&&S.fore>0.7&&speed<vPlane*1.1)S.diveT+=dt*(S.sink/0.3);else S.diveT=Math.max(0,S.diveT-dt*2);
-    if(S.diveT>0.7){crash('Tips dove in the deep snow. Sit back a little in powder.');return;}
+    if(pd>0.3&&S.fore>0.85&&speed<vPlane*0.85)S.diveT+=dt*(S.sink/0.3)*FEEL.powDive;else S.diveT=Math.max(0,S.diveT-dt*2);
+    if(S.diveT>1.2){crash('Tips dove in the deep snow. Sit back a little in powder.');return;}
     const edge=S.lean*MAXEDGE, ae=Math.abs(edge);
     let vf=S.vel.dot(f);
     tmp.set(0,-g,0); tmp.addScaledVector(n,g*n.y); S.vel.addScaledVector(tmp,dt);
@@ -133,7 +133,8 @@ function step(dt){
     // you only go down if you stay past the limit (leaning in further than your speed holds up) for about half a second
     // leaning in too far is forgiving (Kyle 11-26: "eating it too easily when I lean into my turn"): a carve slowing across the hill just tightens;
     // only a big over-lean at real speed takes you down. Not leaning enough (high-siding) keeps the old limit.
-    const limIn=lim*FEEL.leanInTol, lm=mis>0?limIn:lim, over=(mis>0?speed>11:speed>6)&&Math.abs(mis)>lm;
+    const limIn=lim*FEEL.leanInTol, lm=mis>0?limIn:lim*FEEL.leanOutTol, crossing=Math.abs(S.leanV||0)>1.2||Math.sign(S.lean)!==Math.sign(S.yawRate||0); // mid edge change the turn is still unwinding: not a high-side
+    const over=!crossing&&(mis>0?speed>11:speed>8)&&Math.abs(mis)>lm;
     if(over)S.overT+=dt*(1+(Math.abs(mis)-lm)*2); else S.overT=Math.max(0,S.overT-dt*2);
     const chatter=Math.max(0,speed-24*SK.stab)/14;
     if(chatter>0){S.overT+=dt*chatter*0.35*(Math.abs(S.lean)+0.3); S.flexV+=(Math.random()-0.5)*chatter*30*dt*60;}
@@ -177,10 +178,12 @@ function step(dt){
     // angular momentum: tucking or grabbing pulls you in and spins you faster, opening up slows you
     // tucking pulls your mass in and speeds the rotation; a grab adds style but costs a little rotation
     const I=1-0.25*(S.airTuck?S.crouch:0)-0.08*S.crouch, gk=1; // a real tuck pulls you in; the crouch left over from the pop barely counts // grabbing no longer slows the spin
-    // a little air control, but it runs out: you can adjust a spin, not start one from nothing
-    const capS=3.6*FEEL.airCtl, capF=3.9*FEEL.airCtl;
-    const ds=-S.lean*2.7*FEEL.airCtl*SK.spin*dt; if(Math.abs(S.airAdd+ds)<capS){S.spinV+=ds;S.airAdd+=ds;}
-    const df=S.fore*2.9*FEEL.airCtl*(0.6+0.4*SK.spin)*dt; if(Math.abs(S.airAddF+df)<capF){S.flipV+=df;S.airAddF+=df;}
+    // air control (Kyle 11-26: "sometimes I spin fine, sometimes I barely move"): a spin or flip started in the air now gets
+    // you round (~360° on a 1.2 s air); a wind-up on the snow still spins faster and further
+    const capS=FEEL.airSpinCap*FEEL.airCtl, capF=FEEL.airFlipCap*FEEL.airCtl;
+    if(!S.airArm&&(Math.abs(input.lean-(S.toLean||0))>0.3||Math.abs(input.fore-(S.toFore||0))>0.3))S.airArm=true;
+    const arm=S.airArm?1:0.15, ds=-S.lean*arm*FEEL.airSpinRate*FEEL.airCtl*SK.spin*dt; if(Math.abs(S.airAdd+ds)<capS){S.spinV+=ds;S.airAdd+=ds;}
+    const df=S.fore*arm*FEEL.airFlipRate*FEEL.airCtl*(0.6+0.4*SK.spin)*dt; if(Math.abs(S.airAddF+df)<capF){S.flipV+=df;S.airAddF+=df;}
     const spinR=S.spinV/I*gk, flipR=S.flipV/I*gk;
     qa.setFromAxisAngle(Y,spinR*dt); S.qAir.multiply(qa);
     qa.setFromAxisAngle(Xv,flipR*dt); S.qAir.multiply(qa);
