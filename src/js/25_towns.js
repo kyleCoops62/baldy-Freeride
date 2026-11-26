@@ -19,6 +19,11 @@ function townCar(k){const T=TOWNS[k]; if(!T||T.x==null)return; if(CAR.in)carLeav
 const TT={flow:{value:0}, tile:512, near:1100, far:7500, budget:3, job:null, tiles:new Map(), grid:new Map(), gs:24, bld:null, ready:false, built:0, ms:0, mats:null};
 function ttKey(i,j){return i+','+j;}
 function ttDrop(){this.array=null;} // BufferAttribute.onUpload callback
+// packed vertex data (GPU memory): normals as 4 signed bytes, colours as 4 half floats (keeps the >1 water/ice colours); 4 wide keeps
+// every attribute 4-byte aligned, which Metal needs without a conversion copy
+function ttN(A){const o=new Int8Array(A.length/3*4); for(let i=0,j=0;i<A.length;i+=3,j+=4){o[j]=Math.round(A[i]*127); o[j+1]=Math.round(A[i+1]*127); o[j+2]=Math.round(A[i+2]*127);} return new THREE.BufferAttribute(o,4,true);}
+function ttC(A){const o=new Uint16Array(A.length/3*4), h=THREE.DataUtils.toHalfFloat, one=h(1); for(let i=0,j=0;i<A.length;i+=3,j+=4){o[j]=h(A[i]); o[j+1]=h(A[i+1]); o[j+2]=h(A[i+2]); o[j+3]=one;}
+  const a=new THREE.BufferAttribute(o,4); a.isFloat16BufferAttribute=true; return a;}
 function townsInit(){ if(!WLD.osm)return; const O=WLD.osm, T=TT.tile;
   const tileOf=(x,z)=>{const i=Math.floor(x/T), j=Math.floor(z/T), k=ttKey(i,j); return TT.tiles.get(k)||TT.tiles.set(k,{i,j,x:(i+0.5)*T,z:(j+0.5)*T,bld:[],roads:[],rivers:[],near:null,far:null,lod:0,seen:0}).get(k);};
   // buildings: footprint in metres, centroid, orientation, ground; outward (counter-clockwise seen from above, +y up) ring order
@@ -108,7 +113,8 @@ function wallLook(B){ if(B.wl)return B.wl; const h=k=>hashU(B.id,k), LM=B.lm, t=
 function wallArray(data,w,L,srgb){ const t=new THREE.DataArrayTexture(data,w,w,L); t.format=THREE.RGBAFormat; t.wrapS=t.wrapT=THREE.RepeatWrapping;
   t.magFilter=THREE.LinearFilter; t.minFilter=w>1?THREE.LinearMipmapLinearFilter:THREE.LinearFilter; t.generateMipmaps=w>1; t.anisotropy=w>1?8:1; t.colorSpace=srgb?THREE.SRGBColorSpace:THREE.NoColorSpace; t.needsUpdate=true; return t;}
 function wallArrayLoad(url,srgb,U){ const img=new Image(); img.onload=()=>{ const w=img.width, L=Math.round(img.height/w), c=document.createElement('canvas'); c.width=w; c.height=img.height;
-    const x=c.getContext('2d',{willReadFrequently:true}); x.drawImage(img,0,0); U.value=wallArray(new Uint8Array(x.getImageData(0,0,w,img.height).data.buffer),w,L,srgb);};
+    const x=c.getContext('2d',{willReadFrequently:true}); x.drawImage(img,0,0);
+    const t=wallArray(new Uint8Array(x.getImageData(0,0,w,img.height).data.buffer),w,L,srgb); t.onUpdate=()=>{t.image.data=null;}; U.value.dispose(); U.value=t;}; // once on the GPU the 32 MB pixel copy is dropped
   img.onerror=()=>console.warn('town wall texture missing',url); img.src=url;}
 function townMats(){
   // walls: photo material per building (texture array layer) tinted by its stain/paint (vertex colour), real-size tiling from the
@@ -360,10 +366,10 @@ function* townGeoG(list,lod){ const P=[],N=[],C=[],Wv=[],Wm=[],RP=[],RN=[],RC=[]
     if(lod===0)townDetail(B,top,Ra,quadC);
     yield;
   }
-  const mk=(A,mat,w)=>{ if(!A[0].length)return null; const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(A[0],3)); g.setAttribute('normal',new THREE.Float32BufferAttribute(A[1],3));
-    g.setAttribute('color',new THREE.Float32BufferAttribute(A[2],3)); if(w){g.setAttribute('wuv',new THREE.Float32BufferAttribute(A[3],3)); g.setAttribute('wmt',new THREE.Float32BufferAttribute(A[4],2));}
+  const mk=function*(A,mat,w){ if(!A[0].length)return null; const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(A[0],3)); yield; g.setAttribute('normal',ttN(A[1])); yield; // packing a tile's arrays is spread over steps too
+    g.setAttribute('color',ttC(A[2])); yield; if(w){g.setAttribute('wuv',new THREE.Float32BufferAttribute(A[3],3)); g.setAttribute('wmt',new THREE.Float32BufferAttribute(A[4],2));}
     g.computeBoundingSphere(); for(const k in g.attributes)g.attributes[k].onUpload(ttDrop); const m=new THREE.Mesh(g,mat); m.castShadow=lod===0; m.receiveShadow=true; m.matrixAutoUpdate=false; return m;};
-  return [mk(Wa,TT.mats.wall,true),mk(Ra,TT.mats.roof)].filter(Boolean);}
+  const mw=yield* mk(Wa,TT.mats.wall,true), mr=yield* mk(Ra,TT.mats.roof); return [mw,mr].filter(Boolean);}
 // plowed road ribbons draped on the ground (every ≤5 m), snowbanks on both shoulders when near
 const BERM=[[0,-0.06],[0.25,0.3],[0.6,0.46],[1.05,0.33],[1.6,-0.3]]; // snowbank cross-section: metres out from the road edge, metres up
 // 1 m mask of every road surface around a tile (its roads + the neighbours'), so berms stop at intersections
@@ -405,9 +411,9 @@ function* roadGeoG(list,lod,mask){ const P=[],N=[],C=[],U=[], BP=[],BN=[],BC=[],
           for(let q=0;q<BERM.length-1;q++){const [o0,y0]=BERM[q],[o1,y1]=BERM[q+1], sl=Math.atan2(y1-y0,o1-o0), n=[-s0[2]*sg*Math.sin(sl),Math.cos(sl),-s0[3]*sg*Math.sin(sl)], c0=q===0?dirty:white;
             const A=e(s0,o0,y0),B=e(s1,o0,y0),Cc=e(s1,o1,y1),D=e(s0,o1,y1); bt(A,B,Cc,n,c0,c0,white); bt(A,Cc,D,n,c0,white,white);}}}}
     yield;}
-  const out=[]; if(P.length){const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(P,3)); g.setAttribute('normal',new THREE.Float32BufferAttribute(N,3)); g.setAttribute('color',new THREE.Float32BufferAttribute(C,3)); g.setAttribute('ruv',new THREE.Float32BufferAttribute(U,2)); g.computeBoundingSphere(); for(const k in g.attributes)g.attributes[k].onUpload(ttDrop);
-    const m=new THREE.Mesh(g,TT.mats.road); m.receiveShadow=true; m.matrixAutoUpdate=false; out.push(m);}
-  if(BP.length){const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(BP,3)); g.setAttribute('normal',new THREE.Float32BufferAttribute(BN,3)); g.setAttribute('color',new THREE.Float32BufferAttribute(BC,3)); g.computeBoundingSphere(); for(const k in g.attributes)g.attributes[k].onUpload(ttDrop);
+  const out=[]; if(P.length){const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(P,3)); g.setAttribute('normal',ttN(N)); g.setAttribute('color',ttC(C)); g.setAttribute('ruv',new THREE.Float32BufferAttribute(U,2)); g.computeBoundingSphere(); for(const k in g.attributes)g.attributes[k].onUpload(ttDrop);
+    const m=new THREE.Mesh(g,TT.mats.road); m.receiveShadow=true; m.matrixAutoUpdate=false; out.push(m);} yield;
+  if(BP.length){const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(BP,3)); g.setAttribute('normal',ttN(BN)); g.setAttribute('color',ttC(BC)); g.computeBoundingSphere(); for(const k in g.attributes)g.attributes[k].onUpload(ttDrop);
     const m=new THREE.Mesh(g,TT.mats.bank); m.receiveShadow=true; m.matrixAutoUpdate=false; out.push(m);}
   return out;}
 // river ribbons: water across the channel at the water level, ice shelves along both edges (near tiles only)
@@ -422,9 +428,9 @@ function riverGeo(list,lod){ const P=[],N=[],U=[],C=[], IP=[],IN=[],IC=[], ice=n
       for(const T of [[[A,uA],[B,uB],[Cq,uC]],[[A,uA],[Cq,uC],[D,uD]]]){ if(ttFlip(T[0][0],T[1][0],T[2][0],[0,1,0]))T.reverse(); for(const [q,uv] of T){P.push(...q); N.push(0,1,0); U.push(uv[0],uv[1]);}}
       if(lod===0)for(const sg of [1,-1]){ // shore ice: ragged inner edge (0.55-0.9 of the half width), snow lip on the bank
         const ri=(s)=>hw*(0.55+0.35*vnoise(s[0]*0.09+sg*7,s[1]*0.09)), e0=v(s0,sg*ri(s0),0.07),e1=v(s1,sg*ri(s1),0.07),o0=v(s0,sg*(hw+1.2),0.25),o1=v(s1,sg*(hw+1.2),0.25); quad(e0,e1,o1,o0,0,0,IP,IN,IC,ice);}}}
-  const out=[]; if(P.length){const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(P,3)); g.setAttribute('normal',new THREE.Float32BufferAttribute(N,3)); g.setAttribute('uv',new THREE.Float32BufferAttribute(U,2)); g.computeTangents?0:0; g.computeBoundingSphere(); for(const k in g.attributes)g.attributes[k].onUpload(ttDrop);
+  const out=[]; if(P.length){const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(P,3)); g.setAttribute('normal',ttN(N)); g.setAttribute('uv',new THREE.Float32BufferAttribute(U,2)); g.computeTangents?0:0; g.computeBoundingSphere(); for(const k in g.attributes)g.attributes[k].onUpload(ttDrop);
     const m=new THREE.Mesh(g,TT.mats.water); m.receiveShadow=true; m.matrixAutoUpdate=false; out.push(m);}
-  if(IP.length){const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(IP,3)); g.setAttribute('normal',new THREE.Float32BufferAttribute(IN,3)); g.setAttribute('color',new THREE.Float32BufferAttribute(IC,3)); g.computeBoundingSphere(); for(const k in g.attributes)g.attributes[k].onUpload(ttDrop);
+  if(IP.length){const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(IP,3)); g.setAttribute('normal',ttN(IN)); g.setAttribute('color',ttC(IC)); g.computeBoundingSphere(); for(const k in g.attributes)g.attributes[k].onUpload(ttDrop);
     const m=new THREE.Mesh(g,TT.mats.bank); m.receiveShadow=true; m.matrixAutoUpdate=false; out.push(m);}
   return out;}
 // a tile build is a generator: buildings, road mask, roads, rivers, one small step at a time, so it spreads over frames
