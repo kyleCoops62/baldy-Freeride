@@ -60,6 +60,8 @@ Status: PASS / FAIL / PART / TODO (roadmap step not reached yet). How checked: A
 | W10 | Driving through town doesn't hitch when tiles stream in (Kyle 11-26 weak spot) | tests/world/townstream.mjs: worst town frame ≤ stream budget + one step, no near tile without geometry, rebuild catches up, mask covers roads | N | PASS node (worst ~8 ms vs 41 ms before); GPU upload pending Mac |
 | W11 | Town buildings have doors facing the street, porches, decks, chimneys and shop signs (Kyle 11-26 weak spot) | tests/world/towndetail.mjs: geometry finite, >70% of doors face a street, <2% of decks touch a road, chimneys inside their roof, all off when the sliders are 0, near tris +<75% | N | PASS node (+66% near tris, 77% doors face a street); look and fps pending Mac |
 | W9 | Town roofs clean and believable (Kyle 11-26 weak spot) | houses pitched (≤1% flat), ridges along the long side, rise ≤5.5 m, no holes, wings lower than the main roof | N+A | PASS (res flat 4/2,694, max rise 5.50 m, cap under all pieces) |
+| W12 | Ride every lift in real time, skip to top, NPCs ride (roadmap 4) | seat 0.62 m at all loading spots, chairs loop without jumps (kink <2 cm), ride time matches rope speed, ski-off outward, NPC queue/board/unload (tests/lift_ride.mjs) | N | PASS (numbers; browser + Mac fps check pending) |
+| W13 | Lifts: no dip at the stations, riders on a chair = who gets off, replays show the seated ride (11-26) | dip < 5 cm at every loading spot, rope level from bullwheel to spot (< 0.1 m), empty chair clears the snow > 0.12 m, seat count = riders, replay hips on the seat and ghost chair in place, models' bullwheel = game rope height (tests/lift_ride.mjs) | N + Cycles previews | PART (numbers pass; browser look + Mac fps pending) |
 
 ## 6. UI
 | U1 | Unique UI (navy and gold Sun Valley look), keybind bar fits any screen | capture at 1280 and 800 wide | A | PASS |
@@ -71,7 +73,7 @@ Status: PASS / FAIL / PART / TODO (roadmap step not reached yet). How checked: A
 | X1 | 60 fps at max quality on Kyle's Mac | fps + 1% low on the test course | M | PENDING Mac run |
 
 ## Later roadmap steps (TODO, not failures yet)
-Lidar Baldy + Dollar jumps (3), time of day/weather/night (6), replay/ragdoll/photo/MP4 (7), ridable lifts (8), Blender rider rebuild (9), valley/towns (10), town life (11), music + remappable keys (12), comps/story (13).
+Lidar Baldy + Dollar jumps (3), time of day/weather/night (6), replay/ragdoll/photo/MP4 (7), Blender rider rebuild (9), valley/towns (10), town life (11), music + remappable keys (12), comps/story (13).
 
 ## Results log
 

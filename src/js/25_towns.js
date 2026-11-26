@@ -183,7 +183,7 @@ const LANDMARK={'Sun Valley Resort':{h:15.5,wall:0xa88a63,m:4,win:3,roof:'hip'},
   'The Observatory Sun Valley, A Viceroy Resort':{h:13,wall:0x3f4a44,m:0,base:1.2,win:7,roof:'flat'}, 'Tamarack Lodge':{h:12,wall:0x5d4632,m:1,win:2}, 'Village Market':{h:7,wall:0x7a5a40,m:1,win:8},
   'Hailey Air Traffic Control Tower':{h:30,wall:0xb8ad97,m:4,win:1,roof:'flat'}, 'Zenergy Health Club & Spa':{h:9,wall:0x56504a,m:0,base:1.2,win:7}};
 function ttFlip(a,b,c,n){const ux=b[0]-a[0],uy=b[1]-a[1],uz=b[2]-a[2],vx=c[0]-a[0],vy=c[1]-a[1],vz=c[2]-a[2]; return (uy*vz-uz*vy)*n[0]+(uz*vx-ux*vz)*n[1]+(ux*vy-uy*vx)*n[2]<0;}
-function bGround(B){let lo=1e9,hi=-1e9; for(const [x,z] of B.p){const h=Hb(x,z)+RES(x,z); lo=Math.min(lo,h); hi=Math.max(hi,h);} return [lo,hi];}
+function bGround(B){let lo=1e9,hi=-1e9; for(const [x,z] of B.p){const h=padGround(x,z,Hb(x,z)+RES(x,z)); lo=Math.min(lo,h); hi=Math.max(hi,h);} return [lo,hi];}
 // minimum-area rectangle around the footprint (rotating calipers over its edges): centre, axes, half sizes
 function bOBB(p){let best=null; for(let i=0;i<p.length;i++){const a=p[i], b=p[(i+1)%p.length], l=Math.hypot(b[0]-a[0],b[1]-a[1]); if(l<0.5)continue; const ux=(b[0]-a[0])/l, uz=(b[1]-a[1])/l;
     let u0=1e9,u1=-1e9,v0=1e9,v1=-1e9; for(const q of p){const u=q[0]*ux+q[1]*uz, v=-q[0]*uz+q[1]*ux; u0=Math.min(u0,u); u1=Math.max(u1,u); v0=Math.min(v0,v); v1=Math.max(v1,v);}

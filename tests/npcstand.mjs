@@ -15,7 +15,7 @@ const scene={add(){}}; const MAXEDGE=THREE.MathUtils.degToRad(62); ${rdN('36_sta
 const Zv=new THREE.Vector3(0,0,1); ${rdN('28_skis.js').match(/const SKIS=\{[\s\S]*?\n\};/)[0]} let SK=SKIS.freeride;
 const TA=Math.tan(${SL}); function fineSnow(x,z){return 0.03*Math.sin(x*1.7)*Math.cos(z*1.3);} function H(x,z){return -TA*z;} function Hb(x,z){return H(x,z);} function Hdisp(x,z){return H(x,z)+fineSnow(x,z)+0.02;}
 const _pn=new THREE.Vector3(0,Math.cos(${SL}),Math.sin(${SL})); function normalAt(x,z,out=new THREE.Vector3()){return out.copy(_pn);}
-const RES=()=>0, ctAt=()=>0, rdAt=()=>0, rvCarve=(x,z,y)=>y, CT={h:0}, RD={h:0}, PIPE={list:[]}, pipePatch=()=>null; const WLD={on:true};
+const RES=()=>0, ctAt=()=>0, rdAt=()=>0, rvCarve=(x,z,y)=>y, CT={h:0}, RD={h:0}, PIPE={list:[]}, pipePatch=()=>null, padGround=(x,z,y)=>y; const WLD={on:true};
 const PS=200, PSTEP=1.5, PCX=0, PCZ=300; const N=2, W=1, Hd=1, DX=1, DZ=1, hgt=new Float32Array(4);
 // detail patch as 18_terrain_mesh builds it: detailed snow inside, fading over 14 cells onto the world terrain (0.45 under)
 const PP=new Float32Array((PS+1)*(PS+1)*3); for(let j=0;j<=PS;j++)for(let i=0;i<=PS;i++){const k=(j*(PS+1)+i)*3, x=PCX-PS*PSTEP/2+i*PSTEP, z=PCZ-PS*PSTEP/2+j*PSTEP, f=Math.min(1,Math.min(i,j,PS-i,PS-j)/14);

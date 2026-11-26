@@ -11,7 +11,7 @@ const DATA=path.join(os.tmpdir(),'towndetail_osm.json'); fs.writeFileSync(DATA,J
 const mod=`import * as THREE from '${pathToFileURL(THREEP).href}'; import fs from 'fs';
 const store={}; const localStorage={getItem:k=>store[k]??null,setItem:(k,v)=>store[k]=v}; const window={};
 const WLD={osm:JSON.parse(fs.readFileSync(${JSON.stringify(DATA)},'utf8')),on:true,x0:-30000,x1:30000,z0:-30000,z1:30000}, RV={pieces:[]};
-const Hb=()=>1800, RES=()=>0, H=()=>1800, scene={add(){},remove(){}}, ntex=()=>new THREE.Texture(), CAR={};
+const Hb=()=>1800, RES=()=>0, padGround=(x,z,y)=>y, H=()=>1800, scene={add(){},remove(){}}, ntex=()=>new THREE.Texture(), CAR={};
 const document={createElement:()=>({getContext:()=>null})}; class Image{set src(v){}}
 function updateWorldTerrain(){} function updateChunks(){} function rvAt(){return 0;}
 const STREAM={budget:4,t0:0}; function streamLeft(){return STREAM.budget-(performance.now()-STREAM.t0);}

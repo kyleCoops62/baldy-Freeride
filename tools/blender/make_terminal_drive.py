@@ -1,17 +1,22 @@
 # Detachable quad chairlift drive/return terminal + operator hut (original design) for Baldy Freeride.
 # Run: Blender -b -P tools/blender/make_terminal_drive.py   ->  models/lift_terminal_drive(.gltf|.json|_lod1.*)
 # Game axes: +Y up, the lift line leaves toward +Z, origin = ground center under the bullwheel.
-# Bullwheel center (0, 6.4, 0), radius 2.4 (= cable gap); haul rope at x = +-2.4. Like real detachable terminals the
-# aerodynamic hood runs over the incoming line (z = -3.5 .. +10.5) with the wheel at its back end; the operator hut
-# stands off to the -X side by the loading zone.
+# Bullwheel center (0, 3.45, 0), radius 2.4 (= cable gap); haul rope at x = +-2.4. The terminal sits 0.3 m under a graded
+# snow pad and the rope runs level through it at loading height (seat 0.62 m over the snow), so chairs load and unload under
+# the hood nose 17 m out (LIFTF.loadS) without leaving the rope; the line-side sheave train at the nose (z 16-21) turns the
+# rope up onto the climb. Like real detachable terminals the aerodynamic hood runs over the incoming line (z = -3.5 .. +21)
+# with the wheel at its back end; the operator hut stands off to the -X side by the loading zone.
 # Nodes: Terminal (structure, hood, hut, snow), bullwheel (empty at wheel center) > bullwheel_mesh (spins on local Y).
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from bf_common import *
 
 reset(7)
-WY, GAP = 6.4, 2.4                       # bullwheel height, cable half-gap
-HZ0, HZ1, HW = -3.5, 10.5, 3.5           # hood z extent, half-width
-HB, HT = 6.85, 9.7                       # hood skirt bottom, crown top
+WY, GAP = 3.45, 2.4                      # bullwheel height (= rope at loading height, game TERMH.chair), cable half-gap
+DY = WY - 6.4                            # everything over the rope sits this much lower than the old 6.4 m terminal
+LS = 17.0                                # loading / unloading spot (game LIFTF.loadS)
+HZ0, HZ1, HW = -3.5, 21.0, 3.5           # hood z extent, half-width
+HB, HT = 6.85 + DY, 9.7 + DY             # hood skirt bottom, crown top
+LEGS = (3.2, 9.6, 16.0)                  # leg (footing) positions along the line
 
 CONC = mat('Concrete', (0.6, 0.6, 0.58), 0.85, tex=tex_concrete(), tile=2.5)
 STEEL = mat('Steel', (0.32, 0.34, 0.37), 0.45, 0.8, tex=tex_metal_worn(color=(0.33, 0.35, 0.38)), tile=2.0)
@@ -36,8 +41,8 @@ W = []          # bullwheel_mesh parts (built around world center, re-pivoted on
 add = T.append
 
 # ------------------------------------------------------------ foundation + steel structure
-add(box((9.5, 0.35, 17.0), (0, 0.175, 3.5), CONC, bev=0.05))
-for z in (3.2, 8.4):
+add(box((9.5, 0.35, 27.0), (0, 0.175, 8.5), CONC, bev=0.05))
+for z in LEGS:
     add(box((2.0, 0.6, 2.0), (0, 0.65, z), CONC, bev=0.05))                       # footing
     add(box((1.4, 0.06, 1.4), (0, 0.98, z), DARK, bev=0.01))                       # base plate
     for sx in (-0.55, 0.55):
@@ -45,7 +50,7 @@ for z in (3.2, 8.4):
             T.extend(hexbolts([(sx, 1.01, z + sz)], (0, 1, 0), DARK, r=0.035, h=0.05))
     # tapered rounded leg: loft of rounded rectangles
     rings = []
-    for i, y in enumerate((1.0, 3.0, 5.0, 7.15)):
+    for i, y in enumerate((1.0, 2.05, 3.1, 7.15 + DY)):
         k = 1 - i * 0.09; hx, hz = 0.5 * k, 0.42 * k
         ring = []
         for j in range(16):
@@ -54,19 +59,20 @@ for z in (3.2, 8.4):
         rings.append(ring)
     add(loft(rings, STEEL, name='leg'))
 # A-frame bracing between the legs and the longitudinal girder that carries everything
-add(beam((0, 2.0, 3.2), (0, 6.8, 8.4), 0.3, 0.3, STEEL, up=(1, 0, 0)))
-add(beam((0, 2.0, 8.4), (0, 6.8, 3.2), 0.3, 0.3, STEEL, up=(1, 0, 0)))
-add(beam((0, 7.45, -1.4), (0, 7.45, 10.0), 1.1, 0.6, STEEL, up=(0, 1, 0), bev=0.03))
-for z in (-0.5, 2.5, 5.5, 8.5):                                                     # cross frames under the hood
-    add(beam((-3.2, 7.25, z), (3.2, 7.25, z), 0.22, 0.32, STEEL, up=(0, 1, 0)))
+for za, zb in zip(LEGS, LEGS[1:]):
+    add(beam((0, 1.6, za), (0, 6.8 + DY, zb), 0.3, 0.3, STEEL, up=(1, 0, 0)))
+    add(beam((0, 1.6, zb), (0, 6.8 + DY, za), 0.3, 0.3, STEEL, up=(1, 0, 0)))
+add(beam((0, 7.45 + DY, -1.4), (0, 7.45 + DY, HZ1 - 0.8), 1.1, 0.6, STEEL, up=(0, 1, 0), bev=0.03))
+for z in [-0.5 + i * 3.0 for i in range(7)]:                                         # cross frames under the hood
+    add(beam((-3.2, 7.25 + DY, z), (3.2, 7.25 + DY, z), 0.22, 0.32, STEEL, up=(0, 1, 0)))
     for sx in (-1, 1):
-        add(bar((sx * GAP, 7.1, z), (sx * GAP, 6.92, z), 0.04, DARK, detail=True))   # rail hangers
+        add(bar((sx * GAP, 7.1 + DY, z), (sx * GAP, 6.92 + DY, z), 0.04, DARK, detail=True))   # rail hangers
 # drive: gearbox + motor on top of the girder at the wheel, shaft down to the hub
-add(box((1.6, 1.0, 1.8), (0, 8.25, 0.0), YEL, bev=0.06))
-add(cyl(0.38, 1.3, (0.0, 8.3, 1.55), DARK, axis='z', verts=24, bev=0.03))
+add(box((1.6, 1.0, 1.8), (0, 8.25 + DY, 0.0), YEL, bev=0.06))
+add(cyl(0.38, 1.3, (0.0, 8.3 + DY, 1.55), DARK, axis='z', verts=24, bev=0.03))
 for i in range(7):                                                                   # motor cooling fins
-    add(lathe([(0.38, 0.0), (0.45, 0.0), (0.45, 0.03), (0.38, 0.03)], DARK, segs=24, center=(0, 8.3, 1.0 + i * 0.17), axis='z', detail=True))
-add(cyl(0.22, 1.4, (0, 7.1, 0), DARK, axis='y', verts=20))                            # main shaft
+    add(lathe([(0.38, 0.0), (0.45, 0.0), (0.45, 0.03), (0.38, 0.03)], DARK, segs=24, center=(0, 8.3 + DY, 1.0 + i * 0.17), axis='z', detail=True))
+add(cyl(0.22, 1.4, (0, 7.1 + DY, 0), DARK, axis='y', verts=20))                            # main shaft
 
 # ------------------------------------------------------------ bullwheel (spins about local Y)
 rim = [(2.22, -0.2), (2.48, -0.2), (2.48, -0.11), (2.39, -0.05), (2.36, 0.0), (2.39, 0.05), (2.48, 0.11), (2.48, 0.2), (2.22, 0.2), (2.22, -0.2)]
@@ -80,32 +86,42 @@ for i in range(10):
     W.extend(hexbolts([Vector((0, WY + 0.28, 0)) + d * 0.3], (0, 1, 0), DARK, r=0.03, h=0.04))
 
 # haul rope around the back of the wheel + a stub into the line (game draws the spans)
-pts = [(GAP, WY, 12.0), (GAP, WY, 0.0)] + [(GAP * math.cos(t), WY, -GAP * math.sin(t)) for t in [i / 24 * math.pi for i in range(1, 24)]] + [(-GAP, WY, 0.0), (-GAP, WY, 12.0)]
+pts = [(GAP, WY, LS + 3.0), (GAP, WY, 0.0)] + [(GAP * math.cos(t), WY, -GAP * math.sin(t)) for t in [i / 24 * math.pi for i in range(1, 24)]] + [(-GAP, WY, 0.0), (-GAP, WY, LS + 3.0)]
 add(tube(pts, 0.026, ROPE, verts=8))
 # detachment rails (chairs ride these at walking speed) + tire conveyors
 for sx in (-1, 1):
-    add(tube([(sx * (GAP + 0.32), 6.9, 10.0), (sx * (GAP + 0.32), 6.9, 0.0)], 0.07, STEEL, verts=10))
-    add(tube([(sx * (GAP - 0.25), 6.98, 10.0), (sx * (GAP - 0.25), 6.98, 0.0)], 0.045, STEEL, verts=8))
-    for i in range(16):
+    add(tube([(sx * (GAP + 0.32), 6.9 + DY, LS + 1.5), (sx * (GAP + 0.32), 6.9 + DY, 0.0)], 0.07, STEEL, verts=10))
+    add(tube([(sx * (GAP - 0.25), 6.98 + DY, LS + 1.5), (sx * (GAP - 0.25), 6.98 + DY, 0.0)], 0.045, STEEL, verts=8))
+    for i in range(28):
         z = 0.4 + i * 0.6
-        add(cyl(0.17, 0.12, (sx * (GAP + 0.05), 7.02, z), RUBBER, axis='x', verts=14, detail=True))
-add(tube([((GAP + 0.32) * math.cos(t), 6.9, -(GAP + 0.32) * math.sin(t)) for t in [i / 24 * math.pi for i in range(25)]], 0.07, STEEL, verts=10))
+        add(cyl(0.17, 0.12, (sx * (GAP + 0.05), 7.02 + DY, z), RUBBER, axis='x', verts=14, detail=True))
+add(tube([((GAP + 0.32) * math.cos(t), 6.9 + DY, -(GAP + 0.32) * math.sin(t)) for t in [i / 24 * math.pi for i in range(25)]], 0.07, STEEL, verts=10))
+# line-side sheave train at the nose: a girder over each rope line carrying 6 sheaves that hold the rope level through the
+# loading spot and hand it to the climb (the game rounds the rope onto the climb between z = LS and LS + 6)
+for sx in (-1, 1):
+    add(beam((sx * GAP, WY + 0.95, LS - 1.0), (sx * GAP, WY + 0.95, HZ1 - 1.4), 0.22, 0.34, STEEL, up=(0, 1, 0)))
+    add(bar((sx * GAP, WY + 0.95, LS + 1.5), (sx * GAP * 0.4, 7.45 + DY, LS + 1.5), 0.06, STEEL))
+    for i in range(6):
+        z = LS - 0.5 + i * 0.6
+        add(beam((sx * GAP, WY + 0.8, z), (sx * GAP, WY + 0.3, z), 0.06, 0.18, DARK, up=(0, 0, 1), detail=True))
+        add(cyl(0.2, 0.1, (sx * GAP, WY + 0.2, z), RUBBER, axis='x', verts=16))
+        add(cyl(0.07, 0.16, (sx * GAP, WY + 0.2, z), DARK, axis='x', verts=10, detail=True))
 # load/unload signals + lights hung under the hood front
 for sx in (-1, 1):
-    add(bar((sx * 0.45, 7.2, 9.4), (sx * 0.45, 6.4, 9.4), 0.03, DARK, detail=True))
-    add(box((0.5, 0.35, 0.12), (sx * 0.45, 6.3, 9.4), DARK, bev=0.02, detail=True))
-    add(box((0.4, 0.25, 0.02), (sx * 0.45, 6.3, 9.47), LAMP, bev=0.0, detail=True))
+    add(bar((sx * 0.45, 7.2 + DY, LS - 1.6), (sx * 0.45, 6.4 + DY, LS - 1.6), 0.03, DARK, detail=True))
+    add(box((0.5, 0.35, 0.12), (sx * 0.45, 6.3 + DY, LS - 1.6), DARK, bev=0.02, detail=True))
+    add(box((0.4, 0.25, 0.02), (sx * 0.45, 6.3 + DY, LS - 1.53), LAMP, bev=0.0, detail=True))
 
 # ------------------------------------------------------------ the hood: aerodynamic shell (loft + solidify + subsurf)
 def hood_ring(z, inflate=0.0, t0=0.0, t1=math.pi, n=24, yoff=0.0):
     def plan(z):
         if z < 0: u = min(1, -z / (-HZ0))
-        elif z > 7.5: u = min(1, (z - 7.5) / (HZ1 - 7.5))
+        elif z > HZ1 - 3.0: u = min(1, (z - (HZ1 - 3.0)) / 3.0)
         else: u = 0
         return max(0.02, (1 - u ** 2.4) ** (1 / 2.4))
     f = plan(z); w = HW * f + inflate
     # crown sweeps back: slightly higher at the wheel end, nose dips toward the line
-    top = HT - 0.5 * max(0, (z - 4) / 6.5) ** 1.5
+    top = HT - 0.5 * max(0, (z - 4) / (HZ1 - 4)) ** 1.5
     h = (top - HB) * f ** 0.55 + inflate
     ring = []
     for j in range(n + 1):
@@ -116,7 +132,7 @@ def hood_ring(z, inflate=0.0, t0=0.0, t1=math.pi, n=24, yoff=0.0):
     return ring
 
 
-zs = [HZ0 + 0.03] + [HZ0 + (HZ1 - HZ0) * (i / 33) for i in range(1, 33)] + [HZ1 - 0.03]
+zs = [HZ0 + 0.03] + [HZ0 + (HZ1 - HZ0) * (i / 55) for i in range(1, 55)] + [HZ1 - 0.03]
 hood = loft([hood_ring(z) for z in zs], HOOD, cap0=False, cap1=False, closed=False, name='hood')
 hood.data.materials.append(SKIRT)
 for p in hood.data.polygons:                     # material band: brushed skirt (the shell itself stays closed paint)
@@ -142,7 +158,7 @@ def pane_outline(sx, z0, z1, inflate, nc=5):
             a = math.radians(a0 + 90 * k / nc); pts.append(hood_pt(sx, cy + RC * math.sin(a), cz + RC * math.cos(a), inflate))
     return pts
 for sx in (-1, 1):
-    for i in range(4):
+    for i in range(10):
         z0 = 1.1 + i * 1.75; z1 = z0 + 1.5
         rows = []
         for j in range(9):                                   # pane surface: rows across z, rounded ends
@@ -152,7 +168,7 @@ for sx in (-1, 1):
         add(loft(rows, GLASS, cap0=False, cap1=False, closed=False, name='pane'))
         add(tube(pane_outline(sx, z0, z1, 0.02), 0.028, RUBBER, verts=6, closed=True, detail=True))
 for sx in (-1, 1):
-    add(tube([(sx * (HW * 1.0 + 0.04), HB + 0.4, z) for z in [0.0 + i * 0.5 for i in range(16)]], 0.025, DARK, verts=6, detail=True))
+    add(tube([(sx * (HW * 1.0 + 0.04), HB + 0.4, z) for z in [0.0 + i * 0.5 for i in range(37)]], 0.025, DARK, verts=6, detail=True))
 # snow lying on the crown (thicker in the middle, follows the shell)
 snow_r = [hood_ring(z, t0=math.radians(38), t1=math.radians(142), n=16, yoff=0.07) for z in zs[2:-2]]
 sn = loft(snow_r, SNOW, cap0=False, cap1=False, closed=False, name='hoodsnow')
@@ -161,14 +177,14 @@ md = sn.modifiers.new('sub', 'SUBSURF'); md.levels = 1
 add(sn)
 # service ladder on the front leg up to a hatch in the girder
 for sx in (-0.25, 0.25):
-    add(bar((sx + 0.75, 0.35, 8.4), (sx + 0.75, 7.2, 8.4), 0.025, YEL, detail=True))
-for y in [0.6 + i * 0.3 for i in range(22)]:
-    add(bar((0.5, y, 8.4), (1.0, y, 8.4), 0.018, YEL, detail=True))
-for y in [2.6 + i * 0.75 for i in range(6)]:      # cage hoops
-    add(tube([(0.75 + 0.38 * math.cos(t), y, 8.4 + 0.38 * math.sin(t)) for t in [math.pi + i / 10 * math.pi for i in range(11)]], 0.015, YEL, verts=6, detail=True))
+    add(bar((sx + 0.75, 0.35, 9.6), (sx + 0.75, 7.2 + DY, 9.6), 0.025, YEL, detail=True))
+for y in [0.6 + i * 0.3 for i in range(12)]:
+    add(bar((0.5, y, 9.6), (1.0, y, 9.6), 0.018, YEL, detail=True))
+for y in [2.6 + i * 0.75 for i in range(2)]:      # cage hoops
+    add(tube([(0.75 + 0.38 * math.cos(t), y, 9.6 + 0.38 * math.sin(t)) for t in [math.pi + i / 10 * math.pi for i in range(11)]], 0.015, YEL, verts=6, detail=True))
 
 # ------------------------------------------------------------ operator hut (timber, stone base, standing-seam roof)
-HX, HZ = -7.3, 4.5            # hut center
+HX, HZ = -7.3, LS - 3.5       # hut center, beside the loading spot
 hw, hd, wall_top = 1.7, 2.0, 3.0
 add(box((hw * 2 + 0.16, 0.95, hd * 2 + 0.16), (HX, 0.475, HZ), STONE, bev=0.04))
 add(box((hw * 2 + 0.24, 0.08, hd * 2 + 0.24), (HX, 0.97, HZ), CONC, bev=0.02))      # sill course
@@ -252,7 +268,7 @@ add(box((0.12, 0.05, 0.1), (HX - 0.4, 3.22, dz - 0.12), LAMP, bev=0.0, detail=Tr
 add(box((0.06, 0.55, 0.4), (HX + hw + 0.04, 1.6, HZ - 1.3), STEEL, bev=0.01, detail=True))
 add(bar((HX + hw + 0.06, 1.3, HZ - 1.3), (HX + hw + 0.06, 0.9, HZ - 1.3), 0.025, DARK, detail=True))
 # snow drifts around the hut base and the footings
-for (x, z, s) in ((HX + hw + 0.2, HZ - 1.2, 0.9), (HX - hw - 0.2, HZ + 1.0, 1.1), (HX + 0.8, HZ + hd + 0.25, 0.8), (-0.9, 3.2, 0.6), (0.9, 8.4, 0.7)):
+for (x, z, s) in ((HX + hw + 0.2, HZ - 1.2, 0.9), (HX - hw - 0.2, HZ + 1.0, 1.1), (HX + 0.8, HZ + hd + 0.25, 0.8), (-0.9, 3.2, 0.6), (0.9, 9.6, 0.7), (-0.9, 16.0, 0.6)):
     d = cyl(s, 0.35, (x, 0.12, z), SNOW, verts=18, r2=s * 0.6, detail=True)
     d.data.transform(Matrix.Translation((x, 0.12, z)) @ Matrix.Diagonal((1, 1, 0.6, 1)) @ Matrix.Translation((-x, -0.12, -z))); add(d)
 
@@ -260,5 +276,5 @@ for (x, z, s) in ((HX + hw + 0.2, HZ - 1.2, 0.9), (HX - hw - 0.2, HZ + 1.0, 1.1)
 ft, lt = ship('lift_terminal_drive', {'Terminal': T, 'bullwheel_mesh': W}, empties=[('bullwheel', (0, WY, 0))],
               parents={'bullwheel_mesh': 'bullwheel'}, view=(-0.85, 0.42, 1.0), lens=32,
               extra_preview=lambda full: (preview('lift_terminal_drive_hut', list(full.values()), view=(1.0, 0.35, -0.9), lens=35, target=(HX, 1.9, HZ), dist=9.5),
-                                          preview('lift_terminal_drive_wheel', list(full.values()), view=(0.5, -0.35, 1.0), lens=28, target=(0, 6.6, 1.5), dist=9.0, ground=False)))
+                                          preview('lift_terminal_drive_wheel', list(full.values()), view=(0.5, -0.35, 1.0), lens=28, target=(0, WY + 0.2, 1.5), dist=9.0, ground=False)))
 print('TERMINAL', ft, lt)
