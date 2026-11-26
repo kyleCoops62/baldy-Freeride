@@ -19,10 +19,10 @@ terrain data
 - state/config: MAPID, DEM, N, LIFTS, RW
 - functions: loadDEM, FEAT, STYPE, SAT, samp4, GROOM, FOREST, ROCKM, buildPowder, powderGrid, sampN, offPiste, POW, CRUST, RES, resB, MOG, buildMoguls
 
-## 12_world_data.js (63 lines)
+## 12_world_data.js (65 lines)
 open world data: the Wood River Valley grid (WLD), lidar regions (REG: Dollar), and how heights/layers blend
 - state/config: WLD, STREAM, REG
-- functions: outOfWorld, inB, edgeW, loadPx, loadWorld, loadRegion, gridS, Hw, regHb, regRes, regIn, regGroom, regRock, worldForest, worldPow, buildWorldPowder, dollarRegionLines
+- functions: outOfWorld, inB, edgeW, loadPx, loadGrid, loadWorld, loadRegion, gridS, Hw, regHb, regRes, regIn, regGroom, regRock, worldForest, worldPow, buildWorldPowder, dollarRegionLines
 
 ## 13_cat_tracks.js (43 lines)
 CAT TRACKS (Kyle 11-25: "make them flatter but still let you gain momentum")
