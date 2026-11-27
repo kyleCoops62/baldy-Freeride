@@ -86,6 +86,11 @@ WORLD TERRAIN: streamed quadtree over the whole valley (replaces the single 15 m
 - state/config: WT
 - functions: wtMat, wtIndex, wtNode, wtInit, wtY, wtBuild, wtFree, wtWant, wtSelect, updateWorldTerrain
 
+## 19b_horizon.js (33 lines)
+19b_horizon: the ranges beyond the world box (v55, from Kyle's reference kit: from Baldy you see the Boulders, Pioneers and Smokies far past
+- state/config: HORIZ_DEF, HZ
+- functions: horizonBuild
+
 ## 20_tracks.js (81 lines)
 ski tracks: two thin grooves laid behind the skis
 - state/config: TN, TRK_LIFT, TCOL, TSHADE
