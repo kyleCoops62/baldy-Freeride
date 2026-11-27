@@ -107,10 +107,10 @@ rocks: fractured granite boulders (shared by the mountain scatter and the F4 edi
 - state/config: ROCK_DEF, ROCKGEO
 - functions: weldGeo, rockGeo, rockAssets, rockSnow, rockModels, rockMat, rockWrite, buildRocks, updateRocks
 
-## 24_lifts.js (277 lines)
+## 24_lifts.js (290 lines)
 lifts (OpenStreetMap aerialway lines via Overture Maps)
 - state/config: STEEL, LIFTR, TERMH, LIFT_CLEAR, TERM, LIFT_SWING
-- functions: nearLiftBox, mergeColored, towerGeo, terminalGeo, chairGeo, cabinGeo, lowSki, seatedGeo, seatedGeoLo, liftSpanLow, liftTowersClear, liftRopeY, buildLifts, gltfParts, instParts, termModels, liftSeen, liftTowersCull, updateTerms, liftModels, liftSwing, liftArcPose, liftDet, updateLifts
+- functions: nearLiftBox, mergeColored, towerGeo, terminalGeo, chairGeo, cabinGeo, lowSki, seatedGeo, seatedGeoLo, liftSpanLow, liftTowersClear, liftRopeY, buildLifts, gltfParts, instParts, termModels, liftSeen, liftTowersCull, updateTerms, liftModels, liftSwing, liftArcPose, liftDet, liftHx, updateLifts
 
 ## 25_towns.js (575 lines)
 TOWNS: Ketchum, Sun Valley Village, Hailey, Bellevue (OpenStreetMap streets + buildings, streamed with distance LOD)
