@@ -4,6 +4,12 @@
 export default async G=>{const E=globalThis.__EV; let ok=true; const check=(c,msg)=>{console.log((c?'ok   ':'FAIL ')+msg); if(!c)ok=false;};
   const lifts=E('liftW').filter(L=>L.sides&&L.spot), NPC=E('NPC'), upd=E('updateLifts'), nq=E('liftNpcQueue'), cam=E('camera'), dt=1/30;
   if(!lifts.length||!NPC.list.length){check(true,'no lifts or no skiers on this map'); return ok;}
+  // gondola cabins creep through the stations (they used to pass the loading spot at full rope speed); liftEta still knows when one comes
+  for(const L of lifts.filter(L=>L.gond).slice(0,1)){ const LS=E('LIFTF').loadS, eta=E('liftEta'), rs=E('riders').filter(r=>r.sd.L===L); let vSpot=0, worst=0, n=0;
+    for(const r of rs.slice(0,6)){ const t0=eta(r); if(!isFinite(t0)||t0>120)continue; const s0=r.sd; let t=0, prev=null, at=null; const d=1/60;
+      for(let k=0;k<200*60&&at==null;k++){const was=r.arc==null&&r.sd.up?r.s:-1; upd(d); t+=d; if(was>=0&&was<LS&&r.arc==null&&r.sd.up&&r.s>=LS){at=t; vSpot=Math.max(vSpot,(r.s-was)/d);}}
+      if(at!=null){worst=Math.max(worst,Math.abs(at-t0)); n++;}}
+    check(n>0&&vSpot<1.0&&worst<0.25, L.n+': cabins pass the loading spot at '+vSpot.toFixed(2)+' m/s (rope 5.5), arrival known to '+worst.toFixed(2)+' s ('+n+' cabins)');}
   const pick=[...lifts.filter(L=>L.gond).slice(0,1),...lifts.filter(L=>!L.gond).slice(0,2)];
   for(const L of pick){ const sp=L.spot, n=NPC.list.find(m=>!m.onChair&&!m.lq&&!m._used); n._used=true; L.queue.length=0; L.step=null;
     n.lq={sp,x0:sp.x+3,z0:sp.z,x:sp.x+3,z:sp.z,t:0,d:1,wait:true,wt:0,step:null,seat:0,st:0,dur:1,sx:0,sz:0}; L.queue.push(n); cam.position.set(sp.x,sp.y!=null?sp.y+30:3000,sp.z);

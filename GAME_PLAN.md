@@ -325,6 +325,7 @@ v12: no edge catch, easier flips (flipUp 5.4), cliff zones red fill on maps. M1 
 - (fixed v28f) towers: the rope floated up to 1.5 m over the sheaves (tower feet sit on the ground under the snow); riders' skis dragged in the snow on Seattle Ridge and nearly on Challenger (towers now raised there, up to 11.8 m); the rope kinked at each tower instead of rolling over the sheave train
 - (fixed v28g) chairs were rigid on the rope (no swing over towers, in the breeze or leaving the terminal); now they swing gently and hang still in the terminal
 - (fixed v28h) top of the lift: you popped from seated to standing in one frame and the camera cut; now you stand up and glide off and the ski camera takes over smoothly
+- FIXED (v28l) lifts: gondola cabins went through the stations at full rope speed (5.5 m/s past the loading spot); now they slow and creep through at 0.8 m/s
 - FIXED (v28k) lifts: skiers lined up for the Roundhouse Gondola but never boarded (gave up after 2 min and vanished); now they ride it
 - FIXED (v28j) lifts: NPCs in line vanished into the seats from beside the line; now the front group steps onto the loading spot under their seats before the chair comes
 - FIXED (v28i) lifts: NPC riders got off standing tall at full skiing speed; now they rise out of a crouch over 0.9 s and leave at chair speed, picking up over ~1.5 s

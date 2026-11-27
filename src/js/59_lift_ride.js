@@ -42,9 +42,8 @@ const liftV0=L=>(L.gond?5.5:4.6)*LIFTF.speed; // full rope speed (chairs slow in
 // seconds until a chair reaches the bottom loading spot, at the speed it really moves there (detachable grips slow it in the
 // terminal: the same 0.3-1 factor as updateLifts); Infinity once it has passed
 function liftEta(r){ const LS=LIFTF.loadS, sd=r.sd; if(!isFinite(liftDistTo(r,LS)))return Infinity; const v0=liftV0(sd.L);
-  if(r.gond)return liftDistTo(r,LS)/v0;
-  const det=d=>0.3+0.7*THREE.MathUtils.smoothstep(d,4,22), seg=(a,b)=>{ let t=0; const e=Math.min(b,22); for(let d=a;d<e;d+=0.5)t+=Math.min(0.5,e-d)/(v0*det(d+0.25)); return t+Math.max(0,b-Math.max(a,22))/v0;}; // a..b m from the terminal
-  const arcT=a=>(Math.PI*sd.gap-a)/(v0*0.3), up=seg(0,LS);
+  const g=r.gond, ze=liftDetEnd(g), det=d=>liftDet(g,d), seg=(a,b)=>{ let t=0; const e=Math.min(b,ze); for(let d=a;d<e;d+=0.25)t+=Math.min(0.25,e-d)/(v0*det(d+0.125)); return t+Math.max(0,b-Math.max(a,ze))/v0;}; // a..b m from the terminal
+  const arcT=a=>(Math.PI*sd.gap-a)/(v0*det(0)), up=seg(0,LS);
   if(r.arc!=null)return arcT(r.arc)+up; if(sd.up)return seg(r.s,LS);
   const n=sd.len-r.s; return seg(0,Math.min(r.s,sd.len/2))+(r.s>sd.len/2?seg(Math.min(n,sd.len/2),sd.len/2):0)+arcT(0)+up;} // down side: far half from the top, then the near half
 // where you wait for your chair: beside the line (LIFTF.waitOff m out, the NPC line's side), clear of the chairs going past,
