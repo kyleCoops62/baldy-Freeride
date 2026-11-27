@@ -405,6 +405,8 @@ body.replaying .hud, body.photo .hud, body.replaying #hint, body.photo #hint{dis
   border:2px solid var(--ink);box-shadow:var(--hard);font-size:13px;line-height:1.35;text-align:center;opacity:0;transition:opacity .35s,transform .35s;pointer-events:none;z-index:29}
 #coach.on{opacity:1;transform:translate(-50%,0)}
 body.replaying #coach, body.photo #coach{display:none!important}
+/* v39c: the pause menu has no stacking order of its own, so a tip or a medal pop-up drew over it */
+body:has(#menu:not([hidden])) #coach, body:has(#menu:not([hidden])) #medal{visibility:hidden}
 </style>
 
 <canvas id="c"></canvas>
@@ -1424,7 +1426,8 @@ function dollarStarts(){ if(!WLD.on)return; const top=LIFTS.find(l=>l.n==='Dolla
   // big line: start 80 m above the top table, on the line itself (it runs NE down to the lodge), facing down it
   const [jx,jz]=lonlat(DL.big.pts[0][1],DL.big.pts[0][0]), [kx,kz]=lonlat(DL.big.pts[2][1],DL.big.pts[2][0]), l=Math.hypot(kx-jx,kz-jz), ux=(kx-jx)/l, uz=(kz-jz)/l;
   starts.dollarPark=[jx-ux*80,jz-uz*80]; DL.lineDir=[ux,uz];
-  if(hd){const q=hd.p[hd.p.length-1]; const [x,z]=lonlat(q[1],q[0]); starts.halfDollar=[x+4,z+4];}
+  // Half Dollar: below the top station's flat deck and its bank, on the beginner slope itself (v39b: the start sat on the deck, where you stood still until you poled)
+  if(hd){const q=hd.p[hd.p.length-1]; const [x,z]=lonlat(q[1],q[0]), [dx,dz]=dlDown(x,z,30); starts.halfDollar=[x+dx*32,z+dz*32];}
   {const p=dlPipe(), b=edDefaults('pipe').entry+14; starts.dollarPipe=[p.x-p.dx*b,p.z-p.dz*b];}}
 function dollarSeed(){ if(!WLD.on)return; const add=(t,x,z,rot,p,name)=>{const o={id:ED.nextId++,t,x,z,rot,name,p:Object.assign(edDefaults(t),p)}; ED.objs.push(o); return o;};
   // big line: each pile is the whole table; the object starts at the foot of the take-off, a ramp + half a gap above the pile centre
@@ -3290,7 +3293,7 @@ function applyStyle(R){if(!R||!R.st)return;
   R.armK={shell:1,puffer:1.22,anorak:1.08,tall:1.12}[prefs.jstyle]; R.legK={slim:0.84,regular:1,baggy:1.28}[prefs.fit]; R.flare=prefs.fit==='baggy'?0.035:0;
 }
 // ---------- rider pose: poseRider (2-bone IK for legs and arms, grabs GRABT, walk cycle from R.walk) ----------
-const GRAB_BACK_TW=0.9, GRAB_BACK_ROLL=-0.7; // tail and blunt grabs: torso twist and roll that drop the grabbing shoulder back to the tail
+const GRAB_BACK_TW=0.9, GRAB_BACK_ROLL=-0.7, GRAB_POLE=[0.7,0.5,-0.5]; // tail and blunt grabs: torso twist and roll that drop the grabbing shoulder back to the tail
 
 
 
@@ -3379,6 +3382,7 @@ function poseRider(R,c,fore,lean,t=0,grab=null,B=null){
       const T=p<0.25?_gt.set(sx*0.55,-0.5+0.4*c,0.8):p<0.7?_gt.set(sx*0.6,-0.97+0.42*c,0.85-1.6*(p-0.25)):_gt.set(sx*0.48,0,-0.5-0.15*c); tip.lerp(T,pl*(p<0.85?1:(1-p)/0.15));}
     if(B&&B.ar>0.3&&B.pole<0)tip.lerp(_gt.set(sx*0.7,-0.2,-0.6),Math.min(1,(B.ar-0.3)*1.2));
     if(pst)tip.lerp(_gt.set(sx*0.45,0.15,-0.75),0.6*Math.min(1,pst)); if(hdr&&Math.sign(sx)===B.hdS)tip.lerp(_gt.set(sx*0.8,0.1,-0.9),hdr); // poles up off the pipe walls; the dragging hand's pole trails
+    if(A.gw>0){const ox=Math.sign(A.wr.x)||sx; tip.lerp(_gt.set(ox*GRAB_POLE[0],GRAB_POLE[1],GRAB_POLE[2]).normalize().multiplyScalar(1.1).add(hand),A.gw);} // the grabbing hand's pole points out and back, clear of the skis (it ran through them)
     A.tip=(A.tip||new THREE.Vector3()).copy(tip);
     const pd=tip.sub(hand).normalize();
     A.pole.position.copy(hand); A.pole.quaternion.setFromUnitVectors(_up,pd.negate());
@@ -6859,9 +6863,11 @@ const coKeyboard=()=>!(typeof matchMedia==='function'&&matchMedia('(pointer:coar
 function coachShow(id){let el=CO.el||document.getElementById('coach'); if(!el){el=document.createElement('div'); el.id='coach'; el.className='hud'; document.body.appendChild(el);} CO.el=el;
   CO.text=COACH_TIPS[id](); el.textContent=CO.text; el.classList.add('on'); CO.showT=6.5; CO.shown=id; const s=coSeen(); s.add(id); COACH.seen=[...s].join(','); COACH.save(); BUS.emit('coach',{id});}
 function coachUpdate(dt,playing){
-  if(CO.showT>0){CO.showT-=dt; if(CO.showT<=0){CO.el&&CO.el.classList.remove('on'); CO.text=''; CO.cd=14;}}
+  // paused (the menu is up): the tip waits, hidden, and comes back with its time left when you ski on
+  if(!playing){if(CO.el&&CO.showT>0)CO.el.classList.remove('on'); return;}
+  if(CO.showT>0){CO.el&&CO.el.classList.add('on'); CO.showT-=dt; if(CO.showT<=0){CO.el&&CO.el.classList.remove('on'); CO.text=''; CO.cd=14;}}
   else CO.cd-=dt;
-  if(!playing||!(COACH.on>0))return; if(coHas('replaying')||coHas('photo'))return;
+  if(!(COACH.on>0))return; if(coHas('replaying')||coHas('photo'))return;
   CO.dropT+=dt; const busy=(typeof LR!=='undefined'&&LR.on)||(typeof BOOT!=='undefined'&&BOOT.on)||(typeof CAR!=='undefined'&&CAR.in), sp=Math.hypot(S.vel.x,S.vel.z);
   if(!S.crashed&&!busy){
     if(!S.ground&&!S.rail&&(S.airT||0)>0.45)coachQueue('air');

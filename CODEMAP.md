@@ -66,7 +66,7 @@ far shadows (v34, audit item 7)
 - saved settings: baldy.farshadow
 - functions: farShadowSetup, fsTerrainStart, fsTerrainStep, fsTrees, fsDraw, farShadowFrame
 
-## 17_dollar.js (47 lines)
+## 17_dollar.js (48 lines)
 DOLLAR MOUNTAIN: Sun Valley's park hill, part of the open world (real 1 m lidar, real runs, lifts and lodge from OSM)
 - state/config: DL
 - functions: dollarLifts, dlRun, dlDown, dlPipe, dollarStarts, dollarSeed
@@ -131,7 +131,7 @@ rider model (shared materials, so the menu preview and the game always match)
 - state/config: MAT
 - functions: applyColors, roundBox, capsule, mesh, skiGeometry, skiTopsheet, makeTube, setTube, ik, buildRider, applyStyle
 
-## 31_rider_pose.js (95 lines)
+## 31_rider_pose.js (96 lines)
 rider pose: poseRider (2-bone IK for legs and arms, grabs GRABT, walk cycle from R.walk)
 - state/config: GRAB_BACK_TW, POSE_FREEARM, GRABT
 - functions: poseRider
@@ -325,7 +325,7 @@ editor entities: every tree and boulder the map placed, and every real lidar cli
 - state/config: SCAT, RLF_WIN, RLF_ST, RLFK
 - functions: scatKey, scatModded, treeName, treeGridMove, rockGridMove, wTreeGridMove, scatSet, scatApply, scatState, scatWorldChunk, scatWorldFree, scatFind, scatLoad, scatProxy, scatUpdate, scatPick, scatPanel, relT, reliefGrab, reliefData, relSamp, relSrc, reliefH, reliefRock, reliefSync, reliefFarSoon, reliefFar
 
-## 69b_coach.js (78 lines)
+## 69b_coach.js (80 lines)
 coach: a short key bar, a full controls list that follow your own keys, and one-time tips (v39, second pass)
 - state/config: COACH_DEF, COACH, CO, HINT_SHORT, HINT_ALL, CTL_ROWS, COACH_TIPS
 - saved settings: baldy.coach

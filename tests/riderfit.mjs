@@ -136,7 +136,12 @@ if(OUTD)fs.writeFileSync(path.join(OUTD,'pose.json'),JSON.stringify(poses,null,1
   for(let t=0;t<0.8;t+=1/120){clock+=1/120; const B=G.fluidBody(1/120); G.poseRider(R,1.15,B.fore,B.lean,clock,{type,amt:1},B); G.driveMix(R);}
   R.root.updateMatrixWorld(true); let best=9;
   for(const nm of ['LeftHandMiddle1','RightHandMiddle1']){M.b[nm].getWorldPosition(P); for(const k of R.skis){const pos=k.geometry.attributes.position; for(let i=0;i<pos.count;i++){Q.fromBufferAttribute(pos,i).applyMatrix4(k.matrixWorld); best=Math.min(best,P.distanceTo(Q));}}}
-  worst.push(type+' '+(best*100).toFixed(0)+' cm'); ok(best<0.12,`${type} grab: the knuckles reach the ski (${(best*100).toFixed(0)} cm)`);}
+  worst.push(type+' '+(best*100).toFixed(0)+' cm'); ok(best<0.12,`${type} grab: the knuckles reach the ski (${(best*100).toFixed(0)} cm)`);
+  // the poles stay out of the skis (the grabbing hand's pole used to aim at hip height behind and ran straight through them)
+  let hits=0; const L=new THREE.Vector3(), inv=new THREE.Matrix4();
+  for(const k of R.skis){k.geometry.computeBoundingBox(); const bb=k.geometry.boundingBox.clone().expandByScalar(0.012); inv.copy(k.matrixWorld).invert();
+   for(const a of R.arms)for(let d=0.12;d<=1.08;d+=0.02){L.set(0,-d,0).applyMatrix4(a.pole.matrixWorld).applyMatrix4(inv); if(bb.containsPoint(L))hits++;}}
+  if(process.env.VERBOSE)console.log('  pole-in-ski samples',type,hits); ok(hits===0,`${type} grab: the poles stay out of the skis (${hits} samples inside)`);}
  reset();}
 console.log(fails.length?'\n'+fails.length+' FAILED':'\nall rider checks passed'); process.exitCode=fails.length?1:0;
 // ---- .ply dump of everything visible on the rider, colours = material colour x vertex colour ----
