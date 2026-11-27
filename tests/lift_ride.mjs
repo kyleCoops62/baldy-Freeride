@@ -103,13 +103,14 @@ ok('chair freed after you get off', !r.player&&!r.reserved&&!LR.on, '');
 // T skips straight to the top
 placed=null; S.pos.set(sp.x,0,sp.z); liftStart(sp); liftOff(true); ok('T from the line skips to the top', placed&&Math.hypot(placed.x-sp.top.x,placed.z-sp.top.z)<0.01&&!LR.on, '');
 // NPC skiers: run bottom -> skate to the lift -> line -> chair -> top -> glide into a run
-const npc={m:Object.assign(new THREE.Object3D(),{visible:false}),col:[LIFT_JK[2],0],lean:0,p:[0,0,0,0],P:P0,s:P0.len-1,ph:0.7,amp:5,R:Math.random}; npc.m.add(new THREE.Object3D()); NPC.list.push(npc);
+const npc={m:Object.assign(new THREE.Object3D(),{visible:false}),col:[LIFT_JK[2],0],lean:0,p:[0,0,0,0],P:P0,s:P0.len-1,ph:0.7,amp:5,R:Math.random,v:9}; npc.m.add(new THREE.Object3D()); NPC.list.push(npc);
 ok('NPC at the bottom of a run heads for the nearest lift', liftNpcEnd(npc)&&npc.lq&&npc.lq.sp===sp, 'skate '+(npc.lq?npc.lq.d.toFixed(0):'-')+' m');
 camera.position.set(sp.x,2000,sp.z); let tq=0; while(tq<120&&!npc.onChair){ if(npc.lq)liftNpcQueue(npc,dt,dt,camera.position.x,camera.position.z); updateLifts(dt); tq+=dt;}
 const mySeat=npc.onChair&&npc.onChair.seats.find(q=>q.npc===npc);
 ok('NPC waited in line and boarded a chair', !!mySeat&&npc.onChair.rider===npc.onChair.seats.length, 'boarded after '+tq.toFixed(1)+' s');
 const ch=npc.onChair; let tr=0; while(tr<600&&npc.onChair){updateLifts(dt); tr+=dt;}
 ok('NPC got off at the top and started a run', !npc.onChair&&npc.P===P1&&npc.s===0&&!ch.seats.some(q=>q.npc===npc), 'ride '+tr.toFixed(0)+' s');
+ok('NPC gets off crouched out of the seat at about chair speed, not standing at full skiing speed', npc.offU===0&&npc.vk>0.3&&npc.vk<0.6, 'stand-up '+npc.offU+', speed x'+(npc.vk??1).toFixed(2)+' of their own');
 {const a=[]; npcAt(P1,0,a); const off=Math.sin(npc.ph)*npc.amp, x=a[0]+a[3]*off+npc.ox, z=a[1]-a[2]*off+npc.oz; liftSideAt(sp.sd,sp.sd.len-LS,_lv);
  ok('...starting from their own seat where the chair let them off', Math.abs(Math.hypot(x-_lv.x,z-_lv.z)-Math.abs(mySeat.x))<0.05, Math.hypot(x-_lv.x,z-_lv.z).toFixed(2)+' m from the chair centre (their seat is '+mySeat.x.toFixed(2)+' m)');}
 // seated pose: your rider on the chair (chair at the origin, facing +z; seat pad top at y -2.5, front edge z 0.37, backrest z -0.18)
