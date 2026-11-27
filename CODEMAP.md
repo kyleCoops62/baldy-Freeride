@@ -136,7 +136,7 @@ rider model (shared materials, so the menu preview and the game always match)
 - state/config: MAT
 - functions: applyColors, roundBox, capsule, mesh, skiGeometry, skiTopsheet, makeTube, setTube, ik, buildRider, applyStyle
 
-## 31_rider_pose.js (96 lines)
+## 31_rider_pose.js (97 lines)
 rider pose: poseRider (2-bone IK for legs and arms, grabs GRABT, walk cycle from R.walk)
 - state/config: GRAB_BACK_TW, POSE_FREEARM, GRABT
 - functions: poseRider
@@ -294,7 +294,7 @@ EDITOR (F4 or menu): place cliffs, kickers, hills, rocks and trees; click any on
 - state/config: ED_TYPES, ED, EDK
 - functions: edLocal, kickAutoRun, edDims, edObjH, deckLevel, deckApply, edRegrid, edSculptAt, editH, edCover, edDisposeMesh, edBuildMesh
 
-## 61_crash_ragdoll.js (140 lines)
+## 61_crash_ragdoll.js (148 lines)
 crashes: a real rigid-body wipeout (v31)
 - state/config: CRASH_DEF, CRASH, CB, CB_COM, CB_I, CB_PTS, CB_FOLD
 - saved settings: baldy.crash
@@ -373,7 +373,7 @@ input
 menu
 - functions: showScreen
 
-## 78_settings.js (122 lines)
+## 78_settings.js (124 lines)
 settings: every tuned number is a player setting (search, per-row + per-group reset, presets)
 - state/config: FEEL_GROUPS, PRESETS
 - functions: settingsList, saveWorld, savePark, buildSettings, flashSet, fillReport, setPaused, lineEntry, startLine, buildLineList, signSpot, buildSigns, start
