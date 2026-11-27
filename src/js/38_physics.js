@@ -197,7 +197,7 @@ function step(dt){
     const df=(S.cork?0:1)*S.fore*arm*Math.min(1,S.airT/0.3)*FEEL.airFlipRate*FEEL.airCtl*(0.6+0.4*SK.spin)*dt; if(Math.abs(S.airAddF+df)<capF&&under(S.flipV,df,LfM)){S.flipV+=df;S.airAddF+=df;}
     const spinR=S.spinV/Is, flipR=S.flipV/If;
     S.spin+=spinR*dt; S.flip+=flipR*dt; S.spinR=spinR; S.flipR=flipR;
-    trickStep(); // spin, flip and cork lean as one rotation that lands upright (53_air_tricks: rodeos/misties lean toward the lead shoulder, corks lie over mid-air)
+    trickStep(dt); // spin, flip and cork lean as one rotation that lands upright (53_air_tricks: rodeos/misties lean toward the lead shoulder, corks lie over mid-air)
     // landing assist: predict when you touch down and nudge the rotation so it finishes on a clean multiple
     if(FEEL.assist<=0&&!S.crashed){if((S.tLandK-=dt)<=0){S.tLandK=0.05;S.tLand=predictLand();}else S.tLand-=dt; airFollowStep();}
     if(FEEL.assist>0&&!S.crashed){

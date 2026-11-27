@@ -69,7 +69,7 @@ function rotSettle(ang,L,I0,sh,step,dt,tl,Lmax,lo){const out=_rotP, hi=1+FEEL.op
   const up=Math.ceil(a/step-1e-3)*step, dn=up-step, reach=a+aL/(I0*lo)*t, tgt=(reach>=up||up-reach<a-dn)?up:dn, rem=tgt-a, need=rem/t;
   const shT=need>1e-3?Math.min(hi,Math.max(lo,aL/(I0*need*1.05))):hi; out.sh=sh+(shT-sh)*Math.min(1,4*dt/FEEL.bodyTime);
   const rate=aL/(I0*out.sh), top=Math.min(Math.max(rate,need*1.05),Math.max(Lmax,aL)/(I0*out.sh)), want=rem>0?Math.min(top,rem*k):rate*Math.max(0,1-k*dt); out.L=s*want*I0*out.sh; return out;} // a touch over: bleed it off smoothly, no sudden stop
-function land(){ S.shS=1; S.shF=1;
+function land(){ S.shS=1; S.shF=1; if(S.railUnwQ){S.qAir.premultiply(S.railUnwQ.invert()); S.railUnwQ=null;} // still easing out of a rail pose (53_air_tricks): judge the landing on the real heading
   S.pipeLast=S.pipeAir; S.pipeAir=null; S.pipeZ=pipeKeep(pipeAt(S.pos.x,S.pos.z));
   normalAt(S.pos.x,S.pos.z,n,Math.max(FEEL.foot,1.2));
   const vn=S.vel.dot(n); let impact=-vn; S.vel.addScaledVector(n,-vn);
