@@ -25,7 +25,7 @@ function rpGhost(s){ const want=s&&s.seat?(s.seat<0?'cab':'chair'):null;
 const _rps={pos:new THREE.Vector3(),q:new THREE.Quaternion()}, _rps2={pos:new THREE.Vector3(),q:new THREE.Quaternion()};
 function rpOpen(){if(!running||(REPLAY.count||0)<REPLAY.hz)return flash('Nothing to replay yet','Ride for a few seconds first',1500); RP.on=true; RP.len=(REPLAY.count-1)/REPLAY.hz; RP.t=Math.min(RP.len,FEEL.rpBack); RP.paused=false; RP.side=null; RP.init=false;
   RP.saved={pos:skier.position.clone(),q:skier.quaternion.clone()}; head.visible=goggles.visible=true; camera.layers.enable(3); if(typeof fishPass!=='undefined'&&fishPass)fishPass.enabled=false; document.body.classList.add('replaying');}
-function rpClose(){if(RP.rec&&recM){RP.rec=false; toggleRec();} RP.on=false; PH.keys.clear(); rpHud(''); document.body.classList.remove('replaying'); camInit=false; hcInit=false; if(RP.saved){skier.position.copy(RP.saved.pos); skier.quaternion.copy(RP.saved.q);} rpGhost(null); skier.visible=!(LR.on&&!LR.wait&&LR.r&&LR.r.gond); if(!LR.on||LR.wait)liftUnseat(); if(typeof fishPass!=='undefined'&&fishPass)fishPass.enabled=camMode===1&&CAM.fisheye>0.01; last=performance.now();}
+function rpClose(){if(RP.auto){RP.cam=RP.camPrev??RP.cam; RP.speed=RP.speedPrev??RP.speed;} RP.auto=false; if(RP.rec&&recM){RP.rec=false; toggleRec();} RP.on=false; PH.keys.clear(); rpHud(''); document.body.classList.remove('replaying'); camInit=false; hcInit=false; if(RP.saved){skier.position.copy(RP.saved.pos); skier.quaternion.copy(RP.saved.q);} rpGhost(null); skier.visible=!(LR.on&&!LR.wait&&LR.r&&LR.r.gond); if(!LR.on||LR.wait)liftUnseat(); if(typeof fishPass!=='undefined'&&fishPass)fishPass.enabled=camMode===1&&CAM.fisheye>0.01; last=performance.now();}
 const GRABN=Object.keys(GRABT);
 function rpFrame(dt){
   if(!RP.paused){RP.t-=dt*RP.speed; if(RP.t<0){RP.t=0; RP.paused=true; if(RP.rec&&recM){RP.rec=false; toggleRec();}}}
@@ -49,6 +49,7 @@ function rpFrame(dt){
   camera.position.copy(RP.camPos); camera.lookAt(RP.camLook); {const fv=RP.cam===1?Math.max(24,Math.min(60,900/RP.camPos.distanceTo(tgt))):55; if(camera.fov!==fv){camera.fov=fv; camera.updateProjectionMatrix();}}
   sun.position.copy(s.pos).addScaledVector(SUNDIR,200); sun.target.position.copy(s.pos); updateChunks(dt,camera.position.x,camera.position.z); if(patch.mesh)updatePatch(s.pos.x,s.pos.z);
   if(RP.rec){rpHud(''); return;} // recording the replay: a clean picture
+  if(RP.auto){ if(RP.paused||RP.t<=(RP.autoEnd||0)){rpClose(); return;} rpHud(`CRASH REPLAY  ${RP.speed}x\nany key to skip`); return;}
   rpHud(`REPLAY  ${['drone','trackside','chase'][RP.cam]}  ${RP.speed}x  -${RP.t.toFixed(1)} s${RP.paused?'  paused':''}\n1-3 camera · Space pause · ←/→ scrub · ↑/↓ speed · V save as clip · Y back to riding`);
 }
 // ---- photo mode ----
@@ -66,6 +67,7 @@ function phSave(){rpHud(''); if(composer)composer.render(); else renderer.render
 addEventListener('keydown',e=>{
   if(ED.on||e.repeat&&!['ArrowUp','ArrowDown'].includes(e.code))return;
   if(PH.on){PH.keys.add(e.code); if(e.code==='KeyO'||e.code==='Escape'){phClose(); e.preventDefault(); e.stopImmediatePropagation();} else if(e.code==='KeyH'){PH.hide=!PH.hide; document.body.classList.toggle('photo-clean',PH.hide); e.stopImmediatePropagation();} else if(e.code==='Enter'){phSave(); e.stopImmediatePropagation();} else e.stopImmediatePropagation(); return;}
+  if(RP.on&&RP.auto){rpClose(); e.preventDefault(); e.stopImmediatePropagation(); return;} // v73 crash replay: any key skips it
   if(RP.on){PH.keys.add(e.code); if(e.code==='KeyY'||e.code==='Escape'){rpClose(); e.preventDefault();} else if(e.code==='Space'){RP.paused=!RP.paused; if(!RP.paused&&RP.t<=0)RP.t=Math.min(RP.len,FEEL.rpBack);} else if(e.code==='ArrowUp')RP.speed=Math.min(2,[0.1,0.25,0.5,1,2].find(v=>v>RP.speed)||2); else if(e.code==='ArrowDown')RP.speed=[2,1,0.5,0.25,0.1].find(v=>v<RP.speed)||0.1; else if(e.code==='KeyV'){if(recM){RP.rec=false; toggleRec();} else {RP.rec=true; RP.paused=false; if(RP.t<=0.05)RP.t=Math.min(RP.len,FEEL.rpBack); toggleRec();}} else if(/^Digit[123]$/.test(e.code)){RP.cam=+e.code[5]-1; RP.init=false; RP.side=null;}
     e.preventDefault(); e.stopImmediatePropagation(); return;}
   if(!running||paused)return;
@@ -78,3 +80,13 @@ addEventListener('pointerup',()=>{PH.drag=null;});
 addEventListener('wheel',e=>{if(PH.on){PH.fov=Math.max(12,Math.min(100,PH.fov+e.deltaY*0.03));}},{passive:true});
 // crash slow-mo: the world drops to FEEL.crashSlow for a moment so you see the wipeout
 BUS.on('crash',()=>{if(FEEL.crashSlow<0.99)S.crashSlowT=FEEL.crashSlowLen;});
+
+// v73 crash replay (roadmap "skippable slow-mo replay"): after a big wipeout (fast, tumbling, or a yard sale), once you're up the replay
+// opens on its own at FEEL.crashReplaySpeed from a trackside camera, starting just before the crash, and ends by itself when it reaches
+// the moment you got up. Any key skips it. FEEL.crashReplay 0 = never; 1 = big crashes only; 2 = every crash.
+const CRR={t0:0,big:false,pending:false};
+BUS.on('crash',()=>{CRR.t0=performance.now(); CRR.big=S.vel.length()>11||Math.abs(S.spinV||0)>3; CRR.pending=FEEL.crashReplay>0;});
+BUS.on('yardsale',()=>{CRR.big=true;});
+BUS.on('getup',()=>{ if(!CRR.pending)return; CRR.pending=false; if(!(FEEL.crashReplay>=2||CRR.big)||RP.on||PH.on||!running)return;
+  const back=(performance.now()-CRR.t0)/1000+0.8; setTimeout(()=>{ if(RP.on||PH.on||!running||paused)return; rpOpen(); if(!RP.on)return;
+    RP.auto=true; RP.t=Math.min(RP.len,back); RP.camPrev=RP.cam; RP.speedPrev=RP.speed; RP.speed=FEEL.crashReplaySpeed; RP.autoEnd=Math.max(0,RP.t-2.8); /* the hit and the first tumble: 2.8 s of the crash */ RP.cam=1; RP.init=false; RP.side=null;},250);});
