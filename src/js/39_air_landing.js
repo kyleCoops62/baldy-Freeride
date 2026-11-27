@@ -36,7 +36,7 @@ function takeoff(kind){ BUS.emit('takeoff',{kind,late:!S.ground}); // 55_sound_f
   // true corks (cork7-style input, own feel): spin + S at the lip = cork (axis tips back), spin + W = bio (axis tips forward);
   // the spin axis leans over mid-air and stands back up for the landing, so every 180 lands on your feet
   S.cork=0; S.dcW=0; if(FEEL.corkTilt>0&&Math.abs(input.lean)>0.35&&Math.abs(input.fore)>0.35&&(isPop||S.lipTO||kind==='lip')){S.cork=input.fore<0?1:-1; S.flipV=0;}
-  S.offK=0; {const lat=S.toLat||0; S.toLat=0; if(!S.cork&&FEEL.carveOff>0&&(S.carveEng||0)>0.3&&lat>0.1&&Math.abs(input.lean)>0.25&&Math.abs(input.fore)<0.35&&(isPop||S.lipTO||kind==='lip')){const t=THREE.MathUtils.smoothstep(lat,0.1,0.35)*Math.min(1,(S.carveEdge||0)/0.7)*S.carveEng*FEEL.carveOff; if(t>0.15){S.cork=1; S.offK=Math.min(0.7,t);}}} // v66 Kyle: carve across the lip (not straight up it) on an edge and a spin goes a little off axis (a cork-ish 3); a wind-up lean on a straight approach doesn't
+  S.offK=0; {const lat=S.toLat||0; S.toLat=0; if(!S.cork&&FEEL.carveOff>0&&(S.carveEng||0)>0.2&&lat>0.05&&Math.abs(input.lean)>0.25&&Math.abs(input.fore)<0.35&&(isPop||S.lipTO||kind==='lip')){const t=THREE.MathUtils.smoothstep(lat,0.05,0.22)*Math.min(1,(S.carveEdge||0)/0.5)*Math.min(1,S.carveEng*1.4)*FEEL.carveOff; if(t>0.1){S.cork=1; S.offK=Math.min(0.7,0.3+0.4*Math.min(1,t));}}} /* v68 Kyle "still a little weak": tips from 30% of a cork, more of an edge and a steeper line up to 70% */ // v66 Kyle: carve across the lip (not straight up it) on an edge and a spin goes a little off axis (a cork-ish 3); a wind-up lean on a straight approach doesn't
   rotCapTO();
   S.wind=0; S.airAdd=0; S.airAddF=0; holdRotReset();
   if(Math.abs(S.butterRot)>0.01)endButter();

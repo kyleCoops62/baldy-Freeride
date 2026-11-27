@@ -20,7 +20,7 @@ function corkDouble(){if(!S.cork||S.offK>0||!(FEEL.dblCork>0)||S.airT>0.15)retur
 const corkN=()=>S.cork&&(S.dcW||0)>=0.6?2:1;
 // the air trick's name and base points from what you rotated (deg = spin in 180s, flips = whole flips, fl = flip angle in rad)
 function airTrick(deg,flips,fl){const dir=trickDir(), nf=['','','Double ','Triple '][Math.min(3,flips)], out=S.railOut&&deg>=180?' out':'', D=deg>=180?dir+' ':'';
-  if(S.cork&&S.offK>0&&S.offK<0.75&&deg>=180)return {rot:`${D}Off-axis ${deg}${out}`,pts:deg*1.25+200};
+  if(S.cork&&S.offK>0&&deg>=180)return {rot:`${D}Off-axis ${deg}${out}`,pts:deg*1.25+200};
   if(S.cork&&deg>=180){const k=corkN(); return {rot:`${D}${k>1?'Double ':''}${S.cork>0?'Cork':'Bio'} ${deg}${out}`,pts:deg*1.4+400+(k>1?700:0),cork:true,dbl:k>1};}
   if(flips>=1&&deg>=360)return {rot:`${D}${nf}${S.flip<0?'Rodeo':'Misty'} ${deg}${out}`,pts:deg*1.3+flips*700};
   if(flips>=1)return {rot:`${nf}${S.flip>0?'Front flip':'Backflip'}`,pts:flips*700};
