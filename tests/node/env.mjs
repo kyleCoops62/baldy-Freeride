@@ -52,4 +52,7 @@ globalThis.createImageBitmap=async(b)=>{try{const a=b&&b.arrayBuffer?await b.arr
 globalThis.OffscreenCanvas=function(w,h){const c=canvas(); c.width=w; c.height=h; return c;};
 globalThis.MediaRecorder=function(){return mock()}; globalThis.ResizeObserver=function(){return mock()};
 globalThis.alert=()=>{}; globalThis.getComputedStyle=()=>mock();
-globalThis.fetch=async(u)=>{u=String(u).split('?')[0]; const f=path.join(ROOT,u.replace(/^https?:\/\/[^/]+\//,'')); if(!fs.existsSync(f))return new Response('',{status:404}); return new Response(fs.readFileSync(f));};
+// asset loads: relative URLs (rider/*.json, models/, lift/...) come from the repo; GLTF data: buffers decode natively
+globalThis.ProgressEvent=globalThis.ProgressEvent||class extends Event{constructor(t,o){super(t);Object.assign(this,o);}};
+{const R0=globalThis.Request, F0=globalThis.fetch; globalThis.Request=class extends R0{constructor(u,o){super(typeof u==='string'&&!/^[a-z]+:/i.test(u)?'http://local.repo/'+u.replace(/^\.?\//,''):u,o);}};
+ globalThis.fetch=async(u,o)=>{u=typeof u==='string'?u:u.url; if(/^(data|blob):/.test(u))return F0(u,o); u=decodeURIComponent(u.split('?')[0]); const f=path.join(ROOT,u.replace(/^https?:\/\/[^/]+\//,'')); if(!fs.existsSync(f))return new Response('',{status:404}); return new Response(fs.readFileSync(f));};}
