@@ -1,5 +1,6 @@
 // ---------- snow height: H() is the surface you ride (terrain + park + features + editor), Hb() the bare DEM, normals, lat/lon ----------
 function groundY(x,z,sinkMax=1.2){const h=H(x,z), lo=Hb(x,z)-0.45; return h-Math.min(sinkMax,Math.max(0,h-lo))*0.8-0.1;}
+const DECKS=[]; // start decks (60_editor_types deckApply), filled by edRegrid
 function H(x,z){
   const rl=RLF.n?reliefH(x,z):0; // a lidar cliff the editor dropped here (69_editor_entities): the graded flats below ride on it too, or they'd cut a wall into it
   let h=Hb0(x,z)+rl+RES(x,z);
@@ -10,7 +11,8 @@ function H(x,z){
   const gr=GROOM(x,z), bumpRun=Math.max(0,1-Math.abs(gr-0.5)/0.22), groomed=Math.max(0,(gr-0.6)/0.4);
   const m=Math.max(MOG(x,z),bumpRun)*(1-groomed)*npw; if(m>0.02)h+=m*0.26*TER.moguls*(vnoise(x/4.2+3.3,z/4.2-8.1)*2-1);
   const st=stA&&npw>0?STYPE(x,z):0; if(st===2)h+=0.07*npw*TER.sastrugi*Math.sin(x*1.9+z*0.7+vnoise(x/6,z/6)*4); // sastrugi ridges
-  return pipeH(x,z,cp(h+parkH(x,z)+FEAT(x,z)*npw))+editH(x,z); // a superpipe replaces the snow it sits on (14_superpipe)
+  const hE=pipeH(x,z,cp(h+parkH(x,z)+FEAT(x,z)*npw))+editH(x,z); // a superpipe replaces the snow it sits on (14_superpipe)
+  return DECKS.length?deckApply(x,z,hE):hE; // start decks replace it too (60_editor_types)
 }
 // fine wind ripples: drawn but too small to steer the skier
 function fineSnow(x,z){const gr=GROOM(x,z), k=gr>0.6?0.15:0.5+1.3*(1-Math.min(1,gr*2));return TER.ripples*k*(0.05*vnoise(x/2.6,z/2.6)+0.025*vnoise(x/1.1+7.1,z/0.8-3.3));}

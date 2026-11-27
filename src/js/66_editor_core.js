@@ -35,7 +35,7 @@ function edPick(mx,my){edV.set(mx/innerWidth*2-1,-(my/innerHeight)*2+1); edRay.s
 function edPickObj(mx,my){edV.set(mx/innerWidth*2-1,-(my/innerHeight)*2+1); edRay.setFromCamera(edV,camera); const list=[...ED.meshes.values()]; const h=edRay.intersectObjects(list,true)[0], sc=scatPick(edRay);
   if(h&&(!sc||h.distance<=sc.dist)){let n=h.object; while(n&&n.userData.edId===undefined)n=n.parent; if(n)return ED.objs.find(o=>o.id===n.userData.edId)||null;}
   if(sc)return sc; // a tree or boulder the map placed
-  const p=edPick(mx,my); if(!p)return null; let best=null,bd=1e9; for(const o of ED.objs){if(!ED_TYPES[o.t].crisp&&o.t!=='hill'&&o.t!=='relief')continue; const [u,v]=edLocal(o,p.x,p.z); const b=o.box; const inside=b?(u>b[0]&&u<b[1]&&v>b[2]&&v<b[3]):Math.hypot(u,v)<o.p.r; if(inside){const d=Math.hypot(o.x-p.x,o.z-p.z); if(d<bd){bd=d;best=o;}}} return best;}
+  const p=edPick(mx,my); if(!p)return null; let best=null,bd=1e9; for(const o of ED.objs){if(!ED_TYPES[o.t].crisp&&o.t!=='hill'&&o.t!=='relief'&&o.t!=='deck')continue; const [u,v]=edLocal(o,p.x,p.z); const b=o.box; const inside=b?(u>b[0]&&u<b[1]&&v>b[2]&&v<b[3]):Math.hypot(u,v)<o.p.r; if(inside){const d=Math.hypot(o.x-p.x,o.z-p.z); if(d<bd){bd=d;best=o;}}} return best;}
 // ---- selection outline + brush ring ----
 let edSelM=null, edBrushM=null;
 function edSelBox(hide){if(edSelM){scene.remove(edSelM);edSelM.geometry.dispose();edSelM=null;} const o=ED.sel; if(hide||!o||!ED.on)return;
