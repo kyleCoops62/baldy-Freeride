@@ -273,6 +273,12 @@ v12: no edge catch, easier flips (flipUp 5.4), cliff zones red fill on maps. M1 
 - Cause: the crash body started from the air orientation, so upside down its head and hands were deep in the snow; the contact springs fired it out.
 - Fix: the body starts just touching the snow, and the snow can only push it back out at a fraction of the speed it hit with. Crashes otherwise look the same (crash test unchanged).
 
+## v39 (2026-11-27) second pass: first run, key hints, coach tips
+- The key bar along the bottom listed 19 keys at once. Now it shows the seven you need to ski (lean, fore/aft, pop, grab, speed check, all keys, menu); K shows every key, K again hides the bar.
+- The start menu's Controls list left out pole push, butter, speed check, slow time, challenges, the speedometer and K. It now lists every action.
+- Both follow the keys you set on the Controls screen (they used to show the default keys even after you moved one).
+- Coach tips: a short line the first time something happens (first air, rail, flying fast, stuck on a flat, sketchy landing, each kind of wipeout, first medal), naming the key that helps. Each shows once, one at a time, only on the ground, keyboard players only. Settings > Coach turns them off or shows them all again.
+
 ## Weak list (fix as we go; each ship clears some)
 - (improved v33c) heli map close-up: whole screen gets map in ~0.5 s, fully sharp ~1.5 s with the bake worker (~2.7 s without; now bound by heights + layers on the main thread, which need the world data). Unknown whether the live page allows a Blob worker (falls back to the main thread). Not seen in a real browser; dissolve and depth-bias swaps untested on a GPU; 90 cached tiles is ~170 MB of GPU memory
 - v29: the landing assist's own tuck/open (S.shS/S.shF) changes the rotation rate but the drawn body doesn't show it yet (pose work, air trick animation thread). Rates not felt in a browser yet. v31: a tucked backflip that can't make the double stops on the single and floats open for the rest of the air (M kicker: done at 58% of the air); an M tucked 1080 held to touchdown is still 44° short 0.12 s out (at the physical limit).

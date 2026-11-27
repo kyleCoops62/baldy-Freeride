@@ -325,6 +325,12 @@ editor entities: every tree and boulder the map placed, and every real lidar cli
 - state/config: SCAT, RLF_WIN, RLF_ST, RLFK
 - functions: scatKey, scatModded, treeName, treeGridMove, rockGridMove, wTreeGridMove, scatSet, scatApply, scatState, scatWorldChunk, scatWorldFree, scatFind, scatLoad, scatProxy, scatUpdate, scatPick, scatPanel, relT, reliefGrab, reliefData, relSamp, relSrc, reliefH, reliefRock, reliefSync, reliefFarSoon, reliefFar
 
+## 69b_coach.js (78 lines)
+coach: a short key bar, a full controls list that follow your own keys, and one-time tips (v39, second pass)
+- state/config: COACH_DEF, COACH, CO, HINT_SHORT, HINT_ALL, CTL_ROWS, COACH_TIPS
+- saved settings: baldy.coach
+- functions: coachHint, coachKeys, coachCtl, coachDraw, coachQueue, coachShow, coachUpdate
+
 ## 70_heli_map.js (67 lines)
 helicopter map
 - state/config: HV

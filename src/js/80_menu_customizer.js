@@ -26,9 +26,9 @@ let showSpeedo=true; try{showSpeedo=localStorage.getItem('baldy.speedo')!=='0';}
 function setSpeedo(v){showSpeedo=v;document.body.classList.toggle('nospeedo',!v);try{localStorage.setItem('baldy.speedo',v?'1':'0');}catch(e){}document.querySelectorAll('#spdseg button').forEach(b=>b.setAttribute('aria-pressed',String((b.dataset.v==='1')===v)));}
 document.querySelectorAll('#spdseg button').forEach(b=>b.onclick=()=>setSpeedo(b.dataset.v==='1')); setSpeedo(showSpeedo);
 addEventListener('keydown',e=>{if(e.code==='KeyU'&&!e.repeat)setSpeedo(!showSpeedo);});
-// key hints: shown for the first 20 s of a session, K toggles them any time
+// key hints: the short bar shows for the first 20 s of a session; K shows every key, K again hides them (69b_coach)
 let hintT=null;
-addEventListener('keydown',e=>{if(!hintT&&/^Key[ADWS]$|^Space$/.test(e.code))hintT=setTimeout(()=>document.body.classList.add('nohint'),20000); if(e.code==='KeyK'&&!e.repeat){clearTimeout(hintT);document.body.classList.toggle('nohint');}});
+addEventListener('keydown',e=>{if(!hintT&&/^Key[ADWS]$|^Space$/.test(e.code))hintT=setTimeout(()=>document.body.classList.add('nohint'),20000); if(e.code==='KeyK'&&!e.repeat){clearTimeout(hintT); if(typeof coachKeys==='function')coachKeys(); else document.body.classList.toggle('nohint');}});
 {const qs=document.getElementById('qseg');for(const [k,v] of Object.entries(QUALITY)){const b=document.createElement('button');b.textContent=v.name;b.setAttribute('aria-pressed',k===QK);
   b.onclick=()=>{setQuality(k);qs.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));};qs.appendChild(b);}}
 const tuneEl=document.getElementById('tune');

@@ -393,3 +393,9 @@ body.replaying .hud, body.photo .hud, body.replaying #hint, body.photo #hint{dis
 .chrow b{display:block;font-size:14px}.chrow small{display:block;font-size:11px;color:var(--muted)}
 .chpips{display:flex;gap:4px}.chpips i{width:16px;height:16px;border-radius:50%;border:2px solid var(--ink);opacity:.35}.chpips i.won{opacity:1}
 .chval{text-align:right}.chval span{font-family:var(--mono);font-size:13px;font-weight:600}
+
+/* v39 coach (69b_coach): one-time tips above the bottom of the screen */
+#coach{left:50%;bottom:calc(96px + env(safe-area-inset-bottom,0px));transform:translate(-50%,20px);max-width:min(520px,86vw);padding:8px 14px;background:var(--paper);color:var(--ink);
+  border:2px solid var(--ink);box-shadow:var(--hard);font-size:13px;line-height:1.35;text-align:center;opacity:0;transition:opacity .35s,transform .35s;pointer-events:none;z-index:29}
+#coach.on{opacity:1;transform:translate(-50%,0)}
+body.replaying #coach, body.photo #coach{display:none!important}
