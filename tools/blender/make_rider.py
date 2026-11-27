@@ -952,13 +952,88 @@ def make_pack(jk):
     tris = [tuple(t.vertices) for t in me.loop_triangles]; tree = BVHTree.FromPolygons(jv, tris)
     hit = tree.ray_cast(V((0, 1.31, -0.6)), V((0, 0, 1)))[0]; zb = hit.z if hit else -0.15   # the jacket's back at the pack's middle
     parts = []
-    body = _rbox(V((0, 1.31, zb - 0.068)), (0.27, 0.40, 0.13), 0.04, 'packbody'); _colour(body, (0.045, 0.048, 0.055)); parts.append(body)
-    lid = _rbox(V((0, 1.495, zb - 0.072)), (0.255, 0.07, 0.14), 0.03, 'packlid'); _colour(lid, (0.06, 0.062, 0.07)); parts.append(lid)
-    pk = _rbox(V((0, 1.235, zb - 0.137)), (0.21, 0.19, 0.04), 0.017, 'packpocket'); _colour(pk, (0.30, 0.10, 0.03)); parts.append(pk)
-    for s in (1, -1):   # side compression straps
-        cs = _rbox(V((0.136 * s, 1.30, zb - 0.07)), (0.008, 0.30, 0.03), 0.003, 'compress'); _colour(cs, (0.02, 0.02, 0.022)); parts.append(cs)
+    # v60 pack shape: a lofted body (rounded superellipse rings), wider across the shoulder blades and tapering to the hips, deepest in the
+    # upper half like a loaded freeride pack, domed top and bottom (was a bevelled box). Panels, zips and binding are painted per vertex.
+    Y0, Y1, RR = 1.10, 1.535, 0.035
+    def prof(y):   # half width, depth at height y
+        t = (y - Y0) / (Y1 - Y0)
+        return 0.118 + 0.022 * math.sin(math.pi * min(1.0, t * 1.15)), 0.085 + 0.06 * math.sin(math.pi * (0.25 + 0.6 * t))
+    def sup(a, d, zc, th, p=3.2):   # a point on a superellipse ring round (0, zc); th=-pi/2 is the front (-z), +pi/2 the back
+        c, s_ = math.cos(th), math.sin(th)
+        return (a * math.copysign(abs(c) ** (2 / p), c), zc + d / 2 * math.copysign(abs(s_) ** (2 / p), s_))
+    def loft(rings, NS, name, col_fn, close_ends=True):
+        bm = bmesh.new(); vr = []
+        for (y, a, d, zc) in rings:
+            vr.append([bm.verts.new(V((*(lambda xz: (xz[0], y, xz[1]))(sup(a, d, zc, 2 * math.pi * k / NS)),))) for k in range(NS)])
+        for r0, r1 in zip(vr, vr[1:]):
+            for k in range(NS): bm.faces.new((r0[k], r0[(k + 1) % NS], r1[(k + 1) % NS], r1[k]))
+        if close_ends:
+            for r, up in ((vr[0], False), (vr[-1], True)):
+                c = bm.verts.new(sum((v.co for v in r), V((0, 0, 0))) / NS)
+                for k in range(NS):
+                    f = (r[k], r[(k + 1) % NS], c) if up else (r[(k + 1) % NS], r[k], c)
+                    bm.faces.new(f)
+        m = bpy.data.meshes.new(name); bm.to_mesh(m); bm.free(); o = bf.link(bpy.data.objects.new(name, m))
+        ca = m.color_attributes.new('Col', 'FLOAT_COLOR', 'POINT')
+        for i, v in enumerate(m.vertices): ca.data[i].color = (*col_fn(v.co), 1.0)
+        m.color_attributes.active_color = ca
+        return o
+    def body_rings(grow=0.0, y0=Y0, y1=Y1, r=RR, n=34, ncap=6):
+        out = []
+        def ring(y, sh):
+            a, d = prof(min(Y1, max(Y0, y))); a, d = a + grow - sh, d + 2 * grow - 2 * sh
+            return (y, max(0.004, a), max(0.004, d), zb - 0.004 - (d - 2 * grow + 2 * sh) / 2 + 0.0)
+        for k in range(ncap):   # bottom dome
+            ph = -math.pi / 2 + math.pi / 2 * k / ncap; out.append(ring(y0 + r + r * math.sin(ph), r * (1 - math.cos(ph))))
+        for k in range(n + 1): out.append(ring(y0 + r + (y1 - y0 - 2 * r) * k / n, 0.0))
+        for k in range(1, ncap + 1):   # top dome
+            ph = math.pi / 2 * k / ncap; out.append(ring(y1 - r + r * math.sin(ph), r * (1 - math.cos(ph))))
+        return out
+    CHAR, TOP, BASE, ZIP = (0.045, 0.048, 0.055), (0.062, 0.065, 0.074), (0.028, 0.029, 0.033), (0.012, 0.012, 0.014)
+    def front_z(y): a, d = prof(y); return zb - 0.004 - d
+    def body_col(c):
+        a, d = prof(min(Y1, max(Y0, c.y))); front = c.z < zb - 0.004 - d * 0.55
+        if c.y < Y0 + 0.045: return BASE                                              # abrasion base
+        if c.y > Y1 - 0.075: return ZIP if abs(c.y - (Y1 - 0.075)) < 0.0045 else TOP   # lid panel and the zip round it
+        if front and abs(abs(c.x) - (a - 0.016)) < 0.003 and c.y > 1.30: return ZIP   # the back-panel zips down the front sides
+        if not front and abs(abs(c.x) - a) < 0.004: return (0.03, 0.031, 0.036)       # side seam piping
+        return CHAR
+    body = loft(body_rings(), 48, 'packbody', body_col); parts.append(body)
+    # the shovel pocket on the front, lower half: its own little loft sunk into the body, bright so the pack reads from the chase cam
+    PK = []
+    for k in range(13):
+        y = 1.135 + 0.20 * k / 12; e = min(1.0, k / 2, (12 - k) / 2) if 0 < k < 12 else 0.0; e = math.sin(e * math.pi / 2)
+        a = 0.098 * (0.75 + 0.25 * e); dd = 0.045 * (0.3 + 0.7 * e); zf = front_z(y)
+        PK.append((y, a, dd, zf + 0.012 - dd / 2))
+    pk = loft(PK, 32, 'packpocket', lambda c: ZIP if abs(c.y - 1.315) < 0.004 else (0.30, 0.10, 0.03)); parts.append(pk)
+    # two compression straps across the front and round the sides, a haul loop on top
+    for yb in (1.26, 1.43):
+        a, d = prof(yb); zc = zb - 0.004 - d / 2; NS = 24
+        bm = bmesh.new(); rr = []
+        for k in range(NS + 1):
+            th = math.pi * (0.92 + 1.16 * k / NS)   # front arc, wrapping onto the sides
+            ring_ = []
+            for (dy, gr) in ((-0.011, 0.0), (0.011, 0.0), (0.011, 0.004), (-0.011, 0.004)):
+                x, z = sup(a + gr + 0.0015, d + 2 * (gr + 0.0015), zc, th); ring_.append(bm.verts.new(V((x, yb + dy, z))))
+            rr.append(ring_)
+        for r0, r1 in zip(rr, rr[1:]):
+            for j in range(4): bm.faces.new((r0[j], r0[(j + 1) % 4], r1[(j + 1) % 4], r1[j]))
+        bm.faces.new(rr[0][::-1]); bm.faces.new(rr[-1])
+        m = bpy.data.meshes.new('compress'); bm.to_mesh(m); bm.free(); cs = bf.link(bpy.data.objects.new('compress', m)); _colour(cs, (0.02, 0.02, 0.022)); parts.append(cs)
+        bk = _rbox(V((0.0, yb, sup(a, d, zc, -math.pi / 2)[1] - 0.006)), (0.036, 0.026, 0.008), 0.003, 'buckle'); _colour(bk, (0.16, 0.16, 0.17)); parts.append(bk)
+    bm = bmesh.new(); rr = []
+    for k in range(13):   # haul loop: a flat webbing arch over the top, front to back
+        ph = math.pi * k / 12; ring_ = []
+        cz = zb - 0.004 - prof(Y1 - 0.02)[1] / 2
+        for (dx, rad) in ((-0.012, 0.03), (0.012, 0.03), (0.012, 0.034), (-0.012, 0.034)):
+            ring_.append(bm.verts.new(V((dx, Y1 - 0.004 + rad * math.sin(ph) * 0.7, cz - rad * math.cos(ph)))))
+        rr.append(ring_)
+    for r0, r1 in zip(rr, rr[1:]):
+        for j in range(4): bm.faces.new((r0[j], r0[(j + 1) % 4], r1[(j + 1) % 4], r1[j]))
+    m = bpy.data.meshes.new('haul'); bm.to_mesh(m); bm.free(); hl = bf.link(bpy.data.objects.new('haul', m)); _colour(hl, (0.02, 0.02, 0.022)); parts.append(hl)
+    lid = None
     # the pack's body side hugs the jacket: anything that would sink into it sits 4 mm proud
-    for o in (body, lid):
+    for o in (body,):
         for v in o.data.vertices:
             loc, nrm, idx, d = tree.find_nearest(v.co)
             if loc is None: continue
