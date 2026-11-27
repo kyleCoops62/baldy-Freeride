@@ -16,15 +16,16 @@ export default async G=>{const S=G.S,I=G.input,T=G.THREE,EV=globalThis.__EV; let
   // 2. a real double cork off Test XL: wind up, cork keys at the lip, held for the first 0.2 s of air (or let go at the lip), tuck
   const kick=n=>G.ED.objs.find(o=>o.name==='Test '+n);
   const throwIt=(kn,tr)=>{reset(); const k=kick(kn), K=k.K, sx=Math.sin(k.rot), cz=Math.cos(k.rot), v0=K.vSweet||K.vIn||14, u0=-40; S.pos.set(k.x+sx*u0,0,k.z+cz*u0); S.pos.y=G.H(S.pos.x,S.pos.z);
-    S.psi=k.rot; S.vel.set(sx*v0,0,cz*v0); S.ground=true; S.crashed=0; const n0=tricks.length, t0=tos.length; let to=null, air=0, hump=[], prev=0, rising=false, landed=false, crashed=false; const dt=1/240;
+    S.psi=k.rot; S.vel.set(sx*v0,0,cz*v0); S.ground=true; S.crashed=0; const n0=tricks.length, t0=tos.length; let to=null, air=0, spinEnd=0, spinRE=0, hump=[], prev=0, rising=false, landed=false, crashed=false; const dt=1/240;
     for(let i=0;i<240*9;i++){const u=(S.pos.x-k.x)*sx+(S.pos.z-k.z)*cz, r=u-K.Lt;
       if(to==null){const run=r>-7&&r<(tr.rel??-0.4); I.crouch=run&&S.ground; I.lean=r>-7&&r<-1.2?tr.wind||0:r>=-1.2&&r<1?tr.lipL||0:0; I.fore=r>-1.2&&r<1?tr.lipF||0:0; if(tr.release)Object.assign(I,tr.release(r));}
       else {const tl=S.tLand||1; I.crouch=!!tr.tuck&&air>0.15&&tl>0.35; const hold=air<(tr.hold||0); I.lean=hold?tr.lipL:0; I.fore=hold?tr.lipF:0;}
       const g0=S.ground; G.step(dt); G.upd(dt);
-      if(g0&&!S.ground&&to==null&&r>-3)to=u; if(!S.ground&&to!=null){air+=dt; const a=Math.abs(S.trkA||0); if(a<prev-1e-4&&rising){hump.push(prev); rising=false;} else if(a>prev+1e-4)rising=true; prev=a;}
+      if(g0&&!S.ground&&to==null&&r>-3)to=u; if(!S.ground&&to!=null){air+=dt; spinEnd=S.spin; spinRE=S.spinR||0; const a=Math.abs(S.trkA||0); if(a<prev-1e-4&&rising){hump.push(prev); rising=false;} else if(a>prev+1e-4)rising=true; prev=a;}
       if(S.crashed)crashed=true; if(to!=null&&S.ground&&air>0.3){landed=true; break;}}
-    return {name:(tricks.slice(n0).find(d=>d.kind==='air')||{}).name||'', d:tricks.slice(n0).find(d=>d.kind==='air'), humps:hump.filter(h=>h>0.3).length, peak:Math.max(0,...hump), crashed, landed, air, to:tos.slice(t0)};};
+    return {spinEnd, spinRE, name:(tricks.slice(n0).find(d=>d.kind==='air')||{}).name||'', d:tricks.slice(n0).find(d=>d.kind==='air'), humps:hump.filter(h=>h>0.3).length, peak:Math.max(0,...hump), crashed, landed, air, to:tos.slice(t0)};};
   const dc=throwIt('XL',{wind:-1,lipL:-1,lipF:-1,hold:0.25,tuck:1});
+  say(Math.abs(Math.abs(dc.spinEnd)*57.3-1080)<3&&Math.abs(dc.spinRE)<1,`the double cork is round at touchdown: ${(Math.abs(dc.spinEnd)*57.3).toFixed(0)}°, still turning ${(Math.abs(dc.spinRE)*57.3).toFixed(0)}°/s (was 1074° and turning)`);
   say(dc.landed&&!dc.crashed&&/Double Cork/.test(dc.name)&&dc.humps===2,`held cork keys on XL: "${dc.name}", ${dc.humps} lean-overs (peak ${(dc.peak*57.3).toFixed(0)}°), ${dc.crashed?'crashed':'landed'} after ${dc.air.toFixed(2)} s`);
   const sc=throwIt('XL',{wind:-1,lipL:-1,lipF:-1,hold:0,tuck:1});
   say(sc.landed&&!sc.crashed&&/Cork/.test(sc.name)&&!/Double/.test(sc.name)&&sc.humps===1,`let go at the lip: "${sc.name}", ${sc.humps} lean-over, ${sc.crashed?'crashed':'landed'}`);
