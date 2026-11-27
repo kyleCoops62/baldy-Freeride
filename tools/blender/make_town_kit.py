@@ -25,7 +25,28 @@ sill = [box((1.0, 0.045, 0.1), (0, -0.0225, 0.05), TRIM, bev=0.006, segs=1),
         box((1.0, 0.035, 0.085), (0, 0.016, 0.045), SNOW, bev=0.015, segs=2)]         # snow lip on the sill
 sash = [box((1.0, 0.04, 0.03), (0, 0, -0.015), TRIM, bev=0.004, segs=1)]               # a sash bar set into the opening (stretched along x or y)
 
-# stretch axes: side + sash-y stretch in y, head/sill/sash-x in x; scale each piece group's unit dimension to exactly 1
-for o in side: pass
-ft, lt = ship('town_kit', {'win_side': side, 'win_head': head, 'win_sill': sill, 'win_sash': sash}, view=(1.0, 0.4, 1.3), lens=50, preview_target=(0, 0, 0))
+# v57 doors: a panel door leaf 1 m wide (stretched in x to the door width) x 2.1 m, its centre on the wall; a sectional garage door 1 m wide
+# (stretched in x) x 1 m tall (stretched in y); a porch lantern (not stretched). Door and garage paint is white: 25_towns tints per instance.
+PAINT = mat('DoorPaint', (0.92, 0.92, 0.92), 0.5)
+GLASS = mat('KitGlass', (0.05, 0.07, 0.09), 0.06, 0.0)
+BRASS = mat('Brass', (0.72, 0.56, 0.3), 0.3, 1.0)
+LAMPG = mat('LampGlass', (1.0, 0.85, 0.6), 0.2)
+door = [box((1.0, 2.1, 0.045), (0, 0, 0.0225), PAINT, bev=0.004, segs=1)]
+for (px, py, pw, ph) in [(-0.22, -0.62, 0.34, 0.62), (0.22, -0.62, 0.34, 0.62), (-0.22, 0.12, 0.34, 0.52), (0.22, 0.12, 0.34, 0.52)]:   # four raised panels
+    door.append(box((pw, ph, 0.015), (px, py, 0.05), PAINT, bev=0.006, segs=1))
+door.append(box((0.74, 0.3, 0.012), (0, 0.72, 0.05), GLASS, bev=0.0))                     # a glass lite at the top
+door.append(box((0.8, 0.04, 0.02), (0, 0.55, 0.055), PAINT, bev=0.003, segs=1))            # rail under the lite
+door.append(cyl(0.028, 0.06, (0.38, -0.02, 0.075), BRASS, axis='z', verts=10, detail=True)) # knob
+door.append(box((0.04, 0.16, 0.012), (0.38, 0.06, 0.05), BRASS, bev=0.002, detail=True))   # escutcheon with the lock
+door.append(box((1.0, 0.025, 0.06), (0, -1.06, 0.02), mat('Threshold', (0.35, 0.33, 0.3), 0.6), bev=0.0))   # threshold
+garage = [box((1.0, 1.0, 0.04), (0, 0, 0.02), PAINT, bev=0.0)]
+for k in range(1, 4):   # sectional joints
+    garage.append(box((1.0, 0.018, 0.012), (0, -0.5 + k * 0.25, 0.043), mat('Joint', (0.45, 0.45, 0.45), 0.6), bev=0.0))
+garage.append(box((0.9, 0.12, 0.01), (0, 0.32, 0.045), GLASS, bev=0.0))                    # a row of windows in the top section
+lamp = [box((0.16, 0.24, 0.03), (0, 0, 0.015), mat('LampMetal', (0.08, 0.08, 0.08), 0.5, 0.6), bev=0.006, segs=1),
+        box((0.13, 0.17, 0.12), (0, -0.02, 0.09), LAMPG, bev=0.01, segs=1),
+        box((0.17, 0.035, 0.15), (0, 0.08, 0.095), mat('LampMetal', (0.08, 0.08, 0.08), 0.5, 0.6), bev=0.008, segs=1),
+        cyl(0.03, 0.03, (0, 0.11, 0.095), mat('LampMetal', (0.08, 0.08, 0.08), 0.5, 0.6), verts=8)]
+ft, lt = ship('town_kit', {'win_side': side, 'win_head': head, 'win_sill': sill, 'win_sash': sash, 'door_leaf': door, 'garage_door': garage, 'porch_lamp': lamp},
+              view=(1.0, 0.4, 1.3), lens=50, preview_target=(0, 0, 0))
 print('KIT', ft, lt)

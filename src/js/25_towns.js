@@ -30,23 +30,28 @@ function winRects(st,wl,base,wallH){ if(!(st>0))return []; const [h1,h2,h3]=WIN_
   const nb=Math.max(Math.floor((wl-0.7)/bay),wl>=1.5?1:0), ox=(wl-nb*bay)*0.5, org=Math.max(base,0.4), out=[];
   for(let k=0;org+(k+sill+wh)*fh<=wallH-0.05;k++){ if(k===0&&st>=7)continue; for(let i=0;i<nb;i++)out.push([ox+(i+0.5)*bay, org+(k+sill+wh/2)*fh, ww*bay, wh*fh, h3>=0.5]);}
   return out;}
-const KIT=window.__kit={near:170,hi:55,capHi:500,capLo:2500,every:0.35,parts:null,lo:null,pool:null,loading:false,W:0.09,n:0};
+const KIT=window.__kit={near:170,hi:55,capHi:500,capLo:2500,every:0.35,parts:null,lo:null,pool:null,loading:false,W:0.09,n:0,lampMats:new Set()};
 async function townKitLoad(){ if(KIT.parts||KIT.loading)return; KIT.loading=true;
   try{const [A,B]=await Promise.all([gltfParts('models/town_kit.json'),gltfParts('models/town_kit_lod1.json')]); KIT.parts=A; KIT.lo=B;}catch(e){console.warn('town kit not loaded',e);}}
 // the casings near you (v56): one shared pool per piece and material (full model within KIT.hi m, LOD1 to KIT.near m), refilled every
 // KIT.every s from the windows of the near tiles (t.kw); dark-trim windows tinted per instance. Per tile meshes put 9M triangles on screen.
 const _kM=new THREE.Matrix4(), _kQ=new THREE.Quaternion(), _kS=new THREE.Vector3(), _kP=new THREE.Vector3(), _kY=new THREE.Vector3(0,1,0), _kC=new THREE.Color();
-function townKitPool(){ if(KIT.pool||!KIT.parts)return KIT.pool; const mk=(set,cap)=>set.filter(P=>P.node!=='win_sash').map(P=>{const n=P.node==='win_side'?2*cap:cap, im=new THREE.InstancedMesh(P.geo,P.mat,n);
-    im.count=0; im.frustumCulled=false; im.castShadow=set===KIT.parts; im.receiveShadow=true; im.userData.piece=P.node; im.userData.trim=P.mat.name==='Trim'; if(im.userData.trim)im.setColorAt(0,_kC.setScalar(1)); scene.add(im); return im;});
+// kinds in t.kw entries [x,y,z,yaw,w,h,dark,kind,colour]: 0 window, 1 front door (Blender leaf + casing), 2 garage door, 3 porch lantern
+const KIT_USE={win_side:[0,1],win_head:[0,1],win_sill:[0],door_leaf:[1],garage_door:[2],porch_lamp:[3]};
+function townKitPool(){ if(KIT.pool||!KIT.parts)return KIT.pool; const mk=(set,cap)=>set.filter(P=>KIT_USE[P.node]).map(P=>{const per=P.node==='win_side'?2:1, n=per*cap, im=new THREE.InstancedMesh(P.geo,P.mat,n);
+    im.count=0; im.frustumCulled=false; im.castShadow=set===KIT.parts; im.receiveShadow=true; im.userData.piece=P.node; im.userData.use=KIT_USE[P.node]; const mn=P.mat.name; im.userData.tint=mn==='Trim'?1:mn==='DoorPaint'?2:0;
+    if(im.userData.tint)im.setColorAt(0,_kC.setScalar(1)); if(mn==='LampGlass'){P.mat.emissive=new THREE.Color(1,0.78,0.48); KIT.lampMats.add(P.mat);} scene.add(im); return im;});
   return KIT.pool={hi:mk(KIT.parts,KIT.capHi),lo:mk(KIT.lo,KIT.capLo),t:0};}
-function townKitUpdate(dt,cx,cz){ const P=townKitPool(); if(!P)return; P.t-=dt; if(P.t>0)return; P.t=KIT.every; const W=KIT.W, n2=KIT.near*KIT.near, h2=KIT.hi*KIT.hi;
-  for(const m of [...P.hi,...P.lo])m.count=0; let nh=0,nl=0;
+function townKitPut(im,q){ const [x,y,z,yaw,w,h,dark,kind=0,col]=q, W=KIT.W, u=im.userData; if(!u.use.includes(kind))return; _kQ.setFromAxisAngle(_kY,yaw); const tx=Math.cos(yaw), tz=-Math.sin(yaw);
+  const put=(dx,dy,sx,sy)=>{ if(u.k>=im.instanceMatrix.count)return; _kP.set(x+tx*dx,y+dy,z+tz*dx); _kS.set(sx,sy,1); im.setMatrixAt(u.k,_kM.compose(_kP,_kQ,_kS));
+    if(u.tint===1)im.setColorAt(u.k,_kC.setScalar(dark?0.3:1)); else if(u.tint===2)im.setColorAt(u.k,_kC.set(col||0xffffff)); u.k++;};
+  const pc=u.piece; if(pc==='win_side'){put(-(w/2+W/2),0,1,h+0.02); put(w/2+W/2,0,1,h+0.02);} else if(pc==='win_head')put(0,h/2+0.01,w+2*W+0.06,1);
+  else if(pc==='win_sill')put(0,-h/2-0.005,w+2*W+0.1,1); else if(pc==='door_leaf')put(0,0,w,h/2.1); else if(pc==='garage_door')put(0,0,w,h); else put(0,0,1,1);}
+function townKitUpdate(dt,cx,cz){ const P=townKitPool(); if(!P)return; for(const m of KIT.lampMats)m.emissiveIntensity=2.2*TT.night.value*TOWN.glow;
+  P.t-=dt; if(P.t>0)return; P.t=KIT.every; const n2=KIT.near*KIT.near, h2=KIT.hi*KIT.hi; for(const m of [...P.hi,...P.lo])m.userData.k=0; let nh=0,nl=0;
   for(const t of TT.tiles.values()){ if(!t.kw||!t.near||!t.near[0]?.visible||Math.abs(t.x-cx)>TT.tile/2+KIT.near||Math.abs(t.z-cz)>TT.tile/2+KIT.near)continue;
-    for(const q of t.kw){ const d2=(q[0]-cx)**2+(q[2]-cz)**2; if(d2>n2)continue; const hi=d2<h2; if(hi?nh>=KIT.capHi:nl>=KIT.capLo)continue; const set=hi?P.hi:P.lo, k=hi?nh++:nl++;
-      const [x,y,z,yaw,w,h,dark]=q; _kQ.setFromAxisAngle(_kY,yaw); const tx=Math.cos(yaw), tz=-Math.sin(yaw);
-      for(const im of set){ const put=(i,dx,dy,sx,sy)=>{_kP.set(x+tx*dx,y+dy,z+tz*dx); _kS.set(sx,sy,1); im.setMatrixAt(i,_kM.compose(_kP,_kQ,_kS)); if(im.userData.trim)im.setColorAt(i,_kC.setScalar(dark?0.3:1));};
-        const pc=im.userData.piece; if(pc==='win_side'){put(2*k,-(w/2+W/2),0,1,h+0.02); put(2*k+1,w/2+W/2,0,1,h+0.02);} else if(pc==='win_head')put(k,0,h/2+0.01,w+2*W+0.06,1); else put(k,0,-h/2-0.005,w+2*W+0.1,1);}}}
-  for(const [set,c] of [[P.hi,nh],[P.lo,nl]])for(const im of set){im.count=im.userData.piece==='win_side'?2*c:c; im.visible=c>0&&!window.__townHide; im.instanceMatrix.needsUpdate=true; if(im.instanceColor)im.instanceColor.needsUpdate=true;}
+    for(const q of t.kw){ const d2=(q[0]-cx)**2+(q[2]-cz)**2; if(d2>n2)continue; const hi=d2<h2; if(hi?nh>=KIT.capHi:nl>=KIT.capLo)continue; if(hi)nh++; else nl++; for(const im of hi?P.hi:P.lo)townKitPut(im,q);}}
+  for(const im of [...P.hi,...P.lo]){im.count=im.userData.k; im.visible=im.count>0&&!window.__townHide; im.instanceMatrix.needsUpdate=true; if(im.instanceColor)im.instanceColor.needsUpdate=true;}
   KIT.n=nh+nl;}
 function townsInit(){ townKitLoad(); if(!WLD.osm)return; const O=WLD.osm, T=TT.tile;
   const tileOf=(x,z)=>{const i=Math.floor(x/T), j=Math.floor(z/T), k=ttKey(i,j); return TT.tiles.get(k)||TT.tiles.set(k,{i,j,x:(i+0.5)*T,z:(j+0.5)*T,bld:[],roads:[],rivers:[],near:null,far:null,lod:0,seen:0}).get(k);};
@@ -419,8 +424,10 @@ function townDetail(B,top,A,quadC,setFl){ const dp=detailPlan(B), h=k=>hashU(B.i
     quadC(A,[c(-1,1,y0),cl],[c(1,1,y0),cl],[c(1,1,y1),cl],[c(-1,1,y1),cl],[nx,0,nz]);}; // one face, outward (seen from the street)
   const D0=dp.door; if(D0){ const e=D0.e, px=e.a[0]+e.tx*D0.s, pz=e.a[1]+e.tz*D0.s, at=(o)=>[px+e.nx*o,pz+e.nz*o], [qx,qz]=at(0.9), gd=gnd(qx,qz), yb=gd+0.18, w=D0.w;
     if(yb+2.6<top){ const [x1,z1]=at(0.045), [x2,z2]=at(0.095), [x3,z3]=at(0.5);
-      ob(x1,z1,e.tx,e.tz,w/2+0.1,0.045,yb-0.02,yb+2.22,C.trim,null,true); const dc=D0.shop?C.glass:C.door[Math.floor(h(17)*C.door.length)], d0=[x2-e.tx*w/2,0,z2-e.tz*w/2], d1=[x2+e.tx*w/2,0,z2+e.tz*w/2];
-      quadC(A,[[d0[0],yb,d0[2]],dc],[[d1[0],yb,d1[2]],dc],[[d1[0],yb+2.1,d1[2]],dc],[[d0[0],yb+2.1,d0[2]],dc],[e.nx,0,e.nz]); // door leaf, proud of the trim
+      const dc=D0.shop?C.glass:C.door[Math.floor(h(17)*C.door.length)];
+      if(KIT.parts&&!D0.shop&&TT.kwCur){const yaw=Math.atan2(e.nx,e.nz); TT.kwCur.push([px+e.nx*0.002,yb+1.05,pz+e.nz*0.002,yaw,w,2.1,false,1,dc.getHex()]);} // v57 Blender door: panels, glass lite, brass, its own casing
+      else{ ob(x1,z1,e.tx,e.tz,w/2+0.1,0.045,yb-0.02,yb+2.22,C.trim,null,true); const d0=[x2-e.tx*w/2,0,z2-e.tz*w/2], d1=[x2+e.tx*w/2,0,z2+e.tz*w/2];
+      quadC(A,[[d0[0],yb,d0[2]],dc],[[d1[0],yb,d1[2]],dc],[[d1[0],yb+2.1,d1[2]],dc],[[d0[0],yb+2.1,d0[2]],dc],[e.nx,0,e.nz]);} // door leaf, proud of the trim
       ob(x3,z3,e.tx,e.tz,w/2+0.35,0.42,gd-0.4,yb,C.step,C.snow,true); // step, snow on it
       if(D0.porch&&yb+3.0<top){ const pw=w/2+0.55, dd=1.3, y0=yb+2.6, y1=yb+2.32, c=(s,o,y)=>[px+e.tx*s*pw+e.nx*o,y,pz+e.tz*s*pw+e.nz*o], sl=Math.atan2(y0-y1,dd), n=[e.nx*Math.sin(sl),Math.cos(sl),e.nz*Math.sin(sl)];
         quadC(A,[c(-1,0,y0),C.snow],[c(1,0,y0),C.snow],[c(1,dd,y1),C.snow],[c(-1,dd,y1),C.snow],n); quadC(A,[c(-1,0,y0-0.14),C.soff],[c(1,0,y0-0.14),C.soff],[c(1,dd,y1-0.14),C.soff],[c(-1,dd,y1-0.14),C.soff],[-n[0],-n[1],-n[2]]);
@@ -433,14 +440,15 @@ function townDetail(B,top,A,quadC,setFl){ const dp=detailPlan(B), h=k=>hashU(B.i
         const span=2*sw-0.5, gap=0.18, sc=(span-gap*(nw-1))/tot; let u=-span/2; for(const w of wl){const L=w*sc; f(u,u+L,y0+0.17,y0+0.45); u+=L+gap;}}}}
   // porch lamp beside the front door: dark backplate, glowing glass from dusk (roof flag 0); two quads, flat on the wall
   if(D0&&!D0.shop){ const e=D0.e, side=h(21)<0.5?-1:1, u=D0.s+side*(D0.w/2+0.32), x=e.a[0]+e.tx*u+e.nx*0.08, z=e.a[1]+e.tz*u+e.nz*0.08, y=gnd(e.a[0]+e.tx*u+e.nx*0.9,e.a[1]+e.tz*u+e.nz*0.9)+0.18+1.75;
-    if(y+0.5<top){ ob2(x,z,e.tx,e.tz,0.09,-0.05,y,y+0.28,C.lampBox); setFl(0); ob2(x,z,e.tx,e.tz,0.06,-0.045,y+0.05,y+0.23,C.lamp); setFl(1);}}
+    if(y+0.5<top){ if(KIT.parts&&TT.kwCur)TT.kwCur.push([x-e.nx*0.08,y+0.14,z-e.nz*0.08,Math.atan2(e.nx,e.nz),1,1,false,3]); /* Blender lantern, lit from dusk */ else{ob2(x,z,e.tx,e.tz,0.09,-0.05,y,y+0.28,C.lampBox); setFl(0); ob2(x,z,e.tx,e.tz,0.06,-0.045,y+0.05,y+0.23,C.lamp); setFl(1);}}}
   // garage door: trim, panel door with four horizontal panels, at driveway level
   const G0=dp.gar; if(G0){ const e=G0.e, px=e.a[0]+e.tx*G0.s, pz=e.a[1]+e.tz*G0.s, at=o=>[px+e.nx*o,pz+e.nz*o], [qx,qz]=at(0.9), yb=gnd(qx,qz)+0.06, w=G0.w, gh=w>4?2.25:2.15;
     if(yb+gh+0.3<top){ const [x1,z1]=at(0.05); ob(x1,z1,e.tx,e.tz,w/2+0.12,0.05,yb-0.05,yb+gh+0.14,dp.house?C.trim:C.timber,C.snow,true);
       const dc=C.gar[Math.floor(h(34)*C.gar.length)], pf=(o,y0,y1,u0,u1,cl)=>{const a0=[px+e.tx*u0+e.nx*o,0,pz+e.tz*u0+e.nz*o], a1=[px+e.tx*u1+e.nx*o,0,pz+e.tz*u1+e.nz*o];
         quadC(A,[[a0[0],y0,a0[2]],cl],[[a1[0],y0,a1[2]],cl],[[a1[0],y1,a1[2]],cl],[[a0[0],y1,a0[2]],cl],[e.nx,0,e.nz]);};
-      pf(0.105,yb,yb+gh,-w/2,w/2,dc); for(let k=1;k<4;k++){const y=yb+gh*k/4; pf(0.11,y-0.025,y+0.015,-w/2+0.04,w/2-0.04,C.groove);} // panel joints
-      if(w>4)pf(0.11,yb+0.04,yb+gh-0.04,-0.02,0.02,C.groove);}} // double door: centre stile
+      if(KIT.parts&&TT.kwCur){const [gx,gz]=at(0.1); TT.kwCur.push([gx,yb+gh/2,gz,Math.atan2(e.nx,e.nz),w,gh,false,2,dc.getHex()]);} /* v57 Blender sectional door */
+      else{ pf(0.105,yb,yb+gh,-w/2,w/2,dc); for(let k=1;k<4;k++){const y=yb+gh*k/4; pf(0.11,y-0.025,y+0.015,-w/2+0.04,w/2-0.04,C.groove);} // panel joints
+      if(w>4)pf(0.11,yb+0.04,yb+gh-0.04,-0.02,0.02,C.groove);}}} // double door: centre stile
   const K=dp.chim; if(K){ const R=K.R, x=R.cx+R.ux*K.u-R.uz*K.v, z=R.cz+R.uz*K.u+R.ux*K.v, end=K.u>0?1:0;
     const ys=top+R.rise*Math.max(0,Math.min(1-Math.abs(K.v)/R.hv,R.gab[end]?1:(R.hu-Math.abs(K.u))/R.hv)), yr=top+R.rise;
     ob(x,z,R.ux,R.uz,0.42,0.42,ys-0.6,yr+0.85,K.stone?C.stone:C.brick,null); ob(x,z,R.ux,R.uz,0.5,0.5,yr+0.85,yr+1.0,C.flue,C.snow);}
@@ -467,7 +475,7 @@ function* townGeoG(list,lod){ const P=[],N=[],C=[],Wv=[],Wm=[],RP=[],RN=[],RC=[]
   const triC=(A,a,b,c,n)=>{ if(ttFlip(a[0],b[0],c[0],n)){[b,c]=[c,b];} for(const [v,cl] of [a,b,c]){A[0].push(v[0],v[1],v[2]); A[1].push(n[0],n[1],n[2]); A[2].push(cl.r,cl.g,cl.b); if(A===Ra)RF.push(rfl);}};
   const quadC=(A,a,b,c,d,n)=>{triC(A,a,b,c,n); triC(A,a,c,d,n);};
   const quad=(A,a,b,c,d,n,cl,arr,w)=>{ if(w){tri(A,a,b,c,n,cl,w[0],w[1],w[2],w[4]); tri(A,a,c,d,n,cl,w[0],w[2],w[3],w[4]);} else {tri(A,a,b,c,n,cl); tri(A,a,c,d,n,cl); if(A[3]&&A===Wa)for(let i=0;i<6;i++){A[3].push(0,0,0); A[4].push(0,0);}}};
-  var Wa=[P,N,C,Wv,Wm]; const Ra=[RP,RN,RC,RF]; const KW=[]; // near tiles: every window's rect for the Blender casings (townKitMeshes)
+  var Wa=[P,N,C,Wv,Wm]; const Ra=[RP,RN,RC,RF]; const KW=TT.kwCur=[]; // near tiles: every window's rect for the Blender casings (townKitMeshes)
   for(const B of list){ const [g0,g1]=bGround(B), base=g0-0.6, top=g1+B.h, W=wallLook(B), dpl=detailPlan(B); col.setRGB(W.tint[0],W.tint[1],W.tint[2]); wm=[W.L+(dpl.house&&TOWN.corners>0.5?32:0),W.base>0?W.base+(g1-g0):-9.0]; // +32: corner boards
     for(let i=0;i<B.p.length;i++){const a=B.p[i], b=B.p[(i+1)%B.p.length], l=Math.hypot(b[0]-a[0],b[1]-a[1]); if(l<0.05)continue;
       const n=[(b[1]-a[1])/l,0,-(b[0]-a[0])/l]; // outward for clockwise-on-map rings
@@ -510,7 +518,7 @@ function* townGeoG(list,lod){ const P=[],N=[],C=[],Wv=[],Wm=[],RP=[],RN=[],RC=[]
       for(const [a,b,c] of tris){const A=B.p[a],Bq=B.p[b],Cq=B.p[c]; tri(Ra,[A[0],top+0.35,A[1]],[Cq[0],top+0.35,Cq[1]],[Bq[0],top+0.35,Bq[1]],[0,1,0],rc?snowC.clone().lerp(rc,0.22):snowC);}
       for(let i=0;i<B.p.length;i++){const a=B.p[i], b=B.p[(i+1)%B.p.length], l=Math.hypot(b[0]-a[0],b[1]-a[1]); if(l<0.05)continue; const n=[(b[1]-a[1])/l,0,-(b[0]-a[0])/l];
         quad(Ra,[a[0],top,a[1]],[b[0],top,b[1]],[b[0],top+0.35,b[1]],[a[0],top+0.35,a[1]],n,eaveC);}}
-    if(lod===0)townDetail(B,top,Ra,quadC,f=>{rfl=f;});
+    if(lod===0){TT.kwCur=KW; townDetail(B,top,Ra,quadC,f=>{rfl=f;});}
     yield;
   }
   const mk=function*(A,mat,w){ if(!A[0].length)return null; const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(A[0],3)); yield; g.setAttribute('normal',ttN(A[1])); yield; // packing a tile's arrays is spread over steps too
