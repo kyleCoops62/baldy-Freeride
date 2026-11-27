@@ -21,6 +21,8 @@ let g=9.81; const Y=new THREE.Vector3(0,1,0), Zv=new THREE.Vector3(0,0,1), Xv=ne
 let rider=null, skier=null, pvRider=null; const NPC={};
 const __load=async u=>{const {GLTFLoader}=await import('three/addons/loaders/GLTFLoader.js'); return new GLTFLoader().parseAsync(globalThis.__fs.readFileSync(globalThis.__repo+'/'+u,'utf8'),'');};
 ${store}
+${rd('37_sim_pace.js')}
+let camMode=0; const CAM={arms:1};
 ${rd('28_skis.js')}
 ${rd('30_rider_model.js')}
 ${rd('31_rider_pose.js')}
@@ -141,6 +143,13 @@ if(OUTD)fs.writeFileSync(path.join(OUTD,'pose.json'),JSON.stringify(poses,null,1
   let hits=0; const L=new THREE.Vector3(), inv=new THREE.Matrix4();
   for(const k of R.skis){k.geometry.computeBoundingBox(); const bb=k.geometry.boundingBox.clone().expandByScalar(0.012); inv.copy(k.matrixWorld).invert();
    for(const a of R.arms)for(let d=0.12;d<=1.08;d+=0.02){L.set(0,-d,0).applyMatrix4(a.pole.matrixWorld).applyMatrix4(inv); if(bb.containsPoint(L))hits++;}}
+  // v65 (Kyle "when you go for grabs your arm goes through your leg"): forearm and upper arm stay clear of both thighs and shins
+  {const seg=(a0,a1,b0,b1)=>{let best=9; const A=new THREE.Vector3(),B=new THREE.Vector3(); for(let i=0;i<=20;i++){A.lerpVectors(a0,a1,i/20); for(let j=0;j<=20;j++){B.lerpVectors(b0,b1,j/20); best=Math.min(best,A.distanceTo(B));}} return best;};
+   const wp=n=>{const v=new THREE.Vector3(); M.b[n].getWorldPosition(v); return v;}; let worstC=9, where='';
+   for(const s of ['Left','Right'])for(const [a0,a1] of [[s+'Arm',s+'ForeArm'],[s+'ForeArm',s+'Hand']])for(const l of ['Left','Right'])for(const [b0,b1] of [[l+'UpLeg',l+'Leg'],[l+'Leg',l+'Foot']]){
+     const d=seg(wp(a0),wp(a1),wp(b0),wp(b1)); if(d<worstC){worstC=d; where=a0+'-'+a1+' vs '+b0+'-'+b1;}}
+   ok(worstC>0.13,`${type} grab: arms stay out of the legs (closest bone-to-bone ${(worstC*100).toFixed(0)} cm, ${where})`);
+   if(OUTD)dump('grab_'+type);}
   if(process.env.VERBOSE)console.log('  pole-in-ski samples',type,hits); ok(hits===0,`${type} grab: the poles stay out of the skis (${hits} samples inside)`);}
  reset();}
 console.log(fails.length?'\n'+fails.length+' FAILED':'\nall rider checks passed'); process.exitCode=fails.length?1:0;

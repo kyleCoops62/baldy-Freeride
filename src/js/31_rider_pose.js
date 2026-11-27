@@ -5,7 +5,7 @@ const GRAB_BACK_TW=0.9, GRAB_BACK_ROLL=-0.7, GRAB_POLE=[0.7,0.5,-0.5]; // tail a
 
 const _q=new THREE.Quaternion(),_e=new THREE.Euler(),_v1=new THREE.Vector3(),_v2=new THREE.Vector3(),_hint=new THREE.Vector3(),_up=new THREE.Vector3(0,1,0),_xax=new THREE.Vector3(1,0,0);
 let POSE_FREEARM=1, POSE_GRABFOLD=1; // set from Settings > Air tricks (53_air_tricks)
-const GRABT={Safety:[1,0.13,0.2,0.0],Mute:[-1,-0.13,0.18,0.35],Tail:[1,0.15,0.12,-0.4],Japan:[-1,0.13,0.14,0.25],Blunt:[1,0.13,0.12,-0.62]}; // [hand side, x, y, z] on the ski in rider space (feet at 0, tips +z): y is just over the ski top so the glove closes on it
+const GRABT={Safety:[1,0.13,0.2,0.0],Mute:[-1,-0.13,0.18,0.35],Tail:[1,0.15,0.12,-0.4],Japan:[-1,0.13,0.14,0.42],Blunt:[1,0.13,0.12,-0.62]}; // [hand side, x, y, z] on the ski in rider space (feet at 0, tips +z): y is just over the ski top so the glove closes on it
 const _gt=new THREE.Vector3(), _qr=new THREE.Quaternion(), _zax=new THREE.Vector3(0,0,1);
 function poseRider(R,c,fore,lean,t=0,grab=null,B=null){
   const gA=grab&&GRABT[grab.type]?grab.amt:0, gF=gA*POSE_GRABFOLD; if(gA>0)c=Math.max(c,1+0.3*gA+0.35*gF); // a grab folds you down to the ski (53_air_tricks TRK.grabFold)
