@@ -2,7 +2,7 @@
 // One spring-damper per outfit stands in for the loose fabric. Wind from your speed blows it back, your body's acceleration
 // throws it around (it floats up as you leave the lip, slaps down on landing, swings out on a hard carve), spins flare it out,
 // and fast air makes the hem and sleeves flutter. The shader moves only the loose parts: jacket hem, sleeves, pant legs.
-const CLOTH_DEF={amount:1,wind:1,press:1,swing:1,flutter:1,flare:1,stiff:55,bounce:0.32,tail:1,tailStiff:26,tailDamp:3.2,tailWake:0.35,tailSkin:0.08,tailFlutter:3,tailCone:60,tailCarry:0.9,tailAir:0.6,tailSideThigh:0.15,tailHang:1,clavicle:0.35,model:1};
+const CLOTH_DEF={grabClear:0.15,amount:1,wind:1,press:1,swing:1,flutter:1,flare:1,stiff:55,bounce:0.32,tail:1,tailStiff:26,tailDamp:3.2,tailWake:0.35,tailSkin:0.08,tailFlutter:3,tailCone:60,tailCarry:0.9,tailAir:0.6,tailSideThigh:0.15,tailHang:1,clavicle:0.35,model:1};
 const CLOTH=sysStore('baldy.cloth',CLOTH_DEF);
 function clothState(){return {D:new THREE.Vector3(),V:new THREE.Vector3(),acc:new THREE.Vector3(0,-9.81,0),wacc:new THREE.Vector3(),u:{uCloth:{value:new THREE.Vector3()},uWdir:{value:new THREE.Vector3(0,0,-1)},uPress:{value:0},uFlut:{value:0},uFlare:{value:0},uT:{value:0},uHip:{value:1}},pv:new THREE.Vector3(),a:new THREE.Vector3(),init:false};}
 // v42: the fabric moves AFTER skinning, in the outfit's own (object) frame, so the wind and inertia offsets point the same way in the world whatever
@@ -56,6 +56,20 @@ function aimBone(M,bn,parentWQ,D,Hn){
 function setWQ(M,bn,parentWQ,wq){(M.WQ[bn]||(M.WQ[bn]=new THREE.Quaternion())).copy(wq); M.b[bn].quaternion.copy(parentWQ).invert().multiply(wq); return M.WQ[bn];}
 function jointPos(M,bn,parent,out){return out.copy(M.b[bn].position).applyQuaternion(M.WQ[parent]).add(M.P[parent]);}
 const _hsq=new THREE.Quaternion(),_hsq2=new THREE.Quaternion();
+// v65 (Kyle "when you go for grabs your arm goes through your leg"): closest points between two segments, and the grab arm's clearance from
+// both legs (thigh hip-knee, shin knee-ankle). The wrist is pushed out of the shin first (the hand closes on the ski's edge, not inside the
+// boot), then the elbow's bend direction turns away from whatever leg the upper arm or forearm passes through and the IK is solved again.
+const _gc=[new THREE.Vector3(),new THREE.Vector3(),new THREE.Vector3(),new THREE.Vector3(),new THREE.Vector3()];
+function segClosest(a0,a1,b0,b1,pa,pb){const d1=_gc[0].subVectors(a1,a0), d2=_gc[1].subVectors(b1,b0), r=_gc[2].subVectors(a0,b0), a=d1.dot(d1), e=d2.dot(d2), f=d2.dot(r);
+  let s=0,t=0; if(a<1e-9&&e<1e-9){} else if(a<1e-9){t=Math.min(1,Math.max(0,f/e));} else {const c=d1.dot(r); if(e<1e-9){s=Math.min(1,Math.max(0,-c/a));} else {const b=d1.dot(d2), den=a*e-b*b;
+    s=den>1e-9?Math.min(1,Math.max(0,(b*f-c*e)/den)):0; t=(b*s+f)/e; if(t<0){t=0; s=Math.min(1,Math.max(0,-c/a));} else if(t>1){t=1; s=Math.min(1,Math.max(0,(b-c)/a));}}}
+  pa.copy(a0).addScaledVector(d1,s); pb.copy(b0).addScaledVector(d2,t); return pa.distanceTo(pb);}
+function grabClear(M,S,sh,wr,eh,el){ const C=CLOTH.grabClear, legs=[M.legP.Left,M.legP.Right], pa=_gc[3], pb=_gc[4];
+  for(const L of legs)for(const [b0,b1] of [[L.hip,L.knee],[L.knee,L.ank]]){const d=segClosest(wr,wr,b0,b1,pa,pb); if(d<C*0.9&&d>1e-5)wr.addScaledVector(pa.sub(pb),(C*0.9-d)/d);}
+  for(let it=0;it<28;it++){ let pushX=0,pushY=0,pushZ=0,worst=0;
+    for(const L of legs)for(const [b0,b1] of [[L.hip,L.knee],[L.knee,L.ank]])for(const [a0,a1] of [[sh,el],[el,wr]]){const d=segClosest(a0,a1,b0,b1,pa,pb); if(d<C&&d>1e-5){const k=(C-d)/d; pushX+=(pa.x-pb.x)*k; pushY+=(pa.y-pb.y)*k; pushZ+=(pa.z-pb.z)*k; worst=Math.max(worst,C-d);}}
+    if(worst<0.005)break; if(sh.distanceTo(wr)>0.95*(M.A[S][0]+M.A[S][1]))wr.z+=(wr.z>-0.1?1:-1)*Math.min(0.015,worst); /* arm straight: no bend can dodge, so slide the hand along the ski (toward the tip, or the tail for tail grabs) */ const el2=eh.length()||1; eh.x+=pushX*12*el2; eh.y+=pushY*12*el2; eh.z+=pushZ*12*el2; el=ik(sh,wr,M.A[S][0],M.A[S][1],eh,_jk);}
+  return el;}
 function driveMix(R){const M=R.mix; if(!M||window.__nodrive)return; const b=M.b,bw=M.bindWQ;
   if(!R.npcCol)for(const [k,src] of [['jacket',MAT.jacketBody],['puff',MAT.puffBody],['pants',MAT.pants],['gloves',MAT.gloves]])M.mat[k].color.copy(src.color);
   const pelQ=R.pelvis.quaternion, torQ=R.torso.quaternion, headQ=R.headG.quaternion, I=_mq2.identity();
@@ -78,6 +92,8 @@ function driveMix(R){const M=R.mix; if(!M||window.__nodrive)return; const b=M.b,
     const wUp=aimBone(M,S+'UpLeg',M.WQ.Hips,_jp.subVectors(knee,hip),kh);
     const wLeg=aimBone(M,S+'Leg',wUp,_jp.subVectors(ank,knee),kh);
     setWQ(M,S+'Foot',wLeg,R.walk&&R.walk.amp>0.005?bw[S+'Foot']:_mq.copy(L.foot.quaternion).multiply(bw[S+'Foot'])); // the foot rolls with its boot and ski on edge (31_rider_pose skiRoll)
+    const LP=(M.legP=M.legP||{})[S]||(M.legP[S]={hip:new THREE.Vector3(),knee:new THREE.Vector3(),ank:new THREE.Vector3()}); LP.hip.copy(hip); LP.knee.copy(knee); LP.ank.copy(ank);}
+  for(const S of ['Left','Right']){const sg=M.side[S];
     // arms: shoulder follows the chest; wrist goes where the body's hand goes, scaled to this arm length
     const A=R.arms.find(a=>Math.sign(a.sx)===sg)||R.arms[0];
     // the collarbone drops a little as the arm comes down (v43): the rig is bound in a T-pose, and with a fixed collarbone the top of the
@@ -89,7 +105,7 @@ function driveMix(R){const M=R.mix; if(!M||window.__nodrive)return; const b=M.b,
     const sh=P[S+'Arm']=P[S+'Arm']||new THREE.Vector3(); jointPos(M,S+'Arm',S+'Shoulder',sh);
     const wr=_jt.subVectors(A.wr,A.sh).multiplyScalar(M.armK).add(sh); if(A.gw>0)wr.lerp(A.wr,A.gw); // a grab goes to the ski itself, not to a point scaled to this arm (the hand stopped short of the ski)
     const eh=_jh.subVectors(A.el,_jm.addVectors(A.sh,A.wr).multiplyScalar(0.5)); if(eh.lengthSq()<1e-6)eh.set(sg*0.7,-0.3,-1).applyQuaternion(torQ);
-    const el=ik(sh,wr,M.A[S][0],M.A[S][1],eh,_jk);
+    let el=ik(sh,wr,M.A[S][0],M.A[S][1],eh,_jk); if(A.gw>0&&CLOTH.grabClear>0)el=grabClear(M,S,sh,wr,eh,el); // v65: a grab's arm goes round the legs, not through them
     const wA=aimBone(M,S+'Arm',shQ,_jp.subVectors(el,sh),eh);
     const wF=aimBone(M,S+'ForeArm',wA,_jp.subVectors(wr,el),eh);
     const hd=_jp.subVectors(wr,el).normalize(); hd.y-=0.25; const palm=_jm.set(-sg,-0.35,0.15).applyQuaternion(torQ);
