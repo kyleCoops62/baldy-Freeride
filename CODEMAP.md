@@ -7,6 +7,11 @@ KEY REMAPPING: every keyboard action can be moved to any key (menu → Controls)
 - state/config: KEYACTS, KMAP, KM_T
 - functions: kmTable, kmSave, kmPanel
 
+## 09b_gamepad.js (72 lines)
+GAMEPAD (v52, Kyle 11-27: "make it compatible with controller ASAP", Xbox pad)
+- state/config: GPAD_DEF, GPAD, GB_NAMES, GMAP_DEF, GMAP, GP
+- functions: gpadSave, gpPad, gpKey, gpCtx, gpMenuRoot, gpItems, gpFirst, gpMove, gpPoll, gpRumble, gpPanel
+
 ## 10_ui_sun.js (25 lines)
 the sun: original drawn mark; player can swap in their own image (kept only in this browser)
 
@@ -365,7 +370,7 @@ helicopter map
 - saved settings: baldy.mapdetail
 - functions: mdDiff, mdRunStyle, mdCss, mdMaskGuard, mdMaskMat, mdMaskOn, mdMaskUpdate, mdOffset, mdFadeMat, mdClearTiles, mdReset, mdFree, mdFrame, mdDropArray, mdMeshTpl, mdSatPx, mdSatAt, mdTurn, mdSmooth, mdSmooth1, mdFeatures, mdFeatWire, mdWk, mdWkPost, mdWkBad, mdNearLine, mdObjQuad, mdBuf, mdStroke, mdSimp, mdFill, mdPaint, mdMerge, mdTreeGeos, mdBuildCells, mdNear, mdTreeCell, mdBldCell, mdBuildLifts
 
-## 74_input.js (51 lines)
+## 74_input.js (47 lines)
 input
 - functions: moveStick, cycleCam, readInput
 
