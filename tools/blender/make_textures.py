@@ -10,7 +10,9 @@
 #   -> tex/*.webp, tools/blender/out/textures/*.png previews (lit spheres + flat lit tiles)
 import bpy, os, sys, math, time
 import numpy as np
-from PIL import Image
+try: from PIL import Image
+except ImportError:   # Blender without Pillow (the Mac): numpy + ffmpeg stand-in
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import img_ffmpeg as Image
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
@@ -749,14 +751,58 @@ def rock_local(seed=1):
     return bake_maps(build, 512, 1.6, 0.03)
 
 
+def t_asphalt(P):
+    """Town streets (25_towns road shader, world xz / 4 m): worn mountain-town asphalt. Grey-black binder with pale aggregate
+    showing where traffic polished it, tar-sealed crack lines in a loose network, a few darker patch repairs, oil-dark and
+    grit-pale blotches, and a fine sandy texture from winter sanding. col = albedo, h = height (aggregate up, cracks down)."""
+    def build(g):
+        u, v = g.uv(); vec, w = g.torus(u, v, 1, 1)
+        stone = g.sub(1.0, g.smooth(0.0, 0.5, g.voronoi(vec, w, 90.0, 'F1')))                  # aggregate, ~2-4 cm stones
+        stone2 = g.sub(1.0, g.smooth(0.0, 0.45, g.voronoi(vec, w, 210.0, 'F1')))
+        expo = g.smooth(0.42, 0.7, g.noise(vec, w, 3.0, 4, 0.55))                                 # where the binder wore off
+        cvec, cw = g.torus(u, v, 1, 1, off=(1.3, 0.2, 2.2, 0.7))
+        warp = g.noise(cvec, cw, 2.0, 3, 0.5)
+        ce = g.voronoi(g.n('ShaderNodeVectorMath', vec, g.n('ShaderNodeCombineXYZ', warp, warp, warp).outputs[0]).outputs[0], w, 1.4, 'DISTANCE_TO_EDGE')
+        cm = g.smooth(0.5, 0.62, g.noise(cvec, cw, 0.8, 2, 0.5)); crack = g.mul(g.sub(1.0, g.smooth(0.0, 0.008, ce)), cm)   # sealed cracks, not everywhere
+        seal = g.mul(g.sub(1.0, g.smooth(0.0, 0.022, ce)), cm)
+        pvec, pw = g.torus(u, v, 1, 1, off=(2.9, 1.7, 0.3, 2.4))
+        patch = g.mul(g.smooth(0.7, 0.72, g.noise(pvec, pw, 0.9, 1, 0.3)), 0.0)                 # (patches read as blobs: off)
+        oil = g.smooth(0.55, 0.8, g.noise(vec, w, 1.6, 4, 0.6))
+        sand = g.noise(vec, w, 160.0, 3, 0.6)
+        base = g.add(0.13, g.mul(sand, 0.05), g.mul(g.noise(vec, w, 0.7, 3, 0.5), 0.04))
+        agg = g.mul(g.m('MAXIMUM', stone, g.mul(stone2, 0.8)), g.add(0.45, g.mul(expo, 0.55)))
+        grey = g.add(base, g.mul(agg, 0.14), g.mul(oil, -0.04), g.mul(patch, -0.035), g.mul(seal, -0.07))
+        c = _mixc(g, _grey(g, grey), _rgb(g, 0.34, 0.32, 0.29), g.mul(g.mul(agg, g.add(0.3, expo)), 0.55))  # warm granite chips in the aggregate
+        rough = g.add(0.82, g.mul(seal, -0.22), g.mul(oil, -0.12), g.mul(agg, -0.08), g.mul(patch, -0.05))
+        h = g.add(g.mul(agg, 0.5), g.mul(sand, 0.15), g.mul(crack, -1.0), g.mul(seal, 0.12), g.mul(patch, 0.1))
+        return {'col': c, 'mask': g.mul(seal, 1.0), 'rough': rough, 'h': h}
+    _detail(P, 'asphalt', build, RES(1024), 4.0, 0.006)
+
+
+def t_plow(P):
+    """Plowed snow banks and roadside berms (25_towns bank shader, world / 3 m): chunks the blade broke off, packed and
+    rounded, with sharp-edged clods on top and a fine granular crust. Normal only (the shader dirties the low edge)."""
+    def build(g):
+        u, v = g.uv(); vec, w = g.torus(u, v, 1, 1)
+        f1 = g.voronoi(vec, w, 1.6, 'F1'); ed = g.voronoi(vec, w, 1.6, 'DISTANCE_TO_EDGE')
+        chunk = g.add(g.mul(g.sub(1.0, f1), 0.7), g.mul(g.smooth(0.0, 0.25, ed), 0.45))              # rounded clods with creases between
+        small = g.smooth(0.0, 0.1, g.voronoi(vec, w, 5.0, 'DISTANCE_TO_EDGE'))
+        grain = g.noise(vec, w, 60.0, 5, 0.6)
+        return {'h': g.add(g.mul(chunk, 1.0), g.mul(small, 0.07), g.mul(grain, 0.1), g.mul(g.noise(vec, w, 1.5, 3, 0.5), 0.6))}
+    h = bake(P, build, RES(512))['h']
+    n = normal_map(norm01(h), 3.0, 0.08)
+    save('n_plow.jpg', n, q=90); lit_preview(n, 'n_plow')
+
+
 TEXTURES = {'snow': t_snow, 'glint': t_glint, 'cord': t_cord, 'ripple': t_ripple, 'crust': t_crust, 'rock': t_rock,
             'bark': t_bark, 'water': t_water, 'needles': t_needles, 'sky': t_sky,
-            'paint': t_paint, 'metal': t_metal, 'concrete': t_concrete, 'hdpe': t_hdpe, 'pad': t_pad}
+            'paint': t_paint, 'metal': t_metal, 'concrete': t_concrete, 'hdpe': t_hdpe, 'pad': t_pad, 'asphalt': t_asphalt, 'plow': t_plow}
 SCALE = float(os.environ.get('RES', '1'))
 def RES(n): return int(n * SCALE)
 
 
 if __name__ == '__main__':
-    names = [a for a in sys.argv[1:] if not a.startswith('-')] or list(TEXTURES)
+    av = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else sys.argv[1:]   # Blender -b -P make_textures.py -- names
+    names = [a for a in av if not a.startswith('-') and a in TEXTURES] or list(TEXTURES)
     for nm in names:
         print('==', nm); P = reset(); TEXTURES[nm](P)

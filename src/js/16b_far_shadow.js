@@ -38,12 +38,23 @@ function farShadowSetup(){const q=FARQ[QK]||FARQ.high, on=FARSH.on>0&&FARSH.patc
   sh.autoUpdate=false; sh.radius=2; sh.bias=-0.0001; sh.normalBias=0.6*R/1100*4096/q.map; const c=sh.camera; c.left=-R; c.right=R; c.top=R; c.bottom=-R; c.near=10; c.far=8000; c.updateProjectionMatrix();
   if(FS.R!==R){FS.R=R; FS.c.set(1e9,0,1e9);} FS.want=true;
   /* until the first real draw, give the shader an empty (all lit) far map rather than none */
-  if(!sh.map){sunFar.updateMatrixWorld(); sunFar.target.updateMatrixWorld(); sh.needsUpdate=true; try{renderer.shadowMap.render([sunFar],FS.scene,camera);}catch(e){} sh.needsUpdate=false;}}
+  if(!sh.map){sunFar.updateMatrixWorld(); sunFar.target.updateMatrixWorld(); sh.needsUpdate=true; fsRender(); sh.needsUpdate=false;}}
+// draw sunFar's map from FS.scene. three can only draw a shadow map inside renderer.render (shadowMap.render on its own reads the
+// renderer's current render state, which is null between frames: v34-v45 the far map never drew on a real GPU, headless stubs hid it).
+// So: sunFar visits FS.scene for one render into a 1x1 target, with an override material that writes nothing, then goes back.
+function fsRender(){ if(!FS.rt){FS.rt=new THREE.WebGLRenderTarget(1,1); FS.noDraw=new THREE.MeshBasicMaterial({colorWrite:false,depthWrite:false,depthTest:false});}
+  const par=sunFar.parent, rt=renderer.getRenderTarget(), sm=renderer.shadowMap.needsUpdate, ar=renderer.info.autoReset, i=par?par.children.indexOf(sunFar):-1;
+  FS.scene.overrideMaterial=FS.noDraw; FS.scene.add(sunFar); renderer.info.autoReset=false; renderer.shadowMap.needsUpdate=true;
+  try{renderer.setRenderTarget(FS.rt); renderer.render(FS.scene,camera); return true;}
+  catch(e){if(!FS.warned){console.warn('far shadow',e); FS.warned=1;} return false;}
+  finally{renderer.setRenderTarget(rt); renderer.shadowMap.needsUpdate=sm; renderer.info.autoReset=ar; FS.scene.overrideMaterial=null;
+    if(par){par.add(sunFar); if(i>=0){par.children.splice(par.children.indexOf(sunFar),1); par.children.splice(i,0,sunFar);}}}}
 // the terrain's cast: a coarse height grid (built over a few frames so it never stutters), dropped 1 m so it never shades the snow it copies
 const FS_N=160;
 function fsTerrainStart(cx,cz){const R=FS.R, n=FS_N, P=new Float32Array((n+1)*(n+1)); FS.job={cx,cz,R,n,P,row:0};}
 function fsTerrainStep(budget){const J=FS.job; if(!J)return true; const t0=performance.now(), n=J.n, st=2*J.R/n;
-  while(J.row<=n&&performance.now()-t0<budget){const z=J.cz-J.R+J.row*st; for(let i=0;i<=n;i++){const x=J.cx-J.R+i*st, h=H(x,z); J.P[J.row*(n+1)+i]=Number.isFinite(h)?h-1:-1e4;} J.row++;}
+  /* a row that reaches ground still streaming in (a grid not loaded yet after a teleport makes H throw) waits for a later frame */
+  try{while(J.row<=n&&performance.now()-t0<budget){const z=J.cz-J.R+J.row*st; for(let i=0;i<=n;i++){const x=J.cx-J.R+i*st, h=H(x,z); J.P[J.row*(n+1)+i]=Number.isFinite(h)?h-1:-1e4;} J.row++;}}catch(e){J.wait=1; return false;} J.wait=0;
   if(J.row<=n)return false;
   if(!FS.terr){const g=new THREE.PlaneGeometry(2,2,n,n); g.rotateX(-Math.PI/2); FS.terr=new THREE.Mesh(g,FS.mat); FS.terr.castShadow=true; FS.terr.frustumCulled=false; FS.scene.add(FS.terr);}
   const g=FS.terr.geometry, A=g.attributes.position; for(let k=0;k<A.count;k++){const i=k%(n+1), j=Math.floor(k/(n+1)); A.setXYZ(k,-J.R+i*st,J.P[j*(n+1)+i],-J.R+j*st);} A.needsUpdate=true;
@@ -59,13 +70,14 @@ const _fsV=new THREE.Vector3();
 function fsDraw(cx,cz){const t0=performance.now(); const y=H(cx,cz); sunFar.target.position.set(cx,Number.isFinite(y)?y:0,cz); sunFar.position.copy(sunFar.target.position).addScaledVector(SUNDIR,4000);
   sunFar.updateMatrixWorld(); sunFar.target.updateMatrixWorld(); FS.dir.copy(SUNDIR); FS.c.set(cx,0,cz);
   if(FS.terr)FS.terr.visible=FARSH.terrain>0; fsTrees(cx,cz); FS.scene.updateMatrixWorld();
-  sunFar.shadow.needsUpdate=true; try{renderer.shadowMap.render([sunFar],FS.scene,camera);}catch(e){console.warn('far shadow',e);} sunFar.shadow.needsUpdate=false;
+  sunFar.shadow.needsUpdate=true; FS.redraw=fsRender()?0:1; /* failed: draw again next frame */ sunFar.shadow.needsUpdate=false;
   FS.updates++; FS.t=0; FS.ms=performance.now()-t0; FS.chunkN=typeof chunks!=='undefined'?chunks.length:0;}
 // each frame: is the far map still right for where you are and where the sun is? (centre = the near shadow's centre)
 function farShadowFrame(dt){if(!(FS.R>0)||!sunFar.castShadow)return; FS.t+=dt; const T=sun.target.position, R=FS.R;
   const moved=Math.hypot(T.x-FS.c.x,T.z-FS.c.z)>R*FARSH.move, sunMoved=FS.dir.dot(SUNDIR)<0.99998, old=FARSH.every>0&&FS.t>FARSH.every;
   if(FS.job){if(fsTerrainStep(2))fsDraw(FS.jobC[0],FS.jobC[1]); return;}
-  if(moved||FS.want){FS.want=false; if(FARSH.terrain>0){fsTerrainStart(T.x,T.z); if(moved&&FS.c.x>1e8)while(!fsTerrainStep(50)){} if(!FS.job)fsDraw(T.x,T.z);} else fsDraw(T.x,T.z); return;}
+  if(FS.redraw){fsDraw(FS.c.x,FS.c.z); return;}
+  if(moved||FS.want){FS.want=false; if(FARSH.terrain>0){fsTerrainStart(T.x,T.z); if(moved&&FS.c.x>1e8)while(!fsTerrainStep(50)&&!FS.job.wait){} if(!FS.job)fsDraw(T.x,T.z);} else fsDraw(T.x,T.z); return;}
   if(sunMoved||old)fsDraw(FS.c.x,FS.c.z);}
 farShadowSetup();
 // settings live in 50c_far_shadow_system.js (system() is defined in 50_systems)

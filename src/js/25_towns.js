@@ -67,7 +67,7 @@ function rdAt(x,z){ if(!RD.segs.length)return 0; const l=RD.grid.get(Math.floor(
   let best=1e9, bh=0; for(const S of l){const dx=S.bx-S.ax,dz=S.bz-S.az,L=dx*dx+dz*dz||1,t=Math.max(0,Math.min(1,((x-S.ax)*dx+(z-S.az)*dz)/L)),e=Math.hypot(S.ax+dx*t-x,S.az+dz*t-z)-S.hw; if(e<best){best=e; bh=S.ha+(S.hb-S.ha)*t;}}
   if(best>=RD.edge)return 0; RD.h=bh; if(best<=0)return 1; const u=1-best/RD.edge; return u*u*(3-2*u);}
 // ----- town look: every number is a setting (Settings > Towns); roof changes rebuild the town tiles, wall look changes are live -----
-const TOWN_DEF={pitchMin:27,pitchMax:38,maxRise:5.5,eave:0.6,housePitched:1,wallTex:1,wallBump:1,texScale:1,stoneBase:0.45,buildMs:0.75,doors:1,signs:1,chimney:0.6,deck:0.45,deckDepth:2.4,deckLen:7,baluster:0.4,wingMinArea:6,wingFill:0.55,wingOut:0.1,wingSplit:3,wingThin:1.0,garage:0.55,eaveHouse:0.9,seams:1,metalShare:0.35,glow:1.2,glowLit:0.55,corners:1,driveBank:0.5}; // buildMs: least time a tile build gets each frame
+const TOWN_DEF={pitchMin:27,pitchMax:38,maxRise:5.5,eave:0.6,housePitched:1,wallTex:1,wallBump:1,texScale:1,stoneBase:0.45,buildMs:0.75,doors:1,signs:1,chimney:0.6,deck:0.45,deckDepth:2.4,deckLen:7,baluster:0.4,wingMinArea:6,wingFill:0.55,wingOut:0.1,wingSplit:3,wingThin:1.0,garage:0.55,eaveHouse:0.9,seams:1,metalShare:0.35,glow:1.2,glowLit:0.55,corners:1,driveBank:0.5,roadTex:1,roadBump:1,bankBump:1}; // buildMs: least time a tile build gets each frame
 const TOWN=Object.assign({},TOWN_DEF); try{Object.assign(TOWN,JSON.parse(localStorage.getItem('baldy.town')||'{}'));}catch(e){}
 function saveTown(){try{localStorage.setItem('baldy.town',JSON.stringify(TOWN));}catch(e){}}
 function townRebuild(){ TT.rbT=performance.now()+400;} // settings slider: rebuild once it stops moving
@@ -75,7 +75,7 @@ function townRebuildNow(){ if(!TT.ready)return; for(const B of TT.bld)B.rp=B.wl=
 // roof plans cost ~0.15 ms a building, so spare frame time works through them nearest first; a tile only plans what's still missing
 function townPlanIdle(cx,cz){ if(!TT.rpo){const d=new Float64Array(TT.bld.length), ix=new Uint32Array(TT.bld.length); TT.bld.forEach((B,i)=>{d[i]=(B.cx-cx)**2+(B.cz-cz)**2; ix[i]=i;}); ix.sort((a,b)=>d[a]-d[b]); TT.rpo=Array.from(ix,i=>TT.bld[i]); TT.rpi=0;}
   while(TT.rpi<TT.rpo.length&&streamLeft()>0)roofPlan(TT.rpo[TT.rpi++]);}
-function townLive(){ const U=TT.wallU; if(!U)return; U.wTex.value=TOWN.wallTex; U.wBump.value=TOWN.wallBump; U.wScl.value=TOWN.texScale; U.wGlow.value=TOWN.glow; U.wLit.value=TOWN.glowLit; if(TT.roofU){TT.roofU.rSeam.value=TOWN.seams; TT.roofU.rGlow.value=TOWN.glow;}}
+function townLive(){ const U=TT.wallU; if(!U)return; U.wTex.value=TOWN.wallTex; U.wBump.value=TOWN.wallBump; U.wScl.value=TOWN.texScale; U.wGlow.value=TOWN.glow; U.wLit.value=TOWN.glowLit; if(TT.roofU){TT.roofU.rSeam.value=TOWN.seams; TT.roofU.rGlow.value=TOWN.glow;} if(TT.roadU){TT.roadU.rTex.value=TOWN.roadTex; TT.roadU.rBump.value=TOWN.roadBump; TT.roadU.bBump.value=TOWN.bankBump;}}
 // wall materials: CC0 photo scans from ambientCG (tools/world/make_walltex.py packs them into tex/town_wall_*.webp, one layer each).
 // s = tile size in metres [along the wall, up]; m = mean colour of the photo (sRGB, used before the texture arrives and with photo
 // walls switched off); t = stain/paint tints, multipliers on the photo (the stucco layer is neutral, its tints are paint colours)
@@ -191,18 +191,46 @@ varying vec3 vWuv; varying vec2 vWmt; varying vec3 vTw;`)
       .replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\n totalEmissiveRadiance+=rLamp;');};
   roof.customProgramCacheKey=()=>'townRoof1';
   const road=new THREE.MeshStandardMaterial({vertexColors:true,roughness:0.75,envMapIntensity:0.4,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});
-  // plowed road: packed snow at the edges, darker wet asphalt in the two wheel tracks of each lane
-  road.onBeforeCompile=sh=>{sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute vec2 ruv; varying vec2 vRuv; varying vec3 vWp;').replace('#include <begin_vertex>','#include <begin_vertex>\nvRuv=ruv; vWp=(modelMatrix*vec4(position,1.0)).xyz;');
-    sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec2 vRuv; varying vec3 vWp;\nfloat rh(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}\nfloat rn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);return mix(mix(rh(i),rh(i+vec2(1,0)),f.x),mix(rh(i+vec2(0,1)),rh(i+vec2(1,1)),f.x),f.y);}')
+  // plowed road (v46): Blender asphalt (tex/m_asphalt albedo, mn_asphalt normal xy + roughness, 4 m tile, world xz) shows in the two
+  // wheel tracks of each lane; packed snow (n_snow relief) at the edges and between the tracks, with tyre streaks along the road (the
+  // road's direction comes from the screen-space gradient of the across coordinate ruv.x). Banks get chunky plowed clods (n_plow).
+  const aspA=ntex('m_asphalt'); /* baked linear albedo, read as is */ const aspN=texLoader.load('tex/mn_asphalt.jpg'); aspN.wrapS=aspN.wrapT=THREE.RepeatWrapping; aspN.colorSpace=THREE.NoColorSpace; aspN.anisotropy=8;
+  const plN=texLoader.load('tex/n_plow.jpg'); plN.wrapS=plN.wrapT=THREE.RepeatWrapping; plN.colorSpace=THREE.NoColorSpace; plN.anisotropy=8;
+  const RDU=TT.roadU={tAsp:{value:aspA}, tAspN:{value:aspN}, tSnN:{value:ntex('n_snow')}, tPlN:{value:plN}, rTex:{value:TOWN.roadTex}, rBump:{value:TOWN.roadBump}, bBump:{value:TOWN.bankBump}};
+  road.onBeforeCompile=sh=>{Object.assign(sh.uniforms,RDU);
+    sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute vec2 ruv; varying vec2 vRuv; varying vec3 vWp;').replace('#include <begin_vertex>','#include <begin_vertex>\nvRuv=ruv; vWp=(modelMatrix*vec4(position,1.0)).xyz;');
+    sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec2 vRuv; varying vec3 vWp; uniform sampler2D tAsp, tAspN, tSnN; uniform float rTex, rBump; float rdSnow; vec3 rdN; float rdR;\nfloat rh(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}\nfloat rn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);return mix(mix(rh(i),rh(i+vec2(1,0)),f.x),mix(rh(i+vec2(0,1)),rh(i+vec2(1,1)),f.x),f.y);}')
       .replace('#include <color_fragment>',`#include <color_fragment>
         { float a=abs(vRuv.x); float lanes=max(1.0,floor(vRuv.y/3.2+0.5)); float lx=fract((vRuv.x*0.5+0.5)*lanes);
+          vec2 gx=vec2(dFdx(vRuv.x),dFdy(vRuv.x)); vec3 dpx=dFdx(vWp), dpy=dFdy(vWp); vec2 acr=dpx.xz*gx.x+dpy.xz*gx.y; acr=length(acr)>1e-9?normalize(acr):vec2(1.0,0.0);
+          float along=dot(vWp.xz,vec2(-acr.y,acr.x)), across=dot(vWp.xz,acr);
           float track=smoothstep(0.12,0.0,abs(lx-0.27))+smoothstep(0.12,0.0,abs(lx-0.73));
           float n=rn(vWp.xz*0.35)*0.6+rn(vWp.xz*2.1)*0.4;
-          vec3 asph=vec3(0.2,0.21,0.22)*(0.85+0.3*n), packed=vec3(0.78,0.8,0.84)*(0.9+0.1*n);
+          vec4 at=texture2D(tAsp,vWp.xz*0.25); vec4 an=texture2D(tAspN,vWp.xz*0.25);
+          vec3 asph=mix(vec3(0.2,0.21,0.22)*(0.85+0.3*n), at.rgb*1.35, rTex);
+          float streak=rn(vec2(across*9.0,along*0.04))*0.6+rn(vec2(across*31.0,along*0.12))*0.4;   /* tyre streaks run along the road */
+          vec3 packed=vec3(0.78,0.8,0.84)*(0.9+0.1*n)*(1.0-0.07*rTex*streak*(1.0-smoothstep(0.5,0.95,a)));
+          float slush=smoothstep(0.1,0.0,abs(lx-0.27)-0.12)+smoothstep(0.1,0.0,abs(lx-0.73)-0.12);   /* grey slush rims the bare tracks */
           float snow=clamp(smoothstep(0.55,0.98,a)+0.55*(1.0-track)*smoothstep(0.45,0.85,n),0.0,1.0);
-          diffuseColor.rgb=mix(asph,packed,snow)*diffuseColor.rgb; }`);};
-  road.customProgramCacheKey=()=>'townRoad';
+          vec3 col=mix(asph,packed,snow); col=mix(col,col*vec3(0.72,0.72,0.7),rTex*0.5*slush*(1.0-track)*(1.0-smoothstep(0.55,0.9,a)));
+          diffuseColor.rgb=col*diffuseColor.rgb; rdSnow=snow;
+          vec3 sn=texture2D(tSnN,vWp.xz*0.2).xyz*2.0-1.0; vec3 tn=vec3((an.xy*2.0-1.0)*1.4,1.0);
+          vec3 m=normalize(mix(tn,vec3(sn.xy*0.7,1.0),snow)); m.xy*=rBump; rdN=normalize(vec3(m.x,m.z,m.y));   /* tangent (u = x, v = z) on the flat road -> world */
+          rdR=mix(an.z,0.62-0.15*streak,snow); }`)
+      .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\n roughnessFactor=mix(roughnessFactor,rdR,rTex);')
+      .replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\n { vec3 wn=normalize((viewMatrix*vec4(rdN,0.0)).xyz); normal=normalize(mix(normal,wn,clamp(rBump,0.0,1.0))); }');};
+  road.customProgramCacheKey=()=>'townRoad2';
   const bank=new THREE.MeshStandardMaterial({vertexColors:true,roughness:0.95,envMapIntensity:0.6});
+  // snowbanks: chunky clods from tex/n_plow (3 m tile), projected from the three world axes and blended by the surface's facing
+  bank.onBeforeCompile=sh=>{Object.assign(sh.uniforms,RDU);
+    sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vBw; varying vec3 vBn;').replace('#include <begin_vertex>','#include <begin_vertex>\nvBw=(modelMatrix*vec4(position,1.0)).xyz; vBn=normalize(mat3(modelMatrix)*objectNormal);');
+    sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vBw; varying vec3 vBn; uniform sampler2D tPlN; uniform float bBump;')
+      .replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
+        { vec3 N=normalize(vBn), w=pow(abs(N),vec3(4.0)); w/=w.x+w.y+w.z+1e-5; vec3 q=vBw/3.0;
+          vec2 a=texture2D(tPlN,q.zy).xy*2.0-1.0, b=texture2D(tPlN,q.xz).xy*2.0-1.0, c=texture2D(tPlN,q.xy).xy*2.0-1.0;
+          vec3 d=w.x*vec3(0.0,a.y,a.x)+w.y*vec3(b.x,0.0,b.y)+w.z*vec3(c.x,c.y,0.0); d-=N*dot(d,N);   /* bump along the surface */
+          vec3 wn=normalize(N+d*1.3*bBump); normal=normalize(mix(normal,normalize((viewMatrix*vec4(wn,0.0)).xyz),0.85)); }`);};
+  bank.customProgramCacheKey=()=>'townBank1';
   // river water: dark, glassy, slowly moving ripples (the normal map scrolls downstream along the ribbon's u)
   const nW=ntex('n_water'); nW.repeat.set(1,1); const water=new THREE.MeshStandardMaterial({color:0x1d3a40,roughness:0.08,metalness:0.0,normalMap:nW,normalScale:new THREE.Vector2(0.45,0.45),envMapIntensity:1.2});
   water.onBeforeCompile=sh=>{sh.uniforms.uFlow=TT.flow; sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nuniform float uFlow;').replace('#include <uv_vertex>','#include <uv_vertex>\n #ifdef USE_NORMALMAP\n vNormalMapUv=(modelMatrix*vec4(position,1.0)).xz*0.07+vec2(uFlow*0.6,uFlow);\n #endif');};
