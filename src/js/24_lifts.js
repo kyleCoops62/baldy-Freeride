@@ -239,13 +239,18 @@ function liftArcPose(r,out){ // position on the half circle round a bullwheel; r
   _ra.addVectors(E,O).multiplyScalar(0.5); const ux=E.x-_ra.x, uz=E.z-_ra.z, fl=Math.hypot(E.x-F.x,E.z-F.z)||1, fx=(E.x-F.x)/fl, fz=(E.z-F.z)/fl, g=Math.hypot(ux,uz)||1;
   const th=Math.min(Math.PI,r.arc/g), c=Math.cos(th), sn=Math.sin(th);
   out.set(_ra.x+ux*c+fx*g*sn,E.y+(O.y-E.y)*th/Math.PI,_ra.z+uz*c+fz*g*sn); _rf.set(-ux*sn+fx*g*c,0,-uz*sn+fz*g*c).normalize(); return g*Math.PI;}
+// how fast a chair moves for its distance from the bullwheel (1 = rope speed): quads slow to 0.3 over the last 22 m; gondola cabins
+// (which used to go through the station at full rope speed, 5.5 m/s past the loading spot) creep at 0.15 (0.8 m/s) from the loading
+// spot in, slowing over the 14 m before it like a real detachable station. liftEta in 59_lift_ride integrates the same curve.
+function liftDet(gond,de){ const LS=LIFTF.loadS; return gond?0.15+0.85*THREE.MathUtils.smoothstep(de,LS,LS+14):0.3+0.7*THREE.MathUtils.smoothstep(de,4,22);}
+const liftDetEnd=gond=>gond?LIFTF.loadS+14:22;
 function updateLifts(dt){ camera.updateMatrixWorld(); _lpm.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse); _lfr.setFromProjectionMatrix(_lpm); updateTerms(dt);
   let ic=0,ig=0,ir=0,irF=0; const spK=LIFTF.speed, LS=LIFTF.loadS; LIFT_SWING.t+=dt;
   // v30 draw only what can be seen: a chair is kept when it is inside the view (with a margin for the camera moving after this) and within LIFTF.drawFar,
   // or close enough to throw a shadow into view; seated riders past LIFTF.riderFar (under a pixel) are left out. Instanced meshes are never culled by three,
   // so every chair on the map used to be drawn twice (scene + shadow) wherever you were: ~3M triangles a frame.
   const cp=camera.position, keep2=(Q.shadowR+25)**2, far2=LIFTF.drawFar**2, rf2=LIFTF.riderFar**2;
-  riders.forEach(r=>{let sd=r.sd; const de=r.arc!=null?0:Math.min(r.s,sd.len-r.s), det=r.gond?1:0.3+0.7*THREE.MathUtils.smoothstep(de,4,22); // detachable grips slow the chair to walking pace at the terminals
+  riders.forEach(r=>{let sd=r.sd; const de=r.arc!=null?0:Math.min(r.s,sd.len-r.s), det=liftDet(r.gond,de); // detachable grips slow the chair to walking pace at the terminals
     const v=Math.abs(r.speed)*spK*det*dt;
     if(r.arc!=null){ r.arc+=v; const L=liftArcPose(r,_rp); if(r.arc>=L){const over=r.arc-L, top=r.s>0, to=sd.other; r.arc=null; r.sd=sd=to; r.speed=-r.speed; r.s=top?to.len-over:over; if(!top)liftChairUp(r);}}
     else { const s0=r.s; r.s+=r.speed>0?v:-v;
