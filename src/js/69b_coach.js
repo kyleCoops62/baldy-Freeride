@@ -54,9 +54,11 @@ const coKeyboard=()=>!(typeof matchMedia==='function'&&matchMedia('(pointer:coar
 function coachShow(id){let el=CO.el||document.getElementById('coach'); if(!el){el=document.createElement('div'); el.id='coach'; el.className='hud'; document.body.appendChild(el);} CO.el=el;
   CO.text=COACH_TIPS[id](); el.textContent=CO.text; el.classList.add('on'); CO.showT=6.5; CO.shown=id; const s=coSeen(); s.add(id); COACH.seen=[...s].join(','); COACH.save(); BUS.emit('coach',{id});}
 function coachUpdate(dt,playing){
-  if(CO.showT>0){CO.showT-=dt; if(CO.showT<=0){CO.el&&CO.el.classList.remove('on'); CO.text=''; CO.cd=14;}}
+  // paused (the menu is up): the tip waits, hidden, and comes back with its time left when you ski on
+  if(!playing){if(CO.el&&CO.showT>0)CO.el.classList.remove('on'); return;}
+  if(CO.showT>0){CO.el&&CO.el.classList.add('on'); CO.showT-=dt; if(CO.showT<=0){CO.el&&CO.el.classList.remove('on'); CO.text=''; CO.cd=14;}}
   else CO.cd-=dt;
-  if(!playing||!(COACH.on>0))return; if(coHas('replaying')||coHas('photo'))return;
+  if(!(COACH.on>0))return; if(coHas('replaying')||coHas('photo'))return;
   CO.dropT+=dt; const busy=(typeof LR!=='undefined'&&LR.on)||(typeof BOOT!=='undefined'&&BOOT.on)||(typeof CAR!=='undefined'&&CAR.in), sp=Math.hypot(S.vel.x,S.vel.z);
   if(!S.crashed&&!busy){
     if(!S.ground&&!S.rail&&(S.airT||0)>0.45)coachQueue('air');

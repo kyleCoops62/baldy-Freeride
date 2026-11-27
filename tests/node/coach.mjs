@@ -26,6 +26,9 @@ export default async G=>{const EV=globalThis.__EV, S=G.S; G.start('park'); globa
   {CO.cd=0; G.BUS.emit('crash',{why:'Landed 70° sideways'}); G.BUS.emit('medal',{id:'spin',tier:1}); let first='', firstAt=-1, second='', secondAt=-1;
     S.crashed=1; for(let i=0;i<30*40;i++){up(1/30); const t=shown(); if(t&&!first){first=t; firstAt=i/30;} else if(t&&t!==first&&!second){second=t; secondAt=i/30;}} S.crashed=0;
     say(/pointing the way/.test(first)&&/Medal won/.test(second)&&firstAt>=2&&secondAt-firstAt>=18,`a wipeout then a medal: "${first.slice(0,40)}…" at ${firstAt.toFixed(1)} s, then "${second.slice(0,30)}…" at ${secondAt.toFixed(1)} s`);}
+  // 5b. paused while a tip is up: it waits and comes back with its time left
+  {CO.cd=0; CO.showT=0; q('rail'); S.ground=true; S.crashed=0; up(1/30); const t0=CO.text, left0=CO.showT; for(let i=0;i<30*20;i++)up(1/30,false); const left1=CO.showT; up(1/30);
+    say(/On a rail/.test(t0)&&Math.abs(left1-left0)<1e-9&&CO.text===t0,`paused for 20 s with a tip up: it waits (${left0.toFixed(1)} s left before, ${left1.toFixed(1)} s after) and comes back`); for(let i=0;i<30*8;i++)up(1/30);}
   // 6. turned off: nothing new shows
   {COACH.on=0; CO.cd=0; for(let i=0;i<30*8;i++)up(1/30); q('fast'); S.ground=true; for(let i=0;i<30*20;i++)up(1/30); say(!shown()&&!COACH.seen.includes('fast'),`with tips off nothing shows`); COACH.on=1;}
   // 7. flying fast and stuck on a flat
