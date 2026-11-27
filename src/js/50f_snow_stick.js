@@ -76,7 +76,8 @@ function snowStickStep(dt){const A=SNST.A; dt=Math.min(dt,0.1);
   if(SNST.own)for(const o of SNST.own)o.m.color.copy(o.src.color);
   snowStickPush();}
 system('snowstick',{step:9,name:'Snow sticking on the rider',status:'live',live:true,
-  init(){BUS.on('land',d=>{const im=d&&d.impact||0; if(im<3)return; const k=Math.min(0.35,(im-3)*0.03)*SNST.shed; for(let i=0;i<8;i++)SNST.A[i]*=1-k*(i===0?0.5:1); SNST.fall*=1-k;});},
+  init(){BUS.on('drop',()=>{const T=rider&&rider.mix&&rider.mix.tail; if(T)T.init=false;}); /* a teleport or get-up starts the jacket tail from its drape (34_cloth) */
+    BUS.on('land',d=>{const im=d&&d.impact||0; if(im<3)return; const k=Math.min(0.35,(im-3)*0.03)*SNST.shed; for(let i=0;i<8;i++)SNST.A[i]*=1-k*(i===0?0.5:1); SNST.fall*=1-k;});},
   update(dt,playing){if(!playing)return; snowStickInstall(); if(!SNST.u)return; snowStickStep(dt);},
   settings:[['amount','Snow sticking on the rider',0,2,0.05],['powder','Powder cakes the legs (and face shots)',0,3,0.05],['crash','Crashes pack snow on',0,3,0.05],['fall','Falling snow settles on you',0,3,0.05],['shed','How fast it falls off',0,4,0.05],['clump','Clump size (bigger = finer)',0.4,2.5,0.05]]
     .map(([k,lab,mn,mx,st])=>({g:'Rider · snow on the outfit',lab,mn,mx,st,get:()=>SNST[k],set:v=>{SNST[k]=v;SNST.save();snowStickPush();},def:SNST_DEF[k]}))});
