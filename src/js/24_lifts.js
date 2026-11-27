@@ -155,7 +155,7 @@ function buildLifts(){
     });
     sides[0].other=sides[1]; sides[1].other=sides[0]; L.sides=sides; L.gond=gond; // one haul-rope loop: up one side, round the bullwheel, down the other
     const spacing=gond?60:28, speed=gond?5.5:4.6, R=rng(L.n.length*31);
-    for(const sd of sides){const n=Math.floor(sd.len/spacing);for(let k=0;k<n;k++){const r={sd,s:k*spacing,speed:speed*sd.dirSign,gond,seats:[],rider:0,arc:null,player:false,reserved:false,pw:0,pv:0,rw:0,rv:0,vp:-1,inT:0,ph:(k*2.399+sd.side+L.n.length)%6.283}; /* every field up front: one object shape, so the per-frame loop stays fast */ if(!gond&&sd.up)liftFillSeats(r,R); riders.push(r);}}
+    for(const sd of sides){const n=Math.floor(sd.len/spacing);for(let k=0;k<n;k++){const r={sd,s:k*spacing,speed:speed*sd.dirSign,gond,seats:[],rider:0,arc:null,player:false,reserved:false,step:null,pw:0,pv:0,rw:0,rv:0,vp:-1,inT:0,ph:(k*2.399+sd.side+L.n.length)%6.283}; /* every field up front: one object shape, so the per-frame loop stays fast */ if(!gond&&sd.up)liftFillSeats(r,R); riders.push(r);}}
   }
   // all towers and terminals as one mesh
   const mergeT=parts=>{let total=0; parts.forEach(g=>total+=g.attributes.position.count);
