@@ -829,6 +829,12 @@ def zip_cuts():
         cuts += [(V((0, y, 0)), V((0, 1, 0)), hp) for y in (0.925, 0.927, 0.933, 0.935)]
         cp = lambda c, s=s: c.z > 0.0 and 0.06 < c.x * s < 0.11 and 1.26 < c.y < 1.42
         cuts += [(V((x * s, 0, 0)), V((1, 0, 0)), cp) for x in (0.0815, 0.0835, 0.0865, 0.0885)]
+    # the sleeve top seam and the yoke seam: smeared over the big triangles they read as soft shadows along the arm and across the chest,
+    # like the muscles under the jacket showing through
+    sl = lambda c: abs(c.x) > 0.24 and c.y > 1.44 and abs(c.z + 0.055) < 0.03
+    cuts += [(V((0, 0, z)), V((0, 0, 1)), sl) for z in (-0.059, -0.057, -0.053, -0.051)]
+    yk = lambda c: 0.11 < abs(c.x) < 0.25 and abs(c.y - 1.425) < 0.03
+    cuts += [(V((0, y, 0)), V((0, 1, 0)), yk) for y in (1.421, 1.423, 1.427, 1.429)]
     return cuts
 
 
@@ -903,8 +909,8 @@ def jacket_tint(co, n, r):
         if ax < 0.0165: return 0.62                                                                    # the flap's edge shadow
     if not arm and co.z > 0.0 and 0.06 < ax < 0.15 and abs(co.y - 0.93) < 0.0035: return 0.45         # hand pocket zips
     if not arm and co.z > 0.0 and abs(ax - 0.085) < 0.002 and 1.28 < co.y < 1.40: return 0.45          # chest pocket zips
-    if arm and abs(co.z + 0.055) < 0.006 and co.y > 1.45: return 0.82                                 # sleeve top seam
-    if not arm and abs(co.y - 1.425) < 0.004 and ax > 0.12: return 0.84                               # yoke seam
+    if arm and abs(co.z + 0.055) < 0.0025 and co.y > 1.45: return 0.80                                # sleeve top seam (on cut_lines loops)
+    if not arm and abs(co.y - 1.425) < 0.0025 and ax > 0.12: return 0.80                              # yoke seam (on cut_lines loops)
     if co.z < -0.08 and co.y > 1.44 and ax < 0.14: return 0.88                                       # hood shading
     return 1.0
 
