@@ -2301,6 +2301,26 @@ const LIFTR={near:140}; const _lfr=new THREE.Frustum(), _lpm=new THREE.Matrix4()
 // bullwheel (rope) height over the terminal origin, which sits 0.3 m under the graded pad: level with the rope at the loading
 // spot (seat LIFTF.seatH over the snow, or the gondola floor 0.3 m), matching models/lift_terminal_*.json
 const TERMH={chair:3.45,gond:5.15};
+// Lift towers in OSM all get one height, so on a convex slope the snow can come up under a long span: Seattle Ridge's riders
+// dragged their skis 0.5 m deep for 70 m. Raise towers (not terminals or the station's sheave-train corner) until the skis
+// (gondola: cabin floor) clear the snow by LIFT_CLEAR m everywhere on the span, with the same sag the rope is drawn with.
+const LIFT_CLEAR=1.5, LIFT_RAISE=12;
+function liftSpanLow(A,B,depth,gap){ const l=Math.hypot(B.x-A.x,B.z-A.z), sag=A.knot||B.knot?0:Math.min(3.5,l/50), px=-(B.z-A.z)/l, pz=(B.x-A.x)/l; let lo=Infinity,u0=0.5;
+  const n=Math.max(20,Math.ceil(l/1.5)); for(let k=1;k<n;k++){const u=k/n, x=A.x+(B.x-A.x)*u, z=A.z+(B.z-A.z)*u; let h=-Infinity;
+    for(const o of [-gap-0.9,-gap+0.9,gap-0.9,gap+0.9])h=Math.max(h,H(x+px*o,z+pz*o)); // both ropes, outer and inner seats: on a side slope one side is higher
+    const c=A.y+(B.y-A.y)*u-4*u*(1-u)*sag-depth-(h+0.15); if(c<lo){lo=c;u0=u;}} return [lo,u0];}
+function liftTowersClear(tops,gond,gap){ const depth=gond?5.2:3.05, fix=t=>t.term||t.knot;
+  for(const t of tops)t.y0=t.y;
+  for(let it=0;it<8;it++){ let moved=false;
+    for(let i=0;i<tops.length-1;i++){ const A=tops[i],B=tops[i+1], [lo,u]=liftSpanLow(A,B,depth,gap), d=LIFT_CLEAR-lo; if(d<=0.02)continue;
+      const wa=fix(A)?0:1-u, wb=fix(B)?0:u, w=wa+wb; if(w<0.05)continue; // a span between two fixed ends (station corners) stays put
+      const n=d/(wa*wa+wb*wb); // raise each end in proportion to its pull on the low point, so that point comes up by d
+      if(wa)A.y=Math.min(A.y0+LIFT_RAISE,A.y+n*wa); if(wb)B.y=Math.min(B.y0+LIFT_RAISE,B.y+n*wb); moved=true;}
+    if(!moved)break;}}
+// rope height over a tower: the drawn rope (rounded over the sheave train) where it passes the tower, so the sheaves sit right under it
+function liftRopeY(sd,x,z){ let best=Infinity,y=0; for(let i=1;i<sd.pts.length;i++){const A=sd.pts[i-1],B=sd.pts[i], dx=B.x-A.x,dz=B.z-A.z, l2=dx*dx+dz*dz||1;
+    const u=Math.max(0,Math.min(1,((x-A.x)*dx+(z-A.z)*dz)/l2)), px=A.x+dx*u, pz=A.z+dz*u, d=Math.hypot(px-x,pz-z)-sd.gap; // the side runs gap m off the tower's centre line
+    if(Math.abs(d)<best){best=Math.abs(d); y=A.y+(B.y-A.y)*u;}} return y;}
 function buildLifts(){
   liftW=LIFTS.map(L=>({n:L.n,c:L.c,p:L.p.map(([lon,lat])=>lonlat(lat,lon))}));
   const liftMat=new THREE.MeshStandardMaterial({vertexColors:true,roughness:0.55,metalness:0.35,envMapIntensity:0.7});
@@ -2312,7 +2332,7 @@ function buildLifts(){
     const gond=L.c==='gondola', TH=gond?17:11.5, gap=gond?2.8:2.4, cab=TH-0.95, termH=gond?TERMH.gond:TERMH.chair, LS=LIFTF.loadS;
     const xs=L.p.map(p=>p[0]), zs=L.p.map(p=>p[1]);
     liftBoxes.push([Math.min(...xs)-15,Math.max(...xs)+15,Math.min(...zs)-15,Math.max(...zs)+15]);
-    const tops=L.p.map(([x,z],i)=>{const end=i===0||i===L.p.length-1;return new THREE.Vector3(x,H(x,z)+(end?termH-0.3:cab),z);});
+    const tops=L.p.map(([x,z],i)=>{const end=i===0||i===L.p.length-1, v=new THREE.Vector3(x,H(x,z)+(end?termH-0.3:cab),z); v.pi=i; return v;});
     // the rope runs level through the station (on its sheaves, no sag) to the loading spot, held at loading height there by the
     // terminal's line-side sheave train, and only then climbs to the first tower: so a chair is at seat height on its own rope
     // (the corner sits 3 m past the spot and is rounded off over 6 m, so the chairs swing smoothly onto the climb)
@@ -2321,29 +2341,32 @@ function buildLifts(){
       const x=A.x+(B.x-A.x)*KC/l, z=A.z+(B.z-A.z)*KC/l; knot.push([i===0?1:tops.length-1,new THREE.Vector3(x,H(A.x,A.z)+hang,z)]);}
     for(const [at,v] of knot.sort((a,b)=>b[0]-a[0])){tops.splice(at,0,v); v.knot=1;}
     tops[0].term=tops[tops.length-1].term=1;
-    const tg=towerGeo(TH,gap), terg=terminalGeo(gap,termH);
-    L.p.forEach(([x,z],i)=>{
-      const y=H(x,z), end=i===0||i===L.p.length-1;
-      const nb=L.p[end?(i===0?1:i-1):i+1], pb=L.p[end?(i===0?1:i-1):i-1];
-      const yaw=end?Math.atan2(nb[0]-x,nb[1]-z):Math.atan2(nb[0]-pb[0],nb[1]-pb[1]);
-      const y0=end?H(x,z)-0.3:groundY(x,z,1.5)-0.2, g2=(end?terg:tg).clone(); g2.rotateY(yaw); g2.translate(x,y0,z); if(!gond&&!end){cParts.push(g2);_chairTw.push([x,y0,z,yaw,cab]);} else if(end){termParts.push(g2); _terms.push([x,y0,z,yaw,gond?1:0]);} else tParts.push(g2);
-      towers.push([x,y,z,1,end?'station':'tower']);
-    });
+    liftTowersClear(tops,gond,gap); // raise towers where the snow comes up under a span (OSM gives every tower the same height)
+    const tgC={}, tgAt=h=>{const k=Math.round(h*10); return tgC[k]||(tgC[k]=towerGeo(k/10,gap));}, terg=terminalGeo(gap,termH);
     const sides=[];
     for(const side of [-1,1]){
       const pts=[];
       for(let i=0;i<tops.length-1;i++){const A=tops[i],B=tops[i+1];const d=B.clone().sub(A);const perp=new THREE.Vector3(-d.z,0,d.x).normalize().multiplyScalar(gap*side);
         const len=d.length(), segs=Math.max(2,Math.ceil(len/8));
         const sag=A.knot||B.knot?0:Math.min(3.5,len/50); // spans off the station's sheave train are pulled taut (and kept clear by PAD.cap)
-        for(let k=0;k<segs;k++){const u=k/segs; if(!k&&A.knot)pts.knots=(pts.knots||[]).concat(pts.length); pts.push(A.clone().lerp(B,u).add(perp).add(new THREE.Vector3(0,-4*u*(1-u)*sag,0)));}}
+        for(let k=0;k<segs;k++){const u=k/segs; if(!k&&(A.knot||!A.term))pts.knots=(pts.knots||[]).concat([[pts.length,A.knot?3:1.6]]); /* station corner, or a tower's sheave train (rope bends over ~3 m of sheaves, not at a point) */ pts.push(A.clone().lerp(B,u).add(perp).add(new THREE.Vector3(0,-4*u*(1-u)*sag,0)));}}
       const last=tops[tops.length-1].clone();const d0=tops[tops.length-1].clone().sub(tops[tops.length-2]);last.add(new THREE.Vector3(-d0.z,0,d0.x).normalize().multiplyScalar(gap*side));pts.push(last);
-      for(const ki of (pts.knots||[]).sort((a,b)=>b-a)){const K=pts[ki], P0=pts[ki-1], P2=pts[ki+1], a=Math.min(3,0.45*K.distanceTo(P0)), b=Math.min(3,0.45*K.distanceTo(P2));
+      for(const [ki,rr] of (pts.knots||[]).sort((a,b)=>b[0]-a[0])){const K=pts[ki], P0=pts[ki-1], P2=pts[ki+1], a=Math.min(rr,0.45*K.distanceTo(P0)), b=Math.min(rr,0.45*K.distanceTo(P2));
         const B0=K.clone().addScaledVector(P0.clone().sub(K).normalize(),a), B2=K.clone().addScaledVector(P2.clone().sub(K).normalize(),b), arc=[];
         for(let t=0;t<=6;t++){const u=t/6; arc.push(B0.clone().multiplyScalar((1-u)*(1-u)).addScaledVector(K,2*u*(1-u)).addScaledVector(B2,u*u));} pts.splice(ki,1,...arc);}
       {const cv=new THREE.CatmullRomCurve3(pts,false,'centripetal');const cm=new THREE.Mesh(new THREE.TubeGeometry(cv,pts.length*3,gond?0.032:0.026,6,false),cableSteel);cm.castShadow=false;scene.add(cm);}
       const cum=[0];for(let i=1;i<pts.length;i++)cum.push(cum[i-1]+pts[i].distanceTo(pts[i-1]));
       sides.push({pts,cum,len:cum[cum.length-1],dirSign:side<0?1:-1,up:side<0,side,L,gap});
     }
+    L.p.forEach(([x,z],i)=>{
+      const y=H(x,z), end=i===0||i===L.p.length-1;
+      const nb=L.p[end?(i===0?1:i-1):i+1], pb=L.p[end?(i===0?1:i-1):i-1];
+      const yaw=end?Math.atan2(nb[0]-x,nb[1]-z):Math.atan2(nb[0]-pb[0],nb[1]-pb[1]);
+      // a tower stands on the bare ground under the snow, and its sheaves carry the rope where the drawn rope passes (liftRopeY), so it
+      // never floats over them (it used to by the snow depth + 0.3 m, up to 1.5 m)
+      const y0=end?H(x,z)-0.3:groundY(x,z,1.5)-0.2, ry=end?0:liftRopeY(sides[0],x,z)-y0, g2=(end?terg:tgAt(ry+0.65)).clone(); g2.rotateY(yaw); g2.translate(x,y0,z); if(!gond&&!end){cParts.push(g2);_chairTw.push([x,y0,z,yaw,ry]);} else if(end){termParts.push(g2); _terms.push([x,y0,z,yaw,gond?1:0]);} else tParts.push(g2);
+      towers.push([x,y,z,1,end?'station':'tower']);
+    });
     sides[0].other=sides[1]; sides[1].other=sides[0]; L.sides=sides; L.gond=gond; // one haul-rope loop: up one side, round the bullwheel, down the other
     const spacing=gond?60:28, speed=gond?5.5:4.6, R=rng(L.n.length*31);
     for(const sd of sides){const n=Math.floor(sd.len/spacing);for(let k=0;k<n;k++){const r={sd,s:k*spacing,speed:speed*sd.dirSign,gond,seats:[],rider:0}; if(!gond&&sd.up)liftFillSeats(r,R); riders.push(r);}}
@@ -2397,9 +2420,9 @@ function updateTerms(dt){ liftTowersCull(); if(!TERM.kinds)return; TERM.spin+=dt
       const set=near?K.hi:K.lo, i=near?nh++:nl++; for(const m of set)m.setMatrixAt(i,m.userData.w?_tw:_tm);}
     for(const m of K.hi){m.count=nh; m.visible=nh>0; m.instanceMatrix.needsUpdate=true;} for(const m of K.lo){m.count=nl; m.visible=nl>0; m.instanceMatrix.needsUpdate=true;}}}
 async function liftModels(){ termModels().catch(e=>console.warn('terminal models not loaded',e));
-  try{const T=await gltfParts('lift/lift_tower.json'); const cy=T.nodes.cable_L?T.nodes.cable_L.position.y:11.95;
+  try{const T=await gltfParts('lift/lift_tower.json'); const cy=T.nodes.cable_L?T.nodes.cable_L.position.y:11.95, cx=T.nodes.cable_L?Math.abs(T.nodes.cable_L.position.x):2.4; // model's sheaves at +-2.35: stretch to the 2.4 m rope gap
     const ims=instParts(T,_chairTw.length), m4=new THREE.Matrix4(), q=new THREE.Quaternion(), sc=new THREE.Vector3();
-    _chairTw.forEach(([x,y,z,yaw,cab],i)=>{q.setFromAxisAngle(Y,yaw); sc.set(1,cab/cy,1); m4.compose(_rp.set(x,y,z),q,sc); ims.forEach(m=>m.setMatrixAt(i,m4));});
+    _chairTw.forEach(([x,y,z,yaw,cab],i)=>{q.setFromAxisAngle(Y,yaw); sc.set(2.4/cx,cab/cy,1); m4.compose(_rp.set(x,y,z),q,sc); ims.forEach(m=>m.setMatrixAt(i,m4));});
     ims.forEach(m=>m.instanceMatrix.needsUpdate=true); if(window._chairTwProc)_chairTwProc.visible=false;
     const mt=_chairTw.map((t,i)=>{const M=new THREE.Matrix4(); ims[0].getMatrixAt(i,M); return M;}); ims.forEach(m=>m.userData.mt=mt); window._twIms=ims;}catch(e){console.warn('lift tower model not loaded',e);}
   try{const C=await gltfParts('lift/lift_chair.json'); _chairModel=instParts(C,_chairs.instanceMatrix.count); _chairs.visible=false;}catch(e){console.warn('lift chair model not loaded',e);}
