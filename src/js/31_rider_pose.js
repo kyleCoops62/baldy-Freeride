@@ -66,6 +66,7 @@ function poseRider(R,c,fore,lean,t=0,grab=null,B=null){
         A.wr.z=0.3+0.32*reach; A.wr.y=0.17+0.22*Math.max(0,reach)-0.1*Math.max(0,-reach); A.wr.x=sx*(0.26+0.04*Math.max(0,-reach));}
       else if(B.tp>=0&&Math.sign(sx)===Math.sign(B.tpS)){const p=B.tp, sw=p<0.3?p/0.3:1-(p-0.3)/0.7, pl=(FEEL.plant||1); // flick the wrist forward, plant, let the pole drag back
         A.wr.z+=0.2*sw*pl; A.wr.y+=0.06*sw*pl; A.wr.x+=sx*0.04*sw*pl;}}
+    if(R===rider&&camMode===1&&CAM.arms>0&&gA<=0&&!(B&&B.rgW)){const k=CAM.arms; A.wr.z+=0.16*k; A.wr.y+=0.07*k; A.wr.x-=sx*0.05*k;} // v64 Kyle "see more of your arms in the camera mode": in the chest cam your hands ride further forward and up, into the frame
     if(pst&&gA<=0){A.wr.z+=0.1*pst; A.wr.y-=0.06*pst; A.wr.x-=sx*0.05*pst;} // pipe stance: hands forward and in, ready for the wall
     if(B&&B.aw&&!(gA>0&&Math.sign(sx)===GRABT[grab.type][0])){const w=Math.min(1.5,Math.abs(B.aw)); if(Math.sign(sx)===Math.sign(B.aw)){A.wr.x+=sx*0.12*w; A.wr.y+=0.1*w; A.wr.z-=0.34*w;} else {A.wr.x-=sx*0.44*w; A.wr.y+=0.1*w; A.wr.z+=0.04*w;}} // spins: lead arm swings back and out, trailing arm wraps across the chest
     if(B&&B.opA>0){A.wr.x+=sx*0.08*B.opA; A.wr.y+=0.04*B.opA; A.wr.z+=0.2*B.opA;} // opening up for the landing: hands out in front
