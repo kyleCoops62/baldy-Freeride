@@ -31,6 +31,12 @@ export default async G=>{const S=G.S,I=G.input,CB=G.CB,CR=G.CRASH,THREE=G.THREE;
   const r4=ride(60,CR.maxT+1.5,press); CR.autoUp=au; say(pressT>0&&r4.up>0&&r4.up-pressT<0.05,`a key gets you up: pressed at ${pressT.toFixed(2)} s, up at ${r4.up.toFixed(2)} s`);
   // 5. a big drop onto flat-ish snow: nothing goes through
   reset(x0,z0,fl,2); G.crash('Landed too hard'); CB.p.y+=6; CB.v.set(0,-12,0); const r5=ride(60,CR.maxT+1.5); say(!r5.bad&&r5.deep<0.3,`dropped at 12 m/s: deepest point ${(r5.deep*100).toFixed(0)} cm under the snow`);
+  // 5b. a landing that goes wrong mid-flip: upside down and tilted, landing at 12 m/s down and 14 m/s along. The body starts with its head and hands in
+  // the snow; it must never be thrown up (v38b: it was fired out at 70 m/s and flew 150 m)
+  for(const [ax,deg] of [[[1,0,0],180],[[1,0,0],120],[[0,0,1],150],[[1,0,1],200]]){reset(x0,z0,fl,14); S.vel.y=-12; S.ground=true; S.airT=0.9; G.PHYS.has=true;
+    const q=new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(...ax).normalize(),deg*Math.PI/180).premultiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,1,0),fl));
+    S.qAir.copy(q); G.PHYS.qP.copy(q); const y0=S.pos.y; G.crash('Landed 80° off balance'); let vy=-1e9, rise=-1e9; const each=()=>{vy=Math.max(vy,CB.v.y); rise=Math.max(rise,CB.p.y-G.H(CB.p.x,CB.p.z));};
+    const r=ride(60,CR.maxT+1.5,each); say(!r.bad&&vy<5&&rise<2&&r.up>0,`landed upside down (${deg}° about ${ax.join(',')}) at 12 m/s down: fastest the body goes up ${vy.toFixed(1)} m/s, highest ${rise.toFixed(2)} m over the snow, up after ${r.up.toFixed(2)} s`);}
   // 6. trees: crash into the nearest tree at 12 m/s; the body must never get closer to its trunk than where it hit, and stays on this side
   const T=(G.treeList()||[]).filter(t=>Number.isFinite(t[0])).map(t=>[t,Math.hypot(t[0]-x0,t[2]-z0)]).sort((p,q)=>p[1]-q[1]).map(p=>p[0])
     .find(t=>{const dx=t[0]-x0, dz=t[2]-z0; return Math.hypot(dx,dz)>8&&Math.abs(G.H(t[0],t[2])-G.H(x0,z0))<40;});
