@@ -22,7 +22,7 @@ Status keys: D=done P=partial T=todo. Update after each milestone; don't reread 
 ## Terrain
 - D DEM 512² (baldy.png), detail.png 4m, features.png (sat rock, feature height, snow type), sat.jpg Sentinel-2, lines.json (101 OSM runs, 13 classic lines), run signs, cornices/pillows/spines/lips, windpack/sastrugi
 - P every run as accurate as possible (OSM+DEM; no true lidar access, USGS TNM blocked)
-- P Dollar Mtn (D v25: 3DEP DEM map, 3 big jumps, small line, rails, jump customizer; D v28: lifts ridable; T: lodge, Half Dollar features; D v27f superpipe)
+- P Dollar Mtn (D v25: 3DEP DEM map, 3 big jumps, small line, rails, jump customizer; D v28: lifts ridable; T: lodge; D v75 Half Dollar beginner park (flat box, 0.8 m kicker, rainbow box, 1.1 m kicker on 7-10° Graduation slope, 45 m off the big line); D v27f superpipe)
 - D (v27) far scenery M2 (Kyle 11-23, 11-25 "one big map"): extend map to whole Wood River Valley (topo DEM + Sentinel-2): Ketchum, Sun Valley, Hailey, Bellevue towns; lodges (River Run, Warm Springs, Roundhouse, Seattle Ridge, Lookout) modeled from satellite footprints
 - T valley scope (Kyle 11-23): towns walkable up close w/ lots of detail + enterable shops (gear/clothing tied to customizer), NPC townspeople, things to do; lodges walkable interiors (Roundhouse, Seattle Ridge, Warm Springs, River Run, Lookout); backcountry hills around valley skiable
 - D v12 park: KICK S/M/L/XL tabletops (kickerProfile), crisp 20cm kicker meshes (buildKickers; patch subtracts parkH), speed-check run-ins (parkCheck, K.vIn) so pop lands sweet spot; corridor trees cleared. P rework (Kyle 11-23): mix of sizes S..XL, real kickers (shaped ramp, sharp lip, flat deck/knuckle, steep landing), never bumps; same rule for Dollar. T rails/boxes
