@@ -5459,9 +5459,9 @@ function npcNear(dt){ if(!NPC.pool)return; const cx=S.pos.x, cz=S.pos.z; const c
     {const u=0.9/(MAXEDGE*0.75), vl=n.lean*u, li=(n.lean+((n.tl??n.lean)-n.lean)*0.3)*u, lv=(li-(B.pli??li))/Math.max(dt,1e-3); B.pli=li; B.vlean=vl; edgeRoll(B,true,li,THREE.MathUtils.clamp(lv,-8,8),vl,false,dt);} // input lean: a little ahead of the body, which eases after the turn (the body lags your lean the same way)
     // stand on the drawn snow like you do (was the stand-in's height, 4 cm under it, burying the skis): the low edge sits FEEL.bite cm in (snowSurfY: patch fade band too)
     {const ed=Math.abs(n.lean*0.9+(B.skiRoll||0)); R.root.position.y=snowSurfY(n.m.position.x,n.m.position.z)-0.01*FEEL.bite+SK.waist*0.5*Math.sin(ed)+(n.hy||0);}
-    poseRider(R,(0.32+0.12*Math.abs(Math.sin(t*0.7+n.ph)))*(1-0.55*(n.rk||0))+(n.hu>=0?0.3*Math.sin(Math.PI*n.hu):0),0.1,n.lean*1.5,t,null,B); driveMix(R);}
+    poseRider(R,(0.32+0.12*Math.abs(Math.sin(t*0.7+n.ph)))*(1-0.55*(n.rk||0))+(n.hu>=0?0.3*Math.sin(Math.PI*n.hu):0)+0.6*(1-npcRise(n)),0.1,n.lean*1.5,t,null,B); driveMix(R);}
   for(const R of NPC.pool)if(!used.has(R))R.root.visible=false; for(const n of NPC.list)if(n.full&&!used.has(n.full))n.full=null;}
-function npcInit(){ npcPaths(); if(!NPC.paths.length)return; npcPool(); const R=rng(4242); for(let i=0;i<NPCF.count;i++){const n={m:npcMesh(R),lean:0,yaw:0,p:[0,0,0,0],R}; n.col=n.m.userData.col; npcSpawn(n,R); NPC.list.push(n);}}
+function npcInit(){ npcPaths(); if(!NPC.paths.length)return; npcPool(); const R=rng(4242); for(let i=0;i<NPCF.count;i++){const n={m:npcMesh(R),lean:0,yaw:0,p:[0,0,0,0],R,offU:1}; n.col=n.m.userData.col; npcSpawn(n,R); NPC.list.push(n);}}
 // height for a stand-in's root so its low ski's low edge is FEEL.bite cm in (measured straight down) and no part of that edge deeper: the
 // figure is rigid and tips about its feet, so the low ski drops 0.12 m·sin(lean) and its edge another half its width (wider at tip and tail:
 // npcGeo's lowSki sidecut). Each of the ski's stations along that edge goes through the figure's own rotation q (slope x yaw x lean) and is set on the
@@ -5473,7 +5473,7 @@ function npcStandY(x,z,q,lean){const sg=Math.sign(lean)||1, L=1.7; let y=-1e9;
   return y-0.01*FEEL.bite;}
 function npcUpdate(dt,playing){ if(!NPC.list.length)return; NPC.fr=(NPC.fr||0)+1; const cx=camera.position.x, cz=camera.position.z, pv=dt*(playing||!running?1:0);
   for(const n of NPC.list){ if(n.onChair){n.m.visible=false; continue;} if(n.lq){liftNpcQueue(n,dt,pv,cx,cz); continue;} // riding a chair, or skating to one / waiting in its line (59_lift_ride)
-    const P=n.P; npcLife(n,pv); n.s+=n.v*NPCF.speed*pv*(n.vk??1); if(n.s>=P.len-2){ if(liftNpcEnd(n))continue; npcSpawn(n,n.R); n.s=0; npcLifeReset(n,n.R);} // bottom of the run: ski to the nearest lift and ride it, else start another run
+    const P=n.P; npcLife(n,pv); if(n.offU<1)n.offU=Math.min(1,n.offU+pv/0.9); /* just off a chair: standing up (59_lift_ride liftNpcOff) */ n.s+=n.v*NPCF.speed*pv*(n.vk??1); if(n.s>=P.len-2){ if(liftNpcEnd(n))continue; npcSpawn(n,n.R); n.s=0; npcLifeReset(n,n.R);} // bottom of the run: ski to the nearest lift and ride it, else start another run
     npcAt(P,n.s,n.p); const [px,pz,dx,dz]=n.p; const ph=n.s/n.wav*Math.PI+n.ph, rx=dz, rz=-dx, rk=n.rk>0?n.rk*n.rk*(3-2*n.rk):0; let off=Math.sin(ph)*n.amp*NPCF.turns; if(rk)off+=(n.side-off)*rk;
     let x=px+rx*off, z=pz+rz*off, gx=0, gz=0;
     if(n.ox||n.oz){const t=Math.min(1,n.s/n.oL), f=1-t*t*(3-2*t), df=6*t*(1-t)/n.oL; if(t>=1)n.ox=n.oz=0; else {x+=n.ox*f; z+=n.oz*f; gx=-n.ox*df; gz=-n.oz*df;}} // just off a chair: glide from the unloading spot into the run
@@ -5485,8 +5485,9 @@ function npcUpdate(dt,playing){ if(!NPC.list.length)return; NPC.fr=(NPC.fr||0)+1
     // stand-in on the snow as drawn (snowSurfY: was 4 cm under the detail patch and ~0.4 m above the far terrain), squared to the slope like the
     // full riders (was upright: on a 30° run the tails sat 0.4 m in the snow and the tips 0.4 m up) and tilted on edge about its feet
     n.yaw=yaw; normalAt(x,z,_nn); n.m.quaternion.setFromUnitVectors(_ny,_nn).multiply(_nq2.setFromAxisAngle(_ny,yaw)).multiply(_nq2.setFromAxisAngle(Zv,n.lean));
-    n.m.position.set(x,npcStandY(x,z,n.m.quaternion,n.lean)+(n.hy||0),z); n.m.children[0].rotation.x=0.35;}
+    n.m.position.set(x,npcStandY(x,z,n.m.quaternion,n.lean)+(n.hy||0),z); n.m.children[0].rotation.x=0.35+0.55*(1-npcRise(n));}
   npcNear(dt);}
+function npcRise(n){const u=n.offU; return u>=1?1:u*u*(3-2*u);} // 0 crouched out of the chair seat, 1 skiing tall
 system('npc',{step:8,name:'NPC skiers on the runs',status:'live: skiers ski the real runs',live:true,init(){npcInit();},update(dt,playing){npcUpdate(dt,playing);},
   settings:[['count','Skiers on the mountain (reload)',0,300,5],['speed','Their speed',0.3,2,0.05],['turns','How wide they turn',0,2,0.05],['show','Draw them within (m)',100,3000,50],['near','Full-detail skiers near you (reload)',0,16,1],['nearDist','Full detail within (m)',30,400,10],['rest','How often they stop for a breather (0 never)',0,3,0.1],['hops','How often they hop rollers (0 never)',0,3,0.1]]
     .map(([k,lab,mn,mx,st])=>({g:'People on the mountain',lab,mn,mx,st,get:()=>NPCF[k],set:v=>{NPCF[k]=v;NPCF.save();},def:NPC_DEF[k]}))});
@@ -5824,7 +5825,9 @@ const LIFT_STATS={off:0,stay:0}; // test hook: riders who got off vs. rode down 
 function liftTopPath(L,x,z){ if(!L.topPaths){const y=H(x,z); L.topPaths=NPC.paths.map(P=>[P,Math.hypot(P.pts[0][0]-x,P.pts[0][1]-z)]).filter(([P,d])=>d<LIFTF.npcWalk&&H(P.pts[0][0],P.pts[0][1])<y+15).sort((a,b)=>a[1]-b[1]).slice(0,4).map(a=>a[0]);}
   return L.topPaths.length?L.topPaths[Math.floor(Math.random()*L.topPaths.length)]:null;}
 // off the chair: start a run near the top, gliding from where the chair let them off into the run's line
-function liftNpcOff(n,L,x,z){ npcSpawn(n,n.R); const P=liftTopPath(L,x,z); if(!P)return; n.P=P; n.s=0; if(typeof npcLifeReset==='function')npcLifeReset(n,n.R);
+// they stand up out of the seat (n.offU 0->1 over 0.9 s: a deep crouch rising, 58_npc) and leave at the chair's speed, picking up to their
+// own over a second or two (n.vk; they used to appear standing at full skiing speed the frame the chair let them off)
+function liftNpcOff(n,L,x,z){ npcSpawn(n,n.R); n.offU=0; const P=liftTopPath(L,x,z); if(!P)return; n.P=P; n.s=0; if(typeof npcLifeReset==='function')npcLifeReset(n,n.R); n.vk=n.v>0?Math.min(1,3.9/(n.v*NPCF.speed)):1;
   npcAt(P,0,n.p); const off=Math.sin(n.ph)*n.amp*NPCF.turns; n.ox=x-(n.p[0]+n.p[3]*off); n.oz=z-(n.p[1]-n.p[2]*off); n.oL=Math.max(30,Math.hypot(n.ox,n.oz)*1.6);}
 // bottom of a run: skate to the nearest lift's loading spot and get in line (false = no lift close enough, start another run)
 function liftNpcEnd(n){ if(!LIFTF.npcRide||!LSPOTS.length)return false; const P=n.P, e=P.pts[P.pts.length-1];

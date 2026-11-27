@@ -53,4 +53,9 @@ for(const n of G.NPC.list){if(!n.m.visible)continue; n.m.updateMatrixWorld(true)
 for(const [z,L] of Object.entries(zones)){if(!L.length)continue; const dmax=Math.max(...L.map(q=>q.deep)), dmin=Math.min(...L.map(q=>q.deep)), tip=Math.max(...L.map(q=>q.tipT)), lean=Math.max(...L.map(q=>Math.abs(q.lean)));
   P(dmax<0.012+0.006&&dmin>0.012-0.006,`${z} (${L.length} skiers, lean to ${(lean*57.3).toFixed(0)}°): low ski edge ${(dmin*100).toFixed(1)}-${(dmax*100).toFixed(1)} cm into the snow (want FEEL.bite 1 cm)`);
   P(tip<0.02,`${z}: tips and tails not buried (deepest ${(tip*100).toFixed(1)} cm)`);}
+// just off a chair (59_lift_ride liftNpcOff sets offU 0 and a slow start): they rise out of the crouch and pick up speed with no one-frame pop
+{const n=G.NPC.list.find(q=>q.m.visible&&q.P); n.offU=0; n.vk=0.4; n.rest=0; n.rk=0; n.hu=-1; n.hopAt=1e9; const lean=()=>n.m.children[0].rotation.x; let a0=null, jump=0, prev=null, s0=n.s, t=0, upAt=null;
+  for(let k=0;k<150;k++){G.npcUpdate(1/60,true); t+=1/60; const l=lean(); if(a0==null)a0=l; if(prev!=null)jump=Math.max(jump,Math.abs(l-prev)); prev=l; if(upAt==null&&n.offU>=1)upAt=t;}
+  const first=(n.s-s0); P(a0>0.8&&lean()<0.36&&jump<0.03,`off a chair: starts crouched (${a0.toFixed(2)} rad), stands up to ${lean().toFixed(2)} by ${upAt?upAt.toFixed(2):'-'} s, at most ${jump.toFixed(3)} rad a frame`);
+  P(n.vk>0.95,`off a chair: back up to their own speed after 2.5 s (x${n.vk.toFixed(2)})`);}
 console.log(fails?`${fails} FAIL`:'ALL PASS'); process.exit(fails?1:0);
