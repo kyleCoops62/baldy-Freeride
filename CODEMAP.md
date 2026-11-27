@@ -71,9 +71,9 @@ DOLLAR MOUNTAIN: Sun Valley's park hill, part of the open world (real 1 m lidar,
 - state/config: DL
 - functions: dollarLifts, dlRun, dlDown, dlPipe, dollarStarts, dollarSeed
 
-## 18_terrain_mesh.js (185 lines)
+## 18_terrain_mesh.js (187 lines)
 snow surface textures, generated once: a tileable crust/ripple normal map and a sparse glitter map
-- state/config: TX, C_POW, C_ROCK2, PS
+- state/config: NJPG, TX, C_POW, C_ROCK2, PS
 - functions: makeSnowTextures, ntex, terrainColor, buildTerrain, buildKickers, farHole, rebuildPark, buildPatch, Hdisp, patchRows, patchDone, patchDir, updatePatch, snowSurfY, drawnSnowY
 
 ## 19_world_terrain.js (74 lines)
@@ -211,6 +211,12 @@ lasting powder tracks: per frame work and settings (20b_powder_tracks)
 
 ## 50e_trick_style_system.js (3 lines)
 trick depth: settings and the run's memory of tricks (39b_trick_style)
+
+## 50f_detail_mats.js (59 lines)
+close-up detail on the Blender lift and park models (tex/m_*.webp, mn_*.jpg from tools/blender/make_textures.py)
+- state/config: DMAT_DEF, DMAT, DMAT_KIND, DMAT_NAMES, DMAT_U
+- saved settings: baldy.detailmats
+- functions: dmatSync, dmatTex, detailMat
 
 ## 51_sky_weather.js (140 lines)
 SKY + WEATHER: the real sun path over Sun Valley from the game clock, sky/fog/light colours, weather, snowfall, night

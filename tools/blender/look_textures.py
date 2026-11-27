@@ -49,13 +49,13 @@ sun = bpy.data.lights.new('sun', 'SUN'); sun.energy = 4.0; sun.angle = math.radi
 so.rotation_euler = (math.radians(68), 0, math.radians(-35)); sc.collection.objects.link(so)
 
 snow = (0.92, 0.94, 0.97)
-plane('cord', (24, 30), (-12, 0, 0), (0, 0, 0), material('cord', snow, 0.75, 'n_cord.webp', strength=1.0), (1, 1))
-plane('ripple', (24, 30), (12, 0, 0), (0, 0, 0), material('ripple', snow, 0.8, 'n_ripple.webp', strength=1.0), (11.1, 11.1))
-plane('cliff', (14, 9), (8, 14, 4.2), (math.radians(80), 0, 0), material('rock', (0.13, 0.125, 0.12), 0.9, 'n_rock.webp', strength=1.0), (8.3, 8.3))
+plane('cord', (24, 30), (-12, 0, 0), (0, 0, 0), material('cord', snow, 0.75, 'n_cord.jpg', strength=1.0), (1, 1))
+plane('ripple', (24, 30), (12, 0, 0), (0, 0, 0), material('ripple', snow, 0.8, 'n_ripple.jpg', strength=1.0), (11.1, 11.1))
+plane('cliff', (14, 9), (8, 14, 4.2), (math.radians(80), 0, 0), material('rock', (0.13, 0.125, 0.12), 0.9, 'n_rock.jpg', strength=1.0), (8.3, 8.3))
 # trunk + card tree (Douglas fir strip)
 bpy.ops.mesh.primitive_cylinder_add(radius=0.35, depth=12, location=(-4, 9, 6)); tr = bpy.context.active_object
 bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.uv.cylinder_project(); bpy.ops.object.mode_set(mode='OBJECT')
-tr.data.materials.append(material('bark', (0.22, 0.15, 0.11), 0.95, 'n_bark.webp', scale=(2, 8), strength=1.2))
+tr.data.materials.append(material('bark', (0.22, 0.15, 0.11), 0.95, 'n_bark.jpg', scale=(2, 8), strength=1.2))
 for sp, x in ((0, -9), (1, -4), (2, 1)):
     m = material('ndl%d' % sp, (1, 1, 1), 0.8, alpha='needles.webp')
     for k in range(10):

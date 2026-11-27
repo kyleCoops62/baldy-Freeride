@@ -176,7 +176,7 @@ function buildLifts(){
 const _rcol=new THREE.Color(), _rm=new THREE.Matrix4(),_rm2=new THREE.Matrix4(),_rp=new THREE.Vector3(),_rq=new THREE.Quaternion(),_rs=new THREE.Vector3(1,1,1);
 // Blender-made models (glTF JSON served as .json): each mesh part becomes an InstancedMesh so hundreds of copies stay cheap
 async function gltfParts(url){const {GLTFLoader}=await import('three/addons/loaders/GLTFLoader.js'); const g=await new GLTFLoader().loadAsync(url); g.scene.updateMatrixWorld(true);
-  const out=[]; g.scene.traverse(o=>{if(o.isMesh){const geo=o.geometry.clone(); geo.applyMatrix4(o.matrixWorld); geo.userData.shared=true; out.push({geo,mat:o.material});}}); out.nodes={}; g.scene.traverse(o=>{if(o.name)out.nodes[o.name]=o;}); return out;}
+  const out=[]; g.scene.traverse(o=>{if(o.isMesh){const geo=o.geometry.clone(); geo.applyMatrix4(o.matrixWorld); geo.userData.shared=true; out.push({geo,mat:detailMat(o.material)});}}); out.nodes={}; g.scene.traverse(o=>{if(o.name)out.nodes[o.name]=o;}); return out;}
 function instParts(parts,n){return parts.map(p=>{const m=new THREE.InstancedMesh(p.geo,p.mat,Math.max(1,n)); m.castShadow=true; m.receiveShadow=true; m.frustumCulled=false; scene.add(m); return m;});}
 let _chairModel=null;
 // Blender terminals (models/lift_terminal_drive|gondola + _lod1): full detail within TERM.near m of the camera, LOD1 beyond; the bullwheel spins
