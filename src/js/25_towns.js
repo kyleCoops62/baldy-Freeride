@@ -67,7 +67,7 @@ function rdAt(x,z){ if(!RD.segs.length)return 0; const l=RD.grid.get(Math.floor(
   let best=1e9, bh=0; for(const S of l){const dx=S.bx-S.ax,dz=S.bz-S.az,L=dx*dx+dz*dz||1,t=Math.max(0,Math.min(1,((x-S.ax)*dx+(z-S.az)*dz)/L)),e=Math.hypot(S.ax+dx*t-x,S.az+dz*t-z)-S.hw; if(e<best){best=e; bh=S.ha+(S.hb-S.ha)*t;}}
   if(best>=RD.edge)return 0; RD.h=bh; if(best<=0)return 1; const u=1-best/RD.edge; return u*u*(3-2*u);}
 // ----- town look: every number is a setting (Settings > Towns); roof changes rebuild the town tiles, wall look changes are live -----
-const TOWN_DEF={pitchMin:27,pitchMax:38,maxRise:5.5,eave:0.6,housePitched:1,wallTex:1,wallBump:1,texScale:1,stoneBase:0.45,buildMs:0.75,doors:1,signs:1,chimney:0.6,deck:0.45,deckDepth:2.4,deckLen:7,baluster:0.4,wingMinArea:6,wingFill:0.55,wingOut:0.1,wingSplit:3,wingThin:1.0,garage:0.55,eaveHouse:0.9,seams:1,metalShare:0.35,glow:1.2,glowLit:0.55,corners:1,driveBank:0.5,roadTex:1,roadBump:1,bankBump:1}; // buildMs: least time a tile build gets each frame
+const TOWN_DEF={pitchMin:27,pitchMax:38,maxRise:5.5,eave:0.6,housePitched:1,wallTex:1,wallBump:1,texScale:1,stoneBase:0.45,buildMs:0.75,doors:1,signs:1,chimney:0.6,deck:0.45,deckDepth:2.4,deckLen:7,baluster:0.4,wingMinArea:6,wingFill:0.55,wingOut:0.1,wingSplit:3,wingThin:1.0,garage:0.55,eaveHouse:0.9,seams:1,metalShare:0.35,glow:1.2,glowLit:0.55,corners:1,driveBank:0.5,roadTex:1,roadBump:1,bankBump:1,roofSnow:1}; // buildMs: least time a tile build gets each frame
 const TOWN=Object.assign({},TOWN_DEF); try{Object.assign(TOWN,JSON.parse(localStorage.getItem('baldy.town')||'{}'));}catch(e){}
 function saveTown(){try{localStorage.setItem('baldy.town',JSON.stringify(TOWN));}catch(e){}}
 function townRebuild(){ TT.rbT=performance.now()+400;} // settings slider: rebuild once it stops moving
@@ -75,7 +75,7 @@ function townRebuildNow(){ if(!TT.ready)return; for(const B of TT.bld)B.rp=B.wl=
 // roof plans cost ~0.15 ms a building, so spare frame time works through them nearest first; a tile only plans what's still missing
 function townPlanIdle(cx,cz){ if(!TT.rpo){const d=new Float64Array(TT.bld.length), ix=new Uint32Array(TT.bld.length); TT.bld.forEach((B,i)=>{d[i]=(B.cx-cx)**2+(B.cz-cz)**2; ix[i]=i;}); ix.sort((a,b)=>d[a]-d[b]); TT.rpo=Array.from(ix,i=>TT.bld[i]); TT.rpi=0;}
   while(TT.rpi<TT.rpo.length&&streamLeft()>0)roofPlan(TT.rpo[TT.rpi++]);}
-function townLive(){ const U=TT.wallU; if(!U)return; U.wTex.value=TOWN.wallTex; U.wBump.value=TOWN.wallBump; U.wScl.value=TOWN.texScale; U.wGlow.value=TOWN.glow; U.wLit.value=TOWN.glowLit; if(TT.roofU){TT.roofU.rSeam.value=TOWN.seams; TT.roofU.rGlow.value=TOWN.glow;} if(TT.roadU){TT.roadU.rTex.value=TOWN.roadTex; TT.roadU.rBump.value=TOWN.roadBump; TT.roadU.bBump.value=TOWN.bankBump;}}
+function townLive(){ const U=TT.wallU; if(!U)return; U.wTex.value=TOWN.wallTex; U.wBump.value=TOWN.wallBump; U.wScl.value=TOWN.texScale; U.wGlow.value=TOWN.glow; U.wLit.value=TOWN.glowLit; if(TT.roofU){TT.roofU.rSeam.value=TOWN.seams; TT.roofU.rGlow.value=TOWN.glow; TT.roofU.rSnow.value=TOWN.roofSnow;} if(TT.roadU){TT.roadU.rTex.value=TOWN.roadTex; TT.roadU.rBump.value=TOWN.roadBump; TT.roadU.bBump.value=TOWN.bankBump;}}
 // wall materials: CC0 photo scans from ambientCG (tools/world/make_walltex.py packs them into tex/town_wall_*.webp, one layer each).
 // s = tile size in metres [along the wall, up]; m = mean colour of the photo (sRGB, used before the texture arrives and with photo
 // walls switched off); t = stain/paint tints, multipliers on the photo (the stucco layer is neutral, its tints are paint colours)
@@ -175,10 +175,10 @@ varying vec3 vWuv; varying vec2 vWmt; varying vec3 vTw;`)
   const roof=new THREE.MeshStandardMaterial({vertexColors:true,roughness:0.9,envMapIntensity:0.6});
   // roof + detail mesh: the vertex colour alpha is a flag (ttC): 0.5 = standing-seam metal (ribs every 46 cm down the slope, dark where
   // bare, faint through the snow, faded out with distance), 0 = a porch lamp that glows from dusk
-  const RU=TT.roofU={rSeam:{value:TOWN.seams}, rGlow:{value:TOWN.glow}, tNight:TT.night};
+  const RU=TT.roofU={rSeam:{value:TOWN.seams}, rGlow:{value:TOWN.glow}, tNight:TT.night, tRsn:{value:ntex('n_snow')}, rSnow:{value:TOWN.roofSnow}};
   roof.onBeforeCompile=sh=>{ Object.assign(sh.uniforms,RU);
     sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vRw; varying vec3 vRn;').replace('#include <begin_vertex>','#include <begin_vertex>\nvRw=(modelMatrix*vec4(transformed,1.0)).xyz; vRn=objectNormal;');
-    sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nuniform float rSeam, rGlow, tNight; varying vec3 vRw; varying vec3 vRn;')
+    sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nuniform float rSeam, rGlow, tNight, rSnow; uniform sampler2D tRsn; varying vec3 vRw; varying vec3 vRn; float rSnk;')
       .replace('#include <color_fragment>',`#include <color_fragment>
         float rFl=1.0; vec3 rLamp=vec3(0.0);
         #ifdef USE_COLOR_ALPHA
@@ -187,9 +187,15 @@ varying vec3 vWuv; varying vec2 vWmt; varying vec3 vTw;`)
         if(rFl>0.25&&rFl<0.75&&rSeam>0.0&&length(vRn.xz)>0.15){ vec2 t=normalize(vec2(-vRn.z,vRn.x)); float q=dot(vRw.xz,t)/0.46, w=fwidth(q), d=abs(fract(q)-0.5);
           float rib=(1.0-smoothstep(0.0,max(w,0.03),0.5-d-0.015))*(1.0-smoothstep(0.2,0.45,w)), lum=dot(diffuseColor.rgb,vec3(0.3,0.59,0.11)), bare=1.0-smoothstep(0.55,0.8,lum);
           diffuseColor.rgb*=1.0-rSeam*rib*(0.1+0.32*bare); }
-        if(rFl<0.25)rLamp=vec3(1.0,0.74,0.42)*2.2*rGlow*tNight;`)
+        if(rFl<0.25)rLamp=vec3(1.0,0.74,0.42)*2.2*rGlow*tNight;
+        /* v47 snow on roofs: wind-packed relief (n_snow, 5 m tile) and a soft drift shading, only where the roof is snow */
+        rSnk=smoothstep(0.62,0.8,dot(diffuseColor.rgb,vec3(0.3,0.59,0.11)))*smoothstep(0.25,0.6,normalize(vRn).y)*rSnow;
+        { vec2 q=vRw.xz*0.2; float dr=texture2D(tRsn,q*0.37+0.13).z; diffuseColor.rgb*=1.0-rSnk*0.07*(1.0-dr); }`)
+      .replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
+        if(rSnk>0.0){ vec3 N=normalize(vRn); vec2 b=texture2D(tRsn,vRw.xz*0.2).xy*2.0-1.0; vec3 d=vec3(b.x,0.0,b.y); d-=N*dot(d,N);
+          normal=normalize(mix(normal,normalize((viewMatrix*vec4(normalize(N+d*1.6),0.0)).xyz),rSnk)); }`)
       .replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\n totalEmissiveRadiance+=rLamp;');};
-  roof.customProgramCacheKey=()=>'townRoof1';
+  roof.customProgramCacheKey=()=>'townRoof2';
   const road=new THREE.MeshStandardMaterial({vertexColors:true,roughness:0.75,envMapIntensity:0.4,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});
   // plowed road (v46): Blender asphalt (tex/m_asphalt albedo, mn_asphalt normal xy + roughness, 4 m tile, world xz) shows in the two
   // wheel tracks of each lane; packed snow (n_snow relief) at the edges and between the tracks, with tyre streaks along the road (the
