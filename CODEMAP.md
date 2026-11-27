@@ -167,6 +167,12 @@ state
 - state/config: MASS, FEEL_DEF, FEEL_UI, FEEL, S, Y
 - functions: dragK, placeAt, respawn, flash, crash, groundQuat
 
+## 37_sim_pace.js (8 lines)
+37_sim_pace (v63, Kyle 11-27: "all the physics in the game including the skiing feel a little too fast ... more like a simulator").
+- state/config: SIM_DEF, SIM
+- saved settings: baldy.sim
+- functions: simF
+
 ## 38_physics.js (243 lines)
 physics
 - functions: pickGrab, step, legsReach
@@ -238,6 +244,9 @@ snow sticking on the rider: powder, crashes and snowfall leave snow on the outfi
 - state/config: SNST_DEF, SNST, SNST_PT
 - saved settings: baldy.snowstick
 - functions: snowStickClear, snowStickPush, snowStickShader, snowStickInstall, snowStickStep
+
+## 50g_sim_pace_system.js (6 lines)
+50g: the Sim pace settings group (system() lives in 50_systems; SIM itself in 37_sim_pace so the physics can read it)
 
 ## 51_sky_weather.js (140 lines)
 SKY + WEATHER: the real sun path over Sun Valley from the game clock, sky/fog/light colours, weather, snowfall, night

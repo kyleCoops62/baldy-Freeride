@@ -44,7 +44,7 @@ function takeoff(kind){ BUS.emit('takeoff',{kind,late:!S.ground}); // 55_sound_f
 // the angular momentum you leave the lip with is limited by what a real pop can give (FEEL.spinMax / flipMax, °/s with the body open),
 // a soft limit so a small wind-up still scales; in the air only your body shape changes the rate (tuck = faster, open = slower)
 function softCap(v,m){const r=Math.abs(v)/m; return v/Math.pow(1+r*r*r*r,0.25);}
-function rotCap(flip){const k=Math.pow(Math.max(0.3,flip?0.6+0.4*SK.spin:SK.spin),FEEL.skiSpinK); return (flip?FEEL.flipMax*FEEL.flip:FEEL.spinMax*FEEL.spin)*Math.PI/180*k;}
+function rotCap(flip){const k=Math.pow(Math.max(0.3,flip?0.6+0.4*SK.spin:SK.spin),FEEL.skiSpinK); return (flip?FEEL.flipMax*FEEL.flip:FEEL.spinMax*FEEL.spin)*Math.PI/180*k*simF('air');} /* v63 sim pace: spins and flips wind up slower */
 function rotCapTO(){S.spinV=softCap(S.spinV,rotCap(0)); S.flipV=softCap(S.flipV,rotCap(1)); S.shS=1; S.shF=1;}
 // landing assist the way a real rider times a spin: pick the next clean finish (a 180 for spins, a full turn for flips) that tucking or
 // opening up can reach, ease the body shape (sh: <1 tucked, >1 open) toward it, and only nudge the momentum itself for what the body can't make

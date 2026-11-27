@@ -3,7 +3,7 @@ const qSk=new THREE.Quaternion();
 // the body is a set of spring-dampers chasing what the physics wants: knees and hips lag, absorb and overshoot a touch
 function fluidBody(dt){
   let B=S.fluid; if(!B){B=S.fluid={c:0.3,cv:0,fore:0,fv:0,lean:0,lv:0,tw:0,twv:0,sw:0,swv:0,ar:0,arv:0,vy:0,air:0,pole:-1,wob:0,ang:0};}
-  dt=Math.min(dt,1/30); const k=FEEL.bodyK, d=2*FEEL.bodyD*Math.sqrt(k);
+  dt=Math.min(dt,1/30); const k=FEEL.bodyK*simF('body'), d=2*FEEL.bodyD*Math.sqrt(k);
   const spr=(x,v,t,kk=k,dd=d)=>{v+=(kk*(t-x)-dd*v)*dt; return [x+v*dt,v];};
   const speed=S.vel.length();
   // crouch target: tuck, load from the turn, ski flex, and in the air a relaxed tuck that reaches for the snow before landing
