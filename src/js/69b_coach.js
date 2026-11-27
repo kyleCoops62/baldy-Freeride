@@ -7,8 +7,8 @@
 const COACH_DEF={on:1,seen:''};
 const COACH=sysStore('baldy.coach',COACH_DEF);
 const CO={text:'',q:[],cd:4,showT:0,fastT:0,flatT:0,dropT:0,full:false,el:null};
-const coK=def=>{const c=(typeof KMAP!=='undefined'&&KMAP[def])||def; return c==='Escape'?'Esc':typeof kmName==='function'?kmName(c):c.replace(/^Key/,'');};
-const coKs=(...d)=>d.map(coK).join(' ');
+const coK=def=>{if(typeof GP!=='undefined'&&GP.on){const g=gpName(def); if(g)return g;} const c=(typeof KMAP!=='undefined'&&KMAP[def])||def; return c==='Escape'?'Esc':typeof kmName==='function'?kmName(c):c.replace(/^Key/,'');};
+const coKs=(...d)=>[...new Set(d.map(coK))].join(' '); // a controller names one stick for A D / W S
 // the bar along the bottom: the keys you need to ski, or every key
 const HINT_SHORT=[[['KeyA','KeyD'],'lean'],[['KeyW','KeyS'],'fore/aft · flip'],[['Space'],'pop'],[['ShiftLeft'],'grab'],[['KeyX'],'speed check'],[['KeyK'],'all keys'],[['Escape'],'menu']];
 const HINT_ALL=[[['KeyA','KeyD'],'lean · spin'],[['KeyW','KeyS'],'fore/aft · flip'],[['Space'],'pop · tap in air: tuck'],[['ShiftLeft'],'grab'],[['KeyE'],'pole'],[['KeyQ'],'butter 180'],
@@ -50,7 +50,7 @@ const COACH_TIPS={
 const coSeen=()=>new Set(String(COACH.seen||'').split(',').filter(Boolean));
 function coachQueue(id){if(!(COACH.on>0)||!COACH_TIPS[id]||coSeen().has(id)||CO.q.includes(id))return; CO.q.push(id);}
 // a keyboard player only: a touch screen or a gamepad has no keys to name
-const coKeyboard=()=>!(typeof matchMedia==='function'&&matchMedia('(pointer:coarse)').matches)&&!((typeof navigator!=='undefined'&&navigator.getGamepads&&[...navigator.getGamepads()].some(g=>g&&g.connected)));
+const coKeyboard=()=>!(typeof matchMedia==='function'&&matchMedia('(pointer:coarse)').matches); // keyboard or controller (coK names the controller's buttons, v52b)
 function coachShow(id){let el=CO.el||document.getElementById('coach'); if(!el){el=document.createElement('div'); el.id='coach'; el.className='hud'; document.body.appendChild(el);} CO.el=el;
   CO.text=COACH_TIPS[id](); el.textContent=CO.text; el.classList.add('on'); CO.showT=6.5; CO.shown=id; const s=coSeen(); s.add(id); COACH.seen=[...s].join(','); COACH.save(); BUS.emit('coach',{id});}
 function coachUpdate(dt,playing){

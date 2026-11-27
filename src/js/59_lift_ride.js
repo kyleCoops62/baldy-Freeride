@@ -15,7 +15,7 @@ const LSEATX=[-0.885,-0.295,0.295,0.885]; // the quad's four seats (chairGeo)
 KEYACTS.push(['Ride the lift / leave the line','KeyL'],['Skip to the top of the lift','KeyT']); kmTable();
 const _lv=new THREE.Vector3(), _ld=new THREE.Vector3(), _lw=new THREE.Vector3(), _lf=new THREE.Vector3(), _lq=new THREE.Quaternion(), _lq2=new THREE.Quaternion(), _ln=new THREE.Vector3(), _lh=new THREE.Vector3(), _lt=new THREE.Vector3(), _lu=new THREE.Vector3(0,1,0);
 const LB={ang:0,tw:0,sw:0,ar:0,pole:-1,tp:-1,wob:0,Lz:0,hx:0,ch:0,hd:0};
-const liftKey=c=>kmName(KMAP[c]||c);
+const liftKey=c=>(GP.on&&gpName(c,'lift'))||kmName(KMAP[c]||c);
 const liftName=L=>L.n?(/(lift|chair|gondola|express|quad)/i.test(L.n)?L.n:L.n+(L.gond?' gondola':' chair')):(L.gond?'the gondola':'the chair');
 const snowY=(x,z)=>H(x,z)+fineSnow(x,z)+0.02;
 function liftSideAt(sd,s,out,dir){ s=Math.max(0,Math.min(sd.len,s)); let k=1; while(k<sd.cum.length-1&&sd.cum[k]<s)k++;
