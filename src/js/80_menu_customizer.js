@@ -25,6 +25,10 @@ buildSwatches(); buildSkiList(); buildStyles();
 let showSpeedo=true; try{showSpeedo=localStorage.getItem('baldy.speedo')!=='0';}catch(e){}
 function setSpeedo(v){showSpeedo=v;document.body.classList.toggle('nospeedo',!v);try{localStorage.setItem('baldy.speedo',v?'1':'0');}catch(e){}document.querySelectorAll('#spdseg button').forEach(b=>b.setAttribute('aria-pressed',String((b.dataset.v==='1')===v)));}
 document.querySelectorAll('#spdseg button').forEach(b=>b.onclick=()=>setSpeedo(b.dataset.v==='1')); setSpeedo(showSpeedo);
+// v67 music row (Kyle asked for Spotify in the game; the artifact page can't load Spotify's player, so: game music on/off, and a link that opens Spotify in its own tab)
+function setGameMusic(on){ if(on&&AUD.music<=0.001)AUD.music=AUD.musicOn||AUD_DEF.music; else if(!on&&AUD.music>0.001){AUD.musicOn=AUD.music; AUD.music=0;} audSave(); document.querySelectorAll('#musseg button').forEach(b=>b.setAttribute('aria-pressed',String((b.dataset.v==='1')===(AUD.music>0.001))));}
+document.querySelectorAll('#musseg button').forEach(b=>b.onclick=()=>setGameMusic(b.dataset.v==='1')); setGameMusic(AUD.music>0.001);
+{const L=document.getElementById('spotlink'); if(L)L.addEventListener('click',()=>setGameMusic(false));} // your own music takes over
 addEventListener('keydown',e=>{if(e.code==='KeyU'&&!e.repeat)setSpeedo(!showSpeedo);});
 // key hints: the short bar shows for the first 20 s of a session; K shows every key, K again hides them (69b_coach)
 let hintT=null;

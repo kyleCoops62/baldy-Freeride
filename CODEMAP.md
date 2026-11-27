@@ -401,10 +401,10 @@ settings: every tuned number is a player setting (search, per-row + per-group re
 - state/config: FEEL_GROUPS, PRESETS
 - functions: settingsList, saveWorld, savePark, buildSettings, flashSet, fillReport, setPaused, lineEntry, startLine, buildLineList, signSpot, buildSigns, start
 
-## 80_menu_customizer.js (56 lines)
+## 80_menu_customizer.js (60 lines)
 menu tabs, customizer, ski picker, 3D preview
 - state/config: TABS, STATLAB
-- functions: showTab, buildSwatches, buildSkiList, buildStyles, setSpeedo, saveFeel, buildTune, toggleTune, renderPreview
+- functions: showTab, buildSwatches, buildSkiList, buildStyles, setSpeedo, setGameMusic, saveFeel, buildTune, toggleTune, renderPreview
 
 ## 82_loop_init.js (102 lines)
 loop
