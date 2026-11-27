@@ -1,5 +1,5 @@
 // ---------- rider pose: poseRider (2-bone IK for legs and arms, grabs GRABT, walk cycle from R.walk) ----------
-const GRAB_BACK_TW=0.9, GRAB_BACK_ROLL=-0.7; // tail and blunt grabs: torso twist and roll that drop the grabbing shoulder back to the tail
+const GRAB_BACK_TW=0.9, GRAB_BACK_ROLL=-0.7, GRAB_POLE=[0.7,0.5,-0.5]; // tail and blunt grabs: torso twist and roll that drop the grabbing shoulder back to the tail
 
 
 
@@ -88,6 +88,7 @@ function poseRider(R,c,fore,lean,t=0,grab=null,B=null){
       const T=p<0.25?_gt.set(sx*0.55,-0.5+0.4*c,0.8):p<0.7?_gt.set(sx*0.6,-0.97+0.42*c,0.85-1.6*(p-0.25)):_gt.set(sx*0.48,0,-0.5-0.15*c); tip.lerp(T,pl*(p<0.85?1:(1-p)/0.15));}
     if(B&&B.ar>0.3&&B.pole<0)tip.lerp(_gt.set(sx*0.7,-0.2,-0.6),Math.min(1,(B.ar-0.3)*1.2));
     if(pst)tip.lerp(_gt.set(sx*0.45,0.15,-0.75),0.6*Math.min(1,pst)); if(hdr&&Math.sign(sx)===B.hdS)tip.lerp(_gt.set(sx*0.8,0.1,-0.9),hdr); // poles up off the pipe walls; the dragging hand's pole trails
+    if(A.gw>0){const ox=Math.sign(A.wr.x)||sx; tip.lerp(_gt.set(ox*GRAB_POLE[0],GRAB_POLE[1],GRAB_POLE[2]).normalize().multiplyScalar(1.1).add(hand),A.gw);} // the grabbing hand's pole points out and back, clear of the skis (it ran through them)
     A.tip=(A.tip||new THREE.Vector3()).copy(tip);
     const pd=tip.sub(hand).normalize();
     A.pole.position.copy(hand); A.pole.quaternion.setFromUnitVectors(_up,pd.negate());

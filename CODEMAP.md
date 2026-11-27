@@ -131,7 +131,7 @@ rider model (shared materials, so the menu preview and the game always match)
 - state/config: MAT
 - functions: applyColors, roundBox, capsule, mesh, skiGeometry, skiTopsheet, makeTube, setTube, ik, buildRider, applyStyle
 
-## 31_rider_pose.js (95 lines)
+## 31_rider_pose.js (96 lines)
 rider pose: poseRider (2-bone IK for legs and arms, grabs GRABT, walk cycle from R.walk)
 - state/config: GRAB_BACK_TW, POSE_FREEARM, GRABT
 - functions: poseRider
