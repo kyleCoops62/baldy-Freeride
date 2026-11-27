@@ -37,16 +37,17 @@ async function townKitLoad(){ if(KIT.parts||KIT.loading)return; KIT.loading=true
 // KIT.every s from the windows of the near tiles (t.kw); dark-trim windows tinted per instance. Per tile meshes put 9M triangles on screen.
 const _kM=new THREE.Matrix4(), _kQ=new THREE.Quaternion(), _kS=new THREE.Vector3(), _kP=new THREE.Vector3(), _kY=new THREE.Vector3(0,1,0), _kC=new THREE.Color();
 // kinds in t.kw entries [x,y,z,yaw,w,h,dark,kind,colour]: 0 window, 1 front door (Blender leaf + casing), 2 garage door, 3 porch lantern
-const KIT_USE={win_side:[0,1],win_head:[0,1],win_sill:[0],door_leaf:[1],garage_door:[2],porch_lamp:[3]};
-function townKitPool(){ if(KIT.pool||!KIT.parts)return KIT.pool; const mk=(set,cap)=>set.filter(P=>KIT_USE[P.node]).map(P=>{const per=P.node==='win_side'?2:1, n=per*cap, im=new THREE.InstancedMesh(P.geo,P.mat,n);
-    im.count=0; im.frustumCulled=false; im.castShadow=set===KIT.parts; im.receiveShadow=true; im.userData.piece=P.node; im.userData.use=KIT_USE[P.node]; const mn=P.mat.name; im.userData.tint=mn==='Trim'?1:mn==='DoorPaint'?2:0;
+const KIT_USE={win_side:[0,1],win_head:[0,1],win_sill:[0],door_leaf:[1],garage_door:[2],porch_lamp:[3],shutter:[4],flower_box:[5]};
+function townKitPool(){ if(KIT.pool||!KIT.parts)return KIT.pool; const mk=(set,cap)=>set.filter(P=>KIT_USE[P.node]).map(P=>{const per=P.node==='win_side'||P.node==='shutter'?2:1, n=per*cap, im=new THREE.InstancedMesh(P.geo,P.mat,n);
+    im.count=0; im.frustumCulled=false; im.castShadow=set===KIT.parts; im.receiveShadow=true; im.userData.piece=P.node; im.userData.use=KIT_USE[P.node]; const mn=P.mat.name; im.userData.tint=mn==='Trim'?1:mn==='DoorPaint'||mn==='ShutterPaint'?2:0;
     if(im.userData.tint)im.setColorAt(0,_kC.setScalar(1)); if(mn==='LampGlass'){P.mat.emissive=new THREE.Color(1,0.78,0.48); KIT.lampMats.add(P.mat);} scene.add(im); return im;});
   return KIT.pool={hi:mk(KIT.parts,KIT.capHi),lo:mk(KIT.lo,KIT.capLo),t:0};}
-function townKitPut(im,q){ const [x,y,z,yaw,w,h,dark,kind=0,col]=q, W=KIT.W, u=im.userData; if(!u.use.includes(kind))return; _kQ.setFromAxisAngle(_kY,yaw); const tx=Math.cos(yaw), tz=-Math.sin(yaw);
+function townKitPut(im,q){ const [x,y,z,yaw,w,h,trimC,kind=0,col]=q, W=KIT.W, u=im.userData; if(!u.use.includes(kind))return; _kQ.setFromAxisAngle(_kY,yaw); const tx=Math.cos(yaw), tz=-Math.sin(yaw);
   const put=(dx,dy,sx,sy)=>{ if(u.k>=im.instanceMatrix.count)return; _kP.set(x+tx*dx,y+dy,z+tz*dx); _kS.set(sx,sy,1); im.setMatrixAt(u.k,_kM.compose(_kP,_kQ,_kS));
-    if(u.tint===1)im.setColorAt(u.k,_kC.setScalar(dark?0.3:1)); else if(u.tint===2)im.setColorAt(u.k,_kC.set(col||0xffffff)); u.k++;};
+    if(u.tint===1)im.setColorAt(u.k,_kC.set(typeof trimC==='number'?trimC:0xffffff)); else if(u.tint===2)im.setColorAt(u.k,_kC.set(col||0xffffff)); u.k++;};
   const pc=u.piece; if(pc==='win_side'){put(-(w/2+W/2),0,1,h+0.02); put(w/2+W/2,0,1,h+0.02);} else if(pc==='win_head')put(0,h/2+0.01,w+2*W+0.06,1);
-  else if(pc==='win_sill')put(0,-h/2-0.005,w+2*W+0.1,1); else if(pc==='door_leaf')put(0,0,w,h/2.1); else if(pc==='garage_door')put(0,0,w,h); else put(0,0,1,1);}
+  else if(pc==='win_sill')put(0,-h/2-0.005,w+2*W+0.1,1); else if(pc==='door_leaf')put(0,0,w,h/2.1); else if(pc==='garage_door')put(0,0,w,h);
+  else if(pc==='shutter'){put(-(w/2+W+0.23),0,1,h+0.04); put(w/2+W+0.23,0,1,h+0.04);} else if(pc==='flower_box')put(0,-h/2-0.16,w+2*W,1); else put(0,0,1,1);}
 function townKitUpdate(dt,cx,cz){ const P=townKitPool(); if(!P)return; for(const m of KIT.lampMats)m.emissiveIntensity=2.2*TT.night.value*TOWN.glow;
   P.t-=dt; if(P.t>0)return; P.t=KIT.every; const n2=KIT.near*KIT.near, h2=KIT.hi*KIT.hi; for(const m of [...P.hi,...P.lo])m.userData.k=0; let nh=0,nl=0;
   for(const t of TT.tiles.values()){ if(!t.kw||!t.near||!t.near[0]?.visible||Math.abs(t.x-cx)>TT.tile/2+KIT.near||Math.abs(t.z-cz)>TT.tile/2+KIT.near)continue;
@@ -136,8 +137,20 @@ function wallLook(B){ if(B.wl)return B.wl; const h=k=>hashU(B.id,k), LM=B.lm, t=
       : pick([[WL.dark,0.3],[WL.cedar,0.2],[WL.grey,0.14],[WL.barn,0.12],[WL.stucco,0.18],[WL.metal,0.03],[WL.stone,0.03]]);
     if(!shed&&L!==WL.stone&&L!==WL.brick&&L!==WL.metal&&h(2)<TOWN.stoneBase)base=0.7+0.9*h(3); } // mountain-town fieldstone base
   if(!tint){const T=WALLMAT[L].t; tint=T[Math.floor(h(4)*T.length)];}
-  const win=LM?LM.win:shed?0:shop?7+Math.floor(h(5)*2):1+Math.floor(h(6)*6);
-  return B.wl={L,tint,base,win};}
+  let win=LM?LM.win:shed?0:shop?7+Math.floor(h(5)*2):1+Math.floor(h(6)*6);
+  // v58 (Kyle "make the buildings look unique"): an architectural style per building, seeded from its id (stable between sessions):
+  // tyrol (Sun Valley Village: white stucco, dark timber trim, painted shutters, flower boxes), western (town-core shops: false front, bold
+  // trim), modern (dark boards or metal, black trim, big windows), cottage (painted siding, white trim, some shutters), mountain (the rest:
+  // timber + stone, earthy trim). Each picks its own trim and shutter colour from the style's palette.
+  const V=TOWNS.village; if(!V.c)V.c=lonlat(V.ll[0],V.ll[1]); const nearV=Math.hypot(B.cx-V.c[0],B.cz-V.c[1])<520, core=townCore(B.cx,B.cz);
+  const arch=LM||shed?'plain':nearV?'tyrol':shop&&core?'western':h(41)<0.18?'modern':h(41)<0.42?'cottage':'mountain';
+  if(arch==='tyrol'){L=WL.stucco; tint=WALLMAT[L].t[0]; if(h(2)<0.55)base=0.6+0.6*h(3);}
+  if(arch==='modern'){L=h(42)<0.5?WL.dark:WL.metal; base=0; if(!LM)win=2+Math.floor(h(43)*2);}
+  if(arch==='cottage'&&!shop){L=h(44)<0.6?WL.cedar:WL.barn; const C2=[[1.25,0.7,0.62],[0.75,0.95,1.2],[1.3,1.15,0.7],[0.8,1.05,0.8],[1.1,1.1,1.1]]; tint=C2[Math.floor(h(45)*C2.length)];}
+  const pal=k=>k[Math.floor(h(46)*k.length)], TRIMS={tyrol:[0x3b2616,0x4a2e1a,0x2e1f14], western:[0xe8e0cc,0x6b2418,0x22323f,0x2f4a2e,0xc9a24a], modern:[0x1a1a1a,0x2a2a2a,0x4b4b4b],
+    cottage:[0xf2efe6,0xeae4d4,0xffffff], mountain:[0xe2dccd,0x3a2c20,0x5a3a24,0x2f3a2c,0x1f2a33], plain:[0xd8d2c4]};
+  const trim=pal(TRIMS[arch]||TRIMS.plain), shut=arch==='tyrol'?[0x2e5a34,0x8a2a22,0x3b2616,0x2c4a6e][Math.floor(h(47)*4)]:arch==='cottage'&&h(48)<0.5?[0x2f4a2e,0x22323f,0x7a2a20][Math.floor(h(49)*3)]:arch==='mountain'&&h(48)<0.15?0x3a2c20:0;
+  return B.wl={L,tint,base,win,arch,trim,shut,boxes:arch==='tyrol'&&h(50)<0.7,ff:arch==='western'?1.2+1.1*h(51):0};}
 // placeholder texture arrays (each layer its mean colour) until the photos load
 function wallArray(data,w,L,srgb){ const t=new THREE.DataArrayTexture(data,w,w,L); t.format=THREE.RGBAFormat; t.wrapS=t.wrapT=THREE.RepeatWrapping;
   t.magFilter=THREE.LinearFilter; t.minFilter=w>1?THREE.LinearMipmapLinearFilter:THREE.LinearFilter; t.generateMipmaps=w>1; t.anisotropy=w>1?8:1; t.colorSpace=srgb?THREE.SRGBColorSpace:THREE.NoColorSpace; t.needsUpdate=true; return t;}
@@ -422,10 +435,11 @@ function townDetail(B,top,A,quadC,setFl){ const dp=detailPlan(B), h=k=>hashU(B.i
     if(ct)quadC(A,[c(-1,-1,y1),ct],[c(1,-1,y1),ct],[c(1,1,y1),ct],[c(-1,1,y1),ct],[0,1,0]);};
   const ob2=(x,z,tx,tz,ht,hn,y0,y1,cl)=>{ const nx=tz, nz=-tx, c=(s,r,y)=>[x+tx*s*ht+nx*r*hn,y,z+tz*s*ht+nz*r*hn];
     quadC(A,[c(-1,1,y0),cl],[c(1,1,y0),cl],[c(1,1,y1),cl],[c(-1,1,y1),cl],[nx,0,nz]);}; // one face, outward (seen from the street)
+  if(B.ffTop&&dp.door){const e=dp.door.e, mx=e.a[0]+e.tx*e.l/2+e.nx*0.12, mz=e.a[1]+e.tz*e.l/2+e.nz*0.12, tc=new THREE.Color(B.wl.trim); ob(mx,mz,e.tx,e.tz,e.l/2+0.15,0.2,B.ffTop-0.05,B.ffTop+0.22,tc,C.snow); ob(mx,mz,e.tx,e.tz,e.l/2+0.05,0.12,B.ffTop-0.4,B.ffTop-0.05,tc,null,true);} // cornice + frieze
   const D0=dp.door; if(D0){ const e=D0.e, px=e.a[0]+e.tx*D0.s, pz=e.a[1]+e.tz*D0.s, at=(o)=>[px+e.nx*o,pz+e.nz*o], [qx,qz]=at(0.9), gd=gnd(qx,qz), yb=gd+0.18, w=D0.w;
     if(yb+2.6<top){ const [x1,z1]=at(0.045), [x2,z2]=at(0.095), [x3,z3]=at(0.5);
       const dc=D0.shop?C.glass:C.door[Math.floor(h(17)*C.door.length)];
-      if(KIT.parts&&!D0.shop&&TT.kwCur){const yaw=Math.atan2(e.nx,e.nz); TT.kwCur.push([px+e.nx*0.002,yb+1.05,pz+e.nz*0.002,yaw,w,2.1,false,1,dc.getHex()]);} // v57 Blender door: panels, glass lite, brass, its own casing
+      if(KIT.parts&&!D0.shop&&TT.kwCur){const yaw=Math.atan2(e.nx,e.nz); TT.kwCur.push([px+e.nx*0.002,yb+1.05,pz+e.nz*0.002,yaw,w,2.1,B.wl?B.wl.trim:0xffffff,1,dc.getHex()]);} // v57 Blender door: panels, glass lite, brass, its own casing
       else{ ob(x1,z1,e.tx,e.tz,w/2+0.1,0.045,yb-0.02,yb+2.22,C.trim,null,true); const d0=[x2-e.tx*w/2,0,z2-e.tz*w/2], d1=[x2+e.tx*w/2,0,z2+e.tz*w/2];
       quadC(A,[[d0[0],yb,d0[2]],dc],[[d1[0],yb,d1[2]],dc],[[d1[0],yb+2.1,d1[2]],dc],[[d0[0],yb+2.1,d0[2]],dc],[e.nx,0,e.nz]);} // door leaf, proud of the trim
       ob(x3,z3,e.tx,e.tz,w/2+0.35,0.42,gd-0.4,yb,C.step,C.snow,true); // step, snow on it
@@ -481,9 +495,12 @@ function* townGeoG(list,lod){ const P=[],N=[],C=[],Wv=[],Wm=[],RP=[],RN=[],RC=[]
       const n=[(b[1]-a[1])/l,0,-(b[0]-a[0])/l]; // outward for clockwise-on-map rings
       const tx=(b[0]-a[0])/l, tz=(b[1]-a[1])/l, cut=[]; for(const o of [dpl.gar,dpl.door])if(o&&o.e.a===a)cut.push([o.s-o.w/2-0.15,o.s+o.w/2+0.15]); cut.sort((x,y)=>x[0]-y[0]); // no window behind a garage or front door
       const seg=[]; let u0=0; for(const [c0,c1] of cut){ if(c0>u0)seg.push([u0,c0,1]); seg.push([Math.max(u0,c0),Math.min(l,c1),0]); u0=Math.min(l,c1);} if(u0<l)seg.push([u0,l,1]);
+      const ffw=W.ff&&dpl.door&&dpl.door.e.a===a&&roofPlan(B).flat?W.ff:0; // western false front on the street wall
+      if(ffw){const p0=[a[0],top,a[1]], p1=[b[0],top,b[1]], q1=[b[0],top+ffw,b[1]], q0=[a[0],top+ffw,a[1]]; quad(Wa,p0,p1,q1,q0,n,col,null,[[0,top-g0],[l,top-g0],[l,top+ffw-g0],[0,top+ffw-g0],0]); quad(Wa,p1,p0,q0,q1,[-n[0],0,-n[2]],col,null,[[0,top-g0],[l,top-g0],[l,top+ffw-g0],[0,top+ffw-g0],0]); B.ffTop=top+ffw; B.ffE=a;}
       for(const [s0,s1,wn] of seg){ const L=s1-s0; if(L<0.01)continue; const pa=[a[0]+tx*s0,a[1]+tz*s0], pb=[a[0]+tx*s1,a[1]+tz*s1];
         quad(Wa,[pa[0],base,pa[1]],[pb[0],base,pb[1]],[pb[0],top,pb[1]],[pa[0],top,pa[1]],n,col,null,[[0,base-g0],[L,base-g0],[L,top-g0],[0,top-g0],(W.win&&wn?W.win:0)+16*((s0<0.01?1:0)+(s1>l-0.01?2:0))+64*Math.round(L*4)]);
-        if(lod===0&&KIT.parts&&W.win&&wn){const yaw=Math.atan2(n[0],n[2]); for(const [u,y,w,h,dark] of winRects(W.win,Math.round(L*4)*0.25,wm[1],top-g0))KW.push([pa[0]+tx*u+n[0]*0.002,g0+y,pa[1]+tz*u+n[2]*0.002,yaw,w,h,dark]);}}} // u restarts per wall piece; z = style + 16 x real corners + 64 x piece length
+        if(lod===0&&KIT.parts&&W.win&&wn){const yaw=Math.atan2(n[0],n[2]); for(const [u,y,w,h] of winRects(W.win,Math.round(L*4)*0.25,wm[1],top-g0)){const x=pa[0]+tx*u+n[0]*0.002, z=pa[1]+tz*u+n[2]*0.002;
+          KW.push([x,g0+y,z,yaw,w,h,W.trim,0]); if(W.shut&&w<2.2&&u-w/2>0.75&&u+w/2<L-0.75){KW.push([x,g0+y,z,yaw,w,h,W.trim,4,W.shut]);} if(W.boxes&&w<2.4)KW.push([x,g0+y,z,yaw,w,h,W.trim,5]);}}}} // u restarts per wall piece; z = style + 16 x real corners + 64 x piece length
     const rp=roofPlan(B);
     // roof colours: the real material from the photo at the eaves, snow building up toward the ridge (metal roofs shed more)
     const rc=B.roof?new THREE.Color().setRGB(B.roof[0]/255,B.roof[1]/255,B.roof[2]/255,THREE.SRGBColorSpace):null, metal=rc&&(Math.max(rc.r,rc.g,rc.b)-Math.min(rc.r,rc.g,rc.b)<0.06&&(rc.r+rc.g+rc.b)<0.5||dpl.metal);

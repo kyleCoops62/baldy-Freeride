@@ -47,6 +47,16 @@ lamp = [box((0.16, 0.24, 0.03), (0, 0, 0.015), mat('LampMetal', (0.08, 0.08, 0.0
         box((0.13, 0.17, 0.12), (0, -0.02, 0.09), LAMPG, bev=0.01, segs=1),
         box((0.17, 0.035, 0.15), (0, 0.08, 0.095), mat('LampMetal', (0.08, 0.08, 0.08), 0.5, 0.6), bev=0.008, segs=1),
         cyl(0.03, 0.03, (0, 0.11, 0.095), mat('LampMetal', (0.08, 0.08, 0.08), 0.5, 0.6), verts=8)]
-ft, lt = ship('town_kit', {'win_side': side, 'win_head': head, 'win_sill': sill, 'win_sash': sash, 'door_leaf': door, 'garage_door': garage, 'porch_lamp': lamp},
+# v58 unique buildings: louvered shutters (1 m tall, stretched in y; 0.42 m wide) and a flower box with snow and evergreen boughs (1 m, stretched in x)
+SHUT = mat('ShutterPaint', (0.92, 0.92, 0.92), 0.55)
+shutter = [box((0.42, 1.0, 0.03), (0, 0, 0.02), SHUT, bev=0.004, segs=1)]
+for k in range(9):   # louvers
+    shutter.append(box((0.34, 0.035, 0.02), (0, -0.42 + k * 0.105, 0.04), SHUT, bev=0.0, rot=eul(x=0.5), detail=k % 2 == 1))
+shutter.append(box((0.42, 0.06, 0.035), (0, 0.0, 0.04), SHUT, bev=0.004, segs=1))   # mid rail
+fbox = [box((1.0, 0.2, 0.22), (0, 0, 0.11), mat('BoxWood', (0.36, 0.24, 0.15), 0.8), bev=0.01, segs=1),
+        box((0.96, 0.06, 0.18), (0, 0.12, 0.11), SNOW, bev=0.025, segs=2)]
+for k in range(5):   # evergreen boughs poking out of the snow
+    fbox.append(cyl(0.05, 0.18, (-0.4 + k * 0.2, 0.2, 0.12 + 0.03 * (k % 2)), mat('Bough', (0.1, 0.22, 0.12), 0.9), r2=0.0, verts=6, detail=True))
+ft, lt = ship('town_kit', {'win_side': side, 'win_head': head, 'win_sill': sill, 'win_sash': sash, 'door_leaf': door, 'garage_door': garage, 'porch_lamp': lamp, 'shutter': shutter, 'flower_box': fbox},
               view=(1.0, 0.4, 1.3), lens=50, preview_target=(0, 0, 0))
 print('KIT', ft, lt)
