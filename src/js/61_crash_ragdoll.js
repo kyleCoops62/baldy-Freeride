@@ -9,7 +9,7 @@
 // back digs the tails and drops you on your back, a tree knocks you back. It all runs inside the locked 240 Hz physics step, so the same crash plays out the
 // same at any frame rate. Once you come to rest you get up where you stopped (facing across the hill, unless that spot is unsafe: water,
 // a tree, a cliff), on your own after a moment or at once on any key. Tune it in Settings > Crashes.
-const CRASH_DEF={mass:75,mu:0.5,muSki:0.06,muSkiSide:0.8,powDrag:0.9,stiff:1,bounce:0.25,trip:1,foldT:0.35,dig:1.2,getUp:0.7,autoUp:1,upWhere:1,maxT:7};
+const CRASH_DEF={ragK:22,ragDamp:0.35,mass:75,mu:0.5,muSki:0.06,muSkiSide:0.8,powDrag:0.9,stiff:1,bounce:0.25,trip:1,foldT:0.35,dig:1.2,getUp:0.7,autoUp:1,upWhere:1,maxT:7};
 const CRASH=sysStore('baldy.crash',CRASH_DEF);
 // body: p = centre of mass (world), v, q (model -> world; model +Y head, +Z ski tips), w = angular velocity (world)
 const CB={on:false,p:new THREE.Vector3(),v:new THREE.Vector3(),q:new THREE.Quaternion(),w:new THREE.Vector3(),pP:new THREE.Vector3(),qP:new THREE.Quaternion(),
@@ -26,7 +26,7 @@ const _cbN=new THREE.Vector3(), _cbR=new THREE.Vector3(), _cbW=new THREE.Vector3
 const CB_FOLD=[0,0,0,0,0,0,0,0,0,-0.28,-0.28,-0.42,-0.42,-0.46,-0.46,-0.46,-0.46];
 const cbOk=v=>Number.isFinite(v.x)&&Number.isFinite(v.y)&&Number.isFinite(v.z);
 // called by crash() (36_state_feel) at the moment you go down
-function crashStart(why){const C=CB, sp=S.vel.length(), air=!S.ground||(S.airT||0)>0.1, h=1/Math.max(60,(typeof PHYSL!=='undefined'&&PHYSL.hz)||240);
+function crashStart(why){if(S.rag){S.rag.init=false; for(const v of [...S.rag.o,...S.rag.u])v.set(0,0,0);} const C=CB, sp=S.vel.length(), air=!S.ground||(S.airT||0)>0.1, h=1/Math.max(60,(typeof PHYSL!=='undefined'&&PHYSL.hz)||240);
   // the body's orientation now: the air orientation in the air, else square to the snow on your heading (physics state, not the drawn frame, so it is the same at any frame rate)
   if(air&&Number.isFinite(S.qAir.w))C.q.copy(S.qAir); else groundQuat(C.q,0); C.q.normalize();
   C.v.copy(S.vel); if(!cbOk(C.v))C.v.set(0,0,0); if(C.v.length()>70)C.v.setLength(70);
@@ -125,12 +125,20 @@ function crashBody(dt){const C=CB; if(!C.on){skier.position.copy(S.pos); return;
   _cbdQ.slerpQuaternions(C.qP,C.q,a); _cbdP.lerpVectors(C.pP,C.p,a);
   const e=Math.max(0,1-C.t/0.2); if(e>0){_cbdQ.premultiply(_cbdI.identity().slerp(C.qo,e)); _cbdP.addScaledVector(C.po,e);}
   skier.quaternion.copy(_cbdQ); skier.position.set(0,-(CB_COM-0.46*C.fold),0).applyQuaternion(_cbdQ).add(_cbdP); // feet where the folded ski points are
-  // limbs: loose flailing while you tumble, sprawled once still
-  const flail=Math.min(1,C.w.length()/5+Math.max(0,C.v.length()-1)/9), Cs=S.crashB||(S.crashB={seed:Math.random()*10}), t=performance.now()/1000+Cs.seed;
-  const B=S.fluid||fluidBody(dt); B.skiRoll=0; B.ar=0.6+0.4*flail; B.wob=flail>0.05?t:0; B.tw=Math.sin(t*5)*0.4*flail; B.sw=Math.sin(t*3.3)*0.3*flail;
-  poseRider(rider,Math.min(1,0.5+0.4*C.fold+0.15*Math.sin(t*7)*flail),-0.2,Math.sin(t*4.1)*0.6*flail,t,null,B); driveMix(rider); clothStep(rider,dt);}
+  // limbs (v51, Kyle "make the eating shit more ragdolly"): arms, head and upper body are loose masses on weak springs, thrown by the tumble
+  // itself (gravity, the body's lurches, and the spin flinging them outward) instead of a canned wave; RAG.k = how floppy (lower = looser)
+  const RG=S.rag||(S.rag={o:[new THREE.Vector3(),new THREE.Vector3(),new THREE.Vector3(),new THREE.Vector3()],u:[new THREE.Vector3(),new THREE.Vector3(),new THREE.Vector3(),new THREE.Vector3()],vP:new THREE.Vector3(),init:false});
+  const dd=Math.min(dt,1/30), qi=_cbdI.copy(C.q).invert(), gl=_cbX.set(0,-9.81,0).applyQuaternion(qi), al=_cbY.copy(C.v).sub(RG.init?RG.vP:C.v).multiplyScalar(1/Math.max(1e-3,dd)).applyQuaternion(qi), wl=_cbV2.copy(C.w).applyQuaternion(qi); RG.vP.copy(C.v); RG.init=true;
+  al.clampLength(0,60); const k=CRASH.ragK, c=2*Math.sqrt(k)*CRASH.ragDamp, R0=[[0.3,0.45,0.25],[-0.3,0.45,0.25],[0,0.62,0],[0,0.35,0]]; // hands L/R, head, chest (body frame, from the centre of mass)
+  for(let i=0;i<4;i++){const o=RG.o[i], u=RG.u[i], r=_cbP0.set(R0[i][0],R0[i][1],R0[i][2]).add(o), cf=_cbT.copy(wl).cross(_cbF.copy(wl).cross(r)).negate(); // centrifugal -w x (w x r)
+    const s2=i<2?1:i===2?0.35:0.2; // the head and chest are stiffer than the arms
+    _cbFt.copy(gl).sub(al).multiplyScalar(0.6).add(cf.multiplyScalar(0.8)).multiplyScalar(s2).addScaledVector(o,-k).addScaledVector(u,-c);
+    u.addScaledVector(_cbFt,dd); o.addScaledVector(u,dd); const lim=i<2?0.55:0.35; if(o.length()>lim){o.setLength(lim); u.multiplyScalar(0.5);}}
+  const still=Math.max(0,1-C.w.length()/1.5-C.v.length()/3); // once you stop: sprawled where they fell
+  const B=S.fluid||fluidBody(dt); B.skiRoll=0; B.ar=0.35+0.3*Math.min(1,C.w.length()/4); B.wob=0; B.tw=RG.o[3].x*1.6; B.sw=RG.o[3].z*1.2; B.rgW=RG.o; B.hp=-RG.o[2].z*2.2; B.hr=RG.o[2].x*2.2;
+  poseRider(rider,Math.min(1,0.5+0.4*C.fold+0.3*Math.max(-0.5,Math.min(0.5,-RG.o[3].y))),-0.2+RG.o[3].z*0.8*(1-still),RG.o[3].x*1.4,performance.now()/1000,null,B); B.rgW=null; driveMix(rider); clothStep(rider,dt);}
 system('crash',{step:4,name:'Crashes: a real rigid-body wipeout, then get up where you stop',status:'live',live:true,
-  settings:[['mass','Crashes: body mass (kg; heavier carries further)',45,120,1],['mu','Crashes: how much your clothes grip the snow when you slide',0.1,1,0.01],
+  settings:[['ragK','Crashes: how stiff your arms, head and body are while you tumble (lower = floppier ragdoll)',4,80,1],['ragDamp','Crashes: how quickly flung limbs settle (0.1 whippy, 1 heavy)',0.1,1,0.05],['mass','Crashes: body mass (kg; heavier carries further)',45,120,1],['mu','Crashes: how much your clothes grip the snow when you slide',0.1,1,0.01],
     ['muSki','Crashes: how freely a ski slides along its length',0,0.4,0.01],['muSkiSide','Crashes: how hard a ski grips sideways (catches and flips you)',0.1,1.5,0.05],
     ['powDrag','Crashes: how much powder swallows a sliding body',0,3,0.05],['stiff','Crashes: how hard the snow is (1 groomed)',0.4,2,0.05],
     ['bounce','Crashes: bounce off trees and towers (0 dead stop)',0,0.8,0.05],['trip','Crashes: how hard the fall throws you (0 just slump)',0,2,0.05],

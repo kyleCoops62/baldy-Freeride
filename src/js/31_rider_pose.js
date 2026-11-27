@@ -69,7 +69,8 @@ function poseRider(R,c,fore,lean,t=0,grab=null,B=null){
     if(pst&&gA<=0){A.wr.z+=0.1*pst; A.wr.y-=0.06*pst; A.wr.x-=sx*0.05*pst;} // pipe stance: hands forward and in, ready for the wall
     if(B&&B.aw&&!(gA>0&&Math.sign(sx)===GRABT[grab.type][0])){const w=Math.min(1.5,Math.abs(B.aw)); if(Math.sign(sx)===Math.sign(B.aw)){A.wr.x+=sx*0.12*w; A.wr.y+=0.1*w; A.wr.z-=0.34*w;} else {A.wr.x-=sx*0.44*w; A.wr.y+=0.1*w; A.wr.z+=0.04*w;}} // spins: lead arm swings back and out, trailing arm wraps across the chest
     if(B&&B.opA>0){A.wr.x+=sx*0.08*B.opA; A.wr.y+=0.04*B.opA; A.wr.z+=0.2*B.opA;} // opening up for the landing: hands out in front
-    A.wr.applyQuaternion(_q).add(P);
+    if(B&&B.rgW){const o=B.rgW[sx>0?0:1]; A.wr.x+=o.x; A.wr.y+=o.y; A.wr.z+=o.z;} // crash ragdoll (61): flung by the tumble
+    A.wr.applyQuaternion(_q).add(P); if(B&&B.rgW){const dv=_v2.subVectors(A.wr,A.sh), l=dv.length(); if(l>0.6)A.wr.copy(A.sh).addScaledVector(dv,0.6/l);} // never past arm's length
     if(B&&B.at>0.01&&gA<=0){const L=R.legs.find(l=>Math.sign(l.sx)===Math.sign(sx))||R.legs[0]; _gt.copy(L.knee).lerp(L.ankle,0.3); _gt.z+=0.08; _gt.x+=sx*0.04; A.wr.lerp(_gt,Math.min(1,B.at));} // flip tuck: hands to the shins
     if(hdr&&gA<=0&&B.hdP&&Math.sign(sx)===B.hdS){A.wr.lerp(B.hdP,hdr); const dv=_v2.subVectors(A.wr,A.sh), l=dv.length(); if(l>0.55)A.wr.copy(A.sh).addScaledVector(dv,0.55/l);} // hand drag: the inside glove goes down onto the wall (as far as the arm reaches)
     A.gw=0; if(gA>0){const g=GRABT[grab.type];

@@ -104,6 +104,8 @@ function start(where){
   const p=starts[where]; placeAt(p[0],p[1]); worldForce(p[0],p[1]); S.vert=0; camInit=false; running=true; setPaused(false);
   if(where==='park'&&!TESTMAP){S.psi=Math.atan2(parkDir[0],parkDir[1]);}
   if(where==='dollarPipe'&&DL.pipeO)S.psi=DL.pipeO.rot; else if(where==='dollarPark'&&DL.lineDir)S.psi=Math.atan2(DL.lineDir[0],DL.lineDir[1]); else if(where==='dollar'){const [dx,dz]=dlDown(p[0],p[1],10); S.psi=Math.atan2(dx,dz);}
+  // v51 (Kyle "give a little speed boost when you spawn in"): you start already moving down your heading at FEEL.spawnSpeed (m/s), along the snow
+  if(FEEL.spawnSpeed>0&&where!=='car'&&!/^town/.test(where)&&S.ground!==false){const fx=Math.sin(S.psi), fz=Math.cos(S.psi), x=S.pos.x, z=S.pos.z, dy=H(x+fx,z+fz)-H(x-fx,z-fz); S.vel.set(fx,dy/2,fz).normalize().multiplyScalar(FEEL.spawnSpeed);}
   flash({summit:'Summit',round:'Roundhouse',park:'Terrain park',powder:'Powder stash',car:'River Run lot',dollar:'Dollar Mountain',dollarPark:'Dollar big jump line',dollarPipe:'Dollar superpipe',halfDollar:'Half Dollar'}[where]||'',where==='dollarPipe'?'Cut across into a wall and let the line carry you · let go of Space up the transition to pump':where==='park'||where==='dollarPark'?'Tuck to the first jump, pop at the lip':where==='powder'?'Keep your speed up and sit back a touch to float':'Lean to start moving',1800);
 }
 document.getElementById('go-summit').onclick=()=>start('summit');
