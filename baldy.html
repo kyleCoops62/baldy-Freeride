@@ -3984,7 +3984,7 @@ function step(dt){
     const df=(S.cork?0:1)*S.fore*arm*Math.min(1,S.airT/0.3)*FEEL.airFlipRate*FEEL.airCtl*(0.6+0.4*SK.spin)*dt; if(Math.abs(S.airAddF+df)<capF&&under(S.flipV,df,LfM)){S.flipV+=df;S.airAddF+=df;}
     const spinR=S.spinV/Is, flipR=S.flipV/If;
     S.spin+=spinR*dt; S.flip+=flipR*dt; S.spinR=spinR; S.flipR=flipR;
-    trickStep(); // spin, flip and cork lean as one rotation that lands upright (53_air_tricks: rodeos/misties lean toward the lead shoulder, corks lie over mid-air)
+    trickStep(dt); // spin, flip and cork lean as one rotation that lands upright (53_air_tricks: rodeos/misties lean toward the lead shoulder, corks lie over mid-air)
     // landing assist: predict when you touch down and nudge the rotation so it finishes on a clean multiple
     if(FEEL.assist<=0&&!S.crashed){if((S.tLandK-=dt)<=0){S.tLandK=0.05;S.tLand=predictLand();}else S.tLand-=dt; airFollowStep();}
     if(FEEL.assist>0&&!S.crashed){
@@ -4112,7 +4112,7 @@ function rotSettle(ang,L,I0,sh,step,dt,tl,Lmax,lo){const out=_rotP, hi=1+FEEL.op
   const up=Math.ceil(a/step-1e-3)*step, dn=up-step, reach=a+aL/(I0*lo)*t, tgt=(reach>=up||up-reach<a-dn)?up:dn, rem=tgt-a, need=rem/t;
   const shT=need>1e-3?Math.min(hi,Math.max(lo,aL/(I0*need*1.05))):hi; out.sh=sh+(shT-sh)*Math.min(1,4*dt/FEEL.bodyTime);
   const rate=aL/(I0*out.sh), top=Math.min(Math.max(rate,need*1.05),Math.max(Lmax,aL)/(I0*out.sh)), want=rem>0?Math.min(top,rem*k):rate*Math.max(0,1-k*dt); out.L=s*want*I0*out.sh; return out;} // a touch over: bleed it off smoothly, no sudden stop
-function land(){ S.shS=1; S.shF=1;
+function land(){ S.shS=1; S.shF=1; if(S.railUnwQ){S.qAir.premultiply(S.railUnwQ.invert()); S.railUnwQ=null;} // still easing out of a rail pose (53_air_tricks): judge the landing on the real heading
   S.pipeLast=S.pipeAir; S.pipeAir=null; S.pipeZ=pipeKeep(pipeAt(S.pos.x,S.pos.z));
   normalAt(S.pos.x,S.pos.z,n,Math.max(FEEL.foot,1.2));
   const vn=S.vel.dot(n); let impact=-vn; S.vel.addScaledVector(n,-vn);
@@ -4936,7 +4936,7 @@ function careerNew(){Object.assign(CAREER,JSON.parse(JSON.stringify(CAREER_DEF))
 // a multiple of 360 and T ends exactly upright (the old step-by-step spin x flip ended tilted: rodeos and misties landed 60° sideways).
 // Body: shoulders and head lead the spin, knees come up, the hands wrap or grab the shins in a flip tuck, the head finds the landing in the last
 // half second and the body opens up (legs reach, arms out, grab let go). The drawn body turns about its middle, not about the feet (airPivot).
-const TRK_DEF={offAxis:35,corkSide:60,corkOpen:0.85,pivot:1,pivotH:0.9,tuck:1,headLead:1,shLead:1,armWrap:1,flipArms:1,spot:1,open:1,coil:1,throwT:0.2,grabRelease:0.16,spring:14,shape:1,freeArm:1,dcFlow:0.45};
+const TRK_DEF={offAxis:35,corkSide:60,corkOpen:0.85,pivot:1,pivotH:0.9,tuck:1,headLead:1,shLead:1,armWrap:1,flipArms:1,spot:1,open:1,coil:1,throwT:0.2,grabRelease:0.16,spring:14,shape:1,freeArm:1,dcFlow:0.45,railUnwind:0.22,railCatch:0.1};
 const TRK=sysStore('baldy.airtricks',TRK_DEF); const trkSync=()=>{if(typeof POSE_FREEARM!=='undefined')POSE_FREEARM=TRK.freeArm;}; trkSync();
 system('airtricks',{step:9,name:'Air tricks: off-axis rotation + trick body',status:'live',live:true,
   settings:[['offAxis','Rodeos and misties: how far the flip axis leans toward your lead shoulder when you also spin (°, 0 = plain flip + spin)',0,60,1],
@@ -4957,6 +4957,8 @@ system('airtricks',{step:9,name:'Air tricks: off-axis rotation + trick body',sta
     ['spring','Trick body: how fast the body moves into each shape (higher = snappier)',4,30,0.5],
     ['freeArm','Grabs: the free arm hangs relaxed with the elbow bent (0 = held straight out to the side)',0,1,0.05],
     ['dcFlow','Double cork: how far over you stay between the two flips (0 = sit up in the middle, 1 = one long lean-over)',0,0.9,0.05],
+    ['railUnwind','Rails: how long the body takes to ease out of its rail pose (sideways skis, balance lean, press) after you leave a rail (s)',0.02,0.6,0.01],
+    ['railCatch','Rails: how long the body takes to settle onto a rail when you land on it (s)',0,0.3,0.01],
     ['shape','Trick body shows the timing: pulls in tighter to speed a spin or flip up, opens arms and legs to slow it (0 = off)',0,2,0.05]]
    .map(([k,lab,mn,mx,st])=>({g:'Air tricks',lab,mn,mx,st,get:()=>TRK[k],set:v=>{TRK[k]=v;TRK.save(); trkSync();},def:TRK_DEF[k]}))});
 
@@ -4969,9 +4971,14 @@ function trickT(out,spin,a,cork,sg,off){const gam=(cork?TRK.corkSide:TRK.offAxis
 function trickPr(){const tl=Math.max(0.05,S.tLand||0.5); return Math.max(0,Math.min(1,S.airT/Math.max(0.2,S.airT+tl)));}
 function corkAngle(){if(!S.cork)return 0; if(typeof corkDouble==='function')corkDouble(); const u=Math.min(1,trickPr()/TRK.corkOpen), w=S.dcW||0, e=(1-w)*Math.sin(Math.PI*u)+w*(TRK.dcFlow*Math.sin(Math.PI*u)+(1-TRK.dcFlow)*Math.abs(Math.sin(2*Math.PI*u))), /* a double cork (39b): two lean-overs that stay off-axis between them (dcFlow), so it reads as one tumble, not two corks with a sit-up in the middle */ tl=Math.max(0,Math.min(4,S.tLand||0.5)), big=Math.min(1,Math.max(0,(Math.abs(S.spin+(S.spinR||0)*tl)-2*Math.PI)/Math.PI));
   return -S.cork*2*FEEL.corkTilt*Math.PI/180*(1+0.3*big)*Math.max(0,e);} // a cork 1080+ lies a little further over
-function trickReset(){if(!S.trkQ)S.trkQ=new THREE.Quaternion(); S.trkQ.identity(); S.trkS=0; S.trkA=0; S.trkSg=Math.sign(S.spinV||-S.lean||1)||1; S.trkOff=0; S.trkCork=S.cork||0;}
+function trickReset(){if(!S.trkQ)S.trkQ=new THREE.Quaternion(); S.trkQ.identity(); S.railUnwQ=null; S.trkS=0; S.trkA=0; S.trkSg=Math.sign(S.spinV||-S.lean||1)||1; S.trkOff=0; S.trkCork=S.cork||0;}
 // called by 38_physics once S.spin/S.flip have moved on this step: turns S.qAir by the change in T
-function trickStep(){if(!S.trkQ)trickReset(); const a=S.cork?corkAngle():S.flip;
+const _tkU=new THREE.Quaternion(), _tkU2=new THREE.Quaternion(), _tkI1=new THREE.Quaternion();
+function trickStep(dt){if(!S.trkQ)trickReset(); const a=S.cork?corkAngle():S.flip;
+  // leaving a rail (62_rails): the body eases from its pose on the rail (slide angle, balance roll, press) into the air pose over a moment
+  // instead of in one frame; drawn body only, the physics heading is already in line
+  if(S.railUnwQ&&dt>0){const D=S.railUnwQ; S.railUnwT=(S.railUnwT||0)+dt; const u=Math.min(1,S.railUnwT/Math.max(0.01,TRK.railUnwind)), r=1-u*u*(3-2*u);
+    _tkU.copy(S.railUnwQ0); _tkU.slerp(_tkI1,1-r); _tkU2.copy(_tkU).multiply(D.invert()); S.qAir.premultiply(_tkU2); D.copy(_tkU); if(u>=1)S.railUnwQ=null;}
   // lead side and off-axis share are settled while the tip is still small (changing them later would leave the landing tilted)
   if(Math.abs(a)<0.15){const tl=Math.max(0,Math.min(4,S.tLand||0.5)), proj=S.spin+(S.spinR||0)*tl, sg=Math.sign(Math.abs(proj)>0.1?proj:S.spinV||S.trkSg)||1, off=Math.min(1,Math.abs(proj)/Math.PI);
     if(sg!==S.trkSg||Math.abs(off-S.trkOff)>0.01||(S.cork||0)!==S.trkCork){S.trkSg=sg; S.trkOff=off; S.trkCork=S.cork||0; trickT(S.trkQ,S.trkS,S.trkA,S.trkCork,sg,off);}}
@@ -6008,7 +6015,7 @@ function railWorld(o){const p=o.p, M=RAILM[p.kind|0], fx=Math.sin(o.rot), fz=Mat
   const m=new THREE.Matrix4().makeRotationY(o.rot).setPosition(o.x,y0,o.z).multiply(sh);
   const pts=pr.map(([z,y])=>new THREE.Vector3(0,y,z).applyMatrix4(m)); const cum=[0]; for(let i=1;i<pts.length;i++)cum.push(cum[i-1]+pts[i].distanceTo(pts[i-1]));
   o.rail={M:m,pts,cum,len:cum[cum.length-1],hw:M.hw,box:M.box,kink:(p.kind|0)===2||(p.kind|0)===6};}
-const _rt=new THREE.Vector3(),_rq2=new THREE.Vector3(),_rb=new THREE.Matrix4(),_rn=new THREE.Vector3(),_rx=new THREE.Vector3();
+const _rqC=new THREE.Quaternion(), _rt=new THREE.Vector3(),_rq2=new THREE.Vector3(),_rb=new THREE.Matrix4(),_rn=new THREE.Vector3(),_rx=new THREE.Vector3();
 function railAt(r,u,outP,outT){let i=1; while(i<r.cum.length-1&&r.cum[i]<u)i++; const a=r.pts[i-1],b=r.pts[i],f=(u-r.cum[i-1])/Math.max(1e-6,r.cum[i]-r.cum[i-1]);
   outP.copy(a).lerp(b,Math.min(1,Math.max(0,f))); outT.subVectors(b,a).normalize(); return i;}
 // lock onto a rail when your skis come down onto it (or you pop up onto it) while moving along it
@@ -6019,9 +6026,9 @@ function railTry(){ if(!ED.grid.size||S.crashed)return false; const l=ED.grid.ge
       const px=a.x+_rt.x*f, pz=a.z+_rt.z*f, py=a.y+_rt.y*f, lat=Math.hypot(S.pos.x-px,S.pos.z-pz);
       if(lat>r.hw+0.28*FEEL.railCatch)continue; const dy=S.pos.y-py; if(dy<-0.22||dy>0.3)continue; if(!S.ground&&S.vel.y>1.5)continue;
       _rt.normalize(); const va=S.vel.dot(_rt); if(Math.abs(va)<1.2)continue;
-      const dir=Math.sign(va), yaw=Math.atan2(_rt.x*dir,_rt.z*dir); let rel=S.psi-yaw; rel=Math.atan2(Math.sin(rel),Math.cos(rel)); rel=Math.round(rel/(Math.PI/2))*(Math.PI/2);
+      const dir=Math.sign(va), yaw=Math.atan2(_rt.x*dir,_rt.z*dir); let rel=S.psi-yaw; rel=Math.atan2(Math.sin(rel),Math.cos(rel)); const rel0=rel; rel=Math.round(rel/(Math.PI/2))*(Math.PI/2);
       const onDeg=!S.ground?Math.round(Math.abs(S.spin||0)/(Math.PI/2))*90:0; /* spun onto it: a 270 on (39b) */
-      S.rail={o,u:r.cum[i-1]+f*a.distanceTo(b),v:va,dir,rel,relS:rel,t:0,fromAir:!S.ground,onDeg:onDeg>=180?onDeg:0,ups:[],balSum:0,gPrev:!!input.grab}; S.railBal=(Math.random()-0.5)*0.3; S.railDrift=(Math.random()-0.5)*1.5;
+      S.rail={o,u:r.cum[i-1]+f*a.distanceTo(b),v:va,dir,rel,relS:rel0,t:0,q0:!S.ground&&Number.isFinite(S.qAir.w)?S.qAir.clone():groundQuat(new THREE.Quaternion()),fromAir:!S.ground,onDeg:onDeg>=180?onDeg:0,ups:[],balSum:0,gPrev:!!input.grab}; S.railBal=(Math.random()-0.5)*0.3; S.railDrift=(Math.random()-0.5)*1.5;
       S.ground=false; S.airT=0; S.yawRate=0; S.spin=0; S.flip=0; S.spinV=0; S.flipV=0; S.grab=null; S.grabAmt=0; S.crouchHeld=false; S.crouch=Math.min(S.crouch,0.3); S.landImp=(S.landImp||0)+Math.max(0,-S.vel.y)*0.6;
       flash(RAIL_NAMES[o.p.kind|0],'Lean A/D to balance · Grab to switch up · Space to pop off',900,'var(--accent)'); return true;}}
   return false;}
@@ -6049,7 +6056,9 @@ function railStep(dt){const R=S.rail, r=R.o.rail; R.t+=dt; const P=_rq2; const s
   const xx=tmp.crossVectors(_rn,fw); _rb.makeBasis(xx,_rn,fw); S.qAir.setFromRotationMatrix(_rb); S.qAir.multiply(qa.setFromAxisAngle(Zv,S.railBal*0.35));
   // presses: hold W for a nose press, S for a tail press; the skis bend and the body tips over the pressed end (a little grippier, a lot more style)
   {const pr=Math.abs(input.fore)>RAILF.press?Math.sign(input.fore):0; if(pr){R.pressT=(R.pressT||0)+dt; R.pressSide=pr;} R.pr=(R.pr||0)+((pr?input.fore:0)-(R.pr||0))*Math.min(1,dt*8);
-   const a=R.pr*FEEL.pressTilt; S.qAir.multiply(qa.setFromAxisAngle(Xv,a)); S.pos.y+=RAILF.half*Math.sin(Math.abs(a)); if(pr)R.v-=Math.sign(R.v)*RAILF.pressFric*g*dt;} // the pressed ski end rests on the rail, the other end lifts
+   const a=R.pr*FEEL.pressTilt; S.qAir.multiply(qa.setFromAxisAngle(Xv,a)); S.pos.y+=RAILF.half*Math.sin(Math.abs(a)); if(pr)R.v-=Math.sign(R.v)*RAILF.pressFric*g*dt;}
+  // landing on the rail from the air: the body settles onto it over a moment (Settings, Air tricks, railCatch) instead of snapping square in one frame
+  {const ct=typeof TRK!=='undefined'?TRK.railCatch:0.1; if(R.q0&&R.t<ct){const u=R.t/ct; _rqC.copy(S.qAir); S.qAir.slerpQuaternions(R.q0,_rqC,u*u*(3-2*u));} else R.q0=null;} // the pressed ski end rests on the rail, the other end lifts
   // on a down rail or box you stay over your feet (upright to gravity), not square to the steel: the body leans forward down the slope
   S.railLean=THREE.MathUtils.clamp(-_rt.y*Math.sign(R.v)*RAILF.downLean,0,0.8);
   // pop off the end or mid-rail: lean while popping to spin out
@@ -6058,12 +6067,15 @@ function railStep(dt){const R=S.rail, r=R.o.rail; R.t+=dt; const P=_rq2; const s
   if(input.crouch){S.crouch=Math.min(1,S.crouch+dt*3);R.cr=true;} else if(R.cr){R.cr=false; railOff(null,false,true);}
 }
 function railOff(why,fall,pop){const R=S.rail; if(!R)return; const r=R.o.rail; S.rail=null; S.railLean=0;
-  const yaw=Math.atan2(_rt.x*R.dir,_rt.z*R.dir); S.psi=yaw; // slide out: skis swing back in line with your travel
+  const yaw=Math.atan2(_rt.x*R.dir,_rt.z*R.dir), sw=Math.abs(R.relS??R.rel)>Math.PI/2?Math.PI:0; S.psi=yaw+sw; // slide out: skis come back in line with your travel (a switch slide stays switch)
+  const qR=_rqC.copy(S.qAir); // the pose on the rail, eased out of in the air below
   S.pos.y+=0.03; S.ground=true; S.wind=pop?S.lean*0.6:0;
   if(pop)S.vel.y+=3.2*FEEL.pop*(0.5+0.5*S.crouch);
   if(!pop){S.fore*=0.15; S.foreV=0;} // sliding off the end of a press is not a flip: only a pop off the rail takes your fore/aft into a rotation
   S.crouch=0; takeoff(pop?'pop':'lip'); S.ground=false; S.railOut=!!pop; // a spin off the rail is named "... out" when it lands (39b)
   if(fall){S.vel.addScaledVector(tmp.set(Math.cos(yaw),0,-Math.sin(yaw)),Math.sign(S.railBal||1)*1.5); if(why)crash(why); return;}
+  // the drawn body keeps facing the way it slid and swings back in line over a moment (53_air_tricks trickStep), so a boardslide doesn't snap straight
+  if(Number.isFinite(qR.w)){const D=new THREE.Quaternion().copy(qR).multiply(qa.copy(S.qAir).invert()); if(D.w<0){D.x=-D.x;D.y=-D.y;D.z=-D.z;D.w=-D.w;} if(D.w<1-1e-6){S.railUnwQ=D; S.railUnwQ0=D.clone(); S.railUnwT=0; S.qAir.copy(qR);}}
   const deg=Math.round(Math.abs(R.rel)*180/Math.PI), kind=r.box?'Box ':'', len=Math.abs(R.t), pressed=(R.pressT||0)>Math.max(0.25,0.5*len)?((R.pressSide>0)===(deg!==180)?'Nose press':'Tail press'):'';
   const name=(R.onDeg?R.onDeg+' on ':'')+(R.ups.length?R.ups[0]+' to ':'')+railStance(deg,r.box,pressed);
   if(len>0.25){const nm=name+(r.kink?' through the kink':''), st=trickStyle({kind:'rail',name:nm,len,bal:R.balSum/Math.max(0.1,len),press:!!pressed});

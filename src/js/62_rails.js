@@ -21,7 +21,7 @@ function railWorld(o){const p=o.p, M=RAILM[p.kind|0], fx=Math.sin(o.rot), fz=Mat
   const m=new THREE.Matrix4().makeRotationY(o.rot).setPosition(o.x,y0,o.z).multiply(sh);
   const pts=pr.map(([z,y])=>new THREE.Vector3(0,y,z).applyMatrix4(m)); const cum=[0]; for(let i=1;i<pts.length;i++)cum.push(cum[i-1]+pts[i].distanceTo(pts[i-1]));
   o.rail={M:m,pts,cum,len:cum[cum.length-1],hw:M.hw,box:M.box,kink:(p.kind|0)===2||(p.kind|0)===6};}
-const _rt=new THREE.Vector3(),_rq2=new THREE.Vector3(),_rb=new THREE.Matrix4(),_rn=new THREE.Vector3(),_rx=new THREE.Vector3();
+const _rqC=new THREE.Quaternion(), _rt=new THREE.Vector3(),_rq2=new THREE.Vector3(),_rb=new THREE.Matrix4(),_rn=new THREE.Vector3(),_rx=new THREE.Vector3();
 function railAt(r,u,outP,outT){let i=1; while(i<r.cum.length-1&&r.cum[i]<u)i++; const a=r.pts[i-1],b=r.pts[i],f=(u-r.cum[i-1])/Math.max(1e-6,r.cum[i]-r.cum[i-1]);
   outP.copy(a).lerp(b,Math.min(1,Math.max(0,f))); outT.subVectors(b,a).normalize(); return i;}
 // lock onto a rail when your skis come down onto it (or you pop up onto it) while moving along it
@@ -32,9 +32,9 @@ function railTry(){ if(!ED.grid.size||S.crashed)return false; const l=ED.grid.ge
       const px=a.x+_rt.x*f, pz=a.z+_rt.z*f, py=a.y+_rt.y*f, lat=Math.hypot(S.pos.x-px,S.pos.z-pz);
       if(lat>r.hw+0.28*FEEL.railCatch)continue; const dy=S.pos.y-py; if(dy<-0.22||dy>0.3)continue; if(!S.ground&&S.vel.y>1.5)continue;
       _rt.normalize(); const va=S.vel.dot(_rt); if(Math.abs(va)<1.2)continue;
-      const dir=Math.sign(va), yaw=Math.atan2(_rt.x*dir,_rt.z*dir); let rel=S.psi-yaw; rel=Math.atan2(Math.sin(rel),Math.cos(rel)); rel=Math.round(rel/(Math.PI/2))*(Math.PI/2);
+      const dir=Math.sign(va), yaw=Math.atan2(_rt.x*dir,_rt.z*dir); let rel=S.psi-yaw; rel=Math.atan2(Math.sin(rel),Math.cos(rel)); const rel0=rel; rel=Math.round(rel/(Math.PI/2))*(Math.PI/2);
       const onDeg=!S.ground?Math.round(Math.abs(S.spin||0)/(Math.PI/2))*90:0; /* spun onto it: a 270 on (39b) */
-      S.rail={o,u:r.cum[i-1]+f*a.distanceTo(b),v:va,dir,rel,relS:rel,t:0,fromAir:!S.ground,onDeg:onDeg>=180?onDeg:0,ups:[],balSum:0,gPrev:!!input.grab}; S.railBal=(Math.random()-0.5)*0.3; S.railDrift=(Math.random()-0.5)*1.5;
+      S.rail={o,u:r.cum[i-1]+f*a.distanceTo(b),v:va,dir,rel,relS:rel0,t:0,q0:!S.ground&&Number.isFinite(S.qAir.w)?S.qAir.clone():groundQuat(new THREE.Quaternion()),fromAir:!S.ground,onDeg:onDeg>=180?onDeg:0,ups:[],balSum:0,gPrev:!!input.grab}; S.railBal=(Math.random()-0.5)*0.3; S.railDrift=(Math.random()-0.5)*1.5;
       S.ground=false; S.airT=0; S.yawRate=0; S.spin=0; S.flip=0; S.spinV=0; S.flipV=0; S.grab=null; S.grabAmt=0; S.crouchHeld=false; S.crouch=Math.min(S.crouch,0.3); S.landImp=(S.landImp||0)+Math.max(0,-S.vel.y)*0.6;
       flash(RAIL_NAMES[o.p.kind|0],'Lean A/D to balance · Grab to switch up · Space to pop off',900,'var(--accent)'); return true;}}
   return false;}
@@ -62,7 +62,9 @@ function railStep(dt){const R=S.rail, r=R.o.rail; R.t+=dt; const P=_rq2; const s
   const xx=tmp.crossVectors(_rn,fw); _rb.makeBasis(xx,_rn,fw); S.qAir.setFromRotationMatrix(_rb); S.qAir.multiply(qa.setFromAxisAngle(Zv,S.railBal*0.35));
   // presses: hold W for a nose press, S for a tail press; the skis bend and the body tips over the pressed end (a little grippier, a lot more style)
   {const pr=Math.abs(input.fore)>RAILF.press?Math.sign(input.fore):0; if(pr){R.pressT=(R.pressT||0)+dt; R.pressSide=pr;} R.pr=(R.pr||0)+((pr?input.fore:0)-(R.pr||0))*Math.min(1,dt*8);
-   const a=R.pr*FEEL.pressTilt; S.qAir.multiply(qa.setFromAxisAngle(Xv,a)); S.pos.y+=RAILF.half*Math.sin(Math.abs(a)); if(pr)R.v-=Math.sign(R.v)*RAILF.pressFric*g*dt;} // the pressed ski end rests on the rail, the other end lifts
+   const a=R.pr*FEEL.pressTilt; S.qAir.multiply(qa.setFromAxisAngle(Xv,a)); S.pos.y+=RAILF.half*Math.sin(Math.abs(a)); if(pr)R.v-=Math.sign(R.v)*RAILF.pressFric*g*dt;}
+  // landing on the rail from the air: the body settles onto it over a moment (Settings, Air tricks, railCatch) instead of snapping square in one frame
+  {const ct=typeof TRK!=='undefined'?TRK.railCatch:0.1; if(R.q0&&R.t<ct){const u=R.t/ct; _rqC.copy(S.qAir); S.qAir.slerpQuaternions(R.q0,_rqC,u*u*(3-2*u));} else R.q0=null;} // the pressed ski end rests on the rail, the other end lifts
   // on a down rail or box you stay over your feet (upright to gravity), not square to the steel: the body leans forward down the slope
   S.railLean=THREE.MathUtils.clamp(-_rt.y*Math.sign(R.v)*RAILF.downLean,0,0.8);
   // pop off the end or mid-rail: lean while popping to spin out
@@ -71,12 +73,15 @@ function railStep(dt){const R=S.rail, r=R.o.rail; R.t+=dt; const P=_rq2; const s
   if(input.crouch){S.crouch=Math.min(1,S.crouch+dt*3);R.cr=true;} else if(R.cr){R.cr=false; railOff(null,false,true);}
 }
 function railOff(why,fall,pop){const R=S.rail; if(!R)return; const r=R.o.rail; S.rail=null; S.railLean=0;
-  const yaw=Math.atan2(_rt.x*R.dir,_rt.z*R.dir); S.psi=yaw; // slide out: skis swing back in line with your travel
+  const yaw=Math.atan2(_rt.x*R.dir,_rt.z*R.dir), sw=Math.abs(R.relS??R.rel)>Math.PI/2?Math.PI:0; S.psi=yaw+sw; // slide out: skis come back in line with your travel (a switch slide stays switch)
+  const qR=_rqC.copy(S.qAir); // the pose on the rail, eased out of in the air below
   S.pos.y+=0.03; S.ground=true; S.wind=pop?S.lean*0.6:0;
   if(pop)S.vel.y+=3.2*FEEL.pop*(0.5+0.5*S.crouch);
   if(!pop){S.fore*=0.15; S.foreV=0;} // sliding off the end of a press is not a flip: only a pop off the rail takes your fore/aft into a rotation
   S.crouch=0; takeoff(pop?'pop':'lip'); S.ground=false; S.railOut=!!pop; // a spin off the rail is named "... out" when it lands (39b)
   if(fall){S.vel.addScaledVector(tmp.set(Math.cos(yaw),0,-Math.sin(yaw)),Math.sign(S.railBal||1)*1.5); if(why)crash(why); return;}
+  // the drawn body keeps facing the way it slid and swings back in line over a moment (53_air_tricks trickStep), so a boardslide doesn't snap straight
+  if(Number.isFinite(qR.w)){const D=new THREE.Quaternion().copy(qR).multiply(qa.copy(S.qAir).invert()); if(D.w<0){D.x=-D.x;D.y=-D.y;D.z=-D.z;D.w=-D.w;} if(D.w<1-1e-6){S.railUnwQ=D; S.railUnwQ0=D.clone(); S.railUnwT=0; S.qAir.copy(qR);}}
   const deg=Math.round(Math.abs(R.rel)*180/Math.PI), kind=r.box?'Box ':'', len=Math.abs(R.t), pressed=(R.pressT||0)>Math.max(0.25,0.5*len)?((R.pressSide>0)===(deg!==180)?'Nose press':'Tail press'):'';
   const name=(R.onDeg?R.onDeg+' on ':'')+(R.ups.length?R.ups[0]+' to ':'')+railStance(deg,r.box,pressed);
   if(len>0.25){const nm=name+(r.kink?' through the kink':''), st=trickStyle({kind:'rail',name:nm,len,bal:R.balSum/Math.max(0.1,len),press:!!pressed});

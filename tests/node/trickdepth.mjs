@@ -51,5 +51,13 @@ export default async G=>{const S=G.S,I=G.input,T=G.THREE,EV=globalThis.__EV; let
     const ride=(fn)=>{const n0=tricks.length, dt=1/240; for(let i=0;i<240*4&&(S.rail||i<2);i++){fn&&fn(i*dt); G.step(dt); G.upd(dt);} return tricks.slice(n0).find(d=>d.kind==='rail');};
     const rb=F.railBal; let ok1=onto(0,true); F.railBal=99; const t1=ride(t=>{I.grab=t>0.3&&t<0.35; I.crouch=t>0.5&&t<0.8;}); F.railBal=rb;
     say(ok1&&t1&&/ to /.test(t1.name)&&t1.ups===1&&S.railOut===true,`switch-up: "${t1?t1.name:'no rail trick'}" (${t1?t1.ups:0} switch-up), popped off for an "out" ${S.railOut}`);
-    const ok2=onto(1.5*Math.PI,false); const t2=ride(); say(ok2&&t2&&/^270 on /.test(t2.name),`spun onto the rail: "${t2?t2.name:'no rail trick'}"`);}
+    const ok2=onto(1.5*Math.PI,false); const t2=ride(); say(ok2&&t2&&/^270 on /.test(t2.name),`spun onto the rail: "${t2?t2.name:'no rail trick'}"`);
+    // 6. no snaps: the drawn body turns smoothly when you land on a rail a little off square and when you pop out of a boardslide
+    const jump=(fn,steps,from=0)=>{const q0=S.qAir.clone(); let mx=0, at=0; const dt=1/240; for(let i=0;i<steps;i++){fn&&fn(i*dt); G.step(dt); G.upd(dt); const d=q0.angleTo(S.qAir)*57.3; if(d>mx&&i>=from){mx=d; at=i;} q0.copy(S.qAir);} return {mx,at};};
+    const air0=()=>{reset(); S.pos.set(a.x+ux*0.6-0.0,a.y+0.15,a.z+uz*0.6); S.vel.set(ux*7,-1,uz*7); S.psi=Math.atan2(ux,uz)+0.4; S.ground=false; S.spin=0; S.airT=0.6; EV('groundQuat(S.qAir)');};
+    air0(); const c1=jump(null,60); say(c1.mx<6,`landing on the rail 23° off square: the body turns at most ${c1.mx.toFixed(1)}° in one step`);
+    onto(0,true); F.railBal=99; const p1=jump(t=>{I.grab=t>0.3&&t<0.35; I.crouch=t>0.5&&t<0.8; I.lean=0;},240*1.2,240*0.45); /* from after the switch-up hop (a quick hop on purpose) */ F.railBal=rb; I.grab=false; I.crouch=false;
+    onto(0,true); F.railBal=99; jump(t=>{I.grab=t>0.3&&t<0.35; I.lean=0;},240*0.6); for(let i=0;i<240*4&&S.rail;i++){G.step(1/240); G.upd(1/240);} let cr=false; for(let i=0;i<240*1.5;i++){G.step(1/240); G.upd(1/240); if(S.crashed)cr=true;} F.railBal=rb; I.grab=false;
+    say(!cr,`sliding off the end of a boardslide: ${cr?'crashed':'rides away'}`);
+    say(p1.mx<4,`popping out of a boardslide: the body turns at most ${p1.mx.toFixed(1)}° in one step (step ${p1.at})`);}
   console.log(ok?'PASS trick depth':'FAIL trick depth'); return ok;};
