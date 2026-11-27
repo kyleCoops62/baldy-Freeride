@@ -9,6 +9,7 @@
 # Nodes: Terminal (structure, hood, hut, snow), bullwheel (empty at wheel center) > bullwheel_mesh (spins on local Y).
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from bf_common import *
+import make_textures as MT   # node-baked materials (Blender shader nodes baked by Cycles)
 
 reset(7)
 WY, GAP = 3.45, 2.4                      # bullwheel height (= rope at loading height, game TERMH.chair), cable half-gap
@@ -18,8 +19,8 @@ HZ0, HZ1, HW = -3.5, 21.0, 3.5           # hood z extent, half-width
 HB, HT = 6.85 + DY, 9.7 + DY             # hood skirt bottom, crown top
 LEGS = (3.2, 9.6, 16.0)                  # leg (footing) positions along the line
 
-CONC = mat('Concrete', (0.6, 0.6, 0.58), 0.85, tex=tex_concrete(), tile=2.5)
-STEEL = mat('Steel', (0.32, 0.34, 0.37), 0.45, 0.8, tex=tex_metal_worn(color=(0.33, 0.35, 0.38)), tile=2.0)
+CONC = mat('Concrete', (0.6, 0.6, 0.58), 0.85, tex=MT.model_concrete(), tile=2.5)
+STEEL = mat('Steel', (0.32, 0.34, 0.37), 0.45, 0.8, tex=MT.model_metal(color=(0.33, 0.35, 0.38)), tile=2.0)
 YEL = mat('SafetyYellow', (0.85, 0.62, 0.05), 0.5)
 DARK = mat('DarkSteel', (0.06, 0.065, 0.07), 0.5, 0.7)
 HOOD = mat('HoodPaint', (0.05, 0.22, 0.36), 0.28, 0.35, coat=0.6)
@@ -27,14 +28,14 @@ SKIRT = mat('HoodSkirt', (0.72, 0.74, 0.76), 0.35, 0.8)
 GLASS = mat('Glass', (0.035, 0.06, 0.085), 0.04, 0.0, alpha=0.82, coat=1.0)
 RUBBER = mat('Rubber', (0.025, 0.025, 0.025), 0.9)
 ROPE = mat('Rope', (0.12, 0.12, 0.12), 0.5, 0.8)
-WOOD = mat('Timber', (0.35, 0.22, 0.12), 0.75, tex=tex_wood_siding(), tile=1.6)
+WOOD = mat('Timber', (0.35, 0.22, 0.12), 0.75, tex=MT.model_wood(), tile=1.6)
 TRIMW = mat('TimberTrim', (0.16, 0.10, 0.06), 0.7)
-STONE = mat('Stone', (0.45, 0.43, 0.4), 0.85, tex=tex_stone(), tile=2.2)
+STONE = mat('Stone', (0.45, 0.43, 0.4), 0.85, tex=MT.model_stone(), tile=2.2)
 ROOF = mat('RoofMetal', (0.11, 0.12, 0.13), 0.38, 0.7)
 FRAME = mat('WindowFrame', (0.86, 0.84, 0.78), 0.5)
 DOOR = mat('DoorPaint', (0.45, 0.08, 0.05), 0.45)
 LAMP = mat('Lamp', (1.0, 0.85, 0.6), 0.3, emit=(1.0, 0.8, 0.5))
-SNOW = mat('Snow', (0.95, 0.96, 1.0), 0.6, tex=tex_snow(), tile=3.0)
+SNOW = mat('Snow', (0.95, 0.96, 1.0), 0.6, tex=MT.model_snow(), tile=3.0)
 
 T = []          # Terminal node parts
 W = []          # bullwheel_mesh parts (built around world center, re-pivoted on export)

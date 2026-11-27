@@ -33,7 +33,7 @@ south faces.
 - [ ] Town roofs (standing-seam metal, asphalt shingle, cedar shake)
 - [ ] Roads + sidewalks (plowed asphalt, packed snow)
 - [x] Lift tower + chair (concrete footing, painted steel, grating): Blender wear maps tex/m_*.webp + mn_*.jpg (paint chips and rust run-off, galvanised spangle and scratches, board-formed concrete, vinyl seat grain), laid on in model space (50f_detail_mats). The meshes are still the older ones.
-- [ ] Lift terminals (drive + gondola) and the wagon car (rebake from node materials)
+- [x] Lift terminals (drive + gondola) and the wagon car (rebake from node materials: MT.model_* in make_textures.py)
 - [x] Park rails + boxes (HDPE top, painted steel, legs): same wear maps; box tops get ski-edge scratches along the box (m_hdpe).
 
 ## Objects (each its own movable entity in the editor, F4)

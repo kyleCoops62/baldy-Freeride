@@ -9,6 +9,7 @@
 # on the real surface with ray casts (seams, lights, handles, mirrors, wipers, rack).
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from bf_common import *
+import make_textures as MT   # node-baked materials (Blender shader nodes baked by Cycles)
 from mathutils.bvhtree import BVHTree
 
 reset(31)
@@ -29,9 +30,9 @@ AMBER = mat('Amber', (0.9, 0.45, 0.05), 0.15)
 PLATE = mat('Plate', (0.86, 0.86, 0.82), 0.5)
 RACK = mat('Rack', (0.07, 0.07, 0.08), 0.4, 0.6)
 SKIBOX = mat('SkiBox', (0.12, 0.13, 0.14), 0.22, 0.1, coat=0.5)
-FABRIC = mat('Interior', (0.1, 0.1, 0.11), 0.95, tex=tex_fabric(), tile=0.35)
+FABRIC = mat('Interior', (0.1, 0.1, 0.11), 0.95, tex=MT.model_fabric(), tile=0.35)
 DASH = mat('Dash', (0.05, 0.05, 0.055), 0.6)
-RUBBER = mat('Tire', (0.03, 0.03, 0.03), 0.9, tex=tex_tread(), tile=1.0); RUBBER['own_uv'] = 1
+RUBBER = mat('Tire', (0.03, 0.03, 0.03), 0.9, tex=MT.model_tread(), tile=1.0); RUBBER['own_uv'] = 1
 ALLOY = mat('Alloy', (0.62, 0.63, 0.65), 0.28, 1.0)
 BRAKE = mat('BrakeDisc', (0.3, 0.29, 0.28), 0.45, 0.9)
 
