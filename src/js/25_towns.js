@@ -97,7 +97,7 @@ function rdAt(x,z){ if(!RD.segs.length)return 0; const l=RD.grid.get(Math.floor(
   let best=1e9, bh=0; for(const S of l){const dx=S.bx-S.ax,dz=S.bz-S.az,L=dx*dx+dz*dz||1,t=Math.max(0,Math.min(1,((x-S.ax)*dx+(z-S.az)*dz)/L)),e=Math.hypot(S.ax+dx*t-x,S.az+dz*t-z)-S.hw; if(e<best){best=e; bh=S.ha+(S.hb-S.ha)*t;}}
   if(best>=RD.edge)return 0; RD.h=bh; if(best<=0)return 1; const u=1-best/RD.edge; return u*u*(3-2*u);}
 // ----- town look: every number is a setting (Settings > Towns); roof changes rebuild the town tiles, wall look changes are live -----
-const TOWN_DEF={pitchMin:27,pitchMax:38,maxRise:5.5,eave:0.6,housePitched:1,wallTex:1,wallBump:1,texScale:1,stoneBase:0.45,buildMs:0.75,doors:1,signs:1,chimney:0.6,deck:0.45,deckDepth:2.4,deckLen:7,baluster:0.4,wingMinArea:6,wingFill:0.55,wingOut:0.1,wingSplit:3,wingThin:1.0,garage:0.55,eaveHouse:0.9,seams:1,metalShare:0.35,glow:1.2,glowLit:0.55,corners:1,driveBank:0.5,roadTex:1,roadBump:1,bankBump:1,roofSnow:1}; // buildMs: least time a tile build gets each frame
+const TOWN_DEF={baseStone:11,pitchMin:27,pitchMax:38,maxRise:5.5,eave:0.6,housePitched:1,wallTex:1,wallBump:1,texScale:1,stoneBase:0.45,buildMs:0.75,doors:1,signs:1,chimney:0.6,deck:0.45,deckDepth:2.4,deckLen:7,baluster:0.4,wingMinArea:6,wingFill:0.55,wingOut:0.1,wingSplit:3,wingThin:1.0,garage:0.55,eaveHouse:0.9,seams:1,metalShare:0.35,glow:1.2,glowLit:0.55,corners:1,driveBank:0.5,roadTex:1,roadBump:1,bankBump:1,roofSnow:1}; // buildMs: least time a tile build gets each frame
 const TOWN=Object.assign({},TOWN_DEF); try{Object.assign(TOWN,JSON.parse(localStorage.getItem('baldy.town')||'{}'));}catch(e){}
 function saveTown(){try{localStorage.setItem('baldy.town',JSON.stringify(TOWN));}catch(e){}}
 function townRebuild(){ TT.rbT=performance.now()+400;} // settings slider: rebuild once it stops moving
@@ -105,7 +105,7 @@ function townRebuildNow(){ if(!TT.ready)return; for(const B of TT.bld)B.rp=B.wl=
 // roof plans cost ~0.15 ms a building, so spare frame time works through them nearest first; a tile only plans what's still missing
 function townPlanIdle(cx,cz){ if(!TT.rpo){const d=new Float64Array(TT.bld.length), ix=new Uint32Array(TT.bld.length); TT.bld.forEach((B,i)=>{d[i]=(B.cx-cx)**2+(B.cz-cz)**2; ix[i]=i;}); ix.sort((a,b)=>d[a]-d[b]); TT.rpo=Array.from(ix,i=>TT.bld[i]); TT.rpi=0;}
   while(TT.rpi<TT.rpo.length&&streamLeft()>0)roofPlan(TT.rpo[TT.rpi++]);}
-function townLive(){ const U=TT.wallU; if(!U)return; U.wTex.value=TOWN.wallTex; U.wBump.value=TOWN.wallBump; U.wScl.value=TOWN.texScale; U.wGlow.value=TOWN.glow; U.wLit.value=TOWN.glowLit; if(TT.roofU){TT.roofU.rSeam.value=TOWN.seams; TT.roofU.rGlow.value=TOWN.glow; TT.roofU.rSnow.value=TOWN.roofSnow;} if(TT.roadU){TT.roadU.rTex.value=TOWN.roadTex; TT.roadU.rBump.value=TOWN.roadBump; TT.roadU.bBump.value=TOWN.bankBump;}}
+function townLive(){ const U=TT.wallU; if(!U)return; U.wBaseL.value=TOWN.baseStone; U.wTex.value=TOWN.wallTex; U.wBump.value=TOWN.wallBump; U.wScl.value=TOWN.texScale; U.wGlow.value=TOWN.glow; U.wLit.value=TOWN.glowLit; if(TT.roofU){TT.roofU.rSeam.value=TOWN.seams; TT.roofU.rGlow.value=TOWN.glow; TT.roofU.rSnow.value=TOWN.roofSnow;} if(TT.roadU){TT.roadU.rTex.value=TOWN.roadTex; TT.roadU.rBump.value=TOWN.roadBump; TT.roadU.bBump.value=TOWN.bankBump;}}
 // wall materials: CC0 photo scans from ambientCG (tools/world/make_walltex.py packs them into tex/town_wall_*.webp, one layer each).
 // s = tile size in metres [along the wall, up]; m = mean colour of the photo (sRGB, used before the texture arrives and with photo
 // walls switched off); t = stain/paint tints, multipliers on the photo (the stucco layer is neutral, its tints are paint colours)
@@ -117,8 +117,13 @@ const WALLMAT=[
   {n:'stucco',s:[3,1.5],m:[0.86,0.86,0.86],t:[[1.02,0.94,0.78],[0.8,0.68,0.52],[0.76,0.74,0.7],[1.12,1.1,1.06],[0.7,0.76,0.62],[0.86,0.6,0.44]]},
   {n:'brick',s:[1.4,1.4],m:[0.57,0.4,0.33],t:[[1,1,1],[0.86,0.88,0.92]]},
   {n:'fieldstone',s:[1.8,1.8],m:[0.46,0.41,0.33],t:[[1,1,1],[0.84,0.86,0.92]]},
-  {n:'corrugated metal',s:[1.2,1.2],m:[0.52,0.53,0.54],t:[[1,1,1],[0.7,0.7,0.74],[0.62,0.38,0.24]]}];
-const WL={dark:0,cedar:1,grey:2,barn:3,stucco:4,brick:5,stone:6,metal:7};
+  {n:'corrugated metal',s:[1.2,1.2],m:[0.52,0.53,0.54],t:[[1,1,1],[0.7,0.7,0.74],[0.62,0.38,0.24]]},
+  // v62 local materials baked in Blender (tools/blender/make_textures.py townwalls -> layers 8-11 of the same arrays)
+  {n:'round logs',s:[2.4,2.4],m:[0.48,0.357,0.247],t:[[1,1,1],[0.82,0.78,0.76],[1.12,1.04,0.92],[0.7,0.62,0.56]]},
+  {n:'board and batten',s:[2.4,2.4],m:[0.324,0.237,0.172],t:[[1,1,1],[0.62,0.6,0.62],[1.35,1.2,1.0],[1.6,1.55,1.5],[0.95,0.55,0.45]]},
+  {n:'cedar shingles',s:[2.0,2.0],m:[0.443,0.343,0.254],t:[[1,1,1],[0.9,0.94,1.02],[1.15,1.0,0.85]]},
+  {n:'ledgestone',s:[2.0,2.0],m:[0.353,0.335,0.309],t:[[1,1,1],[1.12,1.06,0.98]]}];
+const WL={dark:0,cedar:1,grey:2,barn:3,stucco:4,brick:5,stone:6,metal:7,logs:8,batten:9,shingle:10,ledge:11};
 const RES_T=new Set(['house','detached','semidetached_house','residential','garage','garages','shed','barn','church','apartments','townhouse','condominium','dormitory','static_caravan','farm_auxiliary','ger','cabin','hut','bungalow','terrace']);
 const COM_T=new Set(['commercial','retail','hotel','office','industrial','school','hangar','hospital','service','grandstand','greenhouse','roof','warehouse','supermarket','civic','public']);
 // downtown cores (main-street blocks, metres from each town's start point): unlabelled buildings there keep flat roofs unless the photo sees a pitch
@@ -132,10 +137,10 @@ function wallLook(B){ if(B.wl)return B.wl; const h=k=>hashU(B.id,k), LM=B.lm, t=
   if(LM&&LM.m!==undefined){ L=LM.m; const c=new THREE.Color(LM.wall), m=new THREE.Color().setRGB(...WALLMAT[L].m,THREE.SRGBColorSpace); // tint toward the landmark's photo colour, kept within reach of the texture
     tint=[c.r/m.r,c.g/m.g,c.b/m.b].map(v=>Math.min(2.2,Math.max(0.35,v))); base=LM.base||0;}
   else { const r=h(1), pick=(W)=>{let s=0; for(const [l,w] of W){s+=w; if(r<s)return l;} return W[W.length-1][0];};
-    L= shed?pick([[WL.barn,0.4],[WL.metal,0.35],[WL.grey,0.25]])
-      : shop?pick([[WL.dark,0.24],[WL.stucco,0.24],[WL.brick,0.16],[WL.cedar,0.14],[WL.stone,0.08],[WL.metal,0.06],[WL.barn,0.08]])
-      : pick([[WL.dark,0.3],[WL.cedar,0.2],[WL.grey,0.14],[WL.barn,0.12],[WL.stucco,0.18],[WL.metal,0.03],[WL.stone,0.03]]);
-    if(!shed&&L!==WL.stone&&L!==WL.brick&&L!==WL.metal&&h(2)<TOWN.stoneBase)base=0.7+0.9*h(3); } // mountain-town fieldstone base
+    L= shed?pick([[WL.barn,0.3],[WL.batten,0.25],[WL.metal,0.3],[WL.grey,0.15]])
+      : shop?pick([[WL.dark,0.2],[WL.stucco,0.22],[WL.brick,0.14],[WL.cedar,0.12],[WL.ledge,0.08],[WL.stone,0.04],[WL.metal,0.06],[WL.barn,0.06],[WL.logs,0.08]])
+      : pick([[WL.dark,0.2],[WL.cedar,0.14],[WL.grey,0.08],[WL.barn,0.08],[WL.stucco,0.14],[WL.logs,0.14],[WL.batten,0.12],[WL.shingle,0.05],[WL.metal,0.02],[WL.ledge,0.03]]);
+    if(!shed&&L!==WL.stone&&L!==WL.ledge&&L!==WL.brick&&L!==WL.metal&&h(2)<TOWN.stoneBase)base=0.7+0.9*h(3); } // mountain-town fieldstone base
   if(!tint){const T=WALLMAT[L].t; tint=T[Math.floor(h(4)*T.length)];}
   let win=LM?LM.win:shed?0:shop?7+Math.floor(h(5)*2):1+Math.floor(h(6)*6);
   // v58 (Kyle "make the buildings look unique"): an architectural style per building, seeded from its id (stable between sessions):
@@ -145,8 +150,8 @@ function wallLook(B){ if(B.wl)return B.wl; const h=k=>hashU(B.id,k), LM=B.lm, t=
   const V=TOWNS.village; if(!V.c)V.c=lonlat(V.ll[0],V.ll[1]); const nearV=Math.hypot(B.cx-V.c[0],B.cz-V.c[1])<520, core=townCore(B.cx,B.cz);
   const arch=LM||shed?'plain':nearV?'tyrol':shop&&core?'western':h(41)<0.18?'modern':h(41)<0.42?'cottage':'mountain';
   if(arch==='tyrol'){L=WL.stucco; tint=WALLMAT[L].t[0]; if(h(2)<0.55)base=0.6+0.6*h(3);}
-  if(arch==='modern'){L=h(42)<0.5?WL.dark:WL.metal; base=0; if(!LM)win=2+Math.floor(h(43)*2);}
-  if(arch==='cottage'&&!shop){L=h(44)<0.6?WL.cedar:WL.barn; const C2=[[1.25,0.7,0.62],[0.75,0.95,1.2],[1.3,1.15,0.7],[0.8,1.05,0.8],[1.1,1.1,1.1]]; tint=C2[Math.floor(h(45)*C2.length)];}
+  if(arch==='modern'){L=h(42)<0.4?WL.dark:h(42)<0.7?WL.metal:WL.batten; if(L===WL.batten)tint=WALLMAT[L].t[1]; base=0; if(!LM)win=2+Math.floor(h(43)*2);}
+  if(arch==='cottage'&&!shop){L=h(44)<0.4?WL.shingle:h(44)<0.75?WL.cedar:WL.barn; const C2=[[1.25,0.7,0.62],[0.75,0.95,1.2],[1.3,1.15,0.7],[0.8,1.05,0.8],[1.1,1.1,1.1]]; tint=C2[Math.floor(h(45)*C2.length)];}
   const pal=k=>k[Math.floor(h(46)*k.length)], TRIMS={tyrol:[0x3b2616,0x4a2e1a,0x2e1f14], western:[0xe8e0cc,0x6b2418,0x22323f,0x2f4a2e,0xc9a24a], modern:[0x1a1a1a,0x2a2a2a,0x4b4b4b],
     cottage:[0xf2efe6,0xeae4d4,0xffffff], mountain:[0xe2dccd,0x3a2c20,0x5a3a24,0x2f3a2c,0x1f2a33], plain:[0xd8d2c4]};
   const trim=pal(TRIMS[arch]||TRIMS.plain), shut=arch==='tyrol'?[0x2e5a34,0x8a2a22,0x3b2616,0x2c4a6e][Math.floor(h(47)*4)]:arch==='cottage'&&h(48)<0.5?[0x2f4a2e,0x22323f,0x7a2a20][Math.floor(h(49)*3)]:arch==='mountain'&&h(48)<0.15?0x3a2c20:0;
@@ -163,7 +168,7 @@ function townMats(){
   // wall coordinate (u = metres along the wall, v = metres up), photo normal + roughness, procedural windows on top (w = style)
   const L=WALLMAT.length, mA=new Uint8Array(L*4), mN=new Uint8Array(L*4);
   WALLMAT.forEach((M,i)=>{for(let c=0;c<3;c++)mA[i*4+c]=Math.round(M.m[c]*255); mA[i*4+3]=255; mN.set([128,128,170,255],i*4);});
-  const U={wHs:{value:WIN_HS.map(h=>new THREE.Vector3(...h))}, wAlb:{value:wallArray(mA,1,L,true)}, wNrm:{value:wallArray(mN,1,L,false)}, wSz:{value:WALLMAT.map(M=>new THREE.Vector2(...M.s))},
+  const U={wBaseL:{value:TOWN.baseStone}, wHs:{value:WIN_HS.map(h=>new THREE.Vector3(...h))}, wAlb:{value:wallArray(mA,1,L,true)}, wNrm:{value:wallArray(mN,1,L,false)}, wSz:{value:WALLMAT.map(M=>new THREE.Vector2(...M.s))},
     wMean:{value:WALLMAT.map(M=>new THREE.Color().setRGB(...M.m,THREE.SRGBColorSpace))}, wTex:{value:TOWN.wallTex}, wBump:{value:TOWN.wallBump}, wScl:{value:TOWN.texScale}, wGlow:{value:TOWN.glow}, wLit:{value:TOWN.glowLit}, tNight:TT.night};
   TT.wallU=U; wallArrayLoad('tex/town_wall_albedo.webp',true,U.wAlb); wallArrayLoad('tex/town_wall_nrm.webp',false,U.wNrm);
   const wall=new THREE.MeshStandardMaterial({vertexColors:true,roughness:0.85,metalness:0,envMapIntensity:0.5});
@@ -171,11 +176,11 @@ function townMats(){
     sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute vec3 wuv; attribute vec2 wmt; varying vec3 vWuv; varying vec2 vWmt; varying vec3 vTw;')
       .replace('#include <begin_vertex>','#include <begin_vertex>\nvWuv=wuv; vWmt=wmt; vTw=vec3(-objectNormal.z,0.0,objectNormal.x);');
     sh.fragmentShader=sh.fragmentShader.replace('#include <common>',`#include <common>
-uniform highp sampler2DArray wAlb; uniform highp sampler2DArray wNrm; uniform vec3 wHs[16]; uniform vec2 wSz[${L}]; uniform vec3 wMean[${L}]; uniform float wTex, wBump, wScl, wGlow, wLit, tNight;
+uniform highp sampler2DArray wAlb; uniform highp sampler2DArray wNrm; uniform vec3 wHs[16]; uniform vec2 wSz[${L}]; uniform vec3 wMean[${L}]; uniform float wBaseL; uniform float wTex, wBump, wScl, wGlow, wLit, tNight;
 varying vec3 vWuv; varying vec2 vWmt; varying vec3 vTw;`)
       .replace('#include <color_fragment>',`#include <color_fragment>
         // photo material: the stone base band (vWmt.y m tall) switches to fieldstone; vertex colour = stain/paint tint
-        float cbd=step(31.5,vWmt.x), isBase=step(vWuv.y,vWmt.y); float lay=mix(vWmt.x-32.0*cbd,6.0,isBase); int li=int(lay+0.5);
+        float cbd=step(31.5,vWmt.x), isBase=step(vWuv.y,vWmt.y); float lay=mix(vWmt.x-32.0*cbd,wBaseL,isBase); int li=int(lay+0.5);
         vec2 wsz=wSz[li]*wScl; vec2 wt=vec2(vWuv.x/wsz.x,-vWuv.y/wsz.y);
         vec3 alb=texture(wAlb,vec3(wt,lay)).rgb; vec4 wnr=texture(wNrm,vec3(wt,lay));
         vec3 wNt=vec3(wnr.xy*2.0-1.0,0.0); wNt.z=sqrt(max(0.05,1.0-dot(wNt.xy,wNt.xy))); float wRgh=wnr.z;
