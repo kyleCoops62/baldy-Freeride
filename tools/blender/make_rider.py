@@ -598,19 +598,20 @@ def tuck_under(o, y0, y1, d, body=None, keep=0.003):
 
 
 def separate(outer, inner, gap):
-    """push `outer` clear of `inner` by gap where it is closer. The pushes are spread to the neighbouring vertices (each keeps at least its own),
-    so a vertex that dips toward a lump in the layer under it moves out with its neighbours instead of leaving a spike in the cloth"""
+    """push `outer` clear of `inner` by gap where it is closer, straight out from the hip axis. The pushes are spread to the neighbouring
+    vertices (each keeps at least its own), so a vertex that dips toward a lump in the layer under it moves out with its neighbours.
+    The clearance is measured along that same horizontal ray to the outermost surface of `inner` (it used to push along the normal of
+    the nearest point of the crumpled pants, which pointed every which way, so neighbours moved apart and tore spikes in the tail)."""
     from mathutils.bvhtree import BVHTree
     dg = bpy.context.evaluated_depsgraph_get(); tree = BVHTree.FromObject(inner, dg)
     me = outer.data; nv = len(me.vertices); req = [None] * nv; n = 0
     for v in me.vertices:
         if v.co.y > 1.08: continue
-        loc, nrm, idx, dist = tree.find_nearest(v.co)
-        if loc is None: continue
-        out = V((loc.x, 0, loc.z + 0.02))   # outward from the hip axis: the pants' folded-in waistband faces inward, and a vertex nearest it
-        if nrm.dot(out) < 0: nrm = -nrm      # was being pulled inside, leaving dents in the jacket at the waist
-        d = (v.co - loc).dot(nrm)
-        if d < gap: req[v.index] = nrm * (gap - d); n += 1
+        r = V((v.co.x, 0, v.co.z + 0.02)); rl = r.length
+        if rl < 1e-4: continue
+        r /= rl; ax = V((0, v.co.y, -0.02)); hit = tree.ray_cast(ax + r * 0.6, -r, 0.6)[0]
+        need = 0.0 if hit is None else (hit - ax).dot(r) + gap - rl            # clearance along the ray
+        if need > 0: req[v.index] = r * need; n += 1
     nb = [[] for _ in range(nv)]
     for e in me.edges:
         a_, b_ = e.vertices; nb[a_].append(b_); nb[b_].append(a_)
@@ -1285,7 +1286,7 @@ def build(previews=True):
     ey = eyes(); gear = make_gear(b)
     arm = build_rig(); skin_auto(b, arm); clamp_body_weights(b)
     add_hem_bones(arm)
-    separate(jk, pa, 0.018)   # the jacket tail sits a clear layer outside the pants, so skinning can't push the pants through it
+    separate(jk, pa, 0.03)   # the jacket tail sits a clear layer outside the pants, so skinning can't push the pants through it
     garment_weights(pa, b, 'pants'); garment_weights(jk, b, 'jacket', under=pa)
     # at the back the tail hangs over the seat from the chains while the thigh bones swing the seat out: there the pants under it follow
     # the jacket right down to its hem, or the seat showed through as a dark patch above the hem when standing
