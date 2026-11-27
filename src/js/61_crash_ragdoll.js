@@ -31,6 +31,9 @@ function crashStart(why){const C=CB, sp=S.vel.length(), air=!S.ground||(S.airT||
   if(air&&Number.isFinite(S.qAir.w))C.q.copy(S.qAir); else groundQuat(C.q,0); C.q.normalize();
   C.v.copy(S.vel); if(!cbOk(C.v))C.v.set(0,0,0); if(C.v.length()>70)C.v.setLength(70);
   C.p.set(0,CB_COM,0).applyQuaternion(C.q).add(S.pos); C.w.set(0,0,0);
+  // v38b: start clear of the snow. A landing that goes wrong mid-flip has the body's head, hands or ski tips under the snow at the first step;
+  // the contact springs then fired it out at up to 70 m/s (you flew 150 m up). Lift it so its deepest point is 2 cm in, the way the body sat
+  {let deep=0; for(const P of CB_PTS){const r=_cbR.set(P[0],P[1],P[2]).applyQuaternion(C.q), d=H(C.p.x+r.x,C.p.z+r.z)-(C.p.y+r.y); if(d>deep)deep=d;} if(deep>0.02)C.p.y+=deep-0.02;}
   // the spin and flip you crashed with: from how the air orientation turned over the last physics step
   if(air&&typeof PHYS!=='undefined'&&PHYS.has){_cbQ.copy(S.qAir).multiply(_cbQi.copy(PHYS.qP).invert()); if(_cbQ.w<0){_cbQ.x=-_cbQ.x;_cbQ.y=-_cbQ.y;_cbQ.z=-_cbQ.z;_cbQ.w=-_cbQ.w;}
     const ang=2*Math.acos(Math.min(1,_cbQ.w)), s=Math.sqrt(Math.max(0,1-_cbQ.w*_cbQ.w)); if(ang<0.6&&s>1e-6)C.w.set(_cbQ.x/s,_cbQ.y/s,_cbQ.z/s).multiplyScalar(ang/h*0.85);}
@@ -83,7 +86,11 @@ function crashStep(h){const C=CB; if(!C.on){crashStart(C.why||'');} C.pP.copy(C.
   if(water){F.addScaledVector(C.v,-3*m); F.y+=0.8*m*g;}
   F.addScaledVector(C.v,-0.3*C.v.length());
   // integrate (semi-implicit): linear, then angular in the body frame (Euler's equations), then the orientation
-  C.v.addScaledVector(F,h/m); if(C.v.length()>80)C.v.setLength(80); C.p.addScaledVector(C.v,h);
+  const vn0=C.v.dot(n); C.v.addScaledVector(F,h/m); if(C.v.length()>80)C.v.setLength(80);
+  // snow gives back little: the body comes off the snow at no more than 35% of the speed it hit with, plus 2.5 m/s from a roll or a push (the springs on
+  // a deep point can otherwise fling it, v38b)
+  if(touch){const vn1=C.v.dot(n), cap=Math.max(0,-vn0)*0.35+2.5; if(vn1>Math.max(cap,vn0))C.v.addScaledVector(n,Math.max(cap,vn0)-vn1);}
+  C.p.addScaledVector(C.v,h);
   _cbQi.copy(C.q).invert(); const tb=T.applyQuaternion(_cbQi), wb=_cbW.copy(C.w).applyQuaternion(_cbQi), I=CB_I;
   const Lx=I[0]*wb.x, Ly=I[1]*wb.y, Lz=I[2]*wb.z; // gyroscopic term w x (I w)
   wb.x+=h*(tb.x-(wb.y*Lz-wb.z*Ly))/I[0]; wb.y+=h*(tb.y-(wb.z*Lx-wb.x*Lz))/I[1]; wb.z+=h*(tb.z-(wb.x*Ly-wb.y*Lx))/I[2];

@@ -277,7 +277,7 @@ EDITOR (F4 or menu): place cliffs, kickers, hills, rocks and trees; click any on
 - state/config: ED_TYPES, ED, EDK
 - functions: edLocal, kickAutoRun, edDims, edObjH, edRegrid, edSculptAt, editH, edCover, edDisposeMesh, edBuildMesh
 
-## 61_crash_ragdoll.js (133 lines)
+## 61_crash_ragdoll.js (140 lines)
 crashes: a real rigid-body wipeout (v31)
 - state/config: CRASH_DEF, CRASH, CB, CB_COM, CB_I, CB_PTS, CB_FOLD
 - saved settings: baldy.crash

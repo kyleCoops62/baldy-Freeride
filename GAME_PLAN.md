@@ -268,6 +268,11 @@ v12: no edge catch, easier flips (flipUp 5.4), cliff zones red fill on maps. M1 
 - Skiers stop for a breather at the side of the run, others pull up beside them into little groups, then they push off; on the easier runs they hop rollers.
 - Settings > Wildlife and town (ravens, flushing, deer herds, walkers, sound) and People on the mountain (stops, hops). About 0.06 to 0.16 ms a frame.
 
+## v38b (2026-11-27) second pass: crash fling fix
+- Found by a new scripted play-test (tests/node/playtest.mjs): a landing that turned into a wipeout halfway through a flip threw the rider about 150 m into the air at 119 mph.
+- Cause: the crash body started from the air orientation, so upside down its head and hands were deep in the snow; the contact springs fired it out.
+- Fix: the body starts just touching the snow, and the snow can only push it back out at a fraction of the speed it hit with. Crashes otherwise look the same (crash test unchanged).
+
 ## Weak list (fix as we go; each ship clears some)
 - (improved v33c) heli map close-up: whole screen gets map in ~0.5 s, fully sharp ~1.5 s with the bake worker (~2.7 s without; now bound by heights + layers on the main thread, which need the world data). Unknown whether the live page allows a Blob worker (falls back to the main thread). Not seen in a real browser; dissolve and depth-bias swaps untested on a GPU; 90 cached tiles is ~170 MB of GPU memory
 - v29: the landing assist's own tuck/open (S.shS/S.shF) changes the rotation rate but the drawn body doesn't show it yet (pose work, air trick animation thread). Rates not felt in a browser yet. v31: a tucked backflip that can't make the double stops on the single and floats open for the rest of the air (M kicker: done at 58% of the air); an M tucked 1080 held to touchdown is still 44° short 0.12 s out (at the physical limit).
