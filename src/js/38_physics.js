@@ -33,7 +33,7 @@ function step(dt){
     if(fOn){S.flipHold=(S.flipHold||0)+dt; S.flipIdle=0;} else if(S.ground&&(S.flipIdle=(S.flipIdle||0)+dt)>0.4)S.flipHold=0; }
   // tap Space again in the air to pull your knees up: you spin a bit faster and grabs come easily
   {const press=input.crouch&&!S.spacePrev; S.spacePrev=input.crouch; if(press&&!S.ground)S.airTuck=true; if(!input.crouch||S.ground)S.airTuck=false;}
-  if(input.crouch){S.crouch=Math.min(1,S.crouch+dt*(S.airTuck?6:2.2*simF('body')));S.crouchHeld=true;S.holdT=(S.holdT||0)+dt;}
+  if(input.crouch){S.crouch=Math.min(1,S.crouch+dt*(S.airTuck?6:2.2));S.crouchHeld=true;S.holdT=(S.holdT||0)+dt;}
   else {
     const pipeWall=S.ground&&S.pipeZ&&S.pipeZ.ang>0.12; // on a pipe transition letting go of Space is a pump (63_superpipe_ride), not an ollie into the wall
     if(S.crouchHeld&&!pipeWall&&(S.ground||(S.lipTO&&S.airT<0.1))&&!S.crashed&&(S.holdT||0)<FEEL.popHoldMax){ // a pop just after the lip still counts (late pop); on a lip, leaning into a spin no longer adds height (spun airs overshot the landing by ~1 m)

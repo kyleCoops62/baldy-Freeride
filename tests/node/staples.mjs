@@ -3,7 +3,7 @@
 // only) must land a 360, a medium hold (into the air) a 720 where the air allows it, and only a long hold anything else (540 switch,
 // 900, 1080); a short back hold lands one backflip, a long one may go further. Every case has to land (no crash).
 //   MAP=test node --max-old-space-size=8000 tests/node/run.mjs tests/node/staples.mjs     env KICK=L,XL
-export default async G=>{G.FEEL.holdRot=0; /* v66: these check the old freeride-staples assist; tests/node/holdrot.mjs checks hold to rotate */const S=G.S,I=G.input,res=[]; G.start('park'); globalThis.__hold=true; let why=''; G.BUS.on('crash',e=>why=e.why);
+export default async G=>{G.FEEL.holdRot=0; globalThis.__EV("SIM").pace=0; /* v66: these check the old freeride-staples assist; tests/node/holdrot.mjs checks hold to rotate */const S=G.S,I=G.input,res=[]; G.start('park'); globalThis.__hold=true; let why=''; G.BUS.on('crash',e=>why=e.why);
  const only=(process.env.KICK||'').split(',').filter(Boolean);
  const CASES={spinShort:{spin:0.3},spinMid:{spin:0.85},spinLong:{spin:2.5},flipShort:{flip:0.3},flipLong:{flip:2.5}};
  const ks=G.ED.objs.filter(o=>o.t==='kicker'&&(!only.length||only.some(n=>o.name.endsWith(n))));
