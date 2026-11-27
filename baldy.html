@@ -1424,7 +1424,8 @@ function dollarStarts(){ if(!WLD.on)return; const top=LIFTS.find(l=>l.n==='Dolla
   // big line: start 80 m above the top table, on the line itself (it runs NE down to the lodge), facing down it
   const [jx,jz]=lonlat(DL.big.pts[0][1],DL.big.pts[0][0]), [kx,kz]=lonlat(DL.big.pts[2][1],DL.big.pts[2][0]), l=Math.hypot(kx-jx,kz-jz), ux=(kx-jx)/l, uz=(kz-jz)/l;
   starts.dollarPark=[jx-ux*80,jz-uz*80]; DL.lineDir=[ux,uz];
-  if(hd){const q=hd.p[hd.p.length-1]; const [x,z]=lonlat(q[1],q[0]); starts.halfDollar=[x+4,z+4];}
+  // Half Dollar: below the top station's flat deck and its bank, on the beginner slope itself (v39b: the start sat on the deck, where you stood still until you poled)
+  if(hd){const q=hd.p[hd.p.length-1]; const [x,z]=lonlat(q[1],q[0]), [dx,dz]=dlDown(x,z,30); starts.halfDollar=[x+dx*32,z+dz*32];}
   {const p=dlPipe(), b=edDefaults('pipe').entry+14; starts.dollarPipe=[p.x-p.dx*b,p.z-p.dz*b];}}
 function dollarSeed(){ if(!WLD.on)return; const add=(t,x,z,rot,p,name)=>{const o={id:ED.nextId++,t,x,z,rot,name,p:Object.assign(edDefaults(t),p)}; ED.objs.push(o); return o;};
   // big line: each pile is the whole table; the object starts at the foot of the take-off, a ramp + half a gap above the pile centre

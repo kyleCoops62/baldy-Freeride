@@ -66,7 +66,7 @@ far shadows (v34, audit item 7)
 - saved settings: baldy.farshadow
 - functions: farShadowSetup, fsTerrainStart, fsTerrainStep, fsTrees, fsDraw, farShadowFrame
 
-## 17_dollar.js (47 lines)
+## 17_dollar.js (48 lines)
 DOLLAR MOUNTAIN: Sun Valley's park hill, part of the open world (real 1 m lidar, real runs, lifts and lodge from OSM)
 - state/config: DL
 - functions: dollarLifts, dlRun, dlDown, dlPipe, dollarStarts, dollarSeed
