@@ -3,10 +3,10 @@
 // Lifts: OSM aerialways (Dollar, Half Dollar, Quarter Dollar, Elkhorn, the carpets) joined to LIFTS here. Lodge + base village: world/osm.json buildings (25_towns).
 // The big-jump line sits where the real one is: the three big tables just skier's left of the Half Dollar chair, located from
 // the snow piles that outlast summer in the aerial photo. Small line + rails go in Prospector Park. All are editor objects (F4 / J).
-const DL={ver:7,
-  big:{pts:[[-114.34847,43.68824],[-114.34812,43.68870],[-114.34776,43.68915]], size:[[3.4,30,14],[3.8,31,16],[3.2,29,11]]}, // top to bottom: [lon,lat] pile centres, [lip m, lip deg, gap m]
+const DL={ver:8,
+  big:{pts:[[-114.34847,43.68824],[-114.34812,43.68870],[-114.34776,43.68915]], size:[[3.8,31,16],[4.1,32,17],[3.5,30,12]]}, // top to bottom: [lon,lat] pile centres, [lip m, lip deg, gap m] (v50 Kyle "the jumps a little bit bigger": lips +0.3-0.4 m, gaps +1-2 m)
   small:{run:'Prospector Park', size:[[1.4,24,4],[2.0,26,6],[2.6,27,9]]},
-  pipe:[-114.34805,43.68492], pipeLen:150}; // pipe: centre of the real 22 ft superpipe, laid down the fall line
+  pipe:[-114.34805,43.68492], pipeLen:150, deckSide:22, spread:1.3, vIn1:12.6, landAdd:2, straight1:5}; // spread: tables 2-3 moved down the line from table 1 by this factor (v50: the bigger tables need longer run-ins than the real 58 m spacing) // pipe: centre of the real 22 ft superpipe, laid down the fall line
 // Dollar's chairs + carpets from OSM (Baldy's chairs already came from Overture in LIFTS)
 function dollarLifts(){ if(!WLD.osm)return; for(const L of WLD.osm.lifts){ if(!['chair_lift','magic_carpet','platter','rope_tow','gondola'].includes(L.c))continue;
   if(LIFTS.some(q=>q.n===L.n))continue; const a=L.p[0], b=L.p[L.p.length-1]; const [ax,az]=lonlat(a[1],a[0]), [bx,bz]=lonlat(b[1],b[0]);
@@ -22,19 +22,28 @@ function dollarStarts(){ if(!WLD.on)return; const top=LIFTS.find(l=>l.n==='Dolla
   // big line: start 80 m above the top table, on the line itself (it runs NE down to the lodge), facing down it
   const [jx,jz]=lonlat(DL.big.pts[0][1],DL.big.pts[0][0]), [kx,kz]=lonlat(DL.big.pts[2][1],DL.big.pts[2][0]), l=Math.hypot(kx-jx,kz-jz), ux=(kx-jx)/l, uz=(kz-jz)/l;
   starts.dollarPark=[jx-ux*80,jz-uz*80]; DL.lineDir=[ux,uz];
+  // v50 (Kyle: "put the start of the dollar jumps on a flat platform right next to the end of the lift"): the start deck beside the Half Dollar top (dlDeck), you start at its front edge
+  const dk=dlDeck(); if(dk){const s=Math.sin(dk.rot), c=Math.cos(dk.rot), u=dk.len-0.5; starts.dollarPark=[dk.x+s*u,dk.z+c*u];}
   // Half Dollar: below the top station's flat deck and its bank, on the beginner slope itself (v39b: the start sat on the deck, where you stood still until you poled)
   if(hd){const q=hd.p[hd.p.length-1]; const [x,z]=lonlat(q[1],q[0]), [dx,dz]=dlDown(x,z,30); starts.halfDollar=[x+dx*32,z+dz*32];}
   {const p=dlPipe(), b=edDefaults('pipe').entry+14; starts.dollarPipe=[p.x-p.dx*b,p.z-p.dz*b];}}
+// the big line's start deck: beside the Half Dollar unload (DL.deckSide m off the chair line, on the jump line's side), level with the station
+// pad so you glide off the chair onto it, facing the first table
+function dlDeck(){ if(DL.deckO!==undefined)return DL.deckO; const hd=LIFTS.find(l=>l.n==='Half Dollar'); if(!hd)return DL.deckO=null;
+  const q=hd.p[hd.p.length-1], q0=hd.p[hd.p.length-2], [tx,tz]=lonlat(q[1],q[0]), [px,pz]=lonlat(q0[1],q0[0]), [jx,jz]=lonlat(DL.big.pts[0][1],DL.big.pts[0][0]);
+  const lx=tx-px, lz=tz-pz, ll=Math.hypot(lx,lz)||1, nx=-lz/ll, nz=lx/ll, sd=Math.sign((jx-tx)*nx+(jz-tz)*nz)||1; // the side of the chair the jumps are on
+  const bx=tx+nx*sd*DL.deckSide, bz=tz+nz*sd*DL.deckSide, rot=Math.atan2(jx-bx,jz-bz);
+  return DL.deckO={x:bx,z:bz,rot,len:14,width:16,raise:0};} /* level with the Half Dollar top pad (deckLevel) */
 function dollarSeed(){ if(!WLD.on)return; const add=(t,x,z,rot,p,name)=>{const o={id:ED.nextId++,t,x,z,rot,name,p:Object.assign(edDefaults(t),p)}; ED.objs.push(o); return o;};
   // big line: each pile is the whole table; the object starts at the foot of the take-off, a ramp + half a gap above the pile centre
-  const P=DL.big.pts.map(([lon,lat])=>lonlat(lat,lon));
+  const P=DL.big.pts.map(([lon,lat])=>lonlat(lat,lon)); for(let k=1;k<P.length;k++)P[k]=[P[0][0]+(P[k][0]-P[0][0])*DL.spread,P[0][1]+(P[k][1]-P[0][1])*DL.spread];
   // each table sits on its own pile (centre of the deck on the pile, Kyle 11-26 "put them where they would be in real life"). The piles are
   // ~58 m apart, so each landing's runout climbs back to the slope (cutRun) just before the next take-off starts: the landing of one
   // table runs into the run-in of the next, as on the real line (v29: v28b had moved the line 40 m up and spaced it out to fit long runouts)
   const [ax,az]=P[0], l=Math.hypot(P[2][0]-ax,P[2][1]-az), ux=(P[2][0]-ax)/l, uz=(P[2][1]-az)/l;
   const U=P.map(([x,z],k)=>{const [lip,ang,gap]=DL.big.size[k]; return (x-ax)*ux+(z-az)*uz-(2*lip/Math.tan(ang*Math.PI/180)+gap*0.5);}), big=[];
-  DL.big.size.forEach(([lip,ang,gap],k)=>{const u=U[k], o=add('kicker',ax+ux*u,az+uz*u,Math.atan2(ux,uz),{lip,ang,gap,width:+(2*(4+lip*0.9)).toFixed(1),landAng:kLandAng(lip),vIn:14},'Dollar big '+(k+1));
-    edDims(o); o.p.landAng=kLandAngAt(o); edDims(o); big.push(o);});
+  DL.big.size.forEach(([lip,ang,gap],k)=>{const u=U[k], o=add('kicker',ax+ux*u,az+uz*u,Math.atan2(ux,uz),{lip,ang,gap,width:+(2*(4+lip*0.9)).toFixed(1),landAng:kLandAng(lip),vIn:k===0?DL.vIn1:14,...(k===0?{straight:+(5.5+0.7*lip+DL.straight1).toFixed(1)}:{})},'Dollar big '+(k+1));
+    edDims(o); o.p.landAng=+(kLandAngAt(o)+(k===0?DL.landAdd:0)).toFixed(1); edDims(o); big.push(o);});
   big.forEach((o,k)=>{ if(k===big.length-1)return; const room=U[k+1]-U[k]; // K.end-8: where the runout has climbed back to the slope
     for(let i=0;i<4&&o.K.end-8>room;i++){o.p.cutRun=+Math.max(2,(room-(o.K.end-8-o.K.Lr))/o.K.cut).toFixed(1); edDims(o);}});
   // small line + rails down Prospector Park (the real park run's name), spaced along its OSM line
@@ -45,4 +54,5 @@ function dollarSeed(){ if(!WLD.on)return; const add=(t,x,z,rot,p,name)=>{const o
     DL.small.size.forEach(([lip,ang,gap],k)=>{const [x,z,rot]=at(d); add('kicker',x,z,rot,{lip,ang,gap,width:+(2*(3.5+lip*0.9)).toFixed(1),landAng:kLandAng(lip),vIn:11},'Prospector '+(k+1)); d+=55+gap;});
     for(let q=0;q<4;q++){const [x,z,rot]=at(d+15+Math.floor(q/2)*26), s=q%2?1:-1; add('rail',x+Math.cos(rot)*6*s,z-Math.sin(rot)*6*s,rot,{kind:q,follow:1},'Prospector rail '+(q+1));}}
   {const p=dlPipe(), o=add('pipe',p.x,p.z,p.rot,{len:DL.pipeLen},'Dollar superpipe'); edDims(o);}
+  {const d=dlDeck(); if(d){const o=add('deck',d.x,d.z,d.rot,{len:d.len,width:d.width,raise:d.raise},'Dollar big line start deck'); edDims(o);}}
   ED.dollarSeeded=DL.ver;}

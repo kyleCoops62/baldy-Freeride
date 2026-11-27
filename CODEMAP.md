@@ -29,9 +29,9 @@ CAT TRACKS (Kyle 11-25: "make them flatter but still let you gain momentum")
 - state/config: CT
 - functions: ctBuild, ctAt
 
-## 13_height.js (88 lines)
+## 13_height.js (90 lines)
 snow height: H() is the surface you ride (terrain + park + features + editor), Hb() the bare DEM, normals, lat/lon
-- state/config: RLF, PAD
+- state/config: DECKS, RLF, PAD
 - functions: groundY, H, fineSnow, Hb, Hb0, HbB, COV, normalAt, lonlat, liftKeep, padBuild, padGround, padCap, padTrim, padAt
 
 ## 13_rivers.js (32 lines)
@@ -66,10 +66,10 @@ far shadows (v34, audit item 7)
 - saved settings: baldy.farshadow
 - functions: farShadowSetup, fsRender, fsTerrainStart, fsTerrainStep, fsTrees, fsDraw, farShadowFrame
 
-## 17_dollar.js (48 lines)
+## 17_dollar.js (58 lines)
 DOLLAR MOUNTAIN: Sun Valley's park hill, part of the open world (real 1 m lidar, real runs, lifts and lodge from OSM)
 - state/config: DL
-- functions: dollarLifts, dlRun, dlDown, dlPipe, dollarStarts, dollarSeed
+- functions: dollarLifts, dlRun, dlDown, dlPipe, dollarStarts, dlDeck, dollarSeed
 
 ## 18_terrain_mesh.js (187 lines)
 snow surface textures, generated once: a tileable crust/ripple normal map and a sparse glitter map
@@ -289,10 +289,10 @@ RIDEABLE LIFTS: load a chair (or the gondola) at the bottom, ride it up in real 
 - saved settings: baldy.lifts
 - functions: liftSideAt, chairDip, liftDips, liftInit, liftNearSpot, liftDistTo, liftEta, liftWaitSpot, liftStart, liftBoard, liftSeat, liftChairUp, liftSeats, liftPickSeats, liftFillSeats, liftUnseat, liftClear, liftOffDir, liftOff, liftOffStart, liftOffStep, liftPose, liftSeatPose, liftAfter, liftCam, liftLoad, liftUnload, liftTopPath, liftNpcOff, liftNpcEnd, liftNpcStep, liftNpcQueue, liftHint
 
-## 60_editor_types.js (79 lines)
+## 60_editor_types.js (93 lines)
 EDITOR (F4 or menu): place cliffs, kickers, hills, rocks and trees; click any one to change just that one; sculpt the snow
 - state/config: ED_TYPES, ED, EDK
-- functions: edLocal, kickAutoRun, edDims, edObjH, edRegrid, edSculptAt, editH, edCover, edDisposeMesh, edBuildMesh
+- functions: edLocal, kickAutoRun, edDims, edObjH, deckLevel, deckApply, edRegrid, edSculptAt, editH, edCover, edDisposeMesh, edBuildMesh
 
 ## 61_crash_ragdoll.js (140 lines)
 crashes: a real rigid-body wipeout (v31)
