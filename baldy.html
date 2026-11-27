@@ -3886,6 +3886,8 @@ function attachMix(R){
   const legLen=M.L.Left[0]+M.L.Left[1], hipDrop=bindPos.Hips.y-bindPos.LeftUpLeg.y;
   M.ankleY=0.115; M.hipDY=M.ankleY+0.94*legLen+hipDrop-0.98;
   M.armK=(M.A.Left[0]+M.A.Left[1])/(0.29+0.27);
+  // v70: the Blender rider binds with the arms bent down (A-pose); 34's collarbone drop counts from there, not from level
+  M.bindDrop={}; for(const S of ['Left','Right']){const d=bindPos[S+'ForeArm'].clone().sub(bindPos[S+'Arm']).normalize(); M.bindDrop[S]=Math.asin(Math.max(-1,Math.min(1,-d.y)));}
   // fingers wrap around the pole grip
   for(const [k,b] of Object.entries(bones)){const m=/^(Left|Right)Hand(Thumb|Index|Middle|Ring|Pinky)([123])$/.exec(k); if(!m)continue;
     const sgn=M.side[m[1]]; const dirW=bones[k].children[0]?bones[k].children[0].position.clone().applyQuaternion(bindWQ[k]).normalize():new THREE.Vector3(sgn,0,0);
@@ -3955,9 +3957,9 @@ function clothShader(mat,C,kind){mat.onBeforeCompile=sh=>{Object.assign(sh.unifo
    .replace('#include <begin_vertex>',`#include <begin_vertex>
     float clW=0.0, clF=0.0;
     { float ax=abs(position.x), y=position.y;
-      ${kind===2?`float arm=step(0.2,ax)*step(1.2,y); float slv=arm*smoothstep(0.38,0.64,ax); clW=slv*0.8; clF=max(slv,clamp((uHip-0.05-y)/0.3,0.0,1.0)*(1.0-arm)*0.45);`
+      ${kind===2?`float arm=step(0.2,ax)*step(1.2,y)+step(0.3,ax)*step(0.98,y)*(1.0-step(1.2,y)); float slv=arm*smoothstep(0.38,0.64,ax); clW=slv*0.8; clF=max(slv,clamp((uHip-0.05-y)/0.3,0.0,1.0)*(1.0-arm)*0.45);`
        :kind===1?`clW=smoothstep(0.66,0.26,y); clF=clW;`
-       :`float arm=step(0.2,ax)*step(uHip+0.2,y); float hem=clamp((uHip+0.16-y)/0.34,0.0,1.0)*(1.0-arm); float slv=arm*clamp((ax-0.3)/0.3,0.0,1.0); clW=max(hem,slv*0.6); clF=clW;`} }`)
+       :`float arm=step(0.2,ax)*step(uHip+0.2,y)+step(0.3,ax)*step(uHip-0.05,y)*(1.0-step(uHip+0.2,y)); float hem=clamp((uHip+0.16-y)/0.34,0.0,1.0)*(1.0-arm); float slv=arm*clamp((ax-0.3)/0.3,0.0,1.0); clW=max(hem,slv*0.6); clF=clW;`} }`)
    .replace('#include <skinning_vertex>',`#include <skinning_vertex>
     if(clF>0.0){ vec3 n=normalize(objectNormal); float into=dot(n,uWdir);
       float ph=uT*(15.0+5.0*clF)-dot(transformed,uWdir)*21.0+position.x*9.0+position.z*5.0;
@@ -4039,7 +4041,7 @@ function driveMix(R){const M=R.mix; if(!M||window.__nodrive)return; const b=M.b,
     const A=R.arms.find(a=>Math.sign(a.sx)===sg)||R.arms[0];
     // the collarbone drops a little as the arm comes down (v43): the rig is bound in a T-pose, and with a fixed collarbone the top of the
     // shoulder, weighted between it and the arm, bunched up into a hump under the jacket once the arms hung down
-    const ad=_jp.subVectors(A.el,A.sh); const al=ad.length(); let shDrop=0; if(al>1e-4){const td=_jm.set(0,-1,0).applyQuaternion(torQ); shDrop=Math.asin(Math.max(-1,Math.min(1,ad.dot(td)/al)));}
+    const ad=_jp.subVectors(A.el,A.sh); const al=ad.length(); let shDrop=0; if(al>1e-4){const td=_jm.set(0,-1,0).applyQuaternion(torQ); shDrop=Math.asin(Math.max(-1,Math.min(1,ad.dot(td)/al)));} if(M.bindDrop)shDrop-=M.bindDrop[S]||0;
     _hsq.setFromAxisAngle(_jm.set(0,0,1).applyQuaternion(torQ),-sg*CLOTH.clavicle*shDrop);
     const shQ=setWQ(M,S+'Shoulder',M.WQ.Spine2,_mq.copy(_hsq).multiply(torQ).multiply(bw[S+'Shoulder']));
     P[S+'Shoulder']=P[S+'Shoulder']||new THREE.Vector3(); jointPos(M,S+'Shoulder','Spine2',P[S+'Shoulder']);
@@ -5349,7 +5351,7 @@ function snowStickShader(mat,boot){if(mat.userData.snst)return; mat.userData.sns
     sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nuniform vec4 uSnA,uSnB; varying vec3 vSnP; varying float vSnK;')
      .replace('#include <begin_vertex>',`#include <begin_vertex>
       { vec3 p=position, n=normalize(normal); vSnP=p; float ax=abs(p.x);
-        float arm=smoothstep(0.2,0.3,ax)*step(1.2,p.y), body=1.0-arm;
+        float arm=smoothstep(0.2,0.3,ax)*step(1.2,p.y)+smoothstep(0.28,0.34,ax)*step(1.0,p.y)*(1.0-step(1.2,p.y)), body=1.0-arm; /* v70 A-pose bind: forearms and gloves reach below 1.2 m */
         float head=smoothstep(1.54,1.62,p.y)*body, legs=(1.0-smoothstep(0.95,1.05,p.y))*body, shin=legs*(1.0-smoothstep(0.45,0.6,p.y)), thigh=legs-shin;
         float torso=max(0.0,body-head-legs), fr=smoothstep(-0.25,0.3,n.z), top=torso*smoothstep(1.38,1.5,p.y)*smoothstep(0.2,0.7,n.y);
         ${boot?'vSnK=uSnA.x*0.85; vSnP=p*1.6+vec3(3.1,0.0,1.7);':'vSnK=shin*uSnA.x*(0.5+0.5*fr)+thigh*(fr*uSnA.y+(1.0-fr)*uSnA.z)+torso*(fr*uSnA.w+(1.0-fr)*uSnB.x)+arm*uSnB.y+top*uSnB.z+head*uSnB.w; '} }`);

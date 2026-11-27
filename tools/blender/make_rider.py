@@ -277,6 +277,49 @@ for n in ORDER:
     if n in PARENT and PARENT[n] not in CHILD: CHILD[PARENT[n]] = n
 
 
+APOSE = float(os.environ.get('APOSE', 40))   # v70: bind the rider with the arms this many degrees below level
+
+
+def _apose_w(x, y):
+    ax = abs(x) - 0.172
+    t = lambda a, b, v: (lambda q: q * q * (3 - 2 * q))(min(1.0, max(0.0, (v - a) / (b - a))))
+    return t(-0.01, 0.07, ax) * max(t(1.36, 1.42, y), t(0.24, 0.28, abs(x)) * t(1.05, 1.15, y))
+
+
+def apose(objs):
+    """v70 (shoulders read muscular with the arms down): everything was sculpted, draped and bound with the arms straight out (T-pose),
+    so bringing them down 70-80 deg in the game crushed the shoulder and bulged the deltoid (linear blend skinning). Before rigging, bend
+    the arms (and the sleeves round them) APOSE deg down about each shoulder joint with a smooth falloff across the shoulder, and move the
+    arm joints with them: the rig binds in this A-pose, so the game only bends them the last 30-40 deg."""
+    A = math.radians(APOSE)
+    if A <= 0: return
+    def rot(co, w):
+        s = 1 if co.x >= 0 else -1; px, py = 0.192 * s, 1.479
+        a = -s * A * w; c, sn = math.cos(a), math.sin(a); dx, dy = co.x - px, co.y - py
+        return V((px + dx * c - dy * sn, py + dx * sn + dy * c, co.z))
+    for o in objs:
+        me = o.data
+        for v in me.vertices:
+            w = _apose_w(v.co.x, v.co.y)
+            if w > 0: v.co = rot(v.co, w)
+        me.update()
+    for k in list(J):
+        if any(t in k for t in ('Arm', 'Hand')) and 'Shoulder' not in k:
+            J[k] = tuple(rot(V(J[k]), 1.0))
+
+
+def unapose(co):
+    """where an A-posed point sat in the T-pose (the coordinates the weight rules are written in): solve p = bend(q, w(q)) by iteration"""
+    A = math.radians(APOSE)
+    if A <= 0: return co
+    q = V(co)
+    for _ in range(6):
+        w = _apose_w(q.x, q.y); s = 1 if co.x >= 0 else -1; px, py = 0.192 * s, 1.479
+        a = s * A * w; c, sn = math.cos(a), math.sin(a); dx, dy = co.x - px, co.y - py
+        q = V((px + dx * c - dy * sn, py + dx * sn + dy * c, co.z))
+    return q
+
+
 def build_rig():
     ad = bpy.data.armatures.new('RiderRig'); arm = bf.link(bpy.data.objects.new('RiderRig', ad))
     bpy.context.view_layer.objects.active = arm; arm.select_set(True)
@@ -323,7 +366,7 @@ def pose(arm, rots):
 STANCE = {'LeftUpLeg': ((1, 0, 0), -48), 'RightUpLeg': ((1, 0, 0), -48), 'LeftLeg': ((1, 0, 0), 78), 'RightLeg': ((1, 0, 0), 78),
           'LeftFoot': ((1, 0, 0), -30), 'RightFoot': ((1, 0, 0), -30), 'Spine': ((1, 0, 0), 14), 'Spine1': ((1, 0, 0), 10),
           'Neck': ((1, 0, 0), -14), 'Head': ((1, 0, 0), -12),
-          'LeftArm': [((0, 0, 1), -62), ((0, 1, 0), -28)], 'RightArm': [((0, 0, 1), 62), ((0, 1, 0), 28)],
+          'LeftArm': [((0, 0, 1), -62 + APOSE), ((0, 1, 0), -28)], 'RightArm': [((0, 0, 1), 62 - APOSE), ((0, 1, 0), 28)],
           'LeftForeArm': ((0, 1, 0), -55), 'RightForeArm': ((0, 1, 0), 55)}
 
 
@@ -508,8 +551,8 @@ def garment_weights(g, body, kind, under=None):
         UW = body_weights(under); kd = KDTree(len(under.data.vertices))
         for v in under.data.vertices: kd.insert(v.co, v.index)
         kd.balance()
-    arm_ok = lambda P: all(abs(p.x) > 0.20 and p.y > 1.33 for p in P)
-    trunk_ok = lambda P: all(abs(p.x) < 0.24 for p in P) and all(p.y > 0.95 for p in P)
+    arm_ok = lambda P: all((lambda q: abs(q.x) > 0.20 and q.y > 1.33)(unapose(p)) for p in P)   # v70: rules in T-pose coordinates
+    trunk_ok = lambda P: all(abs(unapose(p).x) < 0.24 for p in P) and all(p.y > 0.95 for p in P)
     leg_ok = lambda P: all(p.y < 1.08 for p in P)
     if kind == 'jacket':
         TA = _bvh(body, arm_ok); TT = _bvh(body, trunk_ok)
@@ -519,7 +562,7 @@ def garment_weights(g, body, kind, under=None):
     for v in g.data.vertices:
         co = v.co
         if kind == 'jacket':
-            ax = abs(co.x)
+            ax = abs(unapose(co).x)
             if ax > 0.25: w, _ = _interp(*TA, W, co)
             elif ax < 0.17: w, _ = _interp(*TT, W, co)
             else:
@@ -754,6 +797,44 @@ def refit_tail(o, under, y0=0.76, y1=1.18, gap=0.026):
         r = g(j0) * (1 - s) + g(j0 + 1) * s; rn = r0 + (r - r0) * w
         c.x, c.z = math.sin(a) * rn, ZC + math.cos(a) * rn; n += 1
     me.update(); print('refit_tail', o.name, n, 'verts, hem levelled to', round(med, 3))
+
+
+def sleeve_tube(o, x0=0.21, x1=0.27):
+    """v70: the drape hugged the sculpted deltoid and biceps, so the sleeve read as a muscular arm. A ski jacket sleeve is a loose tube:
+    each sleeve vertex's distance from the arm's axis is pushed out (never in) to a smooth envelope of the drape, the largest radius
+    nearby along the arm (dilated over +-7 cm, then blurred along the arm and round it), so the bulges fill and the sleeve tapers evenly.
+    T-pose coordinates (runs before apose)."""
+    me = o.data; NX, NA = 32, 24; X0, X1 = 0.19, 0.76
+    sm = lambda a, b, v: (lambda q: q * q * (3 - 2 * q))(min(1.0, max(0.0, (v - a) / (b - a))))
+    data = []
+    for v in me.vertices:
+        c = v.co; ax = abs(c.x); w = sm(x0, x1, ax) * sm(1.30, 1.36, c.y)
+        if w <= 0: data.append(None); continue
+        dy, dz = c.y - 1.479, c.z + 0.055; r = math.hypot(dy, dz); ph = math.atan2(dz, dy)
+        i = min(NX - 1, max(0, int((ax - X0) / (X1 - X0) * NX))); j = int((ph + math.pi) / (2 * math.pi) * NA) % NA
+        data.append((w, r, ph, i, j, 1 if c.x >= 0 else 0))
+    for side in (0, 1):
+        E = [[0.0] * NA for _ in range(NX)]
+        for d in data:
+            if d and d[5] == side: E[d[3]][d[4]] = max(E[d[3]][d[4]], d[1])
+        for j in range(NA):   # empty bins: nearest filled one along the arm
+            col = [E[i][j] for i in range(NX)]
+            for i in range(NX):
+                if col[i] == 0:
+                    for k in range(1, NX):
+                        for ii in (i - k, i + k):
+                            if 0 <= ii < NX and col[ii] > 0: E[i][j] = col[ii]; break
+                        if E[i][j] > 0: break
+        dil = max(1, int(0.07 / ((X1 - X0) / NX)))
+        D = [[max(E[ii][j] for ii in range(max(0, i - dil), min(NX, i + dil + 1))) for j in range(NA)] for i in range(NX)]
+        for _ in range(3):
+            D = [[(D[max(0, i - 1)][j] + 2 * D[i][j] + D[min(NX - 1, i + 1)][j]) / 4 for j in range(NA)] for i in range(NX)]
+            D = [[(D[i][(j - 1) % NA] + 2 * D[i][j] + D[i][(j + 1) % NA]) / 4 for j in range(NA)] for i in range(NX)]
+        for v, d in zip(me.vertices, data):
+            if not d or d[5] != side: continue
+            w, r, ph, i, j = d[:5]; t = max(r, D[i][j] * 0.97 + 0.004)
+            nr = r + (t - r) * w; v.co.y = 1.479 + nr * math.cos(ph); v.co.z = -0.055 + nr * math.sin(ph)
+    me.update(); print('sleeve_tube', sum(1 for d in data if d), 'verts')
 
 
 def fill_hollows(o, pred, iters=30, rate=0.8):
@@ -1373,6 +1454,7 @@ def build(previews=True):
     drape(jk, [b, pa], lambda c: 1.0 if c.y > 1.43 and abs(c.x) < 0.32 else (0.5 if c.y > 1.40 and abs(c.x) < 0.30 else 0.0), NF, shrink=0.05, bend=0.12)
     # the sleeves crumple into small facets in the T-pose drape; they show once the arms come down
     smooth_region(jk, b, lambda c: min(1.0, max(0.0, (abs(c.x) - 0.19) / 0.06)) * min(1.0, max(0.0, (c.y - 1.22) / 0.06)), 20)
+    if os.environ.get('TUBE', '1') == '1': sleeve_tube(jk)   # v70: sleeves as loose tubes, not hugging the deltoid and biceps
     # the torso above the tail crumples too, worst at the sides under the arms where the pack's hip webbing runs: a lighter pass
     smooth_region(jk, b, lambda c: min(1.0, max(0.0, (c.y - 1.02) / 0.06)) * min(1.0, max(0.0, (0.24 - abs(c.x)) / 0.04)) * min(1.0, max(0.0, (1.50 - c.y) / 0.05)), 8)
     # the drape hugs the sculpted body, so pecs, abs, shoulder blades and biceps showed through the jacket: let the fabric bridge them
@@ -1388,6 +1470,7 @@ def build(previews=True):
     paint(jk, jacket_tint); paint(pa, pants_tint)
     jk.data.materials.append(bf.mat('JacketM', (0.12, 0.30, 0.45), 0.8)); pa.data.materials.append(bf.mat('PantsM', (0.18, 0.18, 0.2), 0.85))
     ey = eyes(); gear = make_gear(b)
+    apose([b, jk])   # v70: bind in an A-pose (after the drape, cuts and paint, which all work in T-pose coordinates)
     arm = build_rig(); skin_auto(b, arm); clamp_body_weights(b)
     add_hem_bones(arm)
     separate(jk, pa, 0.03)   # the jacket tail sits a clear layer outside the pants, so skinning can't push the pants through it
