@@ -5,7 +5,7 @@
 // Pass (realistic band, from slopestyle/big-air footage: spins ~300-560 deg/s, flips ~200-320 deg/s open, up to ~500 tucked, tucked rates up to ~1.35x open):
 //   peak spin <= FEEL-independent 640 deg/s, peak flip <= 540 deg/s (v49b: a long-held, tucked double front flip ~520), every wound-up spin of >=360 finishes after 70% of the air,
 //   and every case still lands (no crash, landing judged clean). env: KICK=S,XL CASES=wind,tuck TRACE=1
-export default async G=>{const S=G.S,I=G.input,res=[]; G.start('park'); globalThis.__hold=true; let why=''; G.BUS.on('crash',e=>why=e.why);
+export default async G=>{G.FEEL.holdRot=0; /* v66: these check the old freeride-staples assist; tests/node/holdrot.mjs checks hold to rotate */const S=G.S,I=G.input,res=[]; G.start('park'); globalThis.__hold=true; let why=''; G.BUS.on('crash',e=>why=e.why);
  const only=(process.env.KICK||'').split(',').filter(Boolean);
  const CASES={none:{},wind:{wind:-1},windAir:{wind:-1,air:-1},tuck:{wind:-1,air:-1,tuck:1},halfWind:{wind:-0.5},airOnly:{air:-1},
    carve:{carve:1,wind:-1},late:{wind:-1,late:1},back:{fore:-1},backTuck:{fore:-1,airF:-1,tuck:1},front:{fore:1,airF:1},cork:{wind:-1,fore:-1,air:-1}};

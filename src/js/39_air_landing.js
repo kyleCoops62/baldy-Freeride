@@ -36,8 +36,9 @@ function takeoff(kind){ BUS.emit('takeoff',{kind,late:!S.ground}); // 55_sound_f
   // true corks (cork7-style input, own feel): spin + S at the lip = cork (axis tips back), spin + W = bio (axis tips forward);
   // the spin axis leans over mid-air and stands back up for the landing, so every 180 lands on your feet
   S.cork=0; S.dcW=0; if(FEEL.corkTilt>0&&Math.abs(input.lean)>0.35&&Math.abs(input.fore)>0.35&&(isPop||S.lipTO||kind==='lip')){S.cork=input.fore<0?1:-1; S.flipV=0;}
+  S.offK=0; {const lat=S.toLat||0; S.toLat=0; if(!S.cork&&FEEL.carveOff>0&&(S.carveEng||0)>0.3&&lat>0.1&&Math.abs(input.lean)>0.25&&Math.abs(input.fore)<0.35&&(isPop||S.lipTO||kind==='lip')){const t=THREE.MathUtils.smoothstep(lat,0.1,0.35)*Math.min(1,(S.carveEdge||0)/0.7)*S.carveEng*FEEL.carveOff; if(t>0.15){S.cork=1; S.offK=Math.min(0.7,t);}}} // v66 Kyle: carve across the lip (not straight up it) on an edge and a spin goes a little off axis (a cork-ish 3); a wind-up lean on a straight approach doesn't
   rotCapTO();
-  S.wind=0; S.airAdd=0; S.airAddF=0;
+  S.wind=0; S.airAdd=0; S.airAddF=0; holdRotReset();
   if(Math.abs(S.butterRot)>0.01)endButter();
 }
 // v29 realistic rotation (Kyle 11-26: "slow down the rotations ... too unreal and arcady, make it realistic with the physics"):
@@ -69,7 +70,7 @@ function rotSettle(ang,L,I0,sh,step,dt,tl,Lmax,lo,cap=Infinity){const out=_rotP,
   const up=Math.min(cap,Math.ceil(a/step-1e-3)*step), dn=Math.max(0,Math.min(up-step,cap)), reach=a+aL/(I0*lo)*t, tgt=a>=cap-0.02?cap:(reach>=up||up-reach<a-dn)?up:dn, rem=tgt-a, need=rem/t;
   const shT=need>1e-3?Math.min(hi,Math.max(lo,aL/(I0*need*1.05))):hi; out.sh=sh+(shT-sh)*Math.min(1,4*dt/FEEL.bodyTime);
   const rate=aL/(I0*out.sh), top=Math.min(Math.max(rate,need*1.05),Math.max(Lmax,aL)/(I0*out.sh)), tEnd=Math.max(0.02,t-0.4*FEEL.spotLead), want=rem>0?Math.min(top,Math.max(rem*k,2*rem/tEnd)):rate*Math.max(0,1-k*dt); out.L=s*want*I0*out.sh; return out;} // short: slow to a stop right on the finish a beat before touchdown (2·rem/tEnd is a steady slow-down to zero), never an endless creep; a touch over: bleed it off smoothly, no sudden stop
-function land(){ S.shS=1; S.shF=1; if(S.airT>FEEL.hopAir){S.spinHold=0; S.flipHold=0;} /* a hop on the way up the ramp keeps the hold */ if(S.railUnwQ){S.qAir.premultiply(S.railUnwQ.invert()); S.railUnwQ=null;} // still easing out of a rail pose (53_air_tricks): judge the landing on the real heading
+function land(){ S.hs=null; S.shS=1; S.shF=1; if(S.airT>FEEL.hopAir){S.spinHold=0; S.flipHold=0;} /* a hop on the way up the ramp keeps the hold */ if(S.railUnwQ){S.qAir.premultiply(S.railUnwQ.invert()); S.railUnwQ=null;} // still easing out of a rail pose (53_air_tricks): judge the landing on the real heading
   S.pipeLast=S.pipeAir; S.pipeAir=null; S.pipeZ=pipeKeep(pipeAt(S.pos.x,S.pos.z));
   normalAt(S.pos.x,S.pos.z,n,Math.max(FEEL.foot,1.2));
   const vn=S.vel.dot(n); let impact=-vn; S.vel.addScaledVector(n,-vn);

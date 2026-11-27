@@ -1,0 +1,27 @@
+// 38c_hold_rotate (v66, Kyle 11-27: "make the tricks you do proportional to the length you hold the button ... don't lock onto a three or a
+// 1 or a cork ... spin at a constant acceleration ... stall and then resume a trick in the air but when you resume make it take longer to get
+// started", and "a way to shifty: start a spin a little to the right and then come back centre").
+// While the spin key (A/D) or flip key (W/S) is held in the air, that rotation speeds up at FEEL.spinAcc / flipAcc up to spinTop / flipTop;
+// the hold you carried off the lip keeps full acceleration, a spin started or resumed in the air gets restartK of it, ramping in over restartT.
+// Let go and the rotation stalls (stallK). A spin let go before shiftyMax degrees springs back to centre instead: a shifty (S.hsShift = how
+// far it went, read by airTrick). Takeoff (39) resets the state; corks still come from lean + fore at the lip (53_air_tricks).
+function holdRotReset(){ S.hs={onS:Math.abs(input.lean)>0.25,onF:Math.abs(input.fore)>0.25,rampS:1,rampF:1,startedS:false,startedF:false,commitS:false}; S.hsShift=0; }
+function holdRotStep(dt,Is,If){ const H=S.hs||(holdRotReset(),S.hs), a=simF('air');
+  // spin
+  {const tS=Math.abs(input.lean)>0.25?-Math.sign(input.lean):0; let w=S.spinV/Is;
+    if(tS){ if(!H.onS){H.onS=true; H.rampS=0;} H.rampS=Math.min(1,H.rampS+dt/Math.max(0.01,FEEL.restartT));
+      const acc=FEEL.spinAcc*a*(H.startedS?FEEL.restartK*H.rampS:1); const top=FEEL.spinTop*a;
+      if(Math.sign(w)===-tS&&Math.abs(w)>0.3)w+=tS*acc*1.6*dt; else w=Math.sign(w+tS*acc*dt)*Math.min(Math.max(top,Math.abs(w)),Math.abs(w+tS*acc*dt));}
+    else { if(H.onS){H.onS=false; H.startedS=true;}
+      if(!H.commitS&&Math.abs(S.spin)<FEEL.shiftyMax*Math.PI/180){const K=FEEL.shiftyK; w+=(-K*S.spin-2*Math.sqrt(K)*w)*dt; S.hsShift=Math.max(S.hsShift,Math.abs(S.spin));}
+      else w*=Math.exp(-FEEL.stallK*dt);}
+    if(Math.abs(S.spin)>=FEEL.shiftyMax*Math.PI/180)H.commitS=true;
+    S.spinV=w*Is;}
+  // flip (corks lean the spin over instead: no separate flip)
+  if(!S.cork){const tF=Math.abs(input.fore)>0.25?Math.sign(input.fore):0; let w=S.flipV/If;
+    if(tF){ if(!H.onF){H.onF=true; H.rampF=0;} H.rampF=Math.min(1,H.rampF+dt/Math.max(0.01,FEEL.restartT));
+      const acc=FEEL.flipAcc*a*(H.startedF?FEEL.restartK*H.rampF:1)*Math.min(1,S.airT/0.2), top=FEEL.flipTop*a;
+      if(Math.sign(w)===-tF&&Math.abs(w)>0.3)w+=tF*acc*1.6*dt; else w=Math.sign(w+tF*acc*dt)*Math.min(Math.max(top,Math.abs(w)),Math.abs(w+tF*acc*dt));}
+    else { if(H.onF){H.onF=false; H.startedF=true;} w*=Math.exp(-FEEL.stallK*dt);}
+    S.flipV=w*If;}
+}
