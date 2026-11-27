@@ -14,9 +14,9 @@ function clothShader(mat,C,kind){mat.onBeforeCompile=sh=>{Object.assign(sh.unifo
    .replace('#include <begin_vertex>',`#include <begin_vertex>
     float clW=0.0, clF=0.0;
     { float ax=abs(position.x), y=position.y;
-      ${kind===2?`float arm=step(0.2,ax)*step(1.2,y); float slv=arm*smoothstep(0.38,0.64,ax); clW=slv*0.8; clF=max(slv,clamp((uHip-0.05-y)/0.3,0.0,1.0)*(1.0-arm)*0.45);`
+      ${kind===2?`float arm=step(0.2,ax)*step(1.2,y)+step(0.3,ax)*step(0.98,y)*(1.0-step(1.2,y)); float slv=arm*smoothstep(0.38,0.64,ax); clW=slv*0.8; clF=max(slv,clamp((uHip-0.05-y)/0.3,0.0,1.0)*(1.0-arm)*0.45);`
        :kind===1?`clW=smoothstep(0.66,0.26,y); clF=clW;`
-       :`float arm=step(0.2,ax)*step(uHip+0.2,y); float hem=clamp((uHip+0.16-y)/0.34,0.0,1.0)*(1.0-arm); float slv=arm*clamp((ax-0.3)/0.3,0.0,1.0); clW=max(hem,slv*0.6); clF=clW;`} }`)
+       :`float arm=step(0.2,ax)*step(uHip+0.2,y)+step(0.3,ax)*step(uHip-0.05,y)*(1.0-step(uHip+0.2,y)); float hem=clamp((uHip+0.16-y)/0.34,0.0,1.0)*(1.0-arm); float slv=arm*clamp((ax-0.3)/0.3,0.0,1.0); clW=max(hem,slv*0.6); clF=clW;`} }`)
    .replace('#include <skinning_vertex>',`#include <skinning_vertex>
     if(clF>0.0){ vec3 n=normalize(objectNormal); float into=dot(n,uWdir);
       float ph=uT*(15.0+5.0*clF)-dot(transformed,uWdir)*21.0+position.x*9.0+position.z*5.0;
@@ -98,7 +98,7 @@ function driveMix(R){const M=R.mix; if(!M||window.__nodrive)return; const b=M.b,
     const A=R.arms.find(a=>Math.sign(a.sx)===sg)||R.arms[0];
     // the collarbone drops a little as the arm comes down (v43): the rig is bound in a T-pose, and with a fixed collarbone the top of the
     // shoulder, weighted between it and the arm, bunched up into a hump under the jacket once the arms hung down
-    const ad=_jp.subVectors(A.el,A.sh); const al=ad.length(); let shDrop=0; if(al>1e-4){const td=_jm.set(0,-1,0).applyQuaternion(torQ); shDrop=Math.asin(Math.max(-1,Math.min(1,ad.dot(td)/al)));}
+    const ad=_jp.subVectors(A.el,A.sh); const al=ad.length(); let shDrop=0; if(al>1e-4){const td=_jm.set(0,-1,0).applyQuaternion(torQ); shDrop=Math.asin(Math.max(-1,Math.min(1,ad.dot(td)/al)));} if(M.bindDrop)shDrop-=M.bindDrop[S]||0;
     _hsq.setFromAxisAngle(_jm.set(0,0,1).applyQuaternion(torQ),-sg*CLOTH.clavicle*shDrop);
     const shQ=setWQ(M,S+'Shoulder',M.WQ.Spine2,_mq.copy(_hsq).multiply(torQ).multiply(bw[S+'Shoulder']));
     P[S+'Shoulder']=P[S+'Shoulder']||new THREE.Vector3(); jointPos(M,S+'Shoulder','Spine2',P[S+'Shoulder']);

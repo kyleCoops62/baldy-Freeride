@@ -149,6 +149,8 @@ function attachMix(R){
   const legLen=M.L.Left[0]+M.L.Left[1], hipDrop=bindPos.Hips.y-bindPos.LeftUpLeg.y;
   M.ankleY=0.115; M.hipDY=M.ankleY+0.94*legLen+hipDrop-0.98;
   M.armK=(M.A.Left[0]+M.A.Left[1])/(0.29+0.27);
+  // v70: the Blender rider binds with the arms bent down (A-pose); 34's collarbone drop counts from there, not from level
+  M.bindDrop={}; for(const S of ['Left','Right']){const d=bindPos[S+'ForeArm'].clone().sub(bindPos[S+'Arm']).normalize(); M.bindDrop[S]=Math.asin(Math.max(-1,Math.min(1,-d.y)));}
   // fingers wrap around the pole grip
   for(const [k,b] of Object.entries(bones)){const m=/^(Left|Right)Hand(Thumb|Index|Middle|Ring|Pinky)([123])$/.exec(k); if(!m)continue;
     const sgn=M.side[m[1]]; const dirW=bones[k].children[0]?bones[k].children[0].position.clone().applyQuaternion(bindWQ[k]).normalize():new THREE.Vector3(sgn,0,0);

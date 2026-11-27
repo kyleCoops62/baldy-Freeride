@@ -18,7 +18,7 @@ function snowStickShader(mat,boot){if(mat.userData.snst)return; mat.userData.sns
     sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nuniform vec4 uSnA,uSnB; varying vec3 vSnP; varying float vSnK;')
      .replace('#include <begin_vertex>',`#include <begin_vertex>
       { vec3 p=position, n=normalize(normal); vSnP=p; float ax=abs(p.x);
-        float arm=smoothstep(0.2,0.3,ax)*step(1.2,p.y), body=1.0-arm;
+        float arm=smoothstep(0.2,0.3,ax)*step(1.2,p.y)+smoothstep(0.28,0.34,ax)*step(1.0,p.y)*(1.0-step(1.2,p.y)), body=1.0-arm; /* v70 A-pose bind: forearms and gloves reach below 1.2 m */
         float head=smoothstep(1.54,1.62,p.y)*body, legs=(1.0-smoothstep(0.95,1.05,p.y))*body, shin=legs*(1.0-smoothstep(0.45,0.6,p.y)), thigh=legs-shin;
         float torso=max(0.0,body-head-legs), fr=smoothstep(-0.25,0.3,n.z), top=torso*smoothstep(1.38,1.5,p.y)*smoothstep(0.2,0.7,n.y);
         ${boot?'vSnK=uSnA.x*0.85; vSnP=p*1.6+vec3(3.1,0.0,1.7);':'vSnK=shin*uSnA.x*(0.5+0.5*fr)+thigh*(fr*uSnA.y+(1.0-fr)*uSnA.z)+torso*(fr*uSnA.w+(1.0-fr)*uSnB.x)+arm*uSnB.y+top*uSnB.z+head*uSnB.w; '} }`);
