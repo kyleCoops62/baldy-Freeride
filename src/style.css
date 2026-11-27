@@ -404,3 +404,18 @@ body:has(#menu:not([hidden])) #coach, body:has(#menu:not([hidden])) #medal{visib
 
 /* v71 ski length + flex */
 .skitune{display:grid;gap:8px;margin-top:10px}.skitune label{display:grid;grid-template-columns:1fr auto;gap:2px 8px;font-size:13px;font-weight:600;color:var(--ink)}.skitune input{grid-column:1/-1;width:100%;accent-color:var(--red)}.skitune output{font-family:var(--mono);font-size:12px;color:var(--red)}
+
+/* v74 trick feed under the minimap */
+#tfeed{top:calc(12px + 176px + 22px + env(safe-area-inset-top,0px));right:max(16px,env(safe-area-inset-right,0px));width:250px;display:grid;gap:6px;justify-items:end;text-align:right}
+#tfeed .tfh{font-family:var(--display);font-size:18px;color:var(--sun);-webkit-text-stroke:1px var(--ink);paint-order:stroke fill;text-shadow:2px 2px 0 var(--ink)}
+#tfeed .tfh span{font-family:var(--mono);font-size:13px;color:var(--snow);-webkit-text-stroke:0;margin-left:6px}
+#tfeed .tfl{list-style:none;margin:0;padding:0;display:grid;gap:4px;justify-items:end}
+#tfeed li{display:flex;gap:6px;align-items:baseline;background:var(--paper);color:var(--ink);border:2px solid var(--ink);box-shadow:3px 3px 0 var(--ink);padding:3px 8px;font-size:13px;transition:opacity .3s;animation:tfIn .25s cubic-bezier(.2,1.3,.4,1)}
+#tfeed li b{font-family:var(--body);font-weight:700}
+#tfeed .tfs{font-family:var(--mono);font-size:11px;background:var(--ink);color:var(--sun);padding:0 4px}
+#tfeed .tfp{font-family:var(--mono);font-size:12px;color:var(--red)}
+#tfeed li i{font-style:normal;font-size:11px;color:var(--muted)}
+@keyframes tfIn{from{transform:translateX(18px);opacity:0}to{transform:none;opacity:1}}
+@media (prefers-reduced-motion:reduce){#tfeed li{animation:none}}
+@media (max-width:620px){#tfeed{top:calc(12px + 120px + 16px + env(safe-area-inset-top,0px));width:200px}}
+body.replaying #tfeed, body.photo #tfeed{display:none!important}

@@ -127,6 +127,6 @@ function awardTrick(name,pts,sketchy,sub='',info=null){ // info: what the trick 
   if(S.comboT<3)S.combo++; else S.combo=0; S.comboT=0;
   const mult=1+0.5*S.combo, total=Math.round(pts*(sketchy?0.5:1)*mult/10)*10;
   BUS.emit('trick',Object.assign({kind:'other'},info,{name,total,pts,sketchy,combo:S.combo+1})); S.score+=total; S.slowE=Math.min(1,S.slowE+Math.min(0.6,total/2500)); // bigger tricks refill slow time faster
-  flash(name,`+${total.toLocaleString()}${S.combo?` · combo x${mult}`:''}${sketchy?' · sketchy':''}${sub?' · '+sub:''}`,1700,'var(--accent)');
+  if(!(typeof TFEED!=='undefined'&&TFEED.on>0)||total>=TFEED.big)flash(name,`+${total.toLocaleString()}${S.combo?` · combo x${mult}`:''}${sketchy?' · sketchy':''}${sub?' · '+sub:''}`,1700,'var(--accent)'); // v74: smaller tricks go to the trick feed (69c)
 }
 
