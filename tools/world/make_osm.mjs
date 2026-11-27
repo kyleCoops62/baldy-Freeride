@@ -28,6 +28,9 @@ for (const e of E) { const t = e.tags || {}, g = e.geometry; if (!g || g.length 
 { const ww = process.env.HOME + '/Baldy-Freeride/worlddata/osm/ww/waterways.json';
   if (fs.existsSync(ww)) { const W = JSON.parse(fs.readFileSync(ww)).elements.filter(e => e.geometry && e.geometry.length > 1 && /^(river|stream)$/.test((e.tags || {}).waterway));
     if (W.length > out.rivers.length) { out.rivers = W.map(e => ({ w: e.tags.waterway === 'river' ? 16 : 3, n: e.tags.name || '', p: P(e.geometry) })); console.log('rivers from waterways.json:', out.rivers.length); } } }
+// v54: creeks OSM stops short on, traced down the DEM by tools/world/trace_creeks.mjs (lower Warm Springs Creek, Trail Creek through Ketchum)
+{ const tr = process.env.HOME + '/Baldy-Freeride/worlddata/osm/ww/traced.json';
+  if (fs.existsSync(tr)) for (const r of JSON.parse(fs.readFileSync(tr))) { out.rivers.push({ w: r.w, n: r.n, p: r.p }); console.log('traced', r.n, r.p.length / 2, 'points'); } }
 fs.writeFileSync('world/osm.json', JSON.stringify(out));
 console.log(Object.fromEntries(Object.entries(out).map(([k, v]) => [k, v.length])), (fs.statSync('world/osm.json').size / 1e6).toFixed(2) + ' MB');
 console.log(out.lifts.map(l => l.n + ':' + l.c).join(', ')); console.log(out.areas.map(a => a.n).join(', '));
