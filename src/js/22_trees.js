@@ -102,7 +102,7 @@ const _twM=new THREE.Matrix4();
 function treeWrite(t,defer){const c=t.ch; if(!c)return; const B=defer||new Set();
   if(t[5]===CWV){if(c.cw){c.cw.setMatrixAt(t.ci,treeCwMat(t,_twM)); c.cw.instanceMatrix.needsUpdate=true; B.add(c.cw);}}
   else{ if(c.m){c.m.setMatrixAt(t.ci,treeMidMat(t,_twM)); c.m.instanceMatrix.needsUpdate=true; for(const m of [c.m,c.lo,c.vlo])if(m)B.add(m);}
-    if(t.hm){t.hm.setMatrixAt(t.hix,treeHiMat(t,_twM)); t.hm.instanceMatrix.needsUpdate=true; B.add(t.hm);}}
+    if(t.hm){t.hm.setMatrixAt(t.hix,typeof TBM!=='undefined'&&TBM.cur.has(t)?_tbZ:treeHiMat(t,_twM)); t.hm.instanceMatrix.needsUpdate=true; B.add(t.hm);}}
   if(!defer)B.forEach(m=>m.computeBoundingSphere());} // defer: a Set the caller fills and bounds once (many trees at a time)
 function buildHiChunk(c){
   if(!TREEGEO)makeTreeAssets();
@@ -220,7 +220,7 @@ function nearWorldTree(x,z){ if(!WTREES.size)return null; const c=WTREES.get(Mat
   if(SCAT.wlive.size)for(const t of SCAT.wlive.values())if(!t.del&&Math.hypot(t[0]-x,t[2]-z)<0.75*t[3]+0.35)return t; // a tree the editor moved into the next chunk
   return null;}
 let chunkT=0;
-function updateChunks(dt,cx,cz,force){chunkT+=dt;if(chunkT<0.4&&!force)return;chunkT=0; updateRocks(cx,cz,force); updateWorldTrees(cx,cz,force);
+function updateChunks(dt,cx,cz,force){chunkT+=dt;if(chunkT<0.4&&!force)return;chunkT=0; updateRocks(cx,cz,force); updateWorldTrees(cx,cz,force); if(typeof treeNearUpdate==='function')treeNearUpdate(cx,cz);
   // level of detail: full branch-card trees near you, simple cones further out, nothing past the far limit
   let built=0;
   for(const sg of signs){const v=Math.hypot(sg.x-cx,sg.z-cz)<260;sg.sp.visible=sg.post.visible=v;}
