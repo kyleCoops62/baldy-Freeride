@@ -2,24 +2,29 @@
 // One spring-damper per outfit stands in for the loose fabric. Wind from your speed blows it back, your body's acceleration
 // throws it around (it floats up as you leave the lip, slaps down on landing, swings out on a hard carve), spins flare it out,
 // and fast air makes the hem and sleeves flutter. The shader moves only the loose parts: jacket hem, sleeves, pant legs.
-const CLOTH_DEF={amount:1,wind:1,swing:1,flutter:1,flare:1,stiff:55,bounce:0.32,tail:1,tailStiff:26,tailDamp:3.2,tailWake:0.35,tailSkin:0.08,tailFlutter:3,tailCone:60,tailCarry:0.9,tailAir:0.6,model:1};
+const CLOTH_DEF={amount:1,wind:1,press:1,swing:1,flutter:1,flare:1,stiff:55,bounce:0.32,tail:1,tailStiff:26,tailDamp:3.2,tailWake:0.35,tailSkin:0.08,tailFlutter:3,tailCone:60,tailCarry:0.9,tailAir:0.6,model:1};
 const CLOTH=sysStore('baldy.cloth',CLOTH_DEF);
-function clothState(){return {D:new THREE.Vector3(),V:new THREE.Vector3(),acc:new THREE.Vector3(0,-9.81,0),wacc:new THREE.Vector3(),u:{uCloth:{value:new THREE.Vector3()},uFlut:{value:0},uFlare:{value:0},uT:{value:0},uHip:{value:1}},pv:new THREE.Vector3(),a:new THREE.Vector3(),init:false};}
+function clothState(){return {D:new THREE.Vector3(),V:new THREE.Vector3(),acc:new THREE.Vector3(0,-9.81,0),wacc:new THREE.Vector3(),u:{uCloth:{value:new THREE.Vector3()},uWdir:{value:new THREE.Vector3(0,0,-1)},uPress:{value:0},uFlut:{value:0},uFlare:{value:0},uT:{value:0},uHip:{value:1}},pv:new THREE.Vector3(),a:new THREE.Vector3(),init:false};}
+// v42: the fabric moves AFTER skinning, in the outfit's own (object) frame, so the wind and inertia offsets point the same way in the world whatever
+// the arms and legs are doing (they used to be added in the T-pose bind space, so a sleeve's offset turned with the arm). The air presses fabric
+// on the side facing into it and billows it out on the side away (baggy pants flatten on the shins and balloon behind), and flutter ripples
+// travel downwind, mostly on the sheltered side: lower pant legs and the sleeves from the elbow out.
 function clothShader(mat,C,kind){mat.onBeforeCompile=sh=>{Object.assign(sh.uniforms,C.u);
-  sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nuniform vec3 uCloth; uniform float uFlut,uFlare,uT,uHip;')
+  sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nuniform vec3 uCloth,uWdir; uniform float uFlut,uFlare,uT,uHip,uPress;')
    .replace('#include <begin_vertex>',`#include <begin_vertex>
-    { float ax=abs(position.x); float w;
-      float wf=-1.0;
-      ${kind===2?`float arm=step(0.2,ax)*step(uHip+0.2,position.y); float slv=arm*clamp((ax-0.3)/0.3,0.0,1.0); w=slv*0.6; wf=max(w,clamp((uHip-0.05-position.y)/0.3,0.0,1.0)*(1.0-arm)*0.7);`:''}
-      ${kind===0?`float arm=step(0.2,ax)*step(uHip+0.2,position.y); float hem=clamp((uHip+0.16-position.y)/0.34,0.0,1.0)*(1.0-arm); float slv=arm*clamp((ax-0.3)/0.3,0.0,1.0); w=max(hem,slv*0.6);`
-                :kind===1?`w=clamp((uHip-0.2-position.y)/0.55,0.0,1.0); w*=w;`:''}
-      if(wf<0.0)wf=w;
-      float ph=uT*(17.0+5.0*wf)+position.x*23.0+position.y*13.0+position.z*7.0;
+    float clW=0.0, clF=0.0;
+    { float ax=abs(position.x), y=position.y;
+      ${kind===2?`float arm=step(0.2,ax)*step(1.2,y); float slv=arm*smoothstep(0.38,0.64,ax); clW=slv*0.8; clF=max(slv,clamp((uHip-0.05-y)/0.3,0.0,1.0)*(1.0-arm)*0.45);`
+       :kind===1?`clW=smoothstep(0.66,0.26,y); clF=clW;`
+       :`float arm=step(0.2,ax)*step(uHip+0.2,y); float hem=clamp((uHip+0.16-y)/0.34,0.0,1.0)*(1.0-arm); float slv=arm*clamp((ax-0.3)/0.3,0.0,1.0); clW=max(hem,slv*0.6); clF=clW;`} }`)
+   .replace('#include <skinning_vertex>',`#include <skinning_vertex>
+    if(clF>0.0){ vec3 n=normalize(objectNormal); float into=dot(n,uWdir);
+      float ph=uT*(15.0+5.0*clF)-dot(transformed,uWdir)*21.0+position.x*9.0+position.z*5.0;
       float wav=sin(ph)*0.6+sin(ph*1.73+1.3)*0.4;
-      vec3 rad=normalize(vec3(normal.x,0.0,normal.z)+1e-4);
-      transformed+=uCloth*w + normal*wav*0.016*uFlut*wf + rad*uFlare*w; }`);};
-  mat.customProgramCacheKey=()=>'cloth'+kind; mat.needsUpdate=true;}
-const _cw=new THREE.Vector3(),_cq=new THREE.Quaternion(),_ca=new THREE.Vector3();
+      vec3 rad=normalize(vec3(n.x,0.0,n.z)+1e-4);
+      transformed+=uCloth*clW + n*(into*uPress*clW + wav*0.016*uFlut*clF*(0.35+0.65*max(0.0,into))) + rad*uFlare*clW; }`);};
+  mat.customProgramCacheKey=()=>'cloth2_'+kind; mat.needsUpdate=true;}
+const _cw=new THREE.Vector3(),_cq=new THREE.Quaternion(),_ca=new THREE.Vector3(),_cP=new THREE.Vector3(),_cO=new THREE.Quaternion(),_cS=new THREE.Vector3();
 function clothStep(R,dt){const M=R.mix; if(!M||!M.cloth||dt<=0)return; const C=M.cloth; dt=Math.min(dt,1/30);
   if(!C.init){C.pv.copy(S.vel);C.init=true;}
   // body acceleration (world), smoothed a touch so single-frame spikes don't tear the fabric
@@ -33,6 +38,10 @@ function clothStep(R,dt){const M=R.mix; if(!M||!M.cloth||dt<=0)return; const C=M
   C.V.addScaledVector(F,K*dt).addScaledVector(C.D,-K*dt).addScaledVector(C.V,-c*dt); C.D.addScaledVector(C.V,dt);
   const L=C.D.length(), mx=0.14; if(L>mx){C.D.multiplyScalar(mx/L);C.V.multiplyScalar(0.5);}
   const amt=CLOTH.amount; C.u.uCloth.value.copy(C.D).multiplyScalar(amt);
+  // skier frame -> the outfit's object frame (the skinned meshes' parent may be scaled or turned)
+  const ob=M.body||M.drape&&M.drape.jacket; if(ob){ob.matrixWorld.decompose(_cP,_cO,_cS); _cO.invert().multiply(skier.quaternion); const sc=1/(_cS.x||1); C.u.uCloth.value.applyQuaternion(_cO).multiplyScalar(sc);
+    C.u.uWdir.value.copy(wv).applyQuaternion(_cq).applyQuaternion(_cO); if(C.u.uWdir.value.lengthSq()>1e-8)C.u.uWdir.value.normalize();}
+  C.u.uPress.value=0.028*Math.min(1,Math.pow(ws/25,2))*CLOTH.wind*CLOTH.press*amt/(ob?(_cS.x||1):1);
   C.u.uFlut.value=Math.min(1.3,Math.pow(ws/20,1.5))*CLOTH.flutter*amt*(S.ground?0.8:1.2);
   const spin=Math.abs(S.ground?(S.yawRate||0):(S.spinR||0)); C.u.uFlare.value=Math.min(0.06,spin*spin*0.0016)*CLOTH.flare*amt;
   C.u.uT.value=performance.now()/1000; C.u.uHip.value=MIX.hipsY;
