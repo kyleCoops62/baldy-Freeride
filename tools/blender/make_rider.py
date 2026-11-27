@@ -805,6 +805,32 @@ def clamp_body_weights(body):
         for gi, x in keep: body.vertex_groups[names[gi]].add([v.index], x / t, 'REPLACE')
 
 
+def cut_lines(o, cuts):
+    """crisp printed lines (zips, seams) on a decimated garment: each cut is (plane point, plane normal, pred(face centre)), and the faces
+    pred picks are split along that plane, so the vertex colours that paint() puts on either side of the line change within 2 mm instead
+    of smearing over a whole 2 cm triangle. The new vertices sit on the old edges, so the shape doesn't change."""
+    bm = bmesh.new(); bm.from_mesh(o.data); n0 = len(bm.verts)
+    for co, no, pred in cuts:
+        fs = [f for f in bm.faces if pred(f.calc_center_median())]
+        if not fs: continue
+        es = list({e for f in fs for e in f.edges}); vs = list({v for f in fs for v in f.verts})
+        bmesh.ops.bisect_plane(bm, geom=fs + es + vs, plane_co=co, plane_no=no, dist=0.0004)
+    bmesh.ops.triangulate(bm, faces=[f for f in bm.faces if len(f.verts) > 3])
+    bm.to_mesh(o.data); o.data.update(); print('cut_lines', o.name, len(bm.verts) - n0, 'verts added'); bm.free()
+
+
+def zip_cuts():
+    """the jacket's centre zip and storm flap edge, the hand pocket zips and the chest pocket zips (the lines jacket_tint draws)"""
+    front = lambda c: c.z > 0.04 and JACKET_HEM + 0.05 < c.y < 1.58 and abs(c.x) < 0.04
+    cuts = [(V((x, 0, 0)), V((1, 0, 0)), front) for x in (-0.0175, -0.016, -0.0145, -0.005, -0.003, 0.003, 0.005, 0.0145, 0.016, 0.0175)]
+    for s in (1, -1):
+        hp = lambda c, s=s: c.z > 0.0 and 0.05 < c.x * s < 0.16 and abs(c.y - 0.93) < 0.03
+        cuts += [(V((0, y, 0)), V((0, 1, 0)), hp) for y in (0.925, 0.927, 0.933, 0.935)]
+        cp = lambda c, s=s: c.z > 0.0 and 0.06 < c.x * s < 0.11 and 1.26 < c.y < 1.42
+        cuts += [(V((x * s, 0, 0)), V((1, 0, 0)), cp) for x in (0.0815, 0.0835, 0.0865, 0.0885)]
+    return cuts
+
+
 def paint(o, fn, name='Col'):
     """vertex colour (grey multiplier on the customizer colour) from fn(co, normal, boundary_ring) -> 0..1"""
     me = o.data; bm = bmesh.new(); bm.from_mesh(me)
@@ -869,10 +895,13 @@ def jacket_tint(co, n, r):
     ax = abs(co.x); arm = ax > 0.24
     if r == 0: return 0.52
     if r <= 2: return 0.70 if (co.y < JACKET_HEM + 0.05 or ax > 0.6 or co.y > 1.55) else 0.92   # hem band, cuffs, collar
-    if not arm and co.z > 0.05 and abs(co.x) < 0.007 and co.y < 1.60: return 0.20                    # centre zip
-    if not arm and co.z > 0.05 and abs(co.x) < 0.016 and co.y < 1.60: return 0.80                    # storm flap
-    if not arm and co.z > 0.02 and 0.06 < ax < 0.15 and abs(co.y - 0.93) < 0.006: return 0.45         # hand pocket zips
-    if not arm and co.z > 0.02 and abs(ax - 0.085) < 0.005 and 1.28 < co.y < 1.40: return 0.45         # chest pocket zips
+    # the lines below sit on the edge loops cut_lines() adds (2 mm transitions), so they read as crisp print, not smears
+    if not arm and co.z > 0.04 and co.y < 1.58:
+        if ax < 0.0035: return 0.28                                                                    # centre zip
+        if ax < 0.0150: return 0.90                                                                    # storm flap
+        if ax < 0.0165: return 0.62                                                                    # the flap's edge shadow
+    if not arm and co.z > 0.0 and 0.06 < ax < 0.15 and abs(co.y - 0.93) < 0.0035: return 0.45         # hand pocket zips
+    if not arm and co.z > 0.0 and abs(ax - 0.085) < 0.002 and 1.28 < co.y < 1.40: return 0.45          # chest pocket zips
     if arm and abs(co.z + 0.055) < 0.006 and co.y > 1.45: return 0.82                                 # sleeve top seam
     if not arm and abs(co.y - 1.425) < 0.004 and ax > 0.12: return 0.84                               # yoke seam
     if co.z < -0.08 and co.y > 1.44 and ax < 0.14: return 0.88                                       # hood shading
@@ -1250,6 +1279,7 @@ def build(previews=True):
         bf.decimate_to(o, n); bf.box_uv(o)
         for p in o.data.polygons: p.use_smooth = True
     jk.name = jk.data.name = 'BFJacket'; pa.name = pa.data.name = 'BFPants'   # the names the game looks for
+    cut_lines(jk, zip_cuts())   # the zips were blurry dark smears: 2 cm triangles can't hold a 1 cm line in vertex colour
     paint(jk, jacket_tint); paint(pa, pants_tint)
     jk.data.materials.append(bf.mat('JacketM', (0.12, 0.30, 0.45), 0.8)); pa.data.materials.append(bf.mat('PantsM', (0.18, 0.18, 0.2), 0.85))
     ey = eyes(); gear = make_gear(b)
