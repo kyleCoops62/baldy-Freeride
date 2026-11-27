@@ -266,7 +266,7 @@ life on the hill (v38, audit item 10): ravens soaring over the ridges, little bi
 - saved settings: baldy.wild
 - functions: wildGeoFrom, birdBodyGeo, birdWingGeo, deerBodyGeo, deerHeadGeo, walkTopGeo, walkHeadGeo, walkLegGeo, wildMeshes, wildRavenNest, wildRavens, wildRavenStep, wildFlush, wildSongStep, wildFlushCheck, wildRunDist, wildHerdSpot, wildHerd, wildHerds, wildDeerStep, wildTownSegs, wildWalkers, wildWalkStep, wildDraw, wildCaw, wildFlutter, wildSound, wildUpdate
 
-## 59_lift_ride.js (206 lines)
+## 59_lift_ride.js (207 lines)
 RIDEABLE LIFTS: load a chair (or the gondola) at the bottom, ride it up in real time or skip, unload at the top
 - state/config: LIFT_DEF, LIFTF, LR, LSPOTS, LIFT_JK, LSEATX, LB, LIFT_GROUP, LIFT_STATS
 - saved settings: baldy.lifts
