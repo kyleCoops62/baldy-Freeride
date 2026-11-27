@@ -296,7 +296,7 @@ v12: no edge catch, easier flips (flipUp 5.4), cliff zones red fill on maps. M1 
 - (fixed 11-25) terminal hood glass band now four framed windows; wagon nose rounded with swept projector headlights and a real grille
 - (fixed v25) kicker side walls were vertical boxes; now sloped (wallAng)
 - no snow on the car roof / terminal hood beyond what's modeled; buildings (lodges) still not placed
-- outfit motion is a spring approximation, not real cloth
+- outfit motion is a spring approximation, not real cloth (jacket tail improved v41: no flip-ups, no wind lift at speed; sleeves and pant legs still shader springs; deep squat flares the tail like a skirt)
 - editor object colors at the snow line
 - (part fixed v27) roads drawn + plowed in towns; car still drives on the terrain surface (no road physics), no traffic
 - (boot prints fixed v24) knees a bit bent walking

@@ -2,7 +2,7 @@
 // One spring-damper per outfit stands in for the loose fabric. Wind from your speed blows it back, your body's acceleration
 // throws it around (it floats up as you leave the lip, slaps down on landing, swings out on a hard carve), spins flare it out,
 // and fast air makes the hem and sleeves flutter. The shader moves only the loose parts: jacket hem, sleeves, pant legs.
-const CLOTH_DEF={amount:1,wind:1,swing:1,flutter:1,flare:1,stiff:55,bounce:0.32,tail:1,tailStiff:26,tailDamp:3.2,tailWake:0.35,model:1};
+const CLOTH_DEF={amount:1,wind:1,swing:1,flutter:1,flare:1,stiff:55,bounce:0.32,tail:1,tailStiff:26,tailDamp:3.2,tailWake:0.35,tailSkin:0.08,tailFlutter:3,tailCone:60,tailCarry:0.9,tailAir:0.6,model:1};
 const CLOTH=sysStore('baldy.cloth',CLOTH_DEF);
 function clothState(){return {D:new THREE.Vector3(),V:new THREE.Vector3(),acc:new THREE.Vector3(0,-9.81,0),wacc:new THREE.Vector3(),u:{uCloth:{value:new THREE.Vector3()},uFlut:{value:0},uFlare:{value:0},uT:{value:0},uHip:{value:1}},pv:new THREE.Vector3(),a:new THREE.Vector3(),init:false};}
 function clothShader(mat,C,kind){mat.onBeforeCompile=sh=>{Object.assign(sh.uniforms,C.u);
@@ -129,6 +129,11 @@ function tailPush(T,M,ch,j,x,v,hL,hR,kL,kR){
     else if(l<rr){if(l<1e-5)d.copy(sd);else d.multiplyScalar(1/l); d.multiplyScalar(rr);}
     if(k<0||l<rr){if(v){const vn=v.dot(sd); if(vn<0)v.addScaledVector(sd,-vn);} dx.add(q.add(d).sub(x0));}}
   x.add(dx);}
+const _tcA=new THREE.Vector3(), _tcB=new THREE.Vector3(), _tfB=new THREE.Vector3(), _tfG=new THREE.Vector3();
+function tailCone(base,x,v,rest,L){const r=_tcA.copy(rest).normalize(), d=_tcB.subVectors(x,base); const l=d.length(); if(l<1e-6)return; d.divideScalar(l);
+  const c=d.dot(r), cm=Math.cos(CLOTH.tailCone*Math.PI/180); if(c>=cm)return;
+  d.addScaledVector(r,-c); const pl=d.length(); if(pl<1e-6)d.set(1,0,0).cross(r); d.normalize(); /* the way it swung, kept, but only cone degrees from rest */
+  x.copy(base).addScaledVector(r,cm*L).addScaledVector(d,Math.sqrt(1-cm*cm)*L); if(v){const vo=v.dot(d); if(vo>0)v.addScaledVector(d,-vo);}}
 function tailStep(R,M){const T=tailInit(M); if(!T)return; const now=performance.now()/1000; let dt=now-T.t; T.t=now;
   const W=M.WQ.Hips, hp=M.P.Hips, amt=Math.min(2,Math.max(0,CLOTH.tail*CLOTH.amount));
   // the hips' own frame carries the rest shape; gravity "as worn" is the down direction carried by the hips at bind
@@ -142,6 +147,14 @@ function tailStep(R,M){const T=tailInit(M); if(!T)return; const now=performance.
   const wa=(R===rider&&M.cloth&&M.cloth.wacc)?M.cloth.wacc:_tk[3].set(0,0,0), wl=wa.length();
   const lt=T.lift; for(let i=0;i<2;i++){_tv.subVectors(i?kR:kL,i?hR:hL).normalize(); const u=Math.min(1,Math.max(0,(1+_tv.y-0.45)/0.45)); lt[i]=u*u*(3-2*u);} // 0 thigh down to ~57° below level (a carve crouch), 1 level (tuck)
   T.tp(hL,hR,kL,kR,T.n).multiplyScalar(T.flip); T.hm.addVectors(hL,hR).multiplyScalar(0.5); T.Wb=W; T.hp=hp;
+  // gravity + inertia, felt by the fabric (v41). The rest shape is the jacket as worn, so only what differs from riding balanced moves it: on the
+  // snow that is the change in the forces (edge changes, landings, pumps) plus the steady pull's fore/aft part (a tuck pitches the hips: the back
+  // hangs down); its sideways part is dropped, as a carve is balanced along your body (the drawn pose doesn't always lean as far as the physics,
+  // which left the sides swung out 25 cm all through a carve). In the air the missing gravity floats it.
+  {const base=_tfB.copy(acc).sub(wa), gnd=R===rider?(S.ground||S.rail?1:0):1, k=1-Math.exp(-Math.min(Math.max(dt,0),0.05)/0.35);
+   if(!T.lp){T.lp=base.clone(); T.gnd=gnd; T.f0=new THREE.Vector3();} T.gnd+=(gnd-T.gnd)*Math.min(1,Math.max(dt,0)*8); if(gnd)T.lp.lerp(base,k); else T.lp.lerp(_tw9.set(0,-g,0).applyQuaternion(_tq),k);
+   const st=_tcA.subVectors(T.lp,_tfG.set(0,-g,0).applyQuaternion(_tq)), hx=_tcB.set(1,0,0).applyQuaternion(_tq); st.addScaledVector(hx,-st.dot(hx)); /* the steady pull minus gravity as worn, without its sideways part: a tuck pitches the hips, so the back hangs down */
+   T.f0.subVectors(base,T.lp).add(st).multiplyScalar(T.gnd).addScaledVector(_tw9.subVectors(base,_tfG.set(0,-g,0).applyQuaternion(_tq)),(1-T.gnd)*CLOTH.tailAir);}
   // chain roots sit on the hips, but a lifted thigh shoves them up and out (the jacket bunches over the hip crease)
   for(const ch of T.ch){rest(ch.off[0],ch.root); if(amt>0)tailPush(T,M,ch,0,ch.root,null,hL,hR,kL,kR);
     // this panel's frame: the hips', turned toward its thigh's; its rest joints hang from the (pushed) root in that frame
@@ -150,16 +163,26 @@ function tailStep(R,M){const T=tailInit(M); if(!T)return; const now=performance.
     // outside forces on this panel (constant over the frame): gravity beyond what the draped rest shape already shows (bind pose, in
     // the hips' frame), inertia and air drag. Panels behind you sit in your wake and feel only part of the wind; fabric lying on a
     // lifted thigh (tuck) rides with it, so the forces barely move it: nothing drags it into your lap or shoves the ring out at the hips.
-    const lift=lt[0]+(lt[1]-lt[0])*side, hold=wt*lift; _tv.subVectors(ch.rp[1],hp); _tv.y=0; const ol=_tv.length(), face=ol>1e-4&&wl>1e-4?0.5-0.5*_tv.dot(wa)/(ol*wl):1; /* 1 facing into the wind, ½ side-on, 0 straight behind */
-    ch.ax.copy(acc).sub(_tw9.set(0,-g,0).applyQuaternion(_tq)).addScaledVector(wa,(CLOTH.tailWake+(1-CLOTH.tailWake)*face)-1).multiplyScalar(1-0.85*hold);}
+    const lift=lt[0]+(lt[1]-lt[0])*side, hold=wt*lift; _tv.subVectors(ch.rp[1],hp); _tv.y=0; const ol=_tv.length(); if(ol>1e-4)_tv.divideScalar(ol); (ch.o||(ch.o=new THREE.Vector3())).copy(_tv); /* outward, round the hips */
+    // air on the fabric (v41): only the wind across a panel moves it. Into the wind it presses the panel onto you (the thighs and hips hold it);
+    // behind you the panel is in your wake and the air only sucks it out a little and makes it flutter. (The whole drag used to push every panel
+    // straight back, so at speed the tail blew up off the seat 0.4 m, like a cropped jacket.)
+    const wn=ol>1e-4?wa.dot(_tv):0; ch.ax.copy(T.f0).addScaledVector(_tv,(wn<0?wn:wn*CLOTH.tailWake*0.35)-CLOTH.tailSkin*wn).addScaledVector(wa,CLOTH.tailSkin).multiplyScalar(1-0.85*hold);
+    ch.fl=Math.min(1.5,wl/9)*(1-0.85*hold);}
   if(!T.init||!(dt>0)||dt>0.5){for(const ch of T.ch)for(const j of [0,1]){ch.x[j].copy(ch.rp[j]);ch.v[j].set(0,0,0);} T.init=true; dt=0;}
+  // the fabric is carried with the hips (v41): when you drop into a crouch or twist, the tail moves with your body like a worn jacket, and only the
+  // outside forces (gravity, your speed changing, the air, spins) swing it. Free-floating, it lagged a crouch by up to 25 cm and stood up off the hips.
+  else if(T.pW){const k=Math.min(1,Math.max(0,CLOTH.tailCarry)), dq=_tq2.copy(W).multiply(_tq4.copy(T.pW).invert());
+    for(const ch of T.ch)for(const j of [0,1]){const x=ch.x[j], c=_tk[2].subVectors(x,T.pH).applyQuaternion(dq).add(hp); x.lerp(c,k);}}
+  (T.pW||(T.pW=new THREE.Quaternion())).copy(W); (T.pH||(T.pH=new THREE.Vector3())).copy(hp);
   dt=Math.min(dt,1/30); const n=dt>0?Math.max(1,Math.ceil(dt*120)):0, h=n?dt/n:0;
-  for(let it=0;it<n;it++){
+  for(let it=0;it<n;it++){ T.tf=(T.tf||0)+h;
     for(const ch of T.ch){const axc=ch.ax;
       for(const j of [0,1]){const x=ch.x[j],v=ch.v[j], r=ch.rp[j];
         // spring back to the draped shape + outside forces + flare outward from the hips' axis
         const f=_tw9.subVectors(r,x).multiplyScalar(K).add(axc).addScaledVector(v,-c);
         if(flare>0){const o=_tk[2].copy(r).sub(hp); o.y=0; const l=o.length(); if(l>1e-4)f.addScaledVector(o,flare*(j+1)*0.5/l);}
+        if(j===1&&ch.fl>0.02){const ci=T.ch.indexOf(ch), ph=T.tf*6.283*(6.5+ci*0.83)+ci*1.7; f.addScaledVector(ch.o,CLOTH.tailFlutter*ch.fl*ch.fl*(Math.sin(ph)+0.5*Math.sin(ph*2.3+0.6)));} /* flutter: the hem snaps in the airflow, more the faster you go */
         v.addScaledVector(f,h); x.addScaledVector(v,h);}}
     // the ring of panels holds together, softly (no folding through each other, no splitting apart)
     // (all links measured first, then moved together: going round the ring one link at a time pulled the hem to one side)
@@ -175,7 +198,10 @@ function tailStep(R,M){const T=tailInit(M); if(!T)return; const now=performance.
       for(const j of [0,1]){const a=j?ch.x[0]:ch.root, x=ch.x[j]; _tv.subVectors(x,a); const l=_tv.length()||1e-6; x.copy(a).addScaledVector(_tv,ch.L[j]/l);}
       // fabric doesn't fold back on itself: the lower link bends at most ~70° from the upper one
       const e1=_tv.subVectors(ch.x[0],ch.root).normalize(), e2=_tw9.subVectors(ch.x[1],ch.x[0]).normalize(), dc=e1.dot(e2);
-      if(dc<0.34){e2.addScaledVector(e1,(0.34-dc)*1.6).normalize(); ch.x[1].copy(ch.x[0]).addScaledVector(e2,ch.L[1]);}}
+      if(dc<0.34){e2.addScaledVector(e1,(0.34-dc)*1.6).normalize(); ch.x[1].copy(ch.x[0]).addScaledVector(e2,ch.L[1]);}
+      // and never swings further than CLOTH.tailCone from its draped shape: a panel can blow out and flare, but not flip up over the hips
+      // or knot round its neighbours (v41: after a landing or hard carves the ring could stay tangled, the hem showing as an orange hoop round the pants)
+      tailCone(ch.root,ch.x[0],ch.v[0],_tk[2].subVectors(ch.rp[0],ch.root),ch.L[0]); tailCone(ch.x[0],ch.x[1],ch.v[1],_tk[2].subVectors(ch.rp[1],ch.rp[0]),ch.L[1]);}
   }
   // pose the bones: root moved by the thighs, then aim each link at the simulated joint (blended with the rest shape by Jacket tail swing)
   for(const ch of T.ch){const r0=ch.root, r1=_tk[0].copy(ch.rp[0]);

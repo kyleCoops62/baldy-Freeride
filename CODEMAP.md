@@ -141,11 +141,11 @@ your character: a rigged glTF dressed in ski gear and driven by the physics body
 - state/config: MIX
 - functions: loadMixamo, srcData, analyzeMix, buildShell, mixOutfit, attachMix, dressMix
 
-## 34_cloth.js (197 lines)
+## 34_cloth.js (223 lines)
 cloth: garments react to the physics
 - state/config: CLOTH_DEF, CLOTH, TAILD
 - saved settings: baldy.cloth
-- functions: clothState, clothShader, clothStep, aimBone, setWQ, jointPos, driveMix, tailInit, tailPush, tailStep, setSkiType
+- functions: clothState, clothShader, clothStep, aimBone, setWQ, jointPos, driveMix, tailInit, tailPush, tailCone, tailStep, setSkiType
 
 ## 36_state_feel.js (54 lines)
 state
@@ -218,7 +218,7 @@ close-up detail on the Blender lift and park models (tex/m_*.webp, mn_*.jpg from
 - saved settings: baldy.detailmats
 - functions: dmatSync, dmatTex, detailMat
 
-## 50f_snow_stick.js (82 lines)
+## 50f_snow_stick.js (83 lines)
 snow sticking on the rider: powder, crashes and snowfall leave snow on the outfit, riding shakes it off
 - state/config: SNST_DEF, SNST, SNST_PT
 - saved settings: baldy.snowstick
