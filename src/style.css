@@ -399,3 +399,5 @@ body.replaying .hud, body.photo .hud, body.replaying #hint, body.photo #hint{dis
   border:2px solid var(--ink);box-shadow:var(--hard);font-size:13px;line-height:1.35;text-align:center;opacity:0;transition:opacity .35s,transform .35s;pointer-events:none;z-index:29}
 #coach.on{opacity:1;transform:translate(-50%,0)}
 body.replaying #coach, body.photo #coach{display:none!important}
+/* v39c: the pause menu has no stacking order of its own, so a tip or a medal pop-up drew over it */
+body:has(#menu:not([hidden])) #coach, body:has(#menu:not([hidden])) #medal{visibility:hidden}
