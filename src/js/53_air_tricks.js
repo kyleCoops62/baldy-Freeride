@@ -7,7 +7,7 @@
 // a multiple of 360 and T ends exactly upright (the old step-by-step spin x flip ended tilted: rodeos and misties landed 60° sideways).
 // Body: shoulders and head lead the spin, knees come up, the hands wrap or grab the shins in a flip tuck, the head finds the landing in the last
 // half second and the body opens up (legs reach, arms out, grab let go). The drawn body turns about its middle, not about the feet (airPivot).
-const TRK_DEF={offAxis:35,corkSide:60,corkOpen:0.85,pivot:1,pivotH:0.9,tuck:1,headLead:1,shLead:1,armWrap:1,flipArms:1,spot:1,open:1,coil:1,throwT:0.2,grabRelease:0.16,spring:14,shape:1,freeArm:1};
+const TRK_DEF={offAxis:35,corkSide:60,corkOpen:0.85,pivot:1,pivotH:0.9,tuck:1,headLead:1,shLead:1,armWrap:1,flipArms:1,spot:1,open:1,coil:1,throwT:0.2,grabRelease:0.16,spring:14,shape:1,freeArm:1,dcFlow:0.45,railUnwind:0.22,railCatch:0.1};
 const TRK=sysStore('baldy.airtricks',TRK_DEF); const trkSync=()=>{if(typeof POSE_FREEARM!=='undefined')POSE_FREEARM=TRK.freeArm;}; trkSync();
 system('airtricks',{step:9,name:'Air tricks: off-axis rotation + trick body',status:'live',live:true,
   settings:[['offAxis','Rodeos and misties: how far the flip axis leans toward your lead shoulder when you also spin (°, 0 = plain flip + spin)',0,60,1],
@@ -27,6 +27,9 @@ system('airtricks',{step:9,name:'Air tricks: off-axis rotation + trick body',sta
     ['grabRelease','Grabs: let go this long before touchdown (s)',0,0.5,0.01],
     ['spring','Trick body: how fast the body moves into each shape (higher = snappier)',4,30,0.5],
     ['freeArm','Grabs: the free arm hangs relaxed with the elbow bent (0 = held straight out to the side)',0,1,0.05],
+    ['dcFlow','Double cork: how far over you stay between the two flips (0 = sit up in the middle, 1 = one long lean-over)',0,0.9,0.05],
+    ['railUnwind','Rails: how long the body takes to ease out of its rail pose (sideways skis, balance lean, press) after you leave a rail (s)',0.02,0.6,0.01],
+    ['railCatch','Rails: how long the body takes to settle onto a rail when you land on it (s)',0,0.3,0.01],
     ['shape','Trick body shows the timing: pulls in tighter to speed a spin or flip up, opens arms and legs to slow it (0 = off)',0,2,0.05]]
    .map(([k,lab,mn,mx,st])=>({g:'Air tricks',lab,mn,mx,st,get:()=>TRK[k],set:v=>{TRK[k]=v;TRK.save(); trkSync();},def:TRK_DEF[k]}))});
 
@@ -37,11 +40,16 @@ function trickT(out,spin,a,cork,sg,off){const gam=(cork?TRK.corkSide:TRK.offAxis
   _tkK.set(Math.cos(gam),0,-sg*sf*Math.sin(gam)); /* k x up = the way the head goes: back or forward, and toward the lead side */
   out.setFromAxisAngle(_tkK,a); return out.multiply(_tkQ2.setFromAxisAngle(Y,spin));}
 function trickPr(){const tl=Math.max(0.05,S.tLand||0.5); return Math.max(0,Math.min(1,S.airT/Math.max(0.2,S.airT+tl)));}
-function corkAngle(){if(!S.cork)return 0; if(typeof corkDouble==='function')corkDouble(); const u=Math.min(1,trickPr()/TRK.corkOpen), w=S.dcW||0, e=(1-w)*Math.sin(Math.PI*u)+w*Math.abs(Math.sin(2*Math.PI*u)), /* a double cork (39b): two lean-overs */ tl=Math.max(0,Math.min(4,S.tLand||0.5)), big=Math.min(1,Math.max(0,(Math.abs(S.spin+(S.spinR||0)*tl)-2*Math.PI)/Math.PI));
+function corkAngle(){if(!S.cork)return 0; if(typeof corkDouble==='function')corkDouble(); const u=Math.min(1,trickPr()/TRK.corkOpen), w=S.dcW||0, e=(1-w)*Math.sin(Math.PI*u)+w*(TRK.dcFlow*Math.sin(Math.PI*u)+(1-TRK.dcFlow)*Math.abs(Math.sin(2*Math.PI*u))), /* a double cork (39b): two lean-overs that stay off-axis between them (dcFlow), so it reads as one tumble, not two corks with a sit-up in the middle */ tl=Math.max(0,Math.min(4,S.tLand||0.5)), big=Math.min(1,Math.max(0,(Math.abs(S.spin+(S.spinR||0)*tl)-2*Math.PI)/Math.PI));
   return -S.cork*2*FEEL.corkTilt*Math.PI/180*(1+0.3*big)*Math.max(0,e);} // a cork 1080+ lies a little further over
-function trickReset(){if(!S.trkQ)S.trkQ=new THREE.Quaternion(); S.trkQ.identity(); S.trkS=0; S.trkA=0; S.trkSg=Math.sign(S.spinV||-S.lean||1)||1; S.trkOff=0; S.trkCork=S.cork||0;}
+function trickReset(){if(!S.trkQ)S.trkQ=new THREE.Quaternion(); S.trkQ.identity(); S.railUnwQ=null; S.trkS=0; S.trkA=0; S.trkSg=Math.sign(S.spinV||-S.lean||1)||1; S.trkOff=0; S.trkCork=S.cork||0;}
 // called by 38_physics once S.spin/S.flip have moved on this step: turns S.qAir by the change in T
-function trickStep(){if(!S.trkQ)trickReset(); const a=S.cork?corkAngle():S.flip;
+const _tkU=new THREE.Quaternion(), _tkU2=new THREE.Quaternion(), _tkI1=new THREE.Quaternion();
+function trickStep(dt){if(!S.trkQ)trickReset(); const a=S.cork?corkAngle():S.flip;
+  // leaving a rail (62_rails): the body eases from its pose on the rail (slide angle, balance roll, press) into the air pose over a moment
+  // instead of in one frame; drawn body only, the physics heading is already in line
+  if(S.railUnwQ&&dt>0){const D=S.railUnwQ; S.railUnwT=(S.railUnwT||0)+dt; const u=Math.min(1,S.railUnwT/Math.max(0.01,TRK.railUnwind)), r=1-u*u*(3-2*u);
+    _tkU.copy(S.railUnwQ0); _tkU.slerp(_tkI1,1-r); _tkU2.copy(_tkU).multiply(D.invert()); S.qAir.premultiply(_tkU2); D.copy(_tkU); if(u>=1)S.railUnwQ=null;}
   // lead side and off-axis share are settled while the tip is still small (changing them later would leave the landing tilted)
   if(Math.abs(a)<0.15){const tl=Math.max(0,Math.min(4,S.tLand||0.5)), proj=S.spin+(S.spinR||0)*tl, sg=Math.sign(Math.abs(proj)>0.1?proj:S.spinV||S.trkSg)||1, off=Math.min(1,Math.abs(proj)/Math.PI);
     if(sg!==S.trkSg||Math.abs(off-S.trkOff)>0.01||(S.cork||0)!==S.trkCork){S.trkSg=sg; S.trkOff=off; S.trkCork=S.cork||0; trickT(S.trkQ,S.trkS,S.trkA,S.trkCork,sg,off);}}

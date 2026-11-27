@@ -112,10 +112,10 @@ lifts (OpenStreetMap aerialway lines via Overture Maps)
 - state/config: STEEL, LIFTR, TERMH, LIFT_CLEAR, TERM
 - functions: nearLiftBox, mergeColored, towerGeo, terminalGeo, chairGeo, cabinGeo, lowSki, seatedGeo, seatedGeoLo, liftSpanLow, liftTowersClear, liftRopeY, buildLifts, gltfParts, instParts, termModels, liftSeen, liftTowersCull, updateTerms, liftModels, liftArcPose, updateLifts
 
-## 25_towns.js (510 lines)
+## 25_towns.js (575 lines)
 TOWNS: Ketchum, Sun Valley Village, Hailey, Bellevue (OpenStreetMap streets + buildings, streamed with distance LOD)
 - state/config: TOWNS, MAINROADS, TT, RD, TOWN_DEF, TOWN, WALLMAT, WL, RES_T, COM_T, TCORE, LANDMARK, STN, TDC, BERM
-- functions: roadNear, townStarts, townCar, ttKey, ttDrop, ttN, ttC, townsInit, rdBuild, rdAt, saveTown, townRebuild, townRebuildNow, townPlanIdle, townLive, townCore, wallLook, wallArray, wallArrayLoad, townMats, ttFlip, stationFrames, stationClear, bGround, ttHull, bOBB, roofPlan, detailPlan, townDetail, ttRun, townGeo, ttRoadMask, ttOnRoad, roadGeo, riverGeo, ttCommit, ttBuild, ttStep, ttFree, updateTowns, roadMask, nearBuilding, worldForce
+- functions: roadNear, townStarts, townCar, ttKey, ttDrop, ttN, ttC, townsInit, rdBuild, rdAt, saveTown, townRebuild, townRebuildNow, townPlanIdle, townLive, townCore, wallLook, wallArray, wallArrayLoad, townMats, ttFlip, stationFrames, stationClear, bGround, ttHull, bOBB, roofPlan, detailPlan, townDetail, ttRun, townGeo, ttRoadMask, ttMask, ttOnRoad, roadGeo, riverGeo, ttCommit, ttBuild, ttStep, ttFree, updateTowns, roadMask, nearBuilding, worldForce
 
 ## 26_helicopter.js (13 lines)
 helicopter
@@ -224,7 +224,7 @@ WORLD + CAREER skeleton: many resorts, you roll into town broke and work your wa
 - saved settings: baldy.career, baldy.careerTune
 - functions: careerMoney, careerSpend, careerEarn, careerRep, careerJobsOpen, careerHire, careerMove, careerNextDay, careerSummary, careerNew
 
-## 53_air_tricks.js (101 lines)
+## 53_air_tricks.js (109 lines)
 air tricks: off-axis rotation (corks, rodeos, misties) and the body through a trick (wind-up, throw, tuck, head lead, spot, open up)
 - state/config: TRK_DEF, TRK, AIRREC
 - saved settings: baldy.airtricks
@@ -254,11 +254,17 @@ music: an original generative soundtrack, played by the Web Audio synth (no samp
 - saved settings: baldy.music
 - functions: musChord, musPadInit, musPadSet, musNote, musKick, musHat, musSnare, musStep, musFrame
 
-## 58_npc.js (84 lines)
+## 58_npc.js (104 lines)
 NPC SKIERS: people skiing the real runs, linking turns, then "riding up" to start another run
 - state/config: NPC_DEF, NPCF, NPC, NPC_US
 - saved settings: baldy.npc
-- functions: npcPaths, npcAt, npcGeo, npcMesh, npcSpawn, npcColor, npcPool, npcNear, npcInit, npcStandY, npcUpdate
+- functions: npcPaths, npcAt, npcGeo, npcMesh, npcSpawn, npcGap, npcLifeReset, npcStop, npcLife, npcColor, npcPool, npcNear, npcInit, npcStandY, npcUpdate
+
+## 58b_wildlife.js (178 lines)
+life on the hill (v38, audit item 10): ravens soaring over the ridges, little birds bursting out of the trees as you ski past,
+- state/config: WILD_DEF, WILDF, WILD, DEER_NECK, WALK_HIP
+- saved settings: baldy.wild
+- functions: wildGeoFrom, birdBodyGeo, birdWingGeo, deerBodyGeo, deerHeadGeo, walkTopGeo, walkHeadGeo, walkLegGeo, wildMeshes, wildRavenNest, wildRavens, wildRavenStep, wildFlush, wildSongStep, wildFlushCheck, wildRunDist, wildHerdSpot, wildHerd, wildHerds, wildDeerStep, wildTownSegs, wildWalkers, wildWalkStep, wildDraw, wildCaw, wildFlutter, wildSound, wildUpdate
 
 ## 59_lift_ride.js (170 lines)
 RIDEABLE LIFTS: load a chair (or the gondola) at the bottom, ride it up in real time or skip, unload at the top
@@ -277,7 +283,7 @@ crashes: a real rigid-body wipeout (v31)
 - saved settings: baldy.crash
 - functions: crashStart, crashStep, crashGetUp, crashBody
 
-## 62_rails.js (86 lines)
+## 62_rails.js (91 lines)
 rails and boxes: Blender models + their slide line, ridden by railStep()
 - state/config: RAIL_FILES, RAIL_NAMES, RAILM, RAILF
 - functions: loadRailModels, railWorld, railAt, railTry, railStep, railOff
@@ -344,7 +350,7 @@ input
 menu
 - functions: showScreen
 
-## 78_settings.js (120 lines)
+## 78_settings.js (121 lines)
 settings: every tuned number is a player setting (search, per-row + per-group reset, presets)
 - state/config: FEEL_GROUPS, PRESETS
 - functions: settingsList, saveWorld, savePark, buildSettings, flashSet, fillReport, setPaused, lineEntry, startLine, buildLineList, signSpot, buildSigns, start

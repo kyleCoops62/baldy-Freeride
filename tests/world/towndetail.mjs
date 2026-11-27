@@ -1,7 +1,7 @@
-// towndetail (no browser): doors, porches, signs, decks and chimneys on the town buildings. node tests/world/towndetail.mjs [src dir] [repo dir]
+// towndetail (no browser): doors, porches, signs, decks, chimneys, garage doors and driveways on the town buildings. node tests/world/towndetail.mjs [src dir] [repo dir]
 // from a dir with npm/package (three 0.160). Runs the real 25_towns code on flat stub ground with the real OSM + roof data and checks:
 // every building's near geometry is finite; most doors face a street; no deck reaches onto a road; chimneys poke through the roof above
-// the ridge; details add under 75% to the near triangle count; turning every detail off removes them all. Exit code 1 on a failed check.
+// the ridge; garage doors fit their wall clear of the front door; driveways reach a street; details add under 75% to the near triangle count; turning every detail off removes them all. Exit code 1 on a failed check.
 import fs from 'fs'; import path from 'path'; import os from 'os'; import {pathToFileURL} from 'url';
 const HERE=path.dirname(new URL(import.meta.url).pathname), SRC=process.argv[2]||path.join(HERE,'..','..','src'), REPO=process.argv[3]||path.join(HERE,'..','..');
 const THREEP=path.resolve('npm/package/build/three.module.js');
@@ -18,24 +18,30 @@ const STREAM={budget:4,t0:0}; function streamLeft(){return STREAM.budget-(perfor
 const DEM={n:512,w:7650.63,h:7795.76,lat0:43.635,lat1:43.705,lon0:-114.45,lon1:-114.355}; const W=DEM.w, Hd=DEM.h;
 function lonlat(lat,lon){return [ (lon-DEM.lon0)/(DEM.lon1-DEM.lon0)*W-W/2, (DEM.lat1-lat)/(DEM.lat1-DEM.lat0)*Hd-Hd/2 ];}
 ${fs.readFileSync(path.join(SRC,'js','25_towns.js'),'utf8')}
-townsInit(); export {TT,TOWN,townGeo,detailPlan,roadMask,townRebuildNow,roofPlan};`;
+townsInit(); export {TT,TOWN,townGeo,detailPlan,roadMask,townRebuildNow,roofPlan,ttRoadMask,ttRun,ttDrivesG,ttOnRoad,nearBuilding};`;
 const OUT=path.join(os.tmpdir(),'towndetail.mjs'); fs.writeFileSync(OUT,mod); const G=await import(pathToFileURL(OUT).href+'?'+Date.now());
 let fail=0; const check=(ok,msg)=>{console.log((ok?'PASS ':'FAIL ')+msg); if(!ok)fail++;};
 const TT=G.TT, tiles=[...TT.tiles.values()].filter(t=>t.bld.length);
 const near=()=>{let n=0,bad=0; for(const t of tiles)for(const m of G.townGeo(t.bld,0)){const g=m.geometry; n+=g.attributes.position.count/3; for(const k in g.attributes)if(g.attributes[k].array.some(v=>!isFinite(v)))bad++;} return [n,bad];};
 const [nOn,badOn]=near();
-const st={door:0,face:0,deck:0,deckRoad:0,chim:0,chimBad:0,porch:0,sign:0};
+const st={door:0,face:0,deck:0,deckRoad:0,chim:0,chimBad:0,porch:0,sign:0,gar:0,garDoor:0,garBad:0,house:0,metal:0};
 for(const B of TT.bld){ const d=G.detailPlan(B);
   if(d.door){st.door++; if(d.door.porch)st.porch++; if(d.sign)st.sign++; const e=d.door.e, mx=e.a[0]+e.tx*d.door.s, mz=e.a[1]+e.tz*d.door.s; for(let s=1;s<20;s+=1)if(G.roadMask(mx+e.nx*s,mz+e.nz*s)){st.face++; break;}}
   if(d.deck){st.deck++; const e=d.deck.e; for(const u of [d.deck.s,d.deck.s+d.deck.L])if(G.roadMask(e.a[0]+e.tx*u+e.nx*d.deck.D,e.a[1]+e.tz*u+e.nz*d.deck.D)){st.deckRoad++; break;}}
+  if(d.house)st.house++; if(d.metal)st.metal++;
+  if(d.gar){st.gar++; const g=d.gar; if(g.s-g.w/2<0.5||g.s+g.w/2>g.e.l-0.5)st.garBad++; if(d.door&&d.door.e===g.e){st.garDoor++; if(Math.abs(d.door.s-g.s)<d.door.w/2+g.w/2+0.5)st.garBad++;}}
   if(d.chim){st.chim++; const R=d.chim.R; if(Math.abs(d.chim.u)>R.hu-0.4||Math.abs(d.chim.v)>R.hv-0.4)st.chimBad++;}}
 console.log(JSON.stringify(st));
 check(badOn===0,'near geometry finite with details ('+nOn+' tris)');
 check(st.door>0&&st.face/st.door>0.7,'doors face a street within 20 m: '+st.face+' of '+st.door);
 check(st.deck>0&&st.deckRoad/st.deck<0.02,'decks clear of roads: '+st.deckRoad+' of '+st.deck+' touch one');
+check(st.gar>200&&st.garBad===0,'garage doors fit their wall and clear the front door: '+st.garBad+' of '+st.gar+' overlap');
+// driveways: every one ends on a street and crosses no other building
+let dN=0,dBad=0; for(const t of tiles){ if(!t.roads.length)continue; const m=G.ttRoadMask(t); for(const r of G.ttRun(G.ttDrivesG(t,m))){dN++; const [a,b]=r.pts, L=Math.hypot(b[0]-a[0],b[1]-a[1]); for(let k=0.75;k<L-1.5;k+=0.25){const x=a[0]+(b[0]-a[0])*k/L, z=a[1]+(b[1]-a[1])*k/L, q=G.nearBuilding(x,z); if(q&&q!==r.b.rec){dBad++; break;}}}}
+check(dN>st.gar*0.4&&dBad===0,'driveways: '+dN+' built for '+st.gar+' garages, '+dBad+' run through another building');
 check(st.chim>0&&st.chimBad===0,'chimneys sit inside their roof: '+st.chimBad+' of '+st.chim+' too close to an edge');
-Object.assign(G.TOWN,{doors:0,signs:0,chimney:0,deck:0}); G.townRebuildNow(); for(const B of TT.bld)G.roofPlan(B);
-let left=0; for(const B of TT.bld){const d=G.detailPlan(B); if(d.door||d.deck||d.chim||d.sign)left++;}
+Object.assign(G.TOWN,{doors:0,signs:0,chimney:0,deck:0,garage:0}); G.townRebuildNow(); for(const B of TT.bld)G.roofPlan(B);
+let left=0; for(const B of TT.bld){const d=G.detailPlan(B); if(d.door||d.deck||d.chim||d.sign||d.gar)left++;}
 const [nOff]=near(); console.log('near tris with details',nOn,'without',nOff,'(+'+((nOn/nOff-1)*100).toFixed(1)+'%)');
 check(left===0,'details all off: '+left+' buildings still have one');
 check(nOn<nOff*1.75,"details add under 75% to the near triangles");
