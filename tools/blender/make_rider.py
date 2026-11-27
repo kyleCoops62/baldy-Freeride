@@ -963,7 +963,7 @@ def make_pack(jk):
             if nrm.z > 0: nrm = -nrm
             if (v.co - loc).dot(nrm) < 0.004: v.co = loc + nrm * 0.004
     # straps: a flat band swept along a path that is projected onto the jacket surface
-    def sweep(ctrl, w, th, name, col):
+    def sweep(ctrl, w, th, name, col, web=False):
         pts = []
         for i in range(len(ctrl) - 1):
             p0, p1, p2, p3 = ctrl[max(0, i - 1)], ctrl[i], ctrl[i + 1], ctrl[min(len(ctrl) - 1, i + 2)]
@@ -1000,13 +1000,15 @@ def make_pack(jk):
             for j in range(m_): bm.faces.new((r0[j], r0[(j + 1) % m_], r1[(j + 1) % m_], r1[j]))
         bm.faces.new(rings[0][::-1]); bm.faces.new(rings[-1])
         m = bpy.data.meshes.new(name); bm.to_mesh(m); bm.free(); o = bf.link(bpy.data.objects.new(name, m)); _colour(o, col)
-        o.vertex_groups.new(name='_strap').add(list(range(len(m.vertices))), 1.0, 'REPLACE'); return o   # straps skin from the jacket, even where they reach the pack
+        o.vertex_groups.new(name='_strap').add(list(range(len(m.vertices))), 1.0, 'REPLACE')   # straps skin from the jacket, even where they reach the pack
+        if web: o.vertex_groups.new(name='_web').add(list(range(len(m.vertices))), 1.0, 'REPLACE')
+        return o
     for s in (1, -1):
         up = [V((0.075 * s, 1.47, zb - 0.02)), V((0.095 * s, 1.545, -0.075)), V((0.10 * s, 1.55, 0.02)), V((0.105 * s, 1.48, 0.10)),
               V((0.105 * s, 1.36, 0.135)), V((0.11 * s, 1.24, 0.13)), V((0.125 * s, 1.17, 0.115))]
         lo = [V((0.125 * s, 1.17, 0.115)), V((0.165 * s, 1.15, 0.05)), V((0.175 * s, 1.15, -0.05)), V((0.135 * s, 1.16, zb - 0.01))]
         parts.append(sweep(up, 0.050, 0.009, 'strap', (0.022, 0.022, 0.025)))
-        parts.append(sweep(lo, 0.025, 0.004, 'webbing', (0.03, 0.03, 0.033)))
+        parts.append(sweep(lo, 0.025, 0.004, 'webbing', (0.03, 0.03, 0.033), web=True))
         loc, nrm, idx, d = tree.find_nearest(V((0.125 * s, 1.17, 0.13)))   # the buckle sits on the strap where it meets the webbing
         bk = _rbox((loc if loc else V((0.125 * s, 1.17, 0.12))) + V((0, 0, 0.014)), (0.034, 0.022, 0.008), 0.003, 'buckle'); parts.append(bk); _colour(bk, (0.16, 0.16, 0.17))
     parts.append(sweep([V((0.105, 1.37, 0.14)), V((0.0, 1.372, 0.15)), V((-0.105, 1.37, 0.14))], 0.018, 0.004, 'sternum', (0.03, 0.03, 0.033)))
@@ -1019,7 +1021,7 @@ def make_pack(jk):
     kd = kdtree.KDTree(len(jv))
     for i, co in enumerate(jv): kd.insert(co, i)
     kd.balance()
-    groups = {}; sg = pack.vertex_groups.get('_strap')
+    groups = {}; sg = pack.vertex_groups.get('_strap'); wg = pack.vertex_groups.get('_web'); res = []
     for v in pack.data.vertices:
         c = v.co
         strap = sg is not None and any(g.group == sg.index for g in v.groups)
@@ -1042,11 +1044,30 @@ def make_pack(jk):
                         n = names[g.group]
                         if n.startswith('Hem') or g.weight < 1e-4: continue
                         w[n] = w.get(n, 0) + g.weight / (d + 0.003)
+        t = sum(w.values()) or 1.0; res.append({n: x / t for n, x in w.items()})
+    # the hip webbing is a stiff band: copied point for point from the jacket it kinked into a zig-zag wherever the jacket folds at the
+    # side (carving, tucking). Its weights are smoothed along its own length, so it bends in one sweep over the folds
+    web = [wg is not None and any(g.group == wg.index for g in v.groups) for v in pack.data.vertices]
+    nb = [[] for _ in pack.data.vertices]
+    for e in pack.data.edges:
+        a_, b_ = e.vertices
+        if web[a_] and web[b_]: nb[a_].append(b_); nb[b_].append(a_)
+    for it in range(int(os.environ.get('WEB_IT', 60))):
+        new = list(res)
+        for i in range(len(res)):
+            if not nb[i]: continue
+            acc = {k: x * 0.5 for k, x in res[i].items()}; k2 = 0.5 / len(nb[i])
+            for j in nb[i]:
+                for k, x in res[j].items(): acc[k] = acc.get(k, 0) + x * k2
+            new[i] = acc
+        res = new
+    for v, w in zip(pack.data.vertices, res):
         top = sorted(w.items(), key=lambda kv: -kv[1])[:4]; t = sum(x for _, x in top) or 1.0
         for n, x in top:
             g = groups.get(n) or pack.vertex_groups.get(n) or pack.vertex_groups.new(name=n); groups[n] = g
             g.add([v.index], x / t, 'REPLACE')
     if sg is not None: pack.vertex_groups.remove(sg)
+    if wg is not None: pack.vertex_groups.remove(wg)
     print('pack tris', bf.tris(pack))
     return pack
 
