@@ -3603,7 +3603,7 @@ function dressMix(R){const M=R.mix; if(!M)return; const k=prefs.jstyle+'|'+prefs
 // One spring-damper per outfit stands in for the loose fabric. Wind from your speed blows it back, your body's acceleration
 // throws it around (it floats up as you leave the lip, slaps down on landing, swings out on a hard carve), spins flare it out,
 // and fast air makes the hem and sleeves flutter. The shader moves only the loose parts: jacket hem, sleeves, pant legs.
-const CLOTH_DEF={amount:1,wind:1,press:1,swing:1,flutter:1,flare:1,stiff:55,bounce:0.32,tail:1,tailStiff:26,tailDamp:3.2,tailWake:0.35,tailSkin:0.08,tailFlutter:3,tailCone:60,tailCarry:0.9,tailAir:0.6,model:1};
+const CLOTH_DEF={amount:1,wind:1,press:1,swing:1,flutter:1,flare:1,stiff:55,bounce:0.32,tail:1,tailStiff:26,tailDamp:3.2,tailWake:0.35,tailSkin:0.08,tailFlutter:3,tailCone:60,tailCarry:0.9,tailAir:0.6,tailSideThigh:0.15,tailHang:1,model:1};
 const CLOTH=sysStore('baldy.cloth',CLOTH_DEF);
 function clothState(){return {D:new THREE.Vector3(),V:new THREE.Vector3(),acc:new THREE.Vector3(0,-9.81,0),wacc:new THREE.Vector3(),u:{uCloth:{value:new THREE.Vector3()},uWdir:{value:new THREE.Vector3(0,0,-1)},uPress:{value:0},uFlut:{value:0},uFlare:{value:0},uT:{value:0},uHip:{value:1}},pv:new THREE.Vector3(),a:new THREE.Vector3(),init:false};}
 // v42: the fabric moves AFTER skinning, in the outfit's own (object) frame, so the wind and inertia offsets point the same way in the world whatever
@@ -3713,7 +3713,7 @@ function tailInit(M){ if(M.tail!==undefined)return M.tail; if(!M.b.HemF1||!M.b.H
       rel:[hi.clone().multiply(bw[n[0]]),bw[n[0]].clone().invert().multiply(bw[n[1]])], bv:bp[n[2]].clone().sub(bp[n[1]]).applyQuaternion(bw[n[0]].clone().invert()),
       pos0:M.b[n[0]].position.clone(), root:new THREE.Vector3(), bo:[1,2].map(j=>bp[n[j]].clone().sub(bp[n[0]])), rp:[new THREE.Vector3(),new THREE.Vector3()], q:new THREE.Quaternion(),
       // front panels lie on the thighs and move with them; the sides half; the back hangs from the hips
-      thigh:{F:[1,0.5],FL:[1,0],FR:[1,1],L:[0.35,0],R:[0.35,1],BL:[0,0],B:[0,0],BR:[0,0]}[d], x:[new THREE.Vector3(),new THREE.Vector3()],v:[new THREE.Vector3(),new THREE.Vector3()],r:[],side:[],s0:[],ax:new THREE.Vector3()};
+      thigh:{F:[1,0.5],FL:[1,0],FR:[1,1],L:[CLOTH.tailSideThigh,0],R:[CLOTH.tailSideThigh,1],BL:[0,0],B:[0,0],BR:[0,0]}[d], x:[new THREE.Vector3(),new THREE.Vector3()],v:[new THREE.Vector3(),new THREE.Vector3()],r:[],side:[],s0:[],ax:new THREE.Vector3()};
     // per joint (root, middle, tip): how close it sits to each thigh at bind (never pushed further in than that), which side of
     // each thigh it is on (in the thigh bone's frame, so a panel in front of the thigh rides over it), and its distance in front of the thigh plane
     for(const p of n.map(k=>bp[k])){c.r.push(Math.min(...['Left','Right'].map(S=>p.distanceTo(near(p,bp[S+'UpLeg'],bp[S+'Leg'],_tk[0])))));
@@ -3739,7 +3739,7 @@ function tailPush(T,M,ch,j,x,v,hL,hR,kL,kR){
     else if(l<rr){if(l<1e-5)d.copy(sd);else d.multiplyScalar(1/l); d.multiplyScalar(rr);}
     if(k<0||l<rr){if(v){const vn=v.dot(sd); if(vn<0)v.addScaledVector(sd,-vn);} dx.add(q.add(d).sub(x0));}}
   x.add(dx);}
-const _tcA=new THREE.Vector3(), _tcB=new THREE.Vector3(), _tfB=new THREE.Vector3(), _tfG=new THREE.Vector3();
+const _tcA=new THREE.Vector3(), _tcB=new THREE.Vector3(), _tfB=new THREE.Vector3(), _tfG=new THREE.Vector3(), _tfQ=new THREE.Quaternion();
 function tailCone(base,x,v,rest,L){const r=_tcA.copy(rest).normalize(), d=_tcB.subVectors(x,base); const l=d.length(); if(l<1e-6)return; d.divideScalar(l);
   const c=d.dot(r), cm=Math.cos(CLOTH.tailCone*Math.PI/180); if(c>=cm)return;
   d.addScaledVector(r,-c); const pl=d.length(); if(pl<1e-6)d.set(1,0,0).cross(r); d.normalize(); /* the way it swung, kept, but only cone degrees from rest */
@@ -3758,18 +3758,22 @@ function tailStep(R,M){const T=tailInit(M); if(!T)return; const now=performance.
   const lt=T.lift; for(let i=0;i<2;i++){_tv.subVectors(i?kR:kL,i?hR:hL).normalize(); const u=Math.min(1,Math.max(0,(1+_tv.y-0.45)/0.45)); lt[i]=u*u*(3-2*u);} // 0 thigh down to ~57° below level (a carve crouch), 1 level (tuck)
   T.tp(hL,hR,kL,kR,T.n).multiplyScalar(T.flip); T.hm.addVectors(hL,hR).multiplyScalar(0.5); T.Wb=W; T.hp=hp;
   // gravity + inertia, felt by the fabric (v41). The rest shape is the jacket as worn, so only what differs from riding balanced moves it: on the
-  // snow that is the change in the forces (edge changes, landings, pumps) plus the steady pull's fore/aft part (a tuck pitches the hips: the back
-  // hangs down); its sideways part is dropped, as a carve is balanced along your body (the drawn pose doesn't always lean as far as the physics,
-  // which left the sides swung out 25 cm all through a carve). In the air the missing gravity floats it.
+  // snow that is the change in the forces (edge changes, landings, pumps) (the steady pull is balanced along your body: a carve's sideways pull is not felt; a hips pitch is handled by the drape itself, below) (the drawn pose doesn't always lean as far as the physics,
+  // the drawn pose doesn't always lean as far as the physics, which left the sides swung out 25 cm all through a carve). In the air the missing gravity floats it.
   {const base=_tfB.copy(acc).sub(wa), gnd=R===rider?(S.ground||S.rail?1:0):1, k=1-Math.exp(-Math.min(Math.max(dt,0),0.05)/0.35);
    if(!T.lp){T.lp=base.clone(); T.gnd=gnd; T.f0=new THREE.Vector3();} T.gnd+=(gnd-T.gnd)*Math.min(1,Math.max(dt,0)*8); if(gnd)T.lp.lerp(base,k); else T.lp.lerp(_tw9.set(0,-g,0).applyQuaternion(_tq),k);
-   const st=_tcA.subVectors(T.lp,_tfG.set(0,-g,0).applyQuaternion(_tq)), hx=_tcB.set(1,0,0).applyQuaternion(_tq); st.addScaledVector(hx,-st.dot(hx)); /* the steady pull minus gravity as worn, without its sideways part: a tuck pitches the hips, so the back hangs down */
-   T.f0.subVectors(base,T.lp).add(st).multiplyScalar(T.gnd).addScaledVector(_tw9.subVectors(base,_tfG.set(0,-g,0).applyQuaternion(_tq)),(1-T.gnd)*CLOTH.tailAir);}
+   T.f0.subVectors(base,T.lp).multiplyScalar(T.gnd).addScaledVector(_tw9.subVectors(base,_tfG.set(0,-g,0).applyQuaternion(_tq)),(1-T.gnd)*CLOTH.tailAir);}
+  {const hd=_tcA.set(0,-1,0).applyQuaternion(_tq), wd=_tcB.set(0,-1,0).applyQuaternion(_tfQ.copy(R.root.quaternion).invert()), hx=_tw9.set(1,0,0).applyQuaternion(_tq); wd.addScaledVector(hx,-wd.dot(hx)).normalize(); /* fore/aft only: a carve's lean is balanced */ (T.hq||(T.hq=new THREE.Quaternion())).setFromUnitVectors(hd,wd);}
   // chain roots sit on the hips, but a lifted thigh shoves them up and out (the jacket bunches over the hip crease)
   for(const ch of T.ch){rest(ch.off[0],ch.root); if(amt>0)tailPush(T,M,ch,0,ch.root,null,hL,hR,kL,kR);
     // this panel's frame: the hips', turned toward its thigh's; its rest joints hang from the (pushed) root in that frame
     const [wt,side]=ch.thigh; ch.q.copy(_tq); if(wt>0)ch.q.slerp(_tq4.copy(qL).slerp(qR,side),wt);
     for(const j of [0,1])ch.rp[j].copy(ch.bo[j]).applyQuaternion(ch.q).add(ch.root);
+    // the drape hangs (v42b): when the hips pitch or roll (a tuck, a landing squash), the panels that don't lie on a thigh hang toward real
+    // gravity instead of turning with the hips (the upper link half way, the lower 85%), so the back covers the seat at once instead of
+    // standing out like a skirt until the springs catch up
+    if(T.hq){const hk=(1-wt)*CLOTH.tailHang*(0.5+0.5*Math.max(0,-ch.h0[2][1]/(Math.hypot(ch.h0[2][0],ch.h0[2][1])||1))); /* the back hangs fully, the sides half (they join the front panels on the thighs) */ if(hk>0){const p0=_tfB.copy(ch.rp[0]), l1=_tfG.subVectors(ch.rp[1],p0);
+      ch.rp[0].sub(ch.root).applyQuaternion(_tfQ.identity().slerp(T.hq,0.5*hk)).add(ch.root); l1.applyQuaternion(_tfQ.identity().slerp(T.hq,0.85*hk)); ch.rp[1].copy(ch.rp[0]).add(l1);}}
     // outside forces on this panel (constant over the frame): gravity beyond what the draped rest shape already shows (bind pose, in
     // the hips' frame), inertia and air drag. Panels behind you sit in your wake and feel only part of the wind; fabric lying on a
     // lifted thigh (tuck) rides with it, so the forces barely move it: nothing drags it into your lap or shoves the ring out at the hips.
@@ -4760,7 +4764,7 @@ const CLOCK_DEF={mode:0,hour:13,speed:30}; // mode 0 fixed, 1 sped up, 2 real ti
 const CLOCK=Object.assign(sysStore('baldy.clock',CLOCK_DEF),{t:0});
 CLOCK.now=()=>CLOCK.mode===2?(()=>{const d=new Date();return d.getHours()+d.getMinutes()/60+d.getSeconds()/3600;})():CLOCK.hour;
 system('cloth',{step:9,name:'Outfit cloth',status:'live',live:true,
-  settings:[['amount','Outfit movement overall',0,2,0.05],['wind','Wind blows the fabric back',0,3,0.05],['press','Wind presses baggy pants and sleeves on (and billows them behind)',0,3,0.05],['swing','Fabric swings with jumps, landings and carves',0,3,0.05],['flutter','Flutter at speed',0,3,0.05],['flare','Spins flare the jacket out',0,3,0.05],['stiff','Fabric stiffness',10,150,1],['bounce','Fabric damping (lower = bouncier)',0.1,1,0.02],['tail','Jacket tail swing (long jacket)',0,2,0.05],['tailStiff','Jacket tail stiffness',4,120,1],['tailDamp','Jacket tail damping',0.5,12,0.1],['tailWake','Wind on the jacket tail behind you (your wake shields it)',0,1,0.05],['tailSkin','Wind drag along the jacket tail',0,0.5,0.01],['tailFlutter','Jacket tail flutter at speed',0,10,0.1],['tailCone','Jacket tail: furthest it swings from its drape (deg)',20,120,1],['tailCarry','Jacket tail moves with your hips (1 = like worn, 0 = free swinging)',0,1,0.05],['tailAir','Jacket tail floats up in the air',0,1.5,0.05],['model','Rider model: 1 Blender rider, 0 uploaded character (reload)',0,1,1]]
+  settings:[['amount','Outfit movement overall',0,2,0.05],['wind','Wind blows the fabric back',0,3,0.05],['press','Wind presses baggy pants and sleeves on (and billows them behind)',0,3,0.05],['swing','Fabric swings with jumps, landings and carves',0,3,0.05],['flutter','Flutter at speed',0,3,0.05],['flare','Spins flare the jacket out',0,3,0.05],['stiff','Fabric stiffness',10,150,1],['bounce','Fabric damping (lower = bouncier)',0.1,1,0.02],['tail','Jacket tail swing (long jacket)',0,2,0.05],['tailStiff','Jacket tail stiffness',4,120,1],['tailDamp','Jacket tail damping',0.5,12,0.1],['tailWake','Wind on the jacket tail behind you (your wake shields it)',0,1,0.05],['tailSkin','Wind drag along the jacket tail',0,0.5,0.01],['tailFlutter','Jacket tail flutter at speed',0,10,0.1],['tailCone','Jacket tail: furthest it swings from its drape (deg)',20,120,1],['tailCarry','Jacket tail moves with your hips (1 = like worn, 0 = free swinging)',0,1,0.05],['tailAir','Jacket tail floats up in the air',0,1.5,0.05],['tailSideThigh','Jacket tail sides follow the thighs (crouch; reload)',0,1,0.05],['tailHang','Jacket tail hangs with gravity when your hips pitch',0,1,0.05],['model','Rider model: 1 Blender rider, 0 uploaded character (reload)',0,1,1]]
     .map(([k,lab,mn,mx,st])=>({g:'Rider · outfit movement',lab,mn,mx,st,get:()=>CLOTH[k],set:v=>{CLOTH[k]=v;CLOTH.save();},def:CLOTH_DEF[k]}))});
 system('clock',{step:6,name:'Game clock',status:'live (sun hookup in step 6)',live:true,
   update(dt,playing){if(CLOCK.mode===1&&playing){CLOCK.hour=(CLOCK.hour+dt*CLOCK.speed/3600+24)%24;} CLOCK.t+=dt;},
