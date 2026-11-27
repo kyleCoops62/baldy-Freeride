@@ -94,7 +94,7 @@ function halfDepthAO(a,depthTex){
   const ds=new THREE.ShaderMaterial({uniforms:{tDepth:{value:depthTex}},depthTest:false,depthWrite:false,
     vertexShader:'varying vec2 vUv; void main(){vUv=uv; gl_Position=vec4(position.xy,0.0,1.0);}',
     fragmentShader:'uniform highp sampler2D tDepth; void main(){ ivec2 s=textureSize(tDepth,0); ivec2 p=min(ivec2(gl_FragCoord.xy)*2,s-1); gl_FragColor=vec4(texelFetch(tDepth,p,0).r,0.0,0.0,1.0);}'});
-  const rp=a.renderPass.bind(a), r0=a.render.bind(a), ss=a.setSize.bind(a);
+  const rp=a.renderPass.bind(a), r0=a.render.bind(a), ss=a.setSize.bind(a); a.__r0=r0;
   a.setSize=(w,h)=>{ss(w,h); aoDepthRT.setSize(a.gtaoRenderTarget.width,a.gtaoRenderTarget.height);};
   aoDepthRT.setSize(a.gtaoRenderTarget.width,a.gtaoRenderTarget.height);
   // normals: the denoise rebuilt a normal from 9 depth taps for each of its 16 samples (144 taps a pixel). Build each
@@ -108,9 +108,24 @@ function halfDepthAO(a,depthTex){
   a.render=(renderer,...rest)=>{ rp(renderer,ds,aoDepthRT);
     a.gtaoMaterial.uniforms.tDepth.value=aoDepthRT.texture; a.pdMaterial.uniforms.tDepth.value=aoDepthRT.texture;
     a.gtaoMaterial.uniforms.cameraProjectionMatrixInverse.value.copy(a.camera.projectionMatrixInverse);
-    rp(renderer,nm,aoNormRT); return r0(renderer,...rest);};
+    rp(renderer,nm,aoNormRT); return aoOut(a,renderer,...rest);};
+  // v61 forest fps: cap how far the AO taps reach on screen (a trunk a metre away spread the 1.2 m radius over hundreds of pixels,
+  // so dense forest thrashed the texture cache: 46 -> 50 fps there), and blend AO into the image in one full-res pass instead of copy + blend
+  const g=a.gtaoMaterial; g.uniforms.aoMaxPx={value:AOQ.maxPx};
+  g.fragmentShader=g.fragmentShader.replace('uniform float radius;','uniform float radius; uniform float aoMaxPx;').replace('float distanceFalloffToUse = thickness;','float distanceFalloffToUse = thickness; radiusToUse=min(radiusToUse, aoMaxPx*(-viewPos.z)*2.0/(cameraProjectionMatrix[1][1]*resolution.y));'); g.needsUpdate=true;
 }
 let aoNormRT=null;
+const AOQ={maxPx:48,fuse:1}; window.__aoq=AOQ; let aoFuse=null;
+function aoOut(a,renderer,writeBuffer,readBuffer){ const u=a.gtaoMaterial.uniforms, c=a.camera; if(!AOQ.fuse){u.aoMaxPx.value=AOQ.maxPx; return a.__r0(renderer,writeBuffer,readBuffer);}
+  u.cameraNear.value=c.near; u.cameraFar.value=c.far; u.cameraProjectionMatrix.value.copy(c.projectionMatrix); u.cameraProjectionMatrixInverse.value.copy(c.projectionMatrixInverse); u.cameraWorldMatrix.value.copy(c.matrixWorld); u.aoMaxPx.value=AOQ.maxPx; if(u.sceneBoxMin){const p=c.position,R=80; u.sceneBoxMin.value.set(p.x-R,p.y-R,p.z-R); u.sceneBoxMax.value.set(p.x+R,p.y+R,p.z+R);} /* same 80 m box as the render wrapper in setupPost */
+  a.renderPass(renderer,a.gtaoMaterial,a.gtaoRenderTarget,0xffffff,1.0);
+  a.pdMaterial.uniforms.cameraProjectionMatrixInverse.value.copy(c.projectionMatrixInverse); a.renderPass(renderer,a.pdMaterial,a.pdRenderTarget,0xffffff,1.0);
+  if(a.output!==0)return a.__r0(renderer,writeBuffer,readBuffer); /* debug outputs keep three's path */
+  aoFuse=aoFuse||new THREE.ShaderMaterial({uniforms:{tBeauty:{value:null},tAO:{value:null},intensity:{value:1}},depthTest:false,depthWrite:false,blending:THREE.NoBlending,
+    vertexShader:'varying vec2 vUv; void main(){vUv=uv; gl_Position=vec4(position.xy,0.0,1.0);}',
+    fragmentShader:'uniform sampler2D tBeauty, tAO; uniform float intensity; varying vec2 vUv; void main(){ vec4 b=texture2D(tBeauty,vUv); vec3 ao=texture2D(tAO,vUv).rgb; gl_FragColor=vec4(b.rgb*mix(vec3(1.0),ao,intensity),b.a);}'});
+  aoFuse.uniforms.tBeauty.value=readBuffer.texture; aoFuse.uniforms.tAO.value=a.pdRenderTarget.texture; aoFuse.uniforms.intensity.value=a.blendIntensity;
+  a.renderPass(renderer,aoFuse,a.renderToScreen?null:writeBuffer);}
 function setupPost(){
   if(composer){composer.dispose();composer=null;}
   if(!Q.post)return;
