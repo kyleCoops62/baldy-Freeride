@@ -526,8 +526,10 @@ def garment_weights(g, body, kind, under=None):
                 k = (ax - 0.17) / 0.08; wa, _ = _interp(*TA, W, co); wt, _ = _interp(*TT, W, co)
                 w = {n: wa.get(n, 0) * k + wt.get(n, 0) * (1 - k) for n in set(wa) | set(wt)}
             # the tail below the hips hangs from the chains, not from the thighs
-            if co.y < 1.06 and ax < 0.30:
-                t = min(1.0, max(0.0, (1.06 - co.y) / 0.10)); t = t * t * (3 - 2 * t)
+            # a wide hand-over from the body's weights to the tail's (1.18 down to 0.88): the old 10 cm band (1.06 to 0.96) creased the
+            # back of the tail into a ridge right where the chase camera looks, standing and worse in a tuck or in the air
+            if co.y < 1.18 and ax < 0.30:
+                t = min(1.0, max(0.0, (1.18 - co.y) / 0.30)); t = t * t * (3 - 2 * t)
                 ang = math.atan2(co.x, co.z + 0.02) % (2 * pi); seg = ang / (pi / 4); i0 = int(seg) % 8; f = seg - int(seg)
                 # along the chain: segment 1 from the root to the middle joint, segment 2 below it
                 u = min(1.0, max(0.0, (HEM_Y[0] - co.y) / (HEM_Y[0] - HEM_Y[1])))
