@@ -5854,12 +5854,12 @@ function liftNpcQueue(n,dt,pv,cx,cz){ const q=n.lq, sp=q.sp, s=sp.sd.side, ox=-s
   if(!q.wait){ q.t+=LIFTF.skate*NPCF.speed*pv; const u=Math.min(1,q.t/q.d); tx=q.x0+(sp.x+ox*LIFTF.waitOff-q.x0)*u; tz=q.z0+(sp.z+oz*LIFTF.waitOff-q.z0)*u; q.x=tx; q.z=tz; yaw=Math.atan2(sp.x-q.x0,sp.z-q.z0);
     if(u>=1){q.wait=true; sp.L.queue.push(n);}}
   else if(q.step){ if(sp.L.queue[0]===n)liftNpcStep(sp.L,sp); if(!q.step)return liftNpcQueue(n,0,0,cx,cz); q.st+=pv; const u=Math.min(1,q.st/q.dur), k=u*u*(3-2*u), sx=LSEATX[q.seat]; tx=sp.x+sp.fz*sx; tz=sp.z-sp.fx*sx; // stepping onto the spot under their seat
-    q.x=q.sx+(tx-q.sx)*k; q.z=q.sz+(tz-q.sz)*k; yaw=Math.atan2(sp.fx,sp.fz);}
+    q.x=q.sx+(tx-q.sx)*k; q.z=q.sz+(tz-q.sz)*k; yaw=Math.atan2(sp.fx,sp.fz); n.offU=Math.max(0,Math.min(1,liftEta(q.step.r)/0.7));} // sinking toward the seat as the chair comes (58_npc npcRise: the same crouch they stand up out of at the top)
   else { q.wt+=pv; const L=sp.L; if(L.queue[0]===n)liftNpcStep(L,sp); if(q.step)return liftNpcQueue(n,0,0,cx,cz);
     const i=Math.max(0,L.queue.indexOf(n)-(L.step?L.step.g.length:0))+(LR.on&&LR.wait&&LR.L===L?1:0); /* you hold the front spot */ if(q.wt>120){L.queue.splice(L.queue.indexOf(n),1); npcSpawn(n,n.R); return;} // gave up waiting
     tx=sp.x+ox*(LIFTF.waitOff+1.1*i)-sp.fx*0.8*i; tz=sp.z+oz*(LIFTF.waitOff+1.1*i)-sp.fz*0.8*i; const k=1-Math.exp(-pv*3); q.x+=(tx-q.x)*k; q.z+=(tz-q.z)*k; yaw=Math.atan2(sp.fx,sp.fz);}
   const vis=Math.hypot(q.x-cx,q.z-cz)<NPCF.show; n.m.visible=vis; if(!vis)return;
-  n.m.position.set(q.x,H(q.x,q.z)+fineSnow(q.x,q.z)*0.85-0.02,q.z); n.yaw=yaw; n.lean*=0.9; n.m.rotation.set(0,yaw,0); n.m.children[0].rotation.x=0.35;}
+  n.m.position.set(q.x,H(q.x,q.z)+fineSnow(q.x,q.z)*0.85-0.02,q.z); n.yaw=yaw; n.lean*=0.9; n.m.rotation.set(0,yaw,0); if(!q.step)n.offU=1; const u=n.offU??1; n.m.children[0].rotation.x=0.35+0.55*(1-u*u*(3-2*u));}
 // the hint at the bottom of the screen
 function liftHint(){ const el=LR.el; if(!el)return; let txt='';
   if(running&&!paused&&!CAR.in&&!ED.on&&!(typeof RP!=='undefined'&&(RP.on||PH.on))){
