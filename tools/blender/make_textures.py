@@ -606,6 +606,118 @@ def bake_maps(build, res=512, tile_m=1.0, amp_m=0.01):
     return dict(col=np.clip(o['col'], 0, 1), rough=np.clip(o['rough'], 0.02, 1), nrm=normal_map(norm01(o['h']), tile_m, amp_m))
 
 
+# ------------------------------------------------------------------ hero-model materials, node-baked (replace bf_common's numpy tex_*)
+# Each returns bf_common's tex dict (col / rough / nrm), absolute colours, for mat(..., tex=...). Called inside a model script's scene.
+def model_concrete(seed=7, tone=(0.50, 0.50, 0.48), tone2=(0.66, 0.65, 0.62)):
+    """Station footings and decks (tile 2-2.5 m): board-formed concrete, horizontal form lines (v), air pores, pale
+    efflorescence, darker damp staining."""
+    o = seed * 3.7
+    def build(g):
+        u, v = g.uv(); vec, w = g.torus(u, v, 1, 1, off=(o, -o, o * 0.4, 0.3))
+        t = g.noise(vec, w, 1.2, 5, 0.6)
+        board = g.sub(1.0, g.smooth(0.0, 0.05, g.m('ABSOLUTE', g.sub(g.m('FRACT', g.add(g.mul(v, 14.0), g.mul(g.noise(vec, w, 0.6, 2, 0.5), 0.3))), 0.5))))
+        pore = g.mul(g.sub(1.0, g.smooth(0.0, 0.25, g.voronoi(vec, w, 40.0, 'F1'))), g.smooth(0.45, 0.6, g.noise(vec, w, 3.0, 2, 0.5)))
+        effl = g.smooth(0.6, 0.8, g.noise(vec, w, 2.0, 4, 0.6)); damp = g.smooth(0.5, 0.75, g.noise(vec, w, 0.8, 3, 0.5))
+        c = _mixc(g, _rgb(g, *tone), _rgb(g, *tone2), t)
+        c = _mixc(g, c, _rgb(g, 0.74, 0.73, 0.70), g.mul(effl, 0.5))
+        c = _mixc(g, c, _rgb(g, 0.38, 0.37, 0.35), g.mul(damp, 0.5))
+        c = _mixc(g, c, _rgb(g, 0.30, 0.30, 0.29), g.add(g.mul(pore, 0.7), g.mul(board, 0.25)))
+        return {'col': c, 'rough': g.add(0.82, g.mul(effl, 0.06), g.mul(damp, -0.08)), 'h': g.add(g.mul(t, 0.3), g.mul(board, -0.25), g.mul(pore, -0.6))}
+    return bake_maps(build, 512, 2.5, 0.004)
+
+
+def model_metal(color=(0.33, 0.35, 0.38), seed=23):
+    """Structural steel (tile 2 m): galvanised spangle, dull oxide blooms, light scratches along u."""
+    o = seed * 1.3
+    def build(g):
+        u, v = g.uv(); vec, w = g.torus(u, v, 1, 1, off=(o, 0.2, -o, 0.5))
+        sp = g.n('ShaderNodeSeparateColor', g.voronoi(vec, w, 14.0, 'F1', out='Color')).outputs[0]
+        bloom = g.smooth(0.6, 0.85, g.noise(vec, w, 3.0, 4, 0.6))
+        svec, sw = g.torus(u, v, 0.06, 1, off=(1.1, 0.3, 2.7, 0.9)); scr = g.smooth(0.62, 0.72, g.noise(svec, sw, 70.0, 3, 0.5))
+        k = g.add(0.88, g.mul(sp, 0.18), g.mul(bloom, 0.22), g.mul(scr, 0.12))
+        c = g.n('ShaderNodeVectorMath', _rgb(g, *color), _grey(g, k), operation='MULTIPLY').outputs[0]
+        return {'col': c, 'rough': g.add(0.36, g.mul(sp, 0.1), g.mul(bloom, 0.25), g.mul(scr, -0.1)), 'h': g.add(g.mul(sp, 0.1), g.mul(scr, -0.6), g.mul(bloom, 0.15))}
+    return bake_maps(build, 512, 2.0, 0.0004)
+
+
+def model_wood(seed=3, boards=8, dark=(0.20, 0.11, 0.055), light=(0.42, 0.26, 0.14)):
+    """Ship-lap timber siding (tile 1.2-1.6 m, boards stacked in v): stained fir with grain and knots along u, each board its
+    own tone, a shadow groove under each lap, the stain sun-bleached in patches."""
+    o = seed * 2.1
+    def build(g):
+        u, v = g.uv(); vec, w = g.torus(u, v, 1, 1, off=(o, 0.7, -o, 0.2))
+        row = g.m('FLOOR', g.mul(v, float(boards))); fr = g.m('FRACT', g.mul(v, float(boards)))
+        tint = g.noise(g.n('ShaderNodeCombineXYZ', g.mul(row, 1.37), o, 0.0).outputs[0], 0.5, 3.1, 1, 0.5)
+        gvec, gw = g.torus(u, v, 0.08, 1, off=(0.4, o, 1.2, 0.8))
+        grain = g.noise(gvec, gw, 40.0, 5, 0.6, dist=0.3)
+        knot = g.smooth(0.82, 0.86, g.noise(vec, w, 9.0, 2, 0.5))
+        groove = g.mul(g.smooth(0.0, 0.06, fr), g.smooth(0.0, 0.03, g.sub(1.0, fr)))
+        bleach = g.smooth(0.55, 0.8, g.noise(vec, w, 1.5, 3, 0.5))
+        t = g.clamp01(g.add(g.mul(grain, 0.45), g.mul(tint, 0.45), g.mul(knot, -0.4)))
+        c = _mixc(g, _rgb(g, *dark), _rgb(g, *light), t)
+        c = _mixc(g, c, _rgb(g, 0.52, 0.45, 0.38), g.mul(bleach, 0.35))
+        c = g.n('ShaderNodeVectorMath', c, _grey(g, g.add(0.55, g.mul(groove, 0.45))), operation='MULTIPLY').outputs[0]
+        return {'col': c, 'rough': g.add(0.68, g.mul(grain, 0.15), g.mul(bleach, 0.1)),
+                'h': g.add(g.mul(groove, 0.6), g.mul(fr, 0.25), g.mul(grain, 0.12), g.mul(knot, -0.1))}
+    return bake_maps(build, 512, 1.6, 0.006)
+
+
+def model_stone(seed=5):
+    """Dry-stack river stone (tile 2.2 m): rounded Big Wood River cobbles in granite greys and tans, recessed mortar."""
+    o = seed * 1.9
+    def build(g):
+        u, v = g.uv(); vec, w = g.torus(u, v, 1, 1, off=(o, -o, 0.3, 0.9))
+        f1 = g.voronoi(vec, w, 4.2, 'F1'); edge = g.voronoi(vec, w, 4.2, 'DISTANCE_TO_EDGE')
+        cell = g.n('ShaderNodeSeparateColor', g.voronoi(vec, w, 4.2, 'F1', out='Color')).outputs[0]
+        mortar = g.smooth(0.0, 0.05, edge); dome = g.m('SQRT', g.clamp01(g.sub(1.0, g.mul(f1, 1.6))))
+        speck = g.noise(vec, w, 60.0, 4, 0.6); n2 = g.noise(vec, w, 6.0, 4, 0.5)
+        st = _mixc(g, _rgb(g, 0.30, 0.29, 0.27), _rgb(g, 0.58, 0.55, 0.50), g.clamp01(g.add(g.mul(cell, 0.7), g.mul(n2, 0.3))))
+        st = _mixc(g, st, _rgb(g, 0.55, 0.46, 0.34), g.mul(g.smooth(0.6, 0.9, g.noise(g.n('ShaderNodeCombineXYZ', g.mul(cell, 9.0), 1.0, 0.0).outputs[0], 0.2, 2.0, 1, 0.5)), 0.6))
+        st = g.n('ShaderNodeVectorMath', st, _grey(g, g.add(0.85, g.mul(speck, 0.25))), operation='MULTIPLY').outputs[0]
+        c = _mixc(g, _rgb(g, 0.40, 0.38, 0.35), st, mortar)
+        return {'col': c, 'rough': g.add(0.78, g.mul(n2, 0.12), g.mul(g.sub(1.0, mortar), 0.08)), 'h': g.mul(mortar, g.add(0.5, g.mul(dome, 0.4), g.mul(n2, 0.1)))}
+    return bake_maps(build, 512, 2.2, 0.05)
+
+
+def model_snow(seed=13):
+    """Snow on roofs and ledges (tile 3 m): soft wind-packed surface, faint sparkle-free crust."""
+    o = seed * 0.7
+    def build(g):
+        u, v = g.uv(); vec, w = g.torus(u, v, 1, 1, off=(o, 0.1, -o, 0.4))
+        n1 = g.noise(vec, w, 2.5, 6, 0.6); n2 = g.noise(vec, w, 12.0, 4, 0.5)
+        c = _mixc(g, _rgb(g, 0.86, 0.89, 0.95), _rgb(g, 0.97, 0.98, 1.0), n1)
+        return {'col': c, 'rough': g.add(0.55, g.mul(n2, 0.25)), 'h': g.add(g.mul(n1, 0.6), g.mul(n2, 0.08))}
+    return bake_maps(build, 512, 3.0, 0.01)
+
+
+def model_fabric(seed=19):
+    """Car interior cloth (tile 0.35 m): plain-weave upholstery, charcoal with a faint heather."""
+    def build(g):
+        u, v = g.uv(); vec, w = g.torus(u, v, 1, 1, off=(seed, 0.3, 0.1, 0.6))
+        wu = g.m('SINE', g.mul(u, TAU * 90)); wv = g.m('SINE', g.mul(v, TAU * 90))
+        weave = g.add(0.5, g.mul(g.mul(wu, wv), 0.5)); hz = g.noise(vec, w, 20.0, 4, 0.6)
+        c = _mixc(g, _rgb(g, 0.06, 0.065, 0.075), _rgb(g, 0.15, 0.16, 0.18), g.add(g.mul(hz, 0.6), g.mul(weave, 0.4)))
+        return {'col': c, 'rough': g.add(0.93, g.mul(hz, 0.04)), 'h': g.add(g.mul(weave, 0.3), g.mul(hz, 0.1))}
+    return bake_maps(build, 512, 0.35, 0.0006)
+
+
+def model_tread(seed=17):
+    """Winter tire tread (u = around the tire, v = across): staggered blocks with sipes, a centre rib, shoulder blocks, dark rubber."""
+    def build(g):
+        u, v = g.uv(); vec, w = g.torus(u, v, 1, 1, off=(seed, 0.2, 0.5, 0.1))
+        lane = g.m('ABSOLUTE', g.sub(v, 0.5)); shift = g.mul(g.m('GREATER_THAN', v, 0.5), 0.5)
+        bu = g.m('FRACT', g.add(g.mul(u, 12.0), shift)); bu0 = g.m('FRACT', g.mul(u, 12.0))
+        gr = g.m('MAXIMUM', g.m('MAXIMUM', g.m('LESS_THAN', g.m('MINIMUM', bu, g.sub(1.0, bu)), 0.12), g.m('LESS_THAN', g.m('ABSOLUTE', g.sub(lane, 0.18)), 0.025)), g.m('LESS_THAN', lane, 0.02))
+        sipe = g.mul(g.m('LESS_THAN', g.m('ABSOLUTE', g.sub(g.m('FRACT', g.add(g.mul(u, 36.0), shift, g.mul(v, 0.6))), 0.5)), 0.04), g.sub(1.0, gr))
+        shoulder = g.m('GREATER_THAN', lane, 0.40)
+        h = g.sub(g.sub(1.0, gr), g.mul(sipe, 0.4))
+        h = g.mix(h, g.add(0.6, g.mul(g.m('GREATER_THAN', g.m('MINIMUM', bu0, g.sub(1.0, bu0)), 0.15), 0.4)), shoulder)
+        n1 = g.noise(vec, w, 30.0, 3, 0.5)
+        k = g.mul(g.add(0.8, g.mul(n1, 0.3)), g.add(0.7, g.mul(h, 0.3)))
+        return {'col': _grey(g, g.mul(k, 0.035)), 'rough': g.sub(0.9, g.mul(h, 0.05)), 'h': h}
+    return bake_maps(build, 512, 1.0, 0.004)
+
+
 def rock_local(seed=1):
     """Boulder surface (tile 1.6 m): Bald Mountain's dark Milligen argillite and grey-brown quartzite, thin pale quartz veins,
     rusty iron staining in the cracks, pale green-grey crustose lichen and a few orange Xanthoria spots on top."""

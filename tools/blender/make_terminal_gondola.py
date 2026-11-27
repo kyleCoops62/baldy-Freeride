@@ -8,6 +8,7 @@
 # Nodes: Station, bullwheel (empty at wheel center) > bullwheel_mesh (spins on local Y).
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from bf_common import *
+import make_textures as MT   # node-baked materials (Blender shader nodes baked by Cycles)
 
 reset(11)
 WY, GAP = 5.15, 2.8
@@ -16,8 +17,8 @@ R, ZF = 6.0, 19.5              # back radius, front (portal) z (past the 17 m lo
 PL, BAND0, BAND1 = 1.0, 8.0 + DY, 8.6 + DY
 DECK = 0.6
 
-CONC = mat('Concrete', (0.6, 0.6, 0.58), 0.85, tex=tex_concrete(), tile=2.5)
-STEEL = mat('Steel', (0.32, 0.34, 0.37), 0.45, 0.8, tex=tex_metal_worn(color=(0.33, 0.35, 0.38)), tile=2.0)
+CONC = mat('Concrete', (0.6, 0.6, 0.58), 0.85, tex=MT.model_concrete(), tile=2.5)
+STEEL = mat('Steel', (0.32, 0.34, 0.37), 0.45, 0.8, tex=MT.model_metal(color=(0.33, 0.35, 0.38)), tile=2.0)
 MULL = mat('Mullion', (0.16, 0.17, 0.18), 0.4, 0.7)
 YEL = mat('SafetyYellow', (0.85, 0.62, 0.05), 0.5)
 RED = mat('AccentRed', (0.55, 0.08, 0.05), 0.4, 0.2, coat=0.4)
@@ -26,10 +27,10 @@ GLASS = mat('Glass', (0.05, 0.09, 0.12), 0.04, 0.0, alpha=0.35)
 RUBBER = mat('Rubber', (0.025, 0.025, 0.025), 0.9)
 ROPE = mat('Rope', (0.12, 0.12, 0.12), 0.5, 0.8)
 ROOF = mat('RoofMetal', (0.42, 0.44, 0.46), 0.35, 0.8)
-SOFFIT = mat('Soffit', (0.55, 0.40, 0.26), 0.6, tex=tex_wood_siding(seed=9, boards=10), tile=1.2)
-DECKM = mat('Deck', (0.3, 0.3, 0.3), 0.8, tex=tex_concrete(seed=21), tile=2.0)
+SOFFIT = mat('Soffit', (0.55, 0.40, 0.26), 0.6, tex=MT.model_wood(seed=9, boards=10), tile=1.2)
+DECKM = mat('Deck', (0.3, 0.3, 0.3), 0.8, tex=MT.model_concrete(seed=21), tile=2.0)
 LAMP = mat('Lamp', (1.0, 0.9, 0.7), 0.3, emit=(1.0, 0.85, 0.6))
-SNOW = mat('Snow', (0.95, 0.96, 1.0), 0.6, tex=tex_snow(), tile=3.0)
+SNOW = mat('Snow', (0.95, 0.96, 1.0), 0.6, tex=MT.model_snow(), tile=3.0)
 
 T = []; W = []; add = T.append
 
