@@ -55,6 +55,9 @@ pvScene.add(new THREE.HemisphereLight(0xeaf4ff,0x8090a8,1.1)); const pvSun=new T
 const pvGround=new THREE.Mesh(new THREE.CircleGeometry(1.6,48),new THREE.MeshStandardMaterial({color:0xf4f8ff,roughness:0.95})); pvGround.rotation.x=-Math.PI/2; pvGround.receiveShadow=true; pvScene.add(pvGround);
 const pvRider=buildRider(); pvScene.add(pvRider.root); pvRider.root.traverse(o=>{if(o.isMesh)o.castShadow=true;});
 setSkiType(prefs.ski);
+{const L=document.getElementById('skilen'), F=document.getElementById('skiflex'), lv=document.getElementById('skilenv'), fv=document.getElementById('skiflexv');
+ const show=()=>{const d=+prefs.skiLen||0, f=+prefs.skiFlex||0; L.value=d; F.value=f; lv.textContent=`${Math.round(SK.len*100)} cm${d?` (${d>0?'+':''}${d})`:' (stock)'}`; fv.textContent=f<-0.6?'soft':f<-0.2?'medium-soft':f<=0.2?'medium':f<=0.6?'medium-stiff':'stiff';};
+ if(L&&F){L.oninput=()=>{prefs.skiLen=+L.value; setSkiType(prefs.ski); show();}; F.oninput=()=>{prefs.skiFlex=+F.value; setSkiType(prefs.ski); show();}; show();}}
 loadMixamo();
 function renderPreview(now){if(menu.hidden||document.getElementById('s-char').hidden)return;const t=now/1000;pvRider.root.rotation.y=t*0.5;poseRider(pvRider,0.25+0.1*Math.sin(t*1.3),0,0,t); driveMix(pvRider);pvR.render(pvScene,pvCam);}
 

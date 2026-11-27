@@ -6,7 +6,7 @@
 // Let go and the rotation stalls (stallK). A spin let go before shiftyMax degrees springs back to centre instead: a shifty (S.hsShift = how
 // far it went, read by airTrick). Takeoff (39) resets the state; corks still come from lean + fore at the lip (53_air_tricks).
 function holdRotReset(){ S.hs={onS:Math.abs(input.lean)>0.25,onF:Math.abs(input.fore)>0.25,rampS:1,rampF:1,startedS:false,startedF:false,commitS:false}; S.hsShift=0; }
-function holdRotStep(dt,Is,If){ const H=S.hs||(holdRotReset(),S.hs), a=simF('air');
+function holdRotStep(dt,Is,If){ const H=S.hs||(holdRotReset(),S.hs), a=simF('air')*Math.sqrt(SK.spin), af=simF('air')*(0.8+0.2*SK.spin); /* v71: ski swing weight (type, length, flex) */
   // spin
   {const tS=Math.abs(input.lean)>0.25?-Math.sign(input.lean):0; let w=S.spinV/Is;
     if(tS){ if(!H.onS){H.onS=true; H.rampS=0;} H.rampS=Math.min(1,H.rampS+dt/Math.max(0.01,FEEL.restartT));
@@ -20,7 +20,7 @@ function holdRotStep(dt,Is,If){ const H=S.hs||(holdRotReset(),S.hs), a=simF('air
   // flip (corks lean the spin over instead: no separate flip)
   if(!S.cork){const tF=Math.abs(input.fore)>0.25?Math.sign(input.fore):0; let w=S.flipV/If;
     if(tF){ if(!H.onF){H.onF=true; H.rampF=0;} H.rampF=Math.min(1,H.rampF+dt/Math.max(0.01,FEEL.restartT));
-      const acc=FEEL.flipAcc*a*(H.startedF?FEEL.restartK*H.rampF:1)*Math.min(1,S.airT/0.2), top=FEEL.flipTop*a;
+      const acc=FEEL.flipAcc*af*(H.startedF?FEEL.restartK*H.rampF:1)*Math.min(1,S.airT/0.2), top=FEEL.flipTop*af;
       if(Math.sign(w)===-tF&&Math.abs(w)>0.3)w+=tF*acc*1.6*dt; else w=Math.sign(w+tF*acc*dt)*Math.min(Math.max(top,Math.abs(w)),Math.abs(w+tF*acc*dt));}
     else { if(H.onF){H.onF=false; H.startedF=true;} w*=Math.exp(-FEEL.stallK*dt);}
     S.flipV=w*If;}

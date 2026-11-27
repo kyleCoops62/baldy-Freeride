@@ -8,7 +8,7 @@ Status keys: D=done P=partial T=todo. Update after each milestone; don't reread 
 - D carve: sidecut+balance radius, v11 momentum redirect on carve (no scrub), softer lean release, body leads skis, carveFlow 6, end-of-turn drift (FEEL.drift), traverse edge hold, forgiving balance (wipeTol/wipeTime)
 - D real drag ½ρCdA v², altitude ρ, no caps
 - D powder sink/plane/plow/soft land/tip dive/crust, floaty shallow sink (v9); T snow conditions picked in menu only (Kyle 11-23: no auto daily change)
-- P skis: 4 types (SKIS); T adjustable length+stiffness in Character (real physics)
+- D skis: 4 types (SKIS); D v71 adjustable length (±15 cm) + flex (soft..stiff) in Character > Skis (skiTune: radius ∝ length, swing weight ~1/L^1.5, stability, grip, pop, forgiveness; tests/node/skitune.mjs)
 - D pole push (E, double-pole), revert (Q), slow time (hold F, FEEL.slowmo 0.48; v11 energy meter S.slowE drains slowLen s, refills slowRecharge s, tricks refill total/2500); carve yaw-rate filter (FEEL.carveFlow, drift 1.3) v10
 - T crashes: keep current forgiving-on-feet behavior; ragdoll only on real mistakes (Kyle 11-23)
 - T ragdoll crash + ejected skis + skippable slow-mo replay (setting to disable)

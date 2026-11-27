@@ -25,5 +25,13 @@ try{Object.assign(prefs,JSON.parse(localStorage.getItem('baldy.rider')||'{}'));}
 if(!SKIS[prefs.ski])prefs.ski='freeride';
 for(const k in STYLES)if(!STYLES[k].some(o=>o[0]===prefs[k]))prefs[k]=STYLES[k][0][0];
 function savePrefs(){try{localStorage.setItem('baldy.rider',JSON.stringify(prefs));}catch(e){}}
-let SK=SKIS[prefs.ski];
+for(const [id,T] of Object.entries(SKIS))T.id=id;
+// v71 (roadmap "skis: adjustable length + stiffness, real physics"): prefs.skiLen = cm longer/shorter than the model's stock length (-15..+15),
+// prefs.skiFlex = -1 soft .. +1 stiff. Same shape scaled: sidecut radius grows with length, swing weight (spin) falls ~1/L^1.5, a longer
+// ski runs steadier; a stiffer one holds an edge and pops harder at speed but punishes a crooked landing, a soft one butters and forgives
+// but chatters when you go fast.
+function skiTune(T){const d=Math.max(-15,Math.min(15,+prefs.skiLen||0)), f=Math.max(-1,Math.min(1,+prefs.skiFlex||0)), r=(T.len+d/100)/T.len;
+  return Object.assign({},T,{len:T.len*r, R:T.R*r, spin:T.spin*Math.pow(r,-1.5)*(1-0.08*f), stab:T.stab*Math.pow(r,1.5)*(1+0.22*f), grip:T.grip*Math.sqrt(r)*(1+0.15*f),
+    pop:T.pop*(1+0.12*f), forgive:T.forgive*(1-0.18*f), lenD:d, flex:f});}
+let SK=skiTune(SKIS[prefs.ski]);
 

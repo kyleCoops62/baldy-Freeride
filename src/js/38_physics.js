@@ -73,7 +73,7 @@ function step(dt){
     S.sink+=(sinkT-S.sink)*Math.min(1,dt*6); S.powder=pd; S.crust=crustK;
     const stp=STYPE(S.pos.x,S.pos.z); S.stype=stp;
     S.surface=groomed>0.5?'groomed':gr>0.3?'bumps':pd>0.12?'powder':crustK>0.45?'crust':stp===1?'windpack':stp===2?'sastrugi':'off-piste';
-    const floaty=(SK===SKIS.powder?0.5:1)*(1-Math.min(1,pd/0.35)); // deep snow is smooth, so chop fades out
+    const floaty=(SK.id==='powder'?0.5:1)*(1-Math.min(1,pd/0.35)); // deep snow is smooth, so chop fades out
     // tips dive when you drive your shins hard in deep snow at low speed (the classic over-the-bars faceplant)
     if(pd>0.3&&S.fore>0.85&&speed>2&&speed<vPlane*0.85)S.diveT+=dt*(S.sink/0.3)*FEEL.powDive;else S.diveT=Math.max(0,S.diveT-dt*2);
     if(S.diveT>1.2){crash('Tips dove in the deep snow. Sit back a little in powder.');return;}
