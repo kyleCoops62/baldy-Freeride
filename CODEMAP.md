@@ -141,7 +141,7 @@ your character: a rigged glTF dressed in ski gear and driven by the physics body
 - state/config: MIX
 - functions: loadMixamo, srcData, analyzeMix, buildShell, mixOutfit, attachMix, dressMix
 
-## 34_cloth.js (236 lines)
+## 34_cloth.js (240 lines)
 cloth: garments react to the physics
 - state/config: CLOTH_DEF, CLOTH, TAILD
 - saved settings: baldy.cloth

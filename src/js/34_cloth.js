@@ -2,7 +2,7 @@
 // One spring-damper per outfit stands in for the loose fabric. Wind from your speed blows it back, your body's acceleration
 // throws it around (it floats up as you leave the lip, slaps down on landing, swings out on a hard carve), spins flare it out,
 // and fast air makes the hem and sleeves flutter. The shader moves only the loose parts: jacket hem, sleeves, pant legs.
-const CLOTH_DEF={amount:1,wind:1,press:1,swing:1,flutter:1,flare:1,stiff:55,bounce:0.32,tail:1,tailStiff:26,tailDamp:3.2,tailWake:0.35,tailSkin:0.08,tailFlutter:3,tailCone:60,tailCarry:0.9,tailAir:0.6,tailSideThigh:0.15,tailHang:1,model:1};
+const CLOTH_DEF={amount:1,wind:1,press:1,swing:1,flutter:1,flare:1,stiff:55,bounce:0.32,tail:1,tailStiff:26,tailDamp:3.2,tailWake:0.35,tailSkin:0.08,tailFlutter:3,tailCone:60,tailCarry:0.9,tailAir:0.6,tailSideThigh:0.15,tailHang:1,clavicle:0.35,model:1};
 const CLOTH=sysStore('baldy.cloth',CLOTH_DEF);
 function clothState(){return {D:new THREE.Vector3(),V:new THREE.Vector3(),acc:new THREE.Vector3(0,-9.81,0),wacc:new THREE.Vector3(),u:{uCloth:{value:new THREE.Vector3()},uWdir:{value:new THREE.Vector3(0,0,-1)},uPress:{value:0},uFlut:{value:0},uFlare:{value:0},uT:{value:0},uHip:{value:1}},pv:new THREE.Vector3(),a:new THREE.Vector3(),init:false};}
 // v42: the fabric moves AFTER skinning, in the outfit's own (object) frame, so the wind and inertia offsets point the same way in the world whatever
@@ -80,7 +80,11 @@ function driveMix(R){const M=R.mix; if(!M||window.__nodrive)return; const b=M.b,
     setWQ(M,S+'Foot',wLeg,R.walk&&R.walk.amp>0.005?bw[S+'Foot']:_mq.copy(L.foot.quaternion).multiply(bw[S+'Foot'])); // the foot rolls with its boot and ski on edge (31_rider_pose skiRoll)
     // arms: shoulder follows the chest; wrist goes where the body's hand goes, scaled to this arm length
     const A=R.arms.find(a=>Math.sign(a.sx)===sg)||R.arms[0];
-    const shQ=setWQ(M,S+'Shoulder',M.WQ.Spine2,_mq.copy(torQ).multiply(bw[S+'Shoulder']));
+    // the collarbone drops a little as the arm comes down (v43): the rig is bound in a T-pose, and with a fixed collarbone the top of the
+    // shoulder, weighted between it and the arm, bunched up into a hump under the jacket once the arms hung down
+    const ad=_jp.subVectors(A.el,A.sh); const al=ad.length(); let shDrop=0; if(al>1e-4){const td=_jm.set(0,-1,0).applyQuaternion(torQ); shDrop=Math.asin(Math.max(-1,Math.min(1,ad.dot(td)/al)));}
+    _hsq.setFromAxisAngle(_jm.set(0,0,1).applyQuaternion(torQ),-sg*CLOTH.clavicle*shDrop);
+    const shQ=setWQ(M,S+'Shoulder',M.WQ.Spine2,_mq.copy(_hsq).multiply(torQ).multiply(bw[S+'Shoulder']));
     P[S+'Shoulder']=P[S+'Shoulder']||new THREE.Vector3(); jointPos(M,S+'Shoulder','Spine2',P[S+'Shoulder']);
     const sh=P[S+'Arm']=P[S+'Arm']||new THREE.Vector3(); jointPos(M,S+'Arm',S+'Shoulder',sh);
     const wr=_jt.subVectors(A.wr,A.sh).multiplyScalar(M.armK).add(sh); if(A.gw>0)wr.lerp(A.wr,A.gw); // a grab goes to the ski itself, not to a point scaled to this arm (the hand stopped short of the ski)
