@@ -5808,11 +5808,11 @@ function liftCam(dt){ _lf.set(0,0,1).applyQuaternion(LR.cq); LR.yawOff=Math.max(
   if(!LR.camInit){LR.cam.copy(_ld); LR.look.copy(chest); LR.camInit=true;} else {LR.cam.lerp(_ld,1-Math.exp(-dt*4)); LR.look.lerp(chest,1-Math.exp(-dt*10));}
   camera.position.copy(LR.cam); camera.lookAt(LR.look);}
 // ---- chairs and NPC skiers ----
-function liftLoad(r){ if(r.player)return; if(LR.wait&&LR.r===r){liftBoard(); return;} if(r.reserved||r.rider||r.gond)return;
+function liftLoad(r){ if(r.player)return; if(LR.wait&&LR.r===r){liftBoard(); return;} if(r.reserved||r.rider)return; // gondola cabins take a group too (they used to queue for it, never board, and give up after 2 min)
   const L=r.sd.L, q=L.queue; if(r.step){const st=r.step; r.step=null; if(L.step===st)L.step=null; // the group that stepped onto the spot for this chair sits down
     for(const n of st.g){const j=q.indexOf(n); if(j>=0)q.splice(j,1);} const g=st.g.filter(n=>n.lq&&n.lq.step===st);
     liftSeats(r,g.map(n=>{const i=n.lq.seat; n.lq=null; n.onChair=r; n.m.visible=false; return {x:LSEATX[i],col:n.col[0],npc:n};})); if(g.length)return;}
-  if(q&&q.length)return; // the line waits for the next chair: whoever boards steps onto the spot first (liftNpcStep)
+  if(r.gond||(q&&q.length))return; // the line waits for the next chair: whoever boards steps onto the spot first (liftNpcStep)
   const sp=L.spot; if(!LIFTF.npcRide||!sp||Math.hypot(sp.x-camera.position.x,sp.z-camera.position.z)>LIFTF.npcReal)liftFillSeats(r,Math.random);} // out of sight: chairs fill at random
 // top of the line: everyone on the chair gets off. Crowd riders (no NPC yet) borrow a skier that is out of sight, matching jacket first;
 // anyone left without one stays seated and rides down (they get off inside the bottom terminal, liftChairUp)
@@ -5835,20 +5835,21 @@ function liftNpcOff(n,L,x,z){ npcSpawn(n,n.R); n.offU=0; const P=liftTopPath(L,x
 function liftNpcEnd(n){ if(!LIFTF.npcRide||!LSPOTS.length)return false; const P=n.P, e=P.pts[P.pts.length-1];
   if(P._liftV!==LSPOTS.v){let best=null,bd=LIFTF.npcWalk; for(const sp of LSPOTS){const d=Math.hypot(sp.x-e[0],sp.z-e[1]); if(d<bd){bd=d;best=sp;}} P._lift=best; P._liftV=LSPOTS.v;}
   const sp=P._lift; if(!sp||sp.L.queue.length>=6)return false; const x0=n.m.visible?n.m.position.x:e[0], z0=n.m.visible?n.m.position.z:e[1];
-  n.lq={sp,x0,z0,x:x0,z:z0,t:0,d:Math.max(1,Math.hypot(sp.x-x0,sp.z-z0)),wait:false,wt:0,step:null,seat:0,st:0,sx:0,sz:0}; return true;}
+  n.lq={sp,x0,z0,x:x0,z:z0,t:0,d:Math.max(1,Math.hypot(sp.x-x0,sp.z-z0)),wait:false,wt:0,step:null,seat:0,st:0,dur:1,sx:0,sz:0}; return true;}
 // the front of the line (up to 4) steps onto the loading spot, each under their own seat, LIFTF.stepAhead s before the next free chair
 // (they used to wait 2.4-6 m out beside the line and vanish into the seats the frame the chair reached the spot)
-function liftNpcStep(L,sp){ if(L.gond)return; const o=L.step; if(o){ if(o.r.step===o&&!(o.r.arc==null&&o.r.sd.up&&o.r.s>LIFTF.loadS+2))return; // still on its way
+function liftNpcStep(L,sp){ const o=L.step; if(o){ if(o.r.step===o&&!(o.r.arc==null&&o.r.sd.up&&o.r.s>LIFTF.loadS+2))return; // still on its way
     for(const n of o.g)if(n.lq&&n.lq.step===o)n.lq.step=null; if(o.r.step===o)o.r.step=null; L.step=null;} // its chair went by without them: back in line
   let best=null,bt=LIFTF.stepAhead;
-  for(const r of riders){ if(r.sd!==sp.sd&&!(r.sd.L===L&&r.arc!=null))continue; if(r.sd.L!==L||r.player||r.reserved||r.rider||r.step||r.gond)continue; if(r.arc==null&&r.s>LIFTF.loadS)continue;
+  for(const r of riders){ if(r.sd!==sp.sd&&!(r.sd.L===L&&r.arc!=null))continue; if(r.sd.L!==L||r.player||r.reserved||r.rider||r.step)continue; if(r.arc==null&&r.s>LIFTF.loadS)continue;
     const t=liftEta(r); if(t<bt&&t>0.4){bt=t;best=r;}}
   if(!best)return; const g=L.queue.slice(0,Math.min(4,L.queue.length)).filter(n=>n.lq&&n.lq.wait), st={g,r:best}; if(!g.length)return; L.step=best.step=st;
-  liftPickSeats(g.length,Math.random).forEach((i,k)=>{const q=g[k].lq; q.step=st; q.seat=i; q.st=0; q.sx=q.x; q.sz=q.z;});}
+  const dur=Math.min(LIFTF.stepT,bt-0.15); /* a chair already close: step quicker so they are on the spot when it comes */
+  liftPickSeats(g.length,Math.random).forEach((i,k)=>{const q=g[k].lq; q.step=st; q.seat=i; q.st=0; q.dur=dur; q.sx=q.x; q.sz=q.z;});}
 function liftNpcQueue(n,dt,pv,cx,cz){ const q=n.lq, sp=q.sp, s=sp.sd.side, ox=-sp.fz*s, oz=sp.fx*s; let tx,tz,yaw;
   if(!q.wait){ q.t+=LIFTF.skate*NPCF.speed*pv; const u=Math.min(1,q.t/q.d); tx=q.x0+(sp.x+ox*LIFTF.waitOff-q.x0)*u; tz=q.z0+(sp.z+oz*LIFTF.waitOff-q.z0)*u; q.x=tx; q.z=tz; yaw=Math.atan2(sp.x-q.x0,sp.z-q.z0);
     if(u>=1){q.wait=true; sp.L.queue.push(n);}}
-  else if(q.step){ if(sp.L.queue[0]===n)liftNpcStep(sp.L,sp); if(!q.step)return liftNpcQueue(n,0,0,cx,cz); q.st+=pv; const u=Math.min(1,q.st/LIFTF.stepT), k=u*u*(3-2*u), sx=LSEATX[q.seat]; tx=sp.x+sp.fz*sx; tz=sp.z-sp.fx*sx; // stepping onto the spot under their seat
+  else if(q.step){ if(sp.L.queue[0]===n)liftNpcStep(sp.L,sp); if(!q.step)return liftNpcQueue(n,0,0,cx,cz); q.st+=pv; const u=Math.min(1,q.st/q.dur), k=u*u*(3-2*u), sx=LSEATX[q.seat]; tx=sp.x+sp.fz*sx; tz=sp.z-sp.fx*sx; // stepping onto the spot under their seat
     q.x=q.sx+(tx-q.sx)*k; q.z=q.sz+(tz-q.sz)*k; yaw=Math.atan2(sp.fx,sp.fz);}
   else { q.wt+=pv; const L=sp.L; if(L.queue[0]===n)liftNpcStep(L,sp); if(q.step)return liftNpcQueue(n,0,0,cx,cz);
     const i=Math.max(0,L.queue.indexOf(n)-(L.step?L.step.g.length:0))+(LR.on&&LR.wait&&LR.L===L?1:0); /* you hold the front spot */ if(q.wt>120){L.queue.splice(L.queue.indexOf(n),1); npcSpawn(n,n.R); return;} // gave up waiting
