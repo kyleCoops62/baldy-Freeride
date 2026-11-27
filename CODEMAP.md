@@ -218,6 +218,12 @@ close-up detail on the Blender lift and park models (tex/m_*.webp, mn_*.jpg from
 - saved settings: baldy.detailmats
 - functions: dmatSync, dmatTex, detailMat
 
+## 50f_snow_stick.js (82 lines)
+snow sticking on the rider: powder, crashes and snowfall leave snow on the outfit, riding shakes it off
+- state/config: SNST_DEF, SNST, SNST_PT
+- saved settings: baldy.snowstick
+- functions: snowStickClear, snowStickPush, snowStickShader, snowStickInstall, snowStickStep
+
 ## 51_sky_weather.js (140 lines)
 SKY + WEATHER: the real sun path over Sun Valley from the game clock, sky/fog/light colours, weather, snowfall, night
 - state/config: WX_DEF, WX, WXP, SKYS, SKYDEG
@@ -362,7 +368,7 @@ input
 menu
 - functions: showScreen
 
-## 78_settings.js (121 lines)
+## 78_settings.js (122 lines)
 settings: every tuned number is a player setting (search, per-row + per-group reset, presets)
 - state/config: FEEL_GROUPS, PRESETS
 - functions: settingsList, saveWorld, savePark, buildSettings, flashSet, fillReport, setPaused, lineEntry, startLine, buildLineList, signSpot, buildSigns, start

@@ -100,6 +100,7 @@ function buildSigns(){
     sp.visible=false; scene.add(sp);
     signs.push({sp,post,x:px,z:pz});}}
 function start(where){
+  if(typeof snowStickClear==='function')snowStickClear(); /* a new run starts with a clean outfit */
   const p=starts[where]; placeAt(p[0],p[1]); worldForce(p[0],p[1]); S.vert=0; camInit=false; running=true; setPaused(false);
   if(where==='park'&&!TESTMAP){S.psi=Math.atan2(parkDir[0],parkDir[1]);}
   if(where==='dollarPipe'&&DL.pipeO)S.psi=DL.pipeO.rot; else if(where==='dollarPark'&&DL.lineDir)S.psi=Math.atan2(DL.lineDir[0],DL.lineDir[1]); else if(where==='dollar'){const [dx,dz]=dlDown(p[0],p[1],10); S.psi=Math.atan2(dx,dz);}
