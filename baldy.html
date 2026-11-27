@@ -4185,7 +4185,7 @@ function dragK(){const alt=S.pos.y+BASE, rho=1.225*Math.exp(-alt/8500);
   return 0.5*rho*cda/MASS;}
 let g=9.81*WORLD.gravity; const MAXEDGE=THREE.MathUtils.degToRad(62);
 // every value that shapes how the skiing feels lives here; the tuning panel (` key) edits it live
-const FEEL_DEF={spawnSpeed:6,staples:1,charge3:1.1,charge7:1.6,chargeBig:1.5,chargeFlip:1.45,hold7:0.55,holdBig:1.25,flipHoldBig:1.0,airAddT:0.95, spotLead:0.2, settle:9,spinMax:300,flipMax:230,tuckSpin:0.18,tuckFlip:0.36,airOver:1.0,bodyTime:0.3,openUp:0.2,skiSpinK:0.35,hipBend:0.65,lowerBody:1,skiAngul:0.8,edgeLead:0.6,carveDepth:1.5,carveGroove:1,grooveLip:1,landAlign:11,corkTilt:40,footLevel:1,leanOutTol:1.5,powForgive:0.45,powDive:0.6,airSpinRate:9,airSpinCap:6.5,airFlipRate:9,airFlipCap:6,popHoldMax:8,leanInTol:1.9,rpBack:10,crashSlow:0.3,crashSlowLen:1.2,revTime:0.7,nbTilt:0.32,nbBend:0.12,carveLoad:1,hipDrop:0.6,legDrive:0.75,ankleFlex:1,pressTilt:0.22,pressPts:250,switchSteer:1,bodyFoot:1.4,airFollow:1,legReach:1,loose:1,foot:0.9,hopAir:0.3,lipPop:0.35,turn:1,leanEase:10,wipeTol:1,wipeTime:0.5,spin:1,airCtl:1,flip:1,pop:1,landClean:24,landCrash:50,pump:1,absorb:1,assist:0.3,bodyK:44,bodyD:0.52,inSmooth:1,drift:1.3,angul:1,camLag:1,slowmo:0.48,poleF:1,carveFlow:6,slowLen:4,slowRecharge:30,plant:1,plantTime:0.55,camFollowY:10,bite:1,powSink:0.45,powSpray:1,landSquash:1,squashTime:0.12,squashRise:0.15,squashDepth:0.45,edgeSnap:1.45,landSpray:1,carveSpray:1,legsTerrain:1,flipSpread:1,straighten:0.3,camAirUp:1.6,camAirIn:0.45,spinBase:6,headSteady:1,sprayAmt:1,camBack:6.5,camUp:2.4,landBurst:1,railBal:1,railFric:1,railCatch:1};
+const FEEL_DEF={spawnSpeed:6,staples:1,charge3:1.1,charge7:1.6,chargeBig:1.5,chargeFlip:1.45,hold7:0.55,holdBig:1.25,flipHoldBig:1.0,airAddT:0.95, spotLead:0.2, settle:9,spinMax:300,flipMax:230,tuckSpin:0.18,tuckFlip:0.36,airOver:1.0,bodyTime:0.3,openUp:0.2,skiSpinK:0.35,hipBend:0.65,lowerBody:1,skiAngul:0.8,edgeLead:0.6,carveDepth:1.5,carveGroove:1,grooveLip:1,landAlign:11,corkTilt:40,footLevel:1,leanOutTol:1.5,powForgive:0.45,powDive:0.6,airSpinRate:9,airSpinCap:6.5,airFlipRate:9,airFlipCap:6,popHoldMax:8,leanInTol:1.9,rpBack:10,crashSlow:0.3,crashSlowLen:1.2,revTime:0.7,nbTilt:0.32,nbBend:0.12,carveLoad:1,hipDrop:0.6,legDrive:0.75,ankleFlex:1,pressTilt:0.22,pressPts:250,switchSteer:1,bodyFoot:1.4,airFollow:1,legReach:1,loose:1,foot:0.9,hopAir:0.3,lipPop:0.35,turn:1,leanEase:10,wipeTol:1,wipeTime:0.5,spin:1,airCtl:1,flip:1,pop:1,landClean:24,landCrash:50,pump:1,absorb:1,assist:0.3,bodyK:44,bodyD:0.52,inSmooth:1,drift:1.3,angul:1,camLag:1,slowmo:0.48,poleF:1,carveFlow:6,slowLen:4,slowRecharge:30,plant:1,plantTime:0.55,camFollowY:10,bite:1,powSink:0.45,powSpray:1,landSquash:1,squashTime:0.12,squashRise:0.15,squashDepth:0.45,edgeSnap:1.45,landSpray:1,carveSpray:1,legsTerrain:1,flipSpread:1,straighten:0.3,camAirUp:1.6,camAirIn:0.45,spinBase:6,headSteady:1,sprayAmt:1,camBack:5.8,camUp:2.2,landBurst:1,railBal:1,railFric:1,railCatch:1};
 const FEEL_UI=[['spawnSpeed','Speed you start a run with (m/s, 0 = standing)',0,15,0.5],['staples','Freeride staples: short spins settle on a 360, longer on a 720, flips on one backflip; hold longer for switch landings, 1080s and doubles (0 off · 1 on)',0,1,1],['hold7','Hold a spin this long (s, wind-up + air) to go for a 720 instead of a 360',0.1,2,0.05],['holdBig','Hold a spin this long (s) to go past a 720 or land switch',0.3,3,0.05],['flipHoldBig','Hold a flip this long (s) to go past one flip',0.3,3,0.05],['charge3','A quick 360 can spin this much faster than a plain pop (x)',1,2,0.05],['charge7','A held 720 can spin this much faster than a plain pop (x)',1,2.5,0.05],['chargeBig','A long hold can spin this much faster than a plain pop (x)',1,3,0.05],['chargeFlip','A long-held flip can turn this much faster than a plain pop (x)',1,3,0.05],['spotLead','Finish spins and flips this long before touchdown, then open up and spot the landing (s, 0 = still turning at touchdown)',0,0.4,0.01],['settle','How firmly the last bit of a spin or flip is let run out once you open up (higher = stiller on landing)',0,20,0.5],['spinMax','Spins: top rate off the lip with the body open (°/s; real freeskiers ~300-450)',200,800,10],['flipMax','Flips: top rate off the lip with the body open (°/s; real ~200-320)',120,600,10],['tuckSpin','Spins: how much a tuck speeds you up (0.24 = 1.3x, like pulling your arms and knees in)',0,0.5,0.01],['tuckFlip','Flips: how much a tuck speeds you up (0.36 = 1.55x)',0,0.6,0.01],['airOver','Spin or flip added in the air can go this far past the take-off top rate (1 = none)',1,1.6,0.02],['bodyTime','Landing assist: how fast the body tucks or opens to time the rotation (s)',0.1,1,0.05],['openUp','Landing assist: how far opening up slows the rotation (0.2 = 0.83x)',0,0.5,0.01],['airAddT','Spin or flip added in the air: only in the first part of the air (s); after that you can only tuck or open up',0.2,3,0.05],['skiSpinK','How much lighter skis spin faster (0 = all skis the same, 1 = full ski spin rating)',0,1,0.05],['turn','Turn speed',0.5,2,0.05],['leanEase','Lean responsiveness',3,15,0.5],['wipeTol','Wipeout tolerance',0.5,2.5,0.05],['wipeTime','Wipeout delay (s)',0.2,1.5,0.05],
   ['spin','Spin rate',0.5,2,0.05],['airCtl','Air control',0,2,0.05],['flip','Flip rate',0.5,2,0.05],['pop','Pop',0.5,2,0.05],
   ['landClean','Clean landing (°)',10,50,1],['landCrash','Crash landing (°)',40,85,1],['pump','Pumping',0,2,0.05],['absorb','Roller absorb',0,2,0.05],
@@ -4194,7 +4194,7 @@ const FEEL_UI=[['spawnSpeed','Speed you start a run with (m/s, 0 = standing)',0,
 const FEEL=Object.assign({},FEEL_DEF); try{Object.assign(FEEL,JSON.parse(localStorage.getItem('baldy.feel')||'{}'));}catch(e){}
 // v49 (Kyle 11-27 "make it harder to do tricks and harder to go for crazy spins"): saved settings still on the old defaults move to the new ones once
 try{if(!localStorage.getItem('baldy.feelHard')){const M={spinMax:[380,300],flipMax:[270,230],airOver:[1.12,1.0],tuckSpin:[0.24,0.18],assist:[0.45,0.3],landClean:[30,24],landCrash:[60,50]}; for(const k in M)if(FEEL[k]===M[k][0])FEEL[k]=M[k][1]; localStorage.setItem('baldy.feelHard','1'); localStorage.setItem('baldy.feel',JSON.stringify(FEEL));}}catch(e){}
-if(FEEL.lipPop===0.55)FEEL.lipPop=FEEL_DEF.lipPop; if(FEEL.squashTime===0.28)FEEL.squashTime=FEEL_DEF.squashTime; if(FEEL.assist===0.6)FEEL.assist=FEEL_DEF.assist; if(FEEL.leanEase===7)FEEL.leanEase=FEEL_DEF.leanEase; if(FEEL.spinBase===6.6)FEEL.spinBase=FEEL_DEF.spinBase; if(FEEL.bodyK===55)FEEL.bodyK=FEEL_DEF.bodyK; if(FEEL.bodyD===0.6)FEEL.bodyD=FEEL_DEF.bodyD; // v19: looser, more fluid body if(FEEL.slowmo===0.6)FEEL.slowmo=FEEL_DEF.slowmo; if(FEEL.carveFlow===8)FEEL.carveFlow=FEEL_DEF.carveFlow; if(FEEL.drift===1)FEEL.drift=FEEL_DEF.drift; // v10 defaults: slower slow-time, more drift
+if(FEEL.camBack===6.5&&FEEL.camUp===2.4){FEEL.camBack=FEEL_DEF.camBack; FEEL.camUp=FEEL_DEF.camUp;} /* v63 Kyle: chase cam a tiny bit closer */ if(FEEL.lipPop===0.55)FEEL.lipPop=FEEL_DEF.lipPop; if(FEEL.squashTime===0.28)FEEL.squashTime=FEEL_DEF.squashTime; if(FEEL.assist===0.6)FEEL.assist=FEEL_DEF.assist; if(FEEL.leanEase===7)FEEL.leanEase=FEEL_DEF.leanEase; if(FEEL.spinBase===6.6)FEEL.spinBase=FEEL_DEF.spinBase; if(FEEL.bodyK===55)FEEL.bodyK=FEEL_DEF.bodyK; if(FEEL.bodyD===0.6)FEEL.bodyD=FEEL_DEF.bodyD; // v19: looser, more fluid body if(FEEL.slowmo===0.6)FEEL.slowmo=FEEL_DEF.slowmo; if(FEEL.carveFlow===8)FEEL.carveFlow=FEEL_DEF.carveFlow; if(FEEL.drift===1)FEEL.drift=FEEL_DEF.drift; // v10 defaults: slower slow-time, more drift
 const S={slowE:1,slowLock:0,wind:0,leanV:0,foreV:0,poleT:0,poleOn:false,revT:0,revDir:1,sinceLand:9,tLand:0,tLandK:0,assistQ:0,fluid:null,overT:0,wobT:0,airAdd:0,airAddF:0,sink:0,powder:0,crust:0,diveT:0,score:0,combo:0,comboT:99,spinV:0,flipV:0,yawRate:0,grab:null,airGrab:null,grabT:0,grabAmt:0,butterRot:0,surface:'',pos:new THREE.Vector3(),vel:new THREE.Vector3(),psi:0,ground:true,lean:0,fore:0,crouch:0,
   qAir:new THREE.Quaternion(),spin:0,flip:0,airT:0,crashed:0,crashSpin:new THREE.Vector3(),bal:0,
   safe:{pos:new THREE.Vector3(),psi:0},safeT:0,flexV:0,flex:0,load:1,skid:0,topY:0,vert:0,lastY:0,impactFlash:0};
@@ -4233,6 +4233,14 @@ function groundQuat(out,leanV){
   return out;
 }
 
+// 37_sim_pace (v63, Kyle 11-27: "all the physics in the game including the skiing feel a little too fast ... more like a simulator").
+// The physics are already real-world numbers (9.81 g, snow friction 0.03-0.05, body drag 0.22-0.62 m²); what read as fast is pacing:
+// edges that bite almost at once, a body that snaps to each pose, spins that wind up quickly, skids that pivot fast, speed that builds
+// with little resistance. SIM.pace (0 = the old arcade pace, 1 = full sim) slows each of those by its own share; settings group 'Sim pace'
+// (registered in 50g_sim_pace_system). simF(k) = 1 - SIM[k]*SIM.pace is the multiplier the physics read.
+const SIM_DEF={pace:0.6,edge:0.8,body:0.5,air:0.2,pivot:0.5,glide:0.35};
+const SIM=sysStore('baldy.sim',SIM_DEF);
+function simF(k){return Math.max(0.2,1-SIM[k]*SIM.pace);}
 // ---------- physics ----------
 // Inspired by body-driven ski sims: no trick buttons for rotation. Spins and flips come from how you
 // wind up and pop at takeoff; in the air you can only tuck (spin faster) or open up (slow down).
@@ -4251,8 +4259,8 @@ function step(dt){
   // riding switch: A/D steer where you are GOING (screen left/right behind you), so on the snow the lean flips into the rider's own frame
   if(S.ground&&!(Math.abs(S.butterRot||0)>0.01)){const vfw=S.pipeZ?S.vel.dot(skiFwd(tmp2,normalAt(S.pos.x,S.pos.z,n,0.1))):S.vel.x*Math.sin(S.psi)+S.vel.z*Math.cos(S.psi); if(vfw<-1.5)S.swRide=true; else if(vfw>1.5)S.swRide=false;} else if(!S.ground&&S.airT>0.05)S.swRide=false;
   const inLean=input.lean*(S.swRide&&S.ground&&FEEL.switchSteer?-1:1);
-  {const rel=Math.abs(inLean)<Math.abs(S.lean)-0.05&&Math.sign(inLean||S.lean)===Math.sign(S.lean); const w=FEEL.leanEase*(input.analog?1.8:1)*1.55/Math.max(0.35,FEEL.inSmooth)*(rel?0.62:1)*(Math.abs(inLean)>0.3&&Math.sign(inLean)!==Math.sign(S.lean)&&Math.abs(S.lean)>0.05?FEEL.edgeSnap:1); // edge-to-edge crossovers are quicker than small corrections
-   if(FEEL.inSmooth<0.05){const ek=1-Math.exp(-dt*FEEL.leanEase*(input.analog?1.8:1));S.lean+=(inLean-S.lean)*ek;S.fore+=(input.fore-S.fore)*ek;S.leanV=S.foreV=0;}
+  {const rel=Math.abs(inLean)<Math.abs(S.lean)-0.05&&Math.sign(inLean||S.lean)===Math.sign(S.lean); const w=FEEL.leanEase*simF('edge')*(input.analog?1.8:1)*1.55/Math.max(0.35,FEEL.inSmooth)*(rel?0.62:1)*(Math.abs(inLean)>0.3&&Math.sign(inLean)!==Math.sign(S.lean)&&Math.abs(S.lean)>0.05?FEEL.edgeSnap:1); // edge-to-edge crossovers are quicker than small corrections
+   if(FEEL.inSmooth<0.05){const ek=1-Math.exp(-dt*FEEL.leanEase*simF('edge')*(input.analog?1.8:1));S.lean+=(inLean-S.lean)*ek;S.fore+=(input.fore-S.fore)*ek;S.leanV=S.foreV=0;}
    else{S.leanV+=(w*w*(inLean-S.lean)-2*w*S.leanV)*dt; S.lean+=S.leanV*dt; S.foreV+=(w*w*(input.fore-S.fore)-2*w*S.foreV)*dt; S.fore+=S.foreV*dt;
      S.lean=THREE.MathUtils.clamp(S.lean,-1.1,1.1); S.fore=THREE.MathUtils.clamp(S.fore,-1.1,1.1);}}
   S.sinceLand+=dt;
@@ -4268,7 +4276,7 @@ function step(dt){
     if(fOn){S.flipHold=(S.flipHold||0)+dt; S.flipIdle=0;} else if(S.ground&&(S.flipIdle=(S.flipIdle||0)+dt)>0.4)S.flipHold=0; }
   // tap Space again in the air to pull your knees up: you spin a bit faster and grabs come easily
   {const press=input.crouch&&!S.spacePrev; S.spacePrev=input.crouch; if(press&&!S.ground)S.airTuck=true; if(!input.crouch||S.ground)S.airTuck=false;}
-  if(input.crouch){S.crouch=Math.min(1,S.crouch+dt*(S.airTuck?6:2.2));S.crouchHeld=true;S.holdT=(S.holdT||0)+dt;}
+  if(input.crouch){S.crouch=Math.min(1,S.crouch+dt*(S.airTuck?6:2.2*simF('body')));S.crouchHeld=true;S.holdT=(S.holdT||0)+dt;}
   else {
     const pipeWall=S.ground&&S.pipeZ&&S.pipeZ.ang>0.12; // on a pipe transition letting go of Space is a pump (63_superpipe_ride), not an ollie into the wall
     if(S.crouchHeld&&!pipeWall&&(S.ground||(S.lipTO&&S.airT<0.1))&&!S.crashed&&(S.holdT||0)<FEEL.popHoldMax){ // a pop just after the lip still counts (late pop); on a lip, leaning into a spin no longer adds height (spun airs overshot the landing by ~1 m)
@@ -4330,8 +4338,8 @@ function step(dt){
     const Rbal=speed*speed/(g*Math.tan(Math.max(0.03,ea*0.92)));
     const Rc=Math.max(Rmin,Rbal)/FEEL.turn;
     const carveRate=-Math.sign(S.lean)*vf/Rc*kc;
-    const steer=-S.lean*coil*FEEL.turn*(butter?3.0*SK.spin*(1-kc):(1-0.5*kc-0.42*kc*Math.min(1,speed/20))*Math.max(0.5,2.2-speed/7)*(vf<-1?-1:1)); // at speed a locked carve is all edge: little extra pivot on top (it out-turned your lean and high-sided you) // riding switch the skid pivot turns the same way as the carve (they fought each other before) // you can always pivot and skid the skis around, most easily when slow
-    {const yT=carveRate+steer; S.yawRate=(S.yawRate||0)+(yT-(S.yawRate||0))*Math.min(1,dt*FEEL.carveFlow);} // turn rate flows from edge to edge instead of snapping
+    const steer=-S.lean*coil*FEEL.turn*simF('pivot')*(butter?3.0*SK.spin*(1-kc):(1-0.5*kc-0.42*kc*Math.min(1,speed/20))*Math.max(0.5,2.2-speed/7)*(vf<-1?-1:1)); // at speed a locked carve is all edge: little extra pivot on top (it out-turned your lean and high-sided you) // riding switch the skid pivot turns the same way as the carve (they fought each other before) // you can always pivot and skid the skis around, most easily when slow
+    {const yT=carveRate+steer; S.yawRate=(S.yawRate||0)+(yT-(S.yawRate||0))*Math.min(1,dt*FEEL.carveFlow*simF('pivot'));} // turn rate flows from edge to edge instead of snapping
     // washout: if the skis are already sliding well sideways at speed, the turn stalls into a skid instead of spinning you out
     {const va=Math.abs(S.vel.dot(s))/Math.max(1,speed); if(speed>8&&va>0.6)S.yawRate*=Math.max(0.25,1-(va-0.6)*2.5);}
     if(S.straightT>0){S.straightT-=dt; let dd=S.psiTo-S.psi; dd=Math.atan2(Math.sin(dd),Math.cos(dd)); S.psi+=dd*Math.min(1,dt/Math.max(0.03,S.straightT+dt)); S.vel.multiplyScalar(1-Math.min(0.5,Math.abs(dd))*0.9*dt);}
@@ -4359,7 +4367,7 @@ function step(dt){
     // no edge catches: sliding sideways on the downhill edge just scrubs speed
     // friction: wax on snow, scraping when skidding, plowing through deep untracked snow
     vf=S.vel.dot(f);
-    const muLong=(0.03+0.02*Math.exp(-speed/8))*SK.glide*WORLD.friction*(groomed>0.5?0.9:stp===1?0.85:1)*(ctAt(S.pos.x,S.pos.z)>0.5?CT.glide:1)*(1-0.15*crustK)*(PZ?PIPEF.ice:1)+0.15*Math.min(1,Math.abs(vs)/6)*(1-0.5*Math.min(1,pd/0.3))+(S.fore<-0.6?0.03:0);
+    const muLong=(0.03+0.02*Math.exp(-speed/8))*SK.glide*WORLD.friction*(2-simF('glide'))*(groomed>0.5?0.9:stp===1?0.85:1)*(ctAt(S.pos.x,S.pos.z)>0.5?CT.glide:1)*(1-0.15*crustK)*(PZ?PIPEF.ice:1)+0.15*Math.min(1,Math.abs(vs)/6)*(1-0.5*Math.min(1,pd/0.3))+(S.fore<-0.6?0.03:0);
     // plowing: snow in front of the boots and shins has to be pushed aside, more when you sink deeper
     if(S.sink>0.01){const pr=S.sink*(1.3+0.2*speed)/Math.pow(floatK,1.5)*(1+0.5*Math.max(0,S.fore));S.vel.addScaledVector(S.vel,-Math.min(1,pr*dt/Math.max(speed,0.5)));}
     if(Math.abs(vf)>0.05) S.vel.addScaledVector(f,-Math.sign(vf)*Math.min(Math.abs(vf),muLong*N0*dt));
@@ -4546,7 +4554,7 @@ function takeoff(kind){ BUS.emit('takeoff',{kind,late:!S.ground}); // 55_sound_f
 // the angular momentum you leave the lip with is limited by what a real pop can give (FEEL.spinMax / flipMax, °/s with the body open),
 // a soft limit so a small wind-up still scales; in the air only your body shape changes the rate (tuck = faster, open = slower)
 function softCap(v,m){const r=Math.abs(v)/m; return v/Math.pow(1+r*r*r*r,0.25);}
-function rotCap(flip){const k=Math.pow(Math.max(0.3,flip?0.6+0.4*SK.spin:SK.spin),FEEL.skiSpinK); return (flip?FEEL.flipMax*FEEL.flip:FEEL.spinMax*FEEL.spin)*Math.PI/180*k;}
+function rotCap(flip){const k=Math.pow(Math.max(0.3,flip?0.6+0.4*SK.spin:SK.spin),FEEL.skiSpinK); return (flip?FEEL.flipMax*FEEL.flip:FEEL.spinMax*FEEL.spin)*Math.PI/180*k*simF('air');} /* v63 sim pace: spins and flips wind up slower */
 function rotCapTO(){S.spinV=softCap(S.spinV,rotCap(0)); S.flipV=softCap(S.flipV,rotCap(1)); S.shS=1; S.shF=1;}
 // landing assist the way a real rider times a spin: pick the next clean finish (a 180 for spins, a full turn for flips) that tucking or
 // opening up can reach, ease the body shape (sh: <1 tucked, >1 open) toward it, and only nudge the momentum itself for what the body can't make
@@ -4681,7 +4689,7 @@ const qSk=new THREE.Quaternion();
 // the body is a set of spring-dampers chasing what the physics wants: knees and hips lag, absorb and overshoot a touch
 function fluidBody(dt){
   let B=S.fluid; if(!B){B=S.fluid={c:0.3,cv:0,fore:0,fv:0,lean:0,lv:0,tw:0,twv:0,sw:0,swv:0,ar:0,arv:0,vy:0,air:0,pole:-1,wob:0,ang:0};}
-  dt=Math.min(dt,1/30); const k=FEEL.bodyK, d=2*FEEL.bodyD*Math.sqrt(k);
+  dt=Math.min(dt,1/30); const k=FEEL.bodyK*simF('body'), d=2*FEEL.bodyD*Math.sqrt(k);
   const spr=(x,v,t,kk=k,dd=d)=>{v+=(kk*(t-x)-dd*v)*dt; return [x+v*dt,v];};
   const speed=S.vel.length();
   // crouch target: tuck, load from the turn, ski flex, and in the air a relaxed tuck that reaches for the snow before landing
@@ -5350,6 +5358,12 @@ system('snowstick',{step:9,name:'Snow sticking on the rider',status:'live',live:
   update(dt,playing){if(!playing)return; snowStickInstall(); if(!SNST.u)return; snowStickStep(dt);},
   settings:[['amount','Snow sticking on the rider',0,2,0.05],['powder','Powder cakes the legs (and face shots)',0,3,0.05],['crash','Crashes pack snow on',0,3,0.05],['fall','Falling snow settles on you',0,3,0.05],['shed','How fast it falls off',0,4,0.05],['clump','Clump size (bigger = finer)',0.4,2.5,0.05]]
     .map(([k,lab,mn,mx,st])=>({g:'Rider · snow on the outfit',lab,mn,mx,st,get:()=>SNST[k],set:v=>{SNST[k]=v;SNST.save();snowStickPush();},def:SNST_DEF[k]}))});
+// 50g: the Sim pace settings group (system() lives in 50_systems; SIM itself in 37_sim_pace so the physics can read it)
+system('simpace',{step:2,name:'Sim pace: heavier, slower-reacting skiing',status:'live',live:true,
+  settings:[['pace','Sim pace: overall (0 old arcade pace, 1 full simulator)',0,1,0.05],['edge','Sim pace: how much slower your edges build and change',0,1.2,0.05],
+    ['body','Sim pace: how much heavier your body reacts (softer, slower springs, slower crouch)',0,1,0.05],['air','Sim pace: how much slower spins and flips wind up',0,0.6,0.05],
+    ['pivot','Sim pace: how much slower skids pivot and turns build',0,1,0.05],['glide','Sim pace: extra snow resistance (speed builds slower; top speed barely changes)',0,1,0.05]]
+   .map(([k,lab,mn,mx,st])=>({g:'Sim pace',lab,mn,mx,st,get:()=>SIM[k],set:v=>{SIM[k]=v;SIM.save();},def:SIM_DEF[k]}))});
 // ---------- SKY + WEATHER: the real sun path over Sun Valley from the game clock, sky/fog/light colours, weather, snowfall, night ----------
 // Sun: NOAA-style solar position for 43.7°N 114.35°W on WX.doy (day of year), clock hours in local standard time.
 // Weather presets set how much direct sun gets through, flat light, visibility and snowfall; every number is a setting.

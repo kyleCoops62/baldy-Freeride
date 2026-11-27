@@ -16,8 +16,8 @@ function step(dt){
   // riding switch: A/D steer where you are GOING (screen left/right behind you), so on the snow the lean flips into the rider's own frame
   if(S.ground&&!(Math.abs(S.butterRot||0)>0.01)){const vfw=S.pipeZ?S.vel.dot(skiFwd(tmp2,normalAt(S.pos.x,S.pos.z,n,0.1))):S.vel.x*Math.sin(S.psi)+S.vel.z*Math.cos(S.psi); if(vfw<-1.5)S.swRide=true; else if(vfw>1.5)S.swRide=false;} else if(!S.ground&&S.airT>0.05)S.swRide=false;
   const inLean=input.lean*(S.swRide&&S.ground&&FEEL.switchSteer?-1:1);
-  {const rel=Math.abs(inLean)<Math.abs(S.lean)-0.05&&Math.sign(inLean||S.lean)===Math.sign(S.lean); const w=FEEL.leanEase*(input.analog?1.8:1)*1.55/Math.max(0.35,FEEL.inSmooth)*(rel?0.62:1)*(Math.abs(inLean)>0.3&&Math.sign(inLean)!==Math.sign(S.lean)&&Math.abs(S.lean)>0.05?FEEL.edgeSnap:1); // edge-to-edge crossovers are quicker than small corrections
-   if(FEEL.inSmooth<0.05){const ek=1-Math.exp(-dt*FEEL.leanEase*(input.analog?1.8:1));S.lean+=(inLean-S.lean)*ek;S.fore+=(input.fore-S.fore)*ek;S.leanV=S.foreV=0;}
+  {const rel=Math.abs(inLean)<Math.abs(S.lean)-0.05&&Math.sign(inLean||S.lean)===Math.sign(S.lean); const w=FEEL.leanEase*simF('edge')*(input.analog?1.8:1)*1.55/Math.max(0.35,FEEL.inSmooth)*(rel?0.62:1)*(Math.abs(inLean)>0.3&&Math.sign(inLean)!==Math.sign(S.lean)&&Math.abs(S.lean)>0.05?FEEL.edgeSnap:1); // edge-to-edge crossovers are quicker than small corrections
+   if(FEEL.inSmooth<0.05){const ek=1-Math.exp(-dt*FEEL.leanEase*simF('edge')*(input.analog?1.8:1));S.lean+=(inLean-S.lean)*ek;S.fore+=(input.fore-S.fore)*ek;S.leanV=S.foreV=0;}
    else{S.leanV+=(w*w*(inLean-S.lean)-2*w*S.leanV)*dt; S.lean+=S.leanV*dt; S.foreV+=(w*w*(input.fore-S.fore)-2*w*S.foreV)*dt; S.fore+=S.foreV*dt;
      S.lean=THREE.MathUtils.clamp(S.lean,-1.1,1.1); S.fore=THREE.MathUtils.clamp(S.fore,-1.1,1.1);}}
   S.sinceLand+=dt;
@@ -33,7 +33,7 @@ function step(dt){
     if(fOn){S.flipHold=(S.flipHold||0)+dt; S.flipIdle=0;} else if(S.ground&&(S.flipIdle=(S.flipIdle||0)+dt)>0.4)S.flipHold=0; }
   // tap Space again in the air to pull your knees up: you spin a bit faster and grabs come easily
   {const press=input.crouch&&!S.spacePrev; S.spacePrev=input.crouch; if(press&&!S.ground)S.airTuck=true; if(!input.crouch||S.ground)S.airTuck=false;}
-  if(input.crouch){S.crouch=Math.min(1,S.crouch+dt*(S.airTuck?6:2.2));S.crouchHeld=true;S.holdT=(S.holdT||0)+dt;}
+  if(input.crouch){S.crouch=Math.min(1,S.crouch+dt*(S.airTuck?6:2.2*simF('body')));S.crouchHeld=true;S.holdT=(S.holdT||0)+dt;}
   else {
     const pipeWall=S.ground&&S.pipeZ&&S.pipeZ.ang>0.12; // on a pipe transition letting go of Space is a pump (63_superpipe_ride), not an ollie into the wall
     if(S.crouchHeld&&!pipeWall&&(S.ground||(S.lipTO&&S.airT<0.1))&&!S.crashed&&(S.holdT||0)<FEEL.popHoldMax){ // a pop just after the lip still counts (late pop); on a lip, leaning into a spin no longer adds height (spun airs overshot the landing by ~1 m)
@@ -95,8 +95,8 @@ function step(dt){
     const Rbal=speed*speed/(g*Math.tan(Math.max(0.03,ea*0.92)));
     const Rc=Math.max(Rmin,Rbal)/FEEL.turn;
     const carveRate=-Math.sign(S.lean)*vf/Rc*kc;
-    const steer=-S.lean*coil*FEEL.turn*(butter?3.0*SK.spin*(1-kc):(1-0.5*kc-0.42*kc*Math.min(1,speed/20))*Math.max(0.5,2.2-speed/7)*(vf<-1?-1:1)); // at speed a locked carve is all edge: little extra pivot on top (it out-turned your lean and high-sided you) // riding switch the skid pivot turns the same way as the carve (they fought each other before) // you can always pivot and skid the skis around, most easily when slow
-    {const yT=carveRate+steer; S.yawRate=(S.yawRate||0)+(yT-(S.yawRate||0))*Math.min(1,dt*FEEL.carveFlow);} // turn rate flows from edge to edge instead of snapping
+    const steer=-S.lean*coil*FEEL.turn*simF('pivot')*(butter?3.0*SK.spin*(1-kc):(1-0.5*kc-0.42*kc*Math.min(1,speed/20))*Math.max(0.5,2.2-speed/7)*(vf<-1?-1:1)); // at speed a locked carve is all edge: little extra pivot on top (it out-turned your lean and high-sided you) // riding switch the skid pivot turns the same way as the carve (they fought each other before) // you can always pivot and skid the skis around, most easily when slow
+    {const yT=carveRate+steer; S.yawRate=(S.yawRate||0)+(yT-(S.yawRate||0))*Math.min(1,dt*FEEL.carveFlow*simF('pivot'));} // turn rate flows from edge to edge instead of snapping
     // washout: if the skis are already sliding well sideways at speed, the turn stalls into a skid instead of spinning you out
     {const va=Math.abs(S.vel.dot(s))/Math.max(1,speed); if(speed>8&&va>0.6)S.yawRate*=Math.max(0.25,1-(va-0.6)*2.5);}
     if(S.straightT>0){S.straightT-=dt; let dd=S.psiTo-S.psi; dd=Math.atan2(Math.sin(dd),Math.cos(dd)); S.psi+=dd*Math.min(1,dt/Math.max(0.03,S.straightT+dt)); S.vel.multiplyScalar(1-Math.min(0.5,Math.abs(dd))*0.9*dt);}
@@ -124,7 +124,7 @@ function step(dt){
     // no edge catches: sliding sideways on the downhill edge just scrubs speed
     // friction: wax on snow, scraping when skidding, plowing through deep untracked snow
     vf=S.vel.dot(f);
-    const muLong=(0.03+0.02*Math.exp(-speed/8))*SK.glide*WORLD.friction*(groomed>0.5?0.9:stp===1?0.85:1)*(ctAt(S.pos.x,S.pos.z)>0.5?CT.glide:1)*(1-0.15*crustK)*(PZ?PIPEF.ice:1)+0.15*Math.min(1,Math.abs(vs)/6)*(1-0.5*Math.min(1,pd/0.3))+(S.fore<-0.6?0.03:0);
+    const muLong=(0.03+0.02*Math.exp(-speed/8))*SK.glide*WORLD.friction*(2-simF('glide'))*(groomed>0.5?0.9:stp===1?0.85:1)*(ctAt(S.pos.x,S.pos.z)>0.5?CT.glide:1)*(1-0.15*crustK)*(PZ?PIPEF.ice:1)+0.15*Math.min(1,Math.abs(vs)/6)*(1-0.5*Math.min(1,pd/0.3))+(S.fore<-0.6?0.03:0);
     // plowing: snow in front of the boots and shins has to be pushed aside, more when you sink deeper
     if(S.sink>0.01){const pr=S.sink*(1.3+0.2*speed)/Math.pow(floatK,1.5)*(1+0.5*Math.max(0,S.fore));S.vel.addScaledVector(S.vel,-Math.min(1,pr*dt/Math.max(speed,0.5)));}
     if(Math.abs(vf)>0.05) S.vel.addScaledVector(f,-Math.sign(vf)*Math.min(Math.abs(vf),muLong*N0*dt));
