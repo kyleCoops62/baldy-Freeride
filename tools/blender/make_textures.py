@@ -794,9 +794,119 @@ def t_plow(P):
     save('n_plow.jpg', n, q=90); lit_preview(n, 'n_plow')
 
 
+def _row_hash(g, row, k, o=0.0):
+    """a stable pseudo-random 0..1 per integer row (and k): smooth noise sampled far apart reads as random"""
+    return g.smooth(0.3, 0.7, g.noise(g.n('ShaderNodeCombineXYZ', g.mul(row, 7.31), g.mul(k, 3.17), o).outputs[0], 0.0, 1.9, 1, 0.5))   # noise sits near 0.5: stretch it to 0..1
+
+
+def wall_logs(g):
+    """round log walls (Wood River cabins, lodges): 8 courses of ~30 cm logs a 2.4 m tile, pale chinking between, each log its own
+    honey-to-brown tone, grain and checks along it, the lower half shaded where the round falls away"""
+    u, v = g.uv(); vec, w = g.torus(u, v, 1, 1, off=(0.3, 1.1, 2.0, 0.4))
+    row = g.m('FLOOR', g.mul(v, 8.0)); fr = g.m('FRACT', g.mul(v, 8.0)); y = g.sub(g.mul(fr, 2.0), 1.0)
+    rnd = g.m('SQRT', g.m('MAXIMUM', g.sub(1.0, g.mul(y, y)), 0.0))
+    chink = g.sub(1.0, g.mul(g.smooth(0.05, 0.13, fr), g.smooth(0.05, 0.13, g.sub(1.0, fr))))
+    tone = _row_hash(g, row, 0.0); gvec, gw = g.torus(u, v, 0.06, 1.0, off=(0.4, 2.0, 1.2, 0.8))
+    grain = g.noise(gvec, gw, 60.0, 5, 0.6, dist=0.4); check = g.smooth(0.78, 0.83, g.noise(gvec, gw, 14.0, 3, 0.5))
+    weather = g.smooth(0.4, 0.8, g.noise(vec, w, 2.0, 3, 0.5))
+    t = g.clamp01(g.add(g.mul(tone, 0.6), g.mul(grain, 0.35), g.mul(check, -0.3)))
+    c = _mixc(g, _rgb(g, 0.30, 0.17, 0.08), _rgb(g, 0.62, 0.42, 0.24), t)
+    c = _mixc(g, c, _rgb(g, 0.50, 0.46, 0.40), g.mul(weather, 0.3))
+    c = g.n('ShaderNodeVectorMath', c, _grey(g, g.add(0.45, g.mul(rnd, 0.55))), operation='MULTIPLY').outputs[0]
+    c = _mixc(g, c, _rgb(g, 0.72, 0.70, 0.64), chink)
+    return {'col': c, 'rough': g.add(0.72, g.mul(grain, 0.12), g.mul(chink, 0.1)),
+            'h': g.add(g.mul(rnd, g.mul(g.sub(1.0, chink), 1.0)), g.mul(chink, 0.12), g.mul(grain, 0.05), g.mul(check, -0.08))}
+
+
+def wall_batten(g):
+    """board and batten (barns, ranch houses, newer mountain homes): 30 cm vertical boards with 6 cm battens over each joint, a
+    2.4 m tile; stained boards weathering grey at the bottom, battens a touch darker"""
+    u, v = g.uv(); vec, w = g.torus(u, v, 1, 1, off=(1.3, 0.2, 0.7, 2.1))
+    col_ = g.m('FLOOR', g.mul(u, 8.0)); fr = g.m('FRACT', g.mul(u, 8.0))
+    bat = g.sub(1.0, g.mul(g.smooth(0.1, 0.13, fr), g.smooth(0.1, 0.13, g.sub(1.0, fr))))
+    tone = _row_hash(g, col_, 1.0); gvec, gw = g.torus(u, v, 1.0, 0.05, off=(0.2, 1.3, 0.6, 1.7))
+    grain = g.noise(gvec, gw, 60.0, 5, 0.6, dist=0.4); knot = g.smooth(0.84, 0.88, g.noise(vec, w, 8.0, 2, 0.5))
+    weather = g.smooth(0.45, 0.75, g.noise(vec, w, 2.0, 3, 0.5))   # (a v ramp left a seam where the tile repeats up the wall)
+    t = g.clamp01(g.add(g.mul(tone, 0.5), g.mul(grain, 0.4), g.mul(knot, -0.3)))
+    c = _mixc(g, _rgb(g, 0.22, 0.14, 0.09), _rgb(g, 0.44, 0.30, 0.19), t)
+    c = _mixc(g, c, _rgb(g, 0.46, 0.44, 0.41), g.add(g.mul(weather, 0.6), 0.08))
+    sh = g.mul(g.smooth(0.13, 0.17, fr), g.smooth(0.13, 0.17, g.sub(1.0, fr)))   # soft shadow beside each batten
+    c = g.n('ShaderNodeVectorMath', c, _grey(g, g.mul(g.sub(1.0, g.mul(bat, 0.1)), g.add(0.72, g.mul(g.m('MAXIMUM', sh, bat), 0.28)))), operation='MULTIPLY').outputs[0]
+    edge = g.mul(g.smooth(0.08, 0.1, fr), g.smooth(0.08, 0.1, g.sub(1.0, fr)))
+    return {'col': c, 'rough': g.add(0.74, g.mul(grain, 0.12)),
+            'h': g.add(g.mul(bat, 1.0), g.mul(g.sub(1.0, edge), 0.0), g.mul(grain, 0.06), g.mul(knot, -0.05))}
+
+
+def wall_shingle(g):
+    """cedar shingles (cottages, gables): 11 courses of 18 cm exposure a 2 m tile, shingles 10-30 cm wide staggered per course,
+    each a different silver-to-honey cedar tone, dark keyways between, the butt of each course casting a shadow line"""
+    u, v = g.uv(); vec, w = g.torus(u, v, 1, 1, off=(2.1, 0.6, 1.4, 0.3))
+    N = 11.0; row = g.m('FLOOR', g.mul(v, N)); fr = g.m('FRACT', g.mul(v, N))
+    shift = _row_hash(g, row, 2.0); uu = g.add(g.mul(u, 14.0), g.mul(shift, 14.0))
+    cell = g.m('FLOOR', uu); cf = g.m('FRACT', uu)
+    # varying widths: split some cells in two
+    split = g.smooth(0.55, 0.6, _row_hash(g, g.add(g.mul(row, 13.0), cell), 3.0))
+    cf2 = g.mix(cf, g.m('FRACT', g.mul(cf, 2.0)), split); sub = g.mul(g.m('FLOOR', g.mul(cf, 2.0)), split)
+    key = g.sub(1.0, g.mul(g.smooth(0.0, 0.025, cf2), g.smooth(0.0, 0.025, g.sub(1.0, cf2))))
+    tone = _row_hash(g, g.add(g.mul(row, 13.0), g.add(cell, g.mul(sub, 0.5))), 4.0)
+    gvec, gw = g.torus(u, v, 1.0, 0.08, off=(0.9, 0.2, 1.6, 0.1)); grain = g.noise(gvec, gw, 70.0, 4, 0.6, dist=0.3)
+    jit = g.mul(_row_hash(g, g.add(g.mul(row, 17.0), g.add(cell, g.mul(sub, 0.5))), 5.0), 0.12)   # each shingle's butt sits a little higher or lower
+    fr = g.m('FRACT', g.sub(g.mul(v, N), jit)); butt = g.smooth(0.0, 0.08, fr)
+    wedge = fr   # thicker at the butt (bottom of each course = low fr)
+    gr2 = g.noise(gvec, gw, 18.0, 3, 0.6)   # streaky weathering down each shingle
+    t = g.clamp01(g.add(g.mul(tone, 0.6), g.mul(grain, 0.25), g.mul(gr2, 0.3), -0.1))
+    c = _mixc(g, _rgb(g, 0.40, 0.37, 0.34), _rgb(g, 0.62, 0.42, 0.24), t)
+    c = _mixc(g, c, _rgb(g, 0.30, 0.20, 0.13), g.mul(g.smooth(0.75, 0.95, tone), 0.7))   # a few fresh dark-red replacements
+    c = g.n('ShaderNodeVectorMath', c, _grey(g, g.mul(g.add(0.4, g.mul(g.smooth(0.0, 0.25, fr), 0.6)), g.sub(1.0, g.mul(key, 0.7)))), operation='MULTIPLY').outputs[0]
+    return {'col': c, 'rough': g.add(0.78, g.mul(grain, 0.1)),
+            'h': g.add(g.mul(g.sub(1.0, wedge), 0.8), g.mul(key, -0.6), g.mul(grain, 0.06), g.mul(butt, 0.2))}
+
+
+def wall_ledge(g):
+    """stacked ledgestone (Ketchum's stone bases, chimneys, lodges): thin flat stones laid in long courses, dry-stacked with deep
+    shadowed joints, tan, grey and rust tones of local quartzite and argillite, a 2 m tile"""
+    u, v = g.uv(); vec, w = g.torus(u, v, 1.0, 4.5, off=(0.5, 1.5, 0.2, 0.9))
+    f1 = g.voronoi(vec, w, 0.9, 'F1'); ed = g.voronoi(vec, w, 0.9, 'DISTANCE_TO_EDGE')
+    cid = g.voronoi(vec, w, 0.9, 'F1', out='Color')
+    tone = g.n('ShaderNodeSeparateColor', cid).outputs[0]; tone2 = g.n('ShaderNodeSeparateColor', cid).outputs[1]
+    joint = g.sub(1.0, g.smooth(0.02, 0.06, ed)); face = g.smooth(0.0, 0.3, ed)
+    pvec, pw = g.torus(u, v, 1, 1, off=(1.0, 0.0, 0.0, 1.0)); pit = g.noise(pvec, pw, 30.0, 5, 0.6)
+    c = _mixc(g, _rgb(g, 0.50, 0.45, 0.38), _rgb(g, 0.70, 0.63, 0.52), tone)
+    c = _mixc(g, c, _rgb(g, 0.50, 0.33, 0.22), g.mul(g.smooth(0.7, 0.9, tone2), 0.8))
+    c = _mixc(g, c, _rgb(g, 0.34, 0.35, 0.36), g.mul(g.smooth(0.0, 0.25, tone2), 0.7))
+    c = g.n('ShaderNodeVectorMath', c, _grey(g, g.add(g.mul(g.sub(1.0, joint), 0.7), 0.18, g.mul(face, 0.12), g.mul(pit, 0.1))), operation='MULTIPLY').outputs[0]
+    return {'col': c, 'rough': g.add(0.8, g.mul(pit, 0.1)),
+            'h': g.add(g.mul(face, 0.8), g.mul(g.sub(1.0, f1), 0.3), g.mul(pit, 0.12), g.mul(joint, -0.4))}
+
+
+TOWN_WALLS = [('round logs', wall_logs, 2.4, 0.14), ('board and batten', wall_batten, 2.4, 0.03), ('cedar shingles', wall_shingle, 2.0, 0.025), ('ledgestone', wall_ledge, 2.0, 0.06)]
+
+
+def t_townwalls(P):
+    """v62 local wall materials (Kyle: homes in Blender, unique buildings): appended to tex/town_wall_albedo.webp (1024 a layer) and
+    town_wall_nrm.webp (512 a layer, RG normal, B roughness) after the 8 ambientCG photo layers; 25_towns WALLMAT 8..11.
+    The base 8 layers are kept from tex/town_wall_base_*.webp (made on the first run) so reruns don't stack or re-encode them."""
+    base_a, base_n = os.path.join(TEXD, 'town_wall_base_albedo.webp'), os.path.join(TEXD, 'town_wall_base_nrm.webp')
+    for src, dst in ((os.path.join(TEXD, 'town_wall_albedo.webp'), base_a), (os.path.join(TEXD, 'town_wall_nrm.webp'), base_n)):
+        if not os.path.exists(dst): import shutil; shutil.copy(src, dst)
+    A = np.asarray(Image.open(base_a).convert('RGB'))[..., :3]; Nn = np.asarray(Image.open(base_n).convert('RGB'))[..., :3]
+    A = A[:8 * 1024]; Nn = Nn[:8 * 512]; LA, LN = [A], [Nn]
+    for name, fn, tile, amp in TOWN_WALLS:
+        o = bake(P, fn, RES(1024), channels=('col', 'rough', 'h'))
+        col = np.clip(o['col'], 0, 1); n = normal_map(norm01(o['h']), tile, amp); r = np.clip(o['rough'], 0, 1)
+        LA.append((col * 255 + 0.5).astype(np.uint8))
+        nn = np.dstack([n[..., 0], n[..., 1], r]); nn = nn.reshape(512, 2, 512, 2, 3).mean((1, 3)) if nn.shape[0] == 1024 else nn
+        LN.append((np.clip(nn, 0, 1) * 255 + 0.5).astype(np.uint8))
+        lin = np.clip(col, 0, 1); print('WALL', name, 'mean sRGB', [round(float(x), 3) for x in lin.reshape(-1, 3).mean(0)])
+        lit_preview(n, 'wall_' + name.replace(' ', '_'), albedo=col)
+    Image.fromarray(np.vstack(LA)).save(os.path.join(TEXD, 'town_wall_albedo.webp'), quality=86, method=6)
+    Image.fromarray(np.vstack(LN)).save(os.path.join(TEXD, 'town_wall_nrm.webp'), quality=90, method=6)
+    print('  -> town_wall_*.webp', len(LA), 'layers')
+
+
 TEXTURES = {'snow': t_snow, 'glint': t_glint, 'cord': t_cord, 'ripple': t_ripple, 'crust': t_crust, 'rock': t_rock,
             'bark': t_bark, 'water': t_water, 'needles': t_needles, 'sky': t_sky,
-            'paint': t_paint, 'metal': t_metal, 'concrete': t_concrete, 'hdpe': t_hdpe, 'pad': t_pad, 'asphalt': t_asphalt, 'plow': t_plow}
+            'paint': t_paint, 'metal': t_metal, 'concrete': t_concrete, 'hdpe': t_hdpe, 'pad': t_pad, 'asphalt': t_asphalt, 'plow': t_plow, 'townwalls': t_townwalls}
 SCALE = float(os.environ.get('RES', '1'))
 def RES(n): return int(n * SCALE)
 
