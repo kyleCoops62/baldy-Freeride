@@ -105,11 +105,12 @@ placed=null; S.pos.set(sp.x,0,sp.z); liftStart(sp); liftOff(true); ok('T from th
 // NPC skiers: run bottom -> skate to the lift -> line -> chair -> top -> glide into a run
 const npc={m:Object.assign(new THREE.Object3D(),{visible:false}),col:[LIFT_JK[2],0],lean:0,p:[0,0,0,0],P:P0,s:P0.len-1,ph:0.7,amp:5,R:Math.random,v:9}; npc.m.add(new THREE.Object3D()); NPC.list.push(npc);
 ok('NPC at the bottom of a run heads for the nearest lift', liftNpcEnd(npc)&&npc.lq&&npc.lq.sp===sp, 'skate '+(npc.lq?npc.lq.d.toFixed(0):'-')+' m');
-camera.position.set(sp.x,2000,sp.z); let tq=0, lastQ=null, qStep=0, stepped=false; while(tq<120&&!npc.onChair){ if(npc.lq){liftNpcQueue(npc,dt,dt,camera.position.x,camera.position.z); const q=npc.lq; if(q.wait&&lastQ)qStep=Math.max(qStep,Math.hypot(q.x-lastQ[0],q.z-lastQ[1])); if(q.step)stepped=true; lastQ=[q.x,q.z];} updateLifts(dt); tq+=dt;}
+camera.position.set(sp.x,2000,sp.z); let tq=0, lastQ=null, qStep=0, stepped=false, sitU=1, sitJ=0, sitP=null; while(tq<120&&!npc.onChair){ if(npc.lq){liftNpcQueue(npc,dt,dt,camera.position.x,camera.position.z); const q=npc.lq; if(q.wait&&lastQ)qStep=Math.max(qStep,Math.hypot(q.x-lastQ[0],q.z-lastQ[1])); if(q.step){stepped=true; sitU=npc.offU; sitJ=Math.max(sitJ,Math.abs(npc.offU-(sitP??npc.offU))); sitP=npc.offU;} lastQ=[q.x,q.z];} updateLifts(dt); tq+=dt;}
 const mySeat=npc.onChair&&npc.onChair.seats.find(q=>q.npc===npc);
 ok('NPC waited in line and boarded a chair', !!mySeat&&npc.onChair.rider===npc.onChair.seats.length, 'boarded after '+tq.toFixed(1)+' s');
 {const ci=chairs.indexOf(npc.onChair), c=pos[ci], sx=mySeat?mySeat.x:0, wx=c.x+sp.fz*sx, wz=c.z-sp.fx*sx, d=lastQ?Math.hypot(lastQ[0]-wx,lastQ[1]-wz):99;
- ok('NPC steps onto the loading spot under their own seat before the chair comes (no vanishing from beside the line)', stepped&&d<0.5&&qStep<0.12, 'last stood '+d.toFixed(2)+' m from their seat, at most '+(qStep*100).toFixed(1)+' cm a frame');}
+ ok('NPC steps onto the loading spot under their own seat before the chair comes (no vanishing from beside the line)', stepped&&d<0.5&&qStep<0.12, 'last stood '+d.toFixed(2)+' m from their seat, at most '+(qStep*100).toFixed(1)+' cm a frame');
+ ok('NPC sinks into a crouch as the chair comes, so they sit from low (no stand-to-seat pop)', sitU<0.12&&sitJ<0.06, 'crouch left '+sitU.toFixed(2)+' at boarding, at most '+sitJ.toFixed(3)+' a frame');}
 const ch=npc.onChair; let tr=0; while(tr<600&&npc.onChair){updateLifts(dt); tr+=dt;}
 ok('NPC got off at the top and started a run', !npc.onChair&&npc.P===P1&&npc.s===0&&!ch.seats.some(q=>q.npc===npc), 'ride '+tr.toFixed(0)+' s');
 ok('NPC gets off crouched out of the seat at about chair speed, not standing at full skiing speed', npc.offU===0&&npc.vk>0.3&&npc.vk<0.6, 'stand-up '+npc.offU+', speed x'+(npc.vk??1).toFixed(2)+' of their own');
