@@ -27,6 +27,7 @@ export default async G=>{const S=G.S,I=G.input,T=G.THREE;
  // trick inputs, by distance r to the lip (m, <0 = run-in) and airborne: wind = crouch+lean on the run-in, lip = what you hold as you leave, air = in the air
  const TR={
   straight:{},
+  safety:{grab:1},
   '360':{wind:-0.3},
   '720':{wind:-0.6},
   '1080':{wind:-1,lipL:-1,tuck:1},

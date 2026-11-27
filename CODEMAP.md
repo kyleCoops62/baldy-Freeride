@@ -131,9 +131,9 @@ rider model (shared materials, so the menu preview and the game always match)
 - state/config: MAT
 - functions: applyColors, roundBox, capsule, mesh, skiGeometry, skiTopsheet, makeTube, setTube, ik, buildRider, applyStyle
 
-## 31_rider_pose.js (90 lines)
+## 31_rider_pose.js (95 lines)
 rider pose: poseRider (2-bone IK for legs and arms, grabs GRABT, walk cycle from R.walk)
-- state/config: POSE_FREEARM, GRABT
+- state/config: GRAB_BACK_TW, POSE_FREEARM, GRABT
 - functions: poseRider
 
 ## 32_rider_mixamo.js (204 lines)
@@ -224,7 +224,7 @@ WORLD + CAREER skeleton: many resorts, you roll into town broke and work your wa
 - saved settings: baldy.career, baldy.careerTune
 - functions: careerMoney, careerSpend, careerEarn, careerRep, careerJobsOpen, careerHire, careerMove, careerNextDay, careerSummary, careerNew
 
-## 53_air_tricks.js (109 lines)
+## 53_air_tricks.js (110 lines)
 air tricks: off-axis rotation (corks, rodeos, misties) and the body through a trick (wind-up, throw, tuck, head lead, spot, open up)
 - state/config: TRK_DEF, TRK, AIRREC
 - saved settings: baldy.airtricks
