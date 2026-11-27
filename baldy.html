@@ -488,6 +488,7 @@ body:has(#menu:not([hidden])) #coach, body:has(#menu:not([hidden])) #medal{visib
     <div class="scrhead"><button class="ghost" data-go="home">← Back</button><h2>Settings</h2><input id="setq" type="search" placeholder="Search settings" aria-label="Search settings"><button class="ghost" id="setall">Reset all</button><button class="ghost go" id="setrebuild" title="Reloads the game with your terrain settings">Rebuild world</button></div>
     <div class="disp"><div class="qrow"><span>Quality</span><div class="seg" id="qseg"></div></div>
     <div class="qrow"><span>Speedometer (U)</span><div class="seg" id="spdseg"><button data-v="1">Show</button><button data-v="0">Hide</button></div></div>
+    <div class="qrow"><span>Music</span><div class="seg" id="musseg"><button data-v="1">Game music</button><button data-v="0">Off</button></div><a class="ghost" id="spotlink" href="https://open.spotify.com/" target="_blank" rel="noopener" style="padding:3px 10px;text-decoration:none">Open Spotify ↗</a></div>
     <div class="sunrow"><span>Sun logo</span><button class="ghost" id="sunpick" style="padding:3px 10px">Use my image</button><button class="ghost" id="sunreset" style="padding:3px 10px" hidden>Default</button><input type="file" id="sunfile" accept="image/*" hidden></div></div>
     <div class="presets" id="presets"></div>
     <div id="setgroups"></div>
@@ -8357,6 +8358,10 @@ buildSwatches(); buildSkiList(); buildStyles();
 let showSpeedo=true; try{showSpeedo=localStorage.getItem('baldy.speedo')!=='0';}catch(e){}
 function setSpeedo(v){showSpeedo=v;document.body.classList.toggle('nospeedo',!v);try{localStorage.setItem('baldy.speedo',v?'1':'0');}catch(e){}document.querySelectorAll('#spdseg button').forEach(b=>b.setAttribute('aria-pressed',String((b.dataset.v==='1')===v)));}
 document.querySelectorAll('#spdseg button').forEach(b=>b.onclick=()=>setSpeedo(b.dataset.v==='1')); setSpeedo(showSpeedo);
+// v67 music row (Kyle asked for Spotify in the game; the artifact page can't load Spotify's player, so: game music on/off, and a link that opens Spotify in its own tab)
+function setGameMusic(on){ if(on&&AUD.music<=0.001)AUD.music=AUD.musicOn||AUD_DEF.music; else if(!on&&AUD.music>0.001){AUD.musicOn=AUD.music; AUD.music=0;} audSave(); document.querySelectorAll('#musseg button').forEach(b=>b.setAttribute('aria-pressed',String((b.dataset.v==='1')===(AUD.music>0.001))));}
+document.querySelectorAll('#musseg button').forEach(b=>b.onclick=()=>setGameMusic(b.dataset.v==='1')); setGameMusic(AUD.music>0.001);
+{const L=document.getElementById('spotlink'); if(L)L.addEventListener('click',()=>setGameMusic(false));} // your own music takes over
 addEventListener('keydown',e=>{if(e.code==='KeyU'&&!e.repeat)setSpeedo(!showSpeedo);});
 // key hints: the short bar shows for the first 20 s of a session; K shows every key, K again hides them (69b_coach)
 let hintT=null;
