@@ -5,7 +5,7 @@
 // line, board, and at the top get off and glide into a run (58_npc calls liftNpcEnd / liftNpcQueue). 24_lifts moves the chairs
 // (one rope loop, half circles round the bullwheels) and calls liftLoad / liftUnload / liftSeat / chairDip / liftChairUp.
 // Chairs dip to seat height near the loading spots because the terminal models carry the rope 6.4 m up.
-const LIFT_DEF={loadDist:35,loadS:17,seatH:0.62,dipFlat:1.2,dipW:9,speed:1,skate:5,waitOff:2.4,stepAhead:2.2,stepT:1,offT:0.9,standT:0.55,seat:1,camDist:6.5,camUp:2.2,lookSpeed:1.6,offSpeed:4,offDeg:50,fill:0.55,npcRide:1,npcWalk:250,npcReal:220,drawFar:3000,riderFar:1500};
+const LIFT_DEF={loadDist:35,loadS:17,seatH:0.62,dipFlat:1.2,dipW:9,speed:1,skate:5,waitOff:2.4,stepAhead:2.2,stepT:1,offT:0.9,standT:0.55,seat:1,camDist:6.5,camUp:2.2,lookSpeed:1.6,offSpeed:4,offDeg:50,fill:0.55,npcRide:1,npcWalk:250,npcReal:220,drawFar:3000,riderFar:1500,towerNear:220};
 const LIFTF=sysStore('baldy.lifts',LIFT_DEF);
 const LR={on:false,wait:false,r:null,L:null,spot:null,near:null,t:0,tg:1,sitT:0,yawOff:0,camInit:false,p0:new THREE.Vector3(),wpos:new THREE.Vector3(),ph:0,off:false,offT:0,ov:new THREE.Vector3(),od:new THREE.Vector3(),op:new THREE.Vector3(),stand:new THREE.Vector3(),standQ:new THREE.Quaternion(),
   cpos:new THREE.Vector3(),cq:new THREE.Quaternion(),prev:new THREE.Vector3(),hasPrev:false,cam:new THREE.Vector3(),look:new THREE.Vector3(),base:null,el:null};
@@ -201,6 +201,6 @@ system('lifts',{step:8,name:'Ridable lifts (real time or skip)',status:'live: ri
     ['seatH','Chair seat height at the loading spot (m)',0.3,1.2,0.01,1],['dipFlat','Chair dip: level stretch (m)',0,4,0.1],['dipW','Chair dip: length of the drop (m)',2,15,0.5],
     ['skate','Skate speed to the loading spot (m/s)',2,10,0.5],['waitOff','Wait beside the line (m out from the rope)',1.6,5,0.1],['stepAhead','Step onto the loading spot (s before your chair)',1,5,0.1],['stepT','Time to step onto the spot (s)',0.4,2.5,0.1],['seat','Your seat on the chair (0 left to 3 right)',0,3,1],['camDist','Camera distance on the chair (m)',3,15,0.5],
     ['camUp','Camera height on the chair (m)',0.5,6,0.1],['lookSpeed','Look-around speed (A/D)',0.3,4,0.1],['offSpeed','Get-off speed (m/s)',0,10,0.5],['offT','Glide off the chair (s)',0.3,2,0.05],['standT','Stand up out of the chair (s)',0.2,1.5,0.05],['offDeg','Get-off angle away from the line (°)',0,90,1],
-    ['fill','Chairs with riders, out of sight (0 to 1)',0,1,0.05],['drawFar','Draw chairs up to (m away)',500,12000,100],['riderFar','Draw chair riders up to (m away)',200,6000,50],['npcRide','Skiers ride the lifts (0 off · 1 on)',0,1,1],['npcWalk','Skiers ski to a lift within (m)',50,600,10,1],
+    ['fill','Chairs with riders, out of sight (0 to 1)',0,1,0.05],['drawFar','Draw chairs up to (m away)',500,12000,100],['riderFar','Draw chair riders up to (m away)',200,6000,50],['towerNear','Full-detail lift towers within (m)',50,1500,10],['npcRide','Skiers ride the lifts (0 off · 1 on)',0,1,1],['npcWalk','Skiers ski to a lift within (m)',50,600,10,1],
     ['npcReal','Near you, only real skiers board (within m)',0,1000,10]]
     .map(([k,lab,mn,mx,st,re])=>({g:'Lifts',lab,mn,mx,st,get:()=>LIFTF[k],set:v=>{LIFTF[k]=v;LIFTF.save(); if(re)liftDips();},def:LIFT_DEF[k]}))});

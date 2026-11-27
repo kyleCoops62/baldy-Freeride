@@ -2402,7 +2402,7 @@ function buildLifts(){
 const _rcol=new THREE.Color(), _rm=new THREE.Matrix4(),_rm2=new THREE.Matrix4(),_rp=new THREE.Vector3(),_rq=new THREE.Quaternion(),_rs=new THREE.Vector3(1,1,1);
 // Blender-made models (glTF JSON served as .json): each mesh part becomes an InstancedMesh so hundreds of copies stay cheap
 async function gltfParts(url){const {GLTFLoader}=await import('three/addons/loaders/GLTFLoader.js'); const g=await new GLTFLoader().loadAsync(url); g.scene.updateMatrixWorld(true);
-  const out=[]; g.scene.traverse(o=>{if(o.isMesh){const geo=o.geometry.clone(); geo.applyMatrix4(o.matrixWorld); geo.userData.shared=true; out.push({geo,mat:detailMat(o.material)});}}); out.nodes={}; g.scene.traverse(o=>{if(o.name)out.nodes[o.name]=o;}); return out;}
+  const out=[]; g.scene.traverse(o=>{if(o.isMesh){const geo=o.geometry.clone(); geo.applyMatrix4(o.matrixWorld); geo.userData.shared=true; let nd=o; while(nd.parent&&nd.parent.parent)nd=nd.parent; out.push({geo,mat:detailMat(o.material),node:nd.name});}}); out.nodes={}; g.scene.traverse(o=>{if(o.name)out.nodes[o.name]=o;}); return out;}
 function instParts(parts,n){return parts.map(p=>{const m=new THREE.InstancedMesh(p.geo,p.mat,Math.max(1,n)); m.castShadow=true; m.receiveShadow=true; m.frustumCulled=false; scene.add(m); return m;});}
 let _chairModel=null;
 // Blender terminals (models/lift_terminal_drive|gondola + _lod1): full detail within TERM.near m of the camera, LOD1 beyond; the bullwheel spins
@@ -2421,9 +2421,13 @@ const _tm=new THREE.Matrix4(), _tw=new THREE.Matrix4();
 // else only inside the view (sphere radius r plus a margin for the camera moving after this) and within LIFTF.drawFar
 function liftSeen(x,y,z,d2,r){ const k=Q.shadowR+25+r; if(d2<k*k)return true; if(d2>LIFTF.drawFar**2)return false;
   _lsp.center.set(x,y,z); _lsp.radius=r+6+0.02*Math.sqrt(d2); return _lfr.intersectsSphere(_lsp); }
-function liftTowersCull(){ const ims=window._twIms; if(!ims)return; const cp=camera.position; let n=0;
-  for(let i=0;i<_chairTw.length;i++){const t=_chairTw[i], d2=(t[0]-cp.x)**2+(t[2]-cp.z)**2; if(!liftSeen(t[0],t[1]+8,t[2],d2,10))continue; for(const m of ims)m.setMatrixAt(n,m.userData.mt[i]); n++;}
-  for(const m of ims){m.count=n; m.instanceMatrix.needsUpdate=true;} }
+// Blender tower (v44): three parts so any height keeps real sheaves: tower_base as is, tower_column stretched between the model's
+// stretch band (empty 'stretch': x = BASE_Y, z = HEAD_Y), tower_head lifted by (rope height - model rope height). Full model within
+// LIFTF.towerNear m of the camera, LOD1 beyond. m.userData.k = part (0 base, 1 column, 2 head), mt[k][i] = tower i's matrix for it.
+function liftTowersCull(){ const T=window._twIms; if(!T)return; const cp=camera.position, nr2=LIFTF.towerNear**2; let nh=0,nl=0;
+  for(let i=0;i<_chairTw.length;i++){const t=_chairTw[i], d2=(t[0]-cp.x)**2+(t[2]-cp.z)**2; if(!liftSeen(t[0],t[1]+8,t[2],d2,10))continue;
+    const near=d2<nr2, set=near?T.hi:T.lo, n=near?nh++:nl++; for(const m of set)m.setMatrixAt(n,T.mt[m.userData.k][i]);}
+  for(const m of T.hi){m.count=nh; m.visible=nh>0; m.instanceMatrix.needsUpdate=true;} for(const m of T.lo){m.count=nl; m.visible=nl>0; m.instanceMatrix.needsUpdate=true;}}
 function updateTerms(dt){ liftTowersCull(); if(!TERM.kinds)return; TERM.spin+=dt;
   for(let k=0;k<2;k++){const K=TERM.kinds[k]; if(!K)continue; let nh=0,nl=0;
     for(const [x,y,z,yaw,g] of _terms){ if(g!==k)continue; const d2=(x-camera.position.x)**2+(z-camera.position.z)**2, near=d2<TERM.near*TERM.near;
@@ -2432,11 +2436,14 @@ function updateTerms(dt){ liftTowersCull(); if(!TERM.kinds)return; TERM.spin+=dt
       const set=near?K.hi:K.lo, i=near?nh++:nl++; for(const m of set)m.setMatrixAt(i,m.userData.w?_tw:_tm);}
     for(const m of K.hi){m.count=nh; m.visible=nh>0; m.instanceMatrix.needsUpdate=true;} for(const m of K.lo){m.count=nl; m.visible=nl>0; m.instanceMatrix.needsUpdate=true;}}}
 async function liftModels(){ termModels().catch(e=>console.warn('terminal models not loaded',e));
-  try{const T=await gltfParts('lift/lift_tower.json'); const cy=T.nodes.cable_L?T.nodes.cable_L.position.y:11.95, cx=T.nodes.cable_L?Math.abs(T.nodes.cable_L.position.x):2.4; // model's sheaves at +-2.35: stretch to the 2.4 m rope gap
-    const ims=instParts(T,_chairTw.length), m4=new THREE.Matrix4(), q=new THREE.Quaternion(), sc=new THREE.Vector3();
-    _chairTw.forEach(([x,y,z,yaw,cab],i)=>{q.setFromAxisAngle(Y,yaw); sc.set(2.4/cx,cab/cy,1); m4.compose(_rp.set(x,y,z),q,sc); ims.forEach(m=>m.setMatrixAt(i,m4));});
-    ims.forEach(m=>m.instanceMatrix.needsUpdate=true); if(window._chairTwProc)_chairTwProc.visible=false;
-    const mt=_chairTw.map((t,i)=>{const M=new THREE.Matrix4(); ims[0].getMatrixAt(i,M); return M;}); ims.forEach(m=>m.userData.mt=mt); window._twIms=ims;}catch(e){console.warn('lift tower model not loaded',e);}
+  try{const [T,T1]=await Promise.all([gltfParts('lift/lift_tower.json'),gltfParts('lift/lift_tower_lod1.json')]), N=T.nodes;
+    const cy=N.cable_L?N.cable_L.position.y:11.95, cx=N.cable_L?Math.abs(N.cable_L.position.x):2.4, b0=N.stretch?N.stretch.position.y:0, b1=N.stretch?N.stretch.position.z:cy; // model's sheaves at +-2.35: stretch to the 2.4 m rope gap
+    const K={tower_base:0,tower_column:1,tower_head:2}, mk=P=>instParts(P,_chairTw.length).map((m,i)=>{m.userData.k=K[P[i].node]??0; m.count=0; return m;});
+    const mt=[[],[],[]], m4=new THREE.Matrix4(), q=new THREE.Quaternion(), sc=new THREE.Vector3(), S=new THREE.Matrix4();
+    _chairTw.forEach(([x,y,z,yaw,ry])=>{q.setFromAxisAngle(Y,yaw); sc.set(2.4/cx,1,1); m4.compose(_rp.set(x,y,z),q,sc); const dy=ry-cy, sy=Math.max(0.05,(b1+dy-b0)/(b1-b0));
+      mt[0].push(m4.clone()); S.makeTranslation(0,-b0,0).premultiply(new THREE.Matrix4().makeScale(1,sy,1)).premultiply(new THREE.Matrix4().makeTranslation(0,b0,0)); mt[1].push(m4.clone().multiply(S));
+      mt[2].push(m4.clone().multiply(new THREE.Matrix4().makeTranslation(0,dy,0)));});
+    if(window._chairTwProc)_chairTwProc.visible=false; window._twIms={hi:mk(T),lo:mk(T1),mt}; liftTowersCull();}catch(e){console.warn('lift tower model not loaded',e);}
   try{const C=await gltfParts('lift/lift_chair.json'); _chairModel=instParts(C,_chairs.instanceMatrix.count); _chairs.visible=false;}catch(e){console.warn('lift chair model not loaded',e);}
 }
 // the haul rope is one loop: a chair climbs the up side, swings round the top bullwheel (a half circle of radius gap) onto the
@@ -5869,7 +5876,7 @@ system('wildlife',{step:11,name:'Wildlife and townspeople',status:'live: ravens,
 // line, board, and at the top get off and glide into a run (58_npc calls liftNpcEnd / liftNpcQueue). 24_lifts moves the chairs
 // (one rope loop, half circles round the bullwheels) and calls liftLoad / liftUnload / liftSeat / chairDip / liftChairUp.
 // Chairs dip to seat height near the loading spots because the terminal models carry the rope 6.4 m up.
-const LIFT_DEF={loadDist:35,loadS:17,seatH:0.62,dipFlat:1.2,dipW:9,speed:1,skate:5,waitOff:2.4,stepAhead:2.2,stepT:1,offT:0.9,standT:0.55,seat:1,camDist:6.5,camUp:2.2,lookSpeed:1.6,offSpeed:4,offDeg:50,fill:0.55,npcRide:1,npcWalk:250,npcReal:220,drawFar:3000,riderFar:1500};
+const LIFT_DEF={loadDist:35,loadS:17,seatH:0.62,dipFlat:1.2,dipW:9,speed:1,skate:5,waitOff:2.4,stepAhead:2.2,stepT:1,offT:0.9,standT:0.55,seat:1,camDist:6.5,camUp:2.2,lookSpeed:1.6,offSpeed:4,offDeg:50,fill:0.55,npcRide:1,npcWalk:250,npcReal:220,drawFar:3000,riderFar:1500,towerNear:220};
 const LIFTF=sysStore('baldy.lifts',LIFT_DEF);
 const LR={on:false,wait:false,r:null,L:null,spot:null,near:null,t:0,tg:1,sitT:0,yawOff:0,camInit:false,p0:new THREE.Vector3(),wpos:new THREE.Vector3(),ph:0,off:false,offT:0,ov:new THREE.Vector3(),od:new THREE.Vector3(),op:new THREE.Vector3(),stand:new THREE.Vector3(),standQ:new THREE.Quaternion(),
   cpos:new THREE.Vector3(),cq:new THREE.Quaternion(),prev:new THREE.Vector3(),hasPrev:false,cam:new THREE.Vector3(),look:new THREE.Vector3(),base:null,el:null};
@@ -6065,7 +6072,7 @@ system('lifts',{step:8,name:'Ridable lifts (real time or skip)',status:'live: ri
     ['seatH','Chair seat height at the loading spot (m)',0.3,1.2,0.01,1],['dipFlat','Chair dip: level stretch (m)',0,4,0.1],['dipW','Chair dip: length of the drop (m)',2,15,0.5],
     ['skate','Skate speed to the loading spot (m/s)',2,10,0.5],['waitOff','Wait beside the line (m out from the rope)',1.6,5,0.1],['stepAhead','Step onto the loading spot (s before your chair)',1,5,0.1],['stepT','Time to step onto the spot (s)',0.4,2.5,0.1],['seat','Your seat on the chair (0 left to 3 right)',0,3,1],['camDist','Camera distance on the chair (m)',3,15,0.5],
     ['camUp','Camera height on the chair (m)',0.5,6,0.1],['lookSpeed','Look-around speed (A/D)',0.3,4,0.1],['offSpeed','Get-off speed (m/s)',0,10,0.5],['offT','Glide off the chair (s)',0.3,2,0.05],['standT','Stand up out of the chair (s)',0.2,1.5,0.05],['offDeg','Get-off angle away from the line (°)',0,90,1],
-    ['fill','Chairs with riders, out of sight (0 to 1)',0,1,0.05],['drawFar','Draw chairs up to (m away)',500,12000,100],['riderFar','Draw chair riders up to (m away)',200,6000,50],['npcRide','Skiers ride the lifts (0 off · 1 on)',0,1,1],['npcWalk','Skiers ski to a lift within (m)',50,600,10,1],
+    ['fill','Chairs with riders, out of sight (0 to 1)',0,1,0.05],['drawFar','Draw chairs up to (m away)',500,12000,100],['riderFar','Draw chair riders up to (m away)',200,6000,50],['towerNear','Full-detail lift towers within (m)',50,1500,10],['npcRide','Skiers ride the lifts (0 off · 1 on)',0,1,1],['npcWalk','Skiers ski to a lift within (m)',50,600,10,1],
     ['npcReal','Near you, only real skiers board (within m)',0,1000,10]]
     .map(([k,lab,mn,mx,st,re])=>({g:'Lifts',lab,mn,mx,st,get:()=>LIFTF[k],set:v=>{LIFTF[k]=v;LIFTF.save(); if(re)liftDips();},def:LIFT_DEF[k]}))});
 // ---------- EDITOR (F4 or menu): place cliffs, kickers, hills, rocks and trees; click any one to change just that one; sculpt the snow ----------

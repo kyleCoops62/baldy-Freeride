@@ -176,7 +176,7 @@ function buildLifts(){
 const _rcol=new THREE.Color(), _rm=new THREE.Matrix4(),_rm2=new THREE.Matrix4(),_rp=new THREE.Vector3(),_rq=new THREE.Quaternion(),_rs=new THREE.Vector3(1,1,1);
 // Blender-made models (glTF JSON served as .json): each mesh part becomes an InstancedMesh so hundreds of copies stay cheap
 async function gltfParts(url){const {GLTFLoader}=await import('three/addons/loaders/GLTFLoader.js'); const g=await new GLTFLoader().loadAsync(url); g.scene.updateMatrixWorld(true);
-  const out=[]; g.scene.traverse(o=>{if(o.isMesh){const geo=o.geometry.clone(); geo.applyMatrix4(o.matrixWorld); geo.userData.shared=true; out.push({geo,mat:detailMat(o.material)});}}); out.nodes={}; g.scene.traverse(o=>{if(o.name)out.nodes[o.name]=o;}); return out;}
+  const out=[]; g.scene.traverse(o=>{if(o.isMesh){const geo=o.geometry.clone(); geo.applyMatrix4(o.matrixWorld); geo.userData.shared=true; let nd=o; while(nd.parent&&nd.parent.parent)nd=nd.parent; out.push({geo,mat:detailMat(o.material),node:nd.name});}}); out.nodes={}; g.scene.traverse(o=>{if(o.name)out.nodes[o.name]=o;}); return out;}
 function instParts(parts,n){return parts.map(p=>{const m=new THREE.InstancedMesh(p.geo,p.mat,Math.max(1,n)); m.castShadow=true; m.receiveShadow=true; m.frustumCulled=false; scene.add(m); return m;});}
 let _chairModel=null;
 // Blender terminals (models/lift_terminal_drive|gondola + _lod1): full detail within TERM.near m of the camera, LOD1 beyond; the bullwheel spins
@@ -195,9 +195,13 @@ const _tm=new THREE.Matrix4(), _tw=new THREE.Matrix4();
 // else only inside the view (sphere radius r plus a margin for the camera moving after this) and within LIFTF.drawFar
 function liftSeen(x,y,z,d2,r){ const k=Q.shadowR+25+r; if(d2<k*k)return true; if(d2>LIFTF.drawFar**2)return false;
   _lsp.center.set(x,y,z); _lsp.radius=r+6+0.02*Math.sqrt(d2); return _lfr.intersectsSphere(_lsp); }
-function liftTowersCull(){ const ims=window._twIms; if(!ims)return; const cp=camera.position; let n=0;
-  for(let i=0;i<_chairTw.length;i++){const t=_chairTw[i], d2=(t[0]-cp.x)**2+(t[2]-cp.z)**2; if(!liftSeen(t[0],t[1]+8,t[2],d2,10))continue; for(const m of ims)m.setMatrixAt(n,m.userData.mt[i]); n++;}
-  for(const m of ims){m.count=n; m.instanceMatrix.needsUpdate=true;} }
+// Blender tower (v44): three parts so any height keeps real sheaves: tower_base as is, tower_column stretched between the model's
+// stretch band (empty 'stretch': x = BASE_Y, z = HEAD_Y), tower_head lifted by (rope height - model rope height). Full model within
+// LIFTF.towerNear m of the camera, LOD1 beyond. m.userData.k = part (0 base, 1 column, 2 head), mt[k][i] = tower i's matrix for it.
+function liftTowersCull(){ const T=window._twIms; if(!T)return; const cp=camera.position, nr2=LIFTF.towerNear**2; let nh=0,nl=0;
+  for(let i=0;i<_chairTw.length;i++){const t=_chairTw[i], d2=(t[0]-cp.x)**2+(t[2]-cp.z)**2; if(!liftSeen(t[0],t[1]+8,t[2],d2,10))continue;
+    const near=d2<nr2, set=near?T.hi:T.lo, n=near?nh++:nl++; for(const m of set)m.setMatrixAt(n,T.mt[m.userData.k][i]);}
+  for(const m of T.hi){m.count=nh; m.visible=nh>0; m.instanceMatrix.needsUpdate=true;} for(const m of T.lo){m.count=nl; m.visible=nl>0; m.instanceMatrix.needsUpdate=true;}}
 function updateTerms(dt){ liftTowersCull(); if(!TERM.kinds)return; TERM.spin+=dt;
   for(let k=0;k<2;k++){const K=TERM.kinds[k]; if(!K)continue; let nh=0,nl=0;
     for(const [x,y,z,yaw,g] of _terms){ if(g!==k)continue; const d2=(x-camera.position.x)**2+(z-camera.position.z)**2, near=d2<TERM.near*TERM.near;
@@ -206,11 +210,14 @@ function updateTerms(dt){ liftTowersCull(); if(!TERM.kinds)return; TERM.spin+=dt
       const set=near?K.hi:K.lo, i=near?nh++:nl++; for(const m of set)m.setMatrixAt(i,m.userData.w?_tw:_tm);}
     for(const m of K.hi){m.count=nh; m.visible=nh>0; m.instanceMatrix.needsUpdate=true;} for(const m of K.lo){m.count=nl; m.visible=nl>0; m.instanceMatrix.needsUpdate=true;}}}
 async function liftModels(){ termModels().catch(e=>console.warn('terminal models not loaded',e));
-  try{const T=await gltfParts('lift/lift_tower.json'); const cy=T.nodes.cable_L?T.nodes.cable_L.position.y:11.95, cx=T.nodes.cable_L?Math.abs(T.nodes.cable_L.position.x):2.4; // model's sheaves at +-2.35: stretch to the 2.4 m rope gap
-    const ims=instParts(T,_chairTw.length), m4=new THREE.Matrix4(), q=new THREE.Quaternion(), sc=new THREE.Vector3();
-    _chairTw.forEach(([x,y,z,yaw,cab],i)=>{q.setFromAxisAngle(Y,yaw); sc.set(2.4/cx,cab/cy,1); m4.compose(_rp.set(x,y,z),q,sc); ims.forEach(m=>m.setMatrixAt(i,m4));});
-    ims.forEach(m=>m.instanceMatrix.needsUpdate=true); if(window._chairTwProc)_chairTwProc.visible=false;
-    const mt=_chairTw.map((t,i)=>{const M=new THREE.Matrix4(); ims[0].getMatrixAt(i,M); return M;}); ims.forEach(m=>m.userData.mt=mt); window._twIms=ims;}catch(e){console.warn('lift tower model not loaded',e);}
+  try{const [T,T1]=await Promise.all([gltfParts('lift/lift_tower.json'),gltfParts('lift/lift_tower_lod1.json')]), N=T.nodes;
+    const cy=N.cable_L?N.cable_L.position.y:11.95, cx=N.cable_L?Math.abs(N.cable_L.position.x):2.4, b0=N.stretch?N.stretch.position.y:0, b1=N.stretch?N.stretch.position.z:cy; // model's sheaves at +-2.35: stretch to the 2.4 m rope gap
+    const K={tower_base:0,tower_column:1,tower_head:2}, mk=P=>instParts(P,_chairTw.length).map((m,i)=>{m.userData.k=K[P[i].node]??0; m.count=0; return m;});
+    const mt=[[],[],[]], m4=new THREE.Matrix4(), q=new THREE.Quaternion(), sc=new THREE.Vector3(), S=new THREE.Matrix4();
+    _chairTw.forEach(([x,y,z,yaw,ry])=>{q.setFromAxisAngle(Y,yaw); sc.set(2.4/cx,1,1); m4.compose(_rp.set(x,y,z),q,sc); const dy=ry-cy, sy=Math.max(0.05,(b1+dy-b0)/(b1-b0));
+      mt[0].push(m4.clone()); S.makeTranslation(0,-b0,0).premultiply(new THREE.Matrix4().makeScale(1,sy,1)).premultiply(new THREE.Matrix4().makeTranslation(0,b0,0)); mt[1].push(m4.clone().multiply(S));
+      mt[2].push(m4.clone().multiply(new THREE.Matrix4().makeTranslation(0,dy,0)));});
+    if(window._chairTwProc)_chairTwProc.visible=false; window._twIms={hi:mk(T),lo:mk(T1),mt}; liftTowersCull();}catch(e){console.warn('lift tower model not loaded',e);}
   try{const C=await gltfParts('lift/lift_chair.json'); _chairModel=instParts(C,_chairs.instanceMatrix.count); _chairs.visible=false;}catch(e){console.warn('lift chair model not loaded',e);}
 }
 // the haul rope is one loop: a chair climbs the up side, swings round the top bullwheel (a half circle of radius gap) onto the
