@@ -152,7 +152,7 @@ cloth: garments react to the physics
 - saved settings: baldy.cloth
 - functions: clothState, clothShader, clothStep, aimBone, setWQ, jointPos, driveMix, tailInit, tailPush, tailCone, tailStep, setSkiType
 
-## 36_state_feel.js (54 lines)
+## 36_state_feel.js (56 lines)
 state
 - state/config: MASS, FEEL_DEF, FEEL_UI, FEEL, S, Y
 - functions: dragK, placeAt, respawn, flash, crash, groundQuat

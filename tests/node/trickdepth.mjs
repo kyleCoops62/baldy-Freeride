@@ -25,7 +25,7 @@ export default async G=>{const S=G.S,I=G.input,T=G.THREE,EV=globalThis.__EV; let
       if(S.crashed)crashed=true; if(to!=null&&S.ground&&air>0.3){landed=true; break;}}
     return {spinEnd, spinRE, name:(tricks.slice(n0).find(d=>d.kind==='air')||{}).name||'', d:tricks.slice(n0).find(d=>d.kind==='air'), humps:hump.filter(h=>h>0.3).length, peak:Math.max(0,...hump), crashed, landed, air, to:tos.slice(t0)};};
   const dc=throwIt('XL',{wind:-1,lipL:-1,lipF:-1,hold:0.25,tuck:1});
-  say(Math.abs(Math.abs(dc.spinEnd)*57.3-1080)<3&&Math.abs(dc.spinRE)<1,`the double cork is round at touchdown: ${(Math.abs(dc.spinEnd)*57.3).toFixed(0)}°, still turning ${(Math.abs(dc.spinRE)*57.3).toFixed(0)}°/s (was 1074° and turning)`);
+  say((()=>{const d=Math.abs(dc.spinEnd)*57.3; return d>=700&&Math.abs(d-180*Math.round(d/180))<3;})()&&Math.abs(dc.spinRE)<1, /* v49: spins are harder, so this kicker gives a 720 double (was 1080); still has to finish on a clean 180 */`the double cork is round at touchdown: ${(Math.abs(dc.spinEnd)*57.3).toFixed(0)}°, still turning ${(Math.abs(dc.spinRE)*57.3).toFixed(0)}°/s (was 1074° and turning)`);
   say(dc.landed&&!dc.crashed&&/Double Cork/.test(dc.name)&&dc.humps===2,`held cork keys on XL: "${dc.name}", ${dc.humps} lean-overs (peak ${(dc.peak*57.3).toFixed(0)}°), ${dc.crashed?'crashed':'landed'} after ${dc.air.toFixed(2)} s`);
   const sc=throwIt('XL',{wind:-1,lipL:-1,lipF:-1,hold:0,tuck:1});
   say(sc.landed&&!sc.crashed&&/Cork/.test(sc.name)&&!/Double/.test(sc.name)&&sc.humps===1,`let go at the lip: "${sc.name}", ${sc.humps} lean-over, ${sc.crashed?'crashed':'landed'}`);
