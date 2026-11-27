@@ -30,14 +30,14 @@ function winRects(st,wl,base,wallH){ if(!(st>0))return []; const [h1,h2,h3]=WIN_
   const nb=Math.max(Math.floor((wl-0.7)/bay),wl>=1.5?1:0), ox=(wl-nb*bay)*0.5, org=Math.max(base,0.4), out=[];
   for(let k=0;org+(k+sill+wh)*fh<=wallH-0.05;k++){ if(k===0&&st>=7)continue; for(let i=0;i<nb;i++)out.push([ox+(i+0.5)*bay, org+(k+sill+wh/2)*fh, ww*bay, wh*fh, h3>=0.5]);}
   return out;}
-const KIT=window.__kit={near:170,hi:55,capHi:500,capLo:2500,every:0.35,parts:null,lo:null,pool:null,loading:false,W:0.09,n:0,lampMats:new Set()};
+const KIT=window.__kit={near:170,hi:55,capHi:900,capLo:3500,every:0.35,parts:null,lo:null,pool:null,loading:false,W:0.09,n:0,lampMats:new Set()};
 async function townKitLoad(){ if(KIT.parts||KIT.loading)return; KIT.loading=true;
   try{const [A,B]=await Promise.all([gltfParts('models/town_kit.json'),gltfParts('models/town_kit_lod1.json')]); KIT.parts=A; KIT.lo=B;}catch(e){console.warn('town kit not loaded',e);}}
 // the casings near you (v56): one shared pool per piece and material (full model within KIT.hi m, LOD1 to KIT.near m), refilled every
 // KIT.every s from the windows of the near tiles (t.kw); dark-trim windows tinted per instance. Per tile meshes put 9M triangles on screen.
 const _kM=new THREE.Matrix4(), _kQ=new THREE.Quaternion(), _kS=new THREE.Vector3(), _kP=new THREE.Vector3(), _kY=new THREE.Vector3(0,1,0), _kC=new THREE.Color();
 // kinds in t.kw entries [x,y,z,yaw,w,h,dark,kind,colour]: 0 window, 1 front door (Blender leaf + casing), 2 garage door, 3 porch lantern
-const KIT_USE={win_side:[0,1],win_head:[0,1],win_sill:[0],door_leaf:[1],garage_door:[2],porch_lamp:[3],shutter:[4],flower_box:[5]};
+const KIT_USE={win_side:[0,1],win_head:[0,1],win_sill:[0],door_leaf:[1],garage_door:[2],porch_lamp:[3],shutter:[4],flower_box:[5],roof_cornice:[6],icicles:[7]};
 function townKitPool(){ if(KIT.pool||!KIT.parts)return KIT.pool; const mk=(set,cap)=>set.filter(P=>KIT_USE[P.node]).map(P=>{const per=P.node==='win_side'||P.node==='shutter'?2:1, n=per*cap, im=new THREE.InstancedMesh(P.geo,P.mat,n);
     im.count=0; im.frustumCulled=false; im.castShadow=set===KIT.parts; im.receiveShadow=true; im.userData.piece=P.node; im.userData.use=KIT_USE[P.node]; const mn=P.mat.name; im.userData.tint=mn==='Trim'?1:mn==='DoorPaint'||mn==='ShutterPaint'?2:0;
     if(im.userData.tint)im.setColorAt(0,_kC.setScalar(1)); if(mn==='LampGlass'){P.mat.emissive=new THREE.Color(1,0.78,0.48); KIT.lampMats.add(P.mat);} scene.add(im); return im;});
@@ -47,7 +47,7 @@ function townKitPut(im,q){ const [x,y,z,yaw,w,h,trimC,kind=0,col]=q, W=KIT.W, u=
     if(u.tint===1)im.setColorAt(u.k,_kC.set(typeof trimC==='number'?trimC:0xffffff)); else if(u.tint===2)im.setColorAt(u.k,_kC.set(col||0xffffff)); u.k++;};
   const pc=u.piece; if(pc==='win_side'){put(-(w/2+W/2),0,1,h+0.02); put(w/2+W/2,0,1,h+0.02);} else if(pc==='win_head')put(0,h/2+0.01,w+2*W+0.06,1);
   else if(pc==='win_sill')put(0,-h/2-0.005,w+2*W+0.1,1); else if(pc==='door_leaf')put(0,0,w,h/2.1); else if(pc==='garage_door')put(0,0,w,h);
-  else if(pc==='shutter'){put(-(w/2+W+0.23),0,1,h+0.04); put(w/2+W+0.23,0,1,h+0.04);} else if(pc==='flower_box')put(0,-h/2-0.16,w+2*W,1); else put(0,0,1,1);}
+  else if(pc==='shutter'){put(-(w/2+W+0.23),0,1,h+0.04); put(w/2+W+0.23,0,1,h+0.04);} else if(pc==='flower_box')put(0,-h/2-0.16,w+2*W,1); else if(pc==='roof_cornice')put(0,0,w,1); else put(0,0,1,1);}
 function townKitUpdate(dt,cx,cz){ const P=townKitPool(); if(!P)return; for(const m of KIT.lampMats)m.emissiveIntensity=2.2*TT.night.value*TOWN.glow;
   P.t-=dt; if(P.t>0)return; P.t=KIT.every; const n2=KIT.near*KIT.near, h2=KIT.hi*KIT.hi; for(const m of [...P.hi,...P.lo])m.userData.k=0; let nh=0,nl=0;
   for(const t of TT.tiles.values()){ if(!t.kw||!t.near||!t.near[0]?.visible||Math.abs(t.x-cx)>TT.tile/2+KIT.near||Math.abs(t.z-cz)>TT.tile/2+KIT.near)continue;
@@ -517,6 +517,11 @@ function* townGeoG(list,lod){ const P=[],N=[],C=[],Wv=[],Wm=[],RP=[],RN=[],RC=[]
       const planes=[[[a,cE],[b,cE],[r1,cR],[r0,cR],nL],[[c,cE],[d,cE],[r0,cR],[r1,cR],nR]];
       if(!R.gab[1])planes.push([[b,cE],[c,cE],[r1,cR],nE]); if(!R.gab[0])planes.push([[d,cE],[a,cE],[r0,cR],nW]);
       rfl=metal?0.5:1; for(const pl of planes){const n=pl[pl.length-1]; if(pl.length===5)quadC(Ra,pl[0],pl[1],pl[2],pl[3],n); else triC(Ra,pl[0],pl[1],pl[2],n);} rfl=1;
+      // v59 near eaves: a rolled snow cornice along each long eave (stretched) and runs of icicles (1.5 m pieces; metal roofs shed, so fewer)
+      if(lod===0&&KIT.parts&&ov>0.25){ const hb=k=>hashU(B.id,k), ice=metal?0.25:0.7;
+        for(const [p,q,sg] of [[a,b,-1],[d,c,1]]){ const ex=q[0]-p[0], ez=q[2]-p[2], el=Math.hypot(ex,ez); if(el<1.2)continue; const ox=vx*sg, oz=vz*sg, yaw=Math.atan2(ox,oz), mx=(p[0]+q[0])/2+ox*0.03, mz=(p[2]+q[2])/2+oz*0.03;
+          if(!metal||hb(60+sg)<0.4)KW.push([mx,ey+0.02,mz,yaw,el,1,0,6]);
+          if(hb(62+sg)<ice){const n=Math.floor(el/1.5); for(let i=0;i<n;i++){const t=(i+0.5)/n; if(hb(64+i*3+sg)<0.35)continue; KW.push([p[0]+ex*t+ox*0.05,ey-0.03,p[2]+ez*t+oz*0.05,yaw,1.5,1,0,7]);}}}}
       for(const s of [0,1])if(R.wall[s]){const sg=s?1:-1, e=at(sg*R.hu,-R.hv,top), f=at(sg*R.hu,R.hv,top), g=at(sg*R.hu,0,yr); // gable wall triangle, same siding as the walls
         tri(Wa,e,f,g,[ux*sg,0,uz*sg],col,[0,top-g0],[2*R.hv,top-g0],[R.hv,yr-g0],0);}
       if(lod===0){ const th=0.2, dn=(p)=>[p[0],p[1]-th/cs,p[2]];
