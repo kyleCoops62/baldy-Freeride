@@ -14,6 +14,7 @@ export default async G=>{const S=G.S,I=G.input,T=G.THREE,EV=globalThis.__EV; let
     [{spin:2*Math.PI,flip:-2*Math.PI},360,1,2*Math.PI,'Left Rodeo 360'],[{spin:2*Math.PI,railOut:true},360,0,0,'Left 360 out']];
   for(const [st,d,f,fl,want] of N){const got=nm(st,d,f,fl); say(got===want,`name: ${got} (want ${want})`);}
   // 2. a real double cork off Test XL: wind up, cork keys at the lip, held for the first 0.2 s of air (or let go at the lip), tuck
+  G.FEEL.staples=0; /* v49b: this section checks the double-cork shape with the old free spins; staples.mjs checks the 360/720 plateaus */
   const kick=n=>G.ED.objs.find(o=>o.name==='Test '+n);
   const throwIt=(kn,tr)=>{reset(); const k=kick(kn), K=k.K, sx=Math.sin(k.rot), cz=Math.cos(k.rot), v0=K.vSweet||K.vIn||14, u0=-40; S.pos.set(k.x+sx*u0,0,k.z+cz*u0); S.pos.y=G.H(S.pos.x,S.pos.z);
     S.psi=k.rot; S.vel.set(sx*v0,0,cz*v0); S.ground=true; S.crashed=0; const n0=tricks.length, t0=tos.length; let to=null, air=0, spinEnd=0, spinRE=0, hump=[], prev=0, rising=false, landed=false, crashed=false; const dt=1/240;

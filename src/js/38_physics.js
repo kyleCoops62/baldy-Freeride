@@ -27,6 +27,10 @@ function step(dt){
   S.revHeld=!!input.revert;
   // wind-up: holding Space while leaning coils your upper body against the skis; releasing the pop unwinds it into a spin
   if(input.crouch&&S.ground)S.wind+=(input.lean-S.wind)*(1-Math.exp(-dt*6.5)); else if(S.ground)S.wind*=Math.exp(-dt*6);
+  // v49b freeride staples: how long you have held the spin (lean) and flip (fore/back) keys for this jump, wind-up on the snow + in the air (reset on landing)
+  { const sOn=Math.abs(input.lean)>0.5&&(input.crouch||!S.ground||S.popQ), fOn=Math.abs(input.fore)>0.5&&(input.crouch||!S.ground||S.popQ); /* on the snow only a wind-up (Space held) counts */
+    if(sOn){S.spinHold=(S.spinHold||0)+dt; S.spinIdle=0;} else if(S.ground&&(S.spinIdle=(S.spinIdle||0)+dt)>0.4)S.spinHold=0; /* let go on the snow for 0.4 s: start again */
+    if(fOn){S.flipHold=(S.flipHold||0)+dt; S.flipIdle=0;} else if(S.ground&&(S.flipIdle=(S.flipIdle||0)+dt)>0.4)S.flipHold=0; }
   // tap Space again in the air to pull your knees up: you spin a bit faster and grabs come easily
   {const press=input.crouch&&!S.spacePrev; S.spacePrev=input.crouch; if(press&&!S.ground)S.airTuck=true; if(!input.crouch||S.ground)S.airTuck=false;}
   if(input.crouch){S.crouch=Math.min(1,S.crouch+dt*(S.airTuck?6:2.2));S.crouchHeld=true;S.holdT=(S.holdT||0)+dt;}
@@ -192,7 +196,12 @@ function step(dt){
     const capS=FEEL.airSpinCap*FEEL.airCtl, capF=FEEL.airFlipCap*FEEL.airCtl;
     if(!S.airArm&&(Math.abs(input.lean-(S.toLean||0))>0.3||Math.abs(input.fore-(S.toFore||0))>0.3))S.airArm=true;
     // you can't make new rotation out of nothing in the air: what you add swinging your arms stays under FEEL.airOver x the take-off top rate
-    const LsM=rotCap(0)*FEEL.airOver, LfM=rotCap(1)*FEEL.airOver, under=(v,d,m)=>Math.abs(v+d)<m||Math.abs(v+d)<Math.abs(v);
+    // freeride staples (v49b): a short hold settles on a 360 (forward), holding into the air charges a 720, only a long hold goes further or lands switch (180 steps);
+    // flips: one, a long hold charges more. The charge also lets the hold add the rotation that trick needs (chS/chF x the take-off top rate)
+    const st=FEEL.staples>0, hS=S.spinHold||0, hF=S.flipHold||0, freeS=!st||hS>=FEEL.holdBig, midS=st&&!freeS&&hS>=FEEL.hold7, freeF=!st||hF>=FEEL.flipHoldBig;
+    const stepS=freeS?Math.PI:2*Math.PI, capS2=freeS?Infinity:(midS?4:2)*Math.PI, capF2=freeF?Infinity:2*Math.PI, wantS=freeS?0:midS?4*Math.PI:2*Math.PI, wantF=st&&freeF?4*Math.PI:0;
+    const chS=!st?1:freeS?FEEL.chargeBig:midS?FEEL.charge7:FEEL.charge3, chF=st&&freeF?FEEL.chargeFlip:1;
+    const LsM=rotCap(0)*FEEL.airOver*chS, LfM=rotCap(1)*FEEL.airOver*chF, under=(v,d,m)=>Math.abs(v+d)<m||Math.abs(v+d)<Math.abs(v);
     const arm=(S.airArm?1:0.15)*Math.max(0,Math.min(1,(FEEL.airAddT-S.airT)/0.15)), ds=-S.lean*arm*FEEL.airSpinRate*FEEL.airCtl*SK.spin*dt; if(Math.abs(S.airAdd+ds)<capS&&under(S.spinV,ds,LsM)){S.spinV+=ds;S.airAdd+=ds;}
     const df=(S.cork?0:1)*S.fore*arm*Math.min(1,S.airT/0.3)*FEEL.airFlipRate*FEEL.airCtl*(0.6+0.4*SK.spin)*dt; if(Math.abs(S.airAddF+df)<capF&&under(S.flipV,df,LfM)){S.flipV+=df;S.airAddF+=df;}
     const spinR=S.spinV/Is, flipR=S.flipV/If;
@@ -206,12 +215,13 @@ function step(dt){
       const tl=S.tLand;
       // a real rider finishes the rotation a beat early (FEEL.spotLead), opens up and spots the landing, instead of still turning at touchdown
       const tf=tl-FEEL.spotLead;
+
       if(tf>0.06&&tl<4){
-        if(Math.abs(spinR)>1.2||Math.abs(S.spin)>1){let r=rotPace(S.spin,S.spinV,I0s,S.shS||1,tf,Math.PI,(1-FEEL.tuckSpin)/I0s,dt,LsM,tl); if(!r.ok&&rotShort(S.spin,S.spinV,I0s,Math.PI,tl,(1-FEEL.tuckSpin)/I0s))r=rotSettle(S.spin,S.spinV,I0s,S.shS||1,Math.PI,dt,tf,LsM,(1-FEEL.tuckSpin)/I0s); S.shS=r.sh; S.spinV=r.L;}
-        if(Math.abs(flipR)>1.2||Math.abs(S.flip)>1.2){let r=rotPace(S.flip,S.flipV,I0f,S.shF||1,tf,2*Math.PI,(1-FEEL.tuckFlip)/I0f,dt,LfM,tl); if(!r.ok&&rotShort(S.flip,S.flipV,I0f,2*Math.PI,tl,(1-FEEL.tuckFlip)/I0f))r=rotSettle(S.flip,S.flipV,I0f,S.shF||1,2*Math.PI,dt,tf,LfM,(1-FEEL.tuckFlip)/I0f); S.shF=r.sh; S.flipV=r.L;} // no clean finish by pacing: settle on the nearest one you can make
+        if(Math.abs(spinR)>1.2||Math.abs(S.spin)>1){let r=rotPace(S.spin,S.spinV,I0s,S.shS||1,tf,stepS,(1-FEEL.tuckSpin)/I0s,dt,LsM,tl,capS2,wantS,!st?0:(midS||freeS)?0.5:0.3); if(!r.ok&&rotShort(S.spin,S.spinV,I0s,stepS,tl,(1-FEEL.tuckSpin)/I0s))r=rotSettle(S.spin,S.spinV,I0s,S.shS||1,stepS,dt,tf,LsM,(1-FEEL.tuckSpin)/I0s,capS2); S.shS=r.sh; S.spinV=r.L;}
+        if(Math.abs(flipR)>1.2||Math.abs(S.flip)>1.2){let r=rotPace(S.flip,S.flipV,I0f,S.shF||1,tf,2*Math.PI,(1-FEEL.tuckFlip)/I0f,dt,LfM,tl,capF2,wantF,chF>1?0.5:0); if(!r.ok&&rotShort(S.flip,S.flipV,I0f,2*Math.PI,tl,(1-FEEL.tuckFlip)/I0f))r=rotSettle(S.flip,S.flipV,I0f,S.shF||1,2*Math.PI,dt,tf,LfM,(1-FEEL.tuckFlip)/I0f,capF2); S.shF=r.sh; S.flipV=r.L;} // no clean finish by pacing: settle on the nearest one you can make
       } else if(tl>0&&tf<=0.06){
-        if(Math.abs(S.spin)>1){const r=rotSettle(S.spin,S.spinV,I0s,S.shS||1,Math.PI,dt,tl,LsM,(1-FEEL.tuckSpin)/I0s); S.shS=r.sh; S.spinV=r.L;}
-        if(Math.abs(S.flip)>1.2){const r=rotSettle(S.flip,S.flipV,I0f,S.shF||1,2*Math.PI,dt,tl,LfM,(1-FEEL.tuckFlip)/I0f); S.shF=r.sh; S.flipV=r.L;}
+        if(Math.abs(S.spin)>1){const r=rotSettle(S.spin,S.spinV,I0s,S.shS||1,stepS,dt,tl,LsM,(1-FEEL.tuckSpin)/I0s,capS2); S.shS=r.sh; S.spinV=r.L;}
+        if(Math.abs(S.flip)>1.2){const r=rotSettle(S.flip,S.flipV,I0f,S.shF||1,2*Math.PI,dt,tl,LfM,(1-FEEL.tuckFlip)/I0f,capF2); S.shF=r.sh; S.flipV=r.L;}
       }
       airFollowStep();
       // spotting: in the last moment you see the landing and your body pulls into line with the slope
