@@ -66,9 +66,9 @@ function skyLamps(){SKYS.lampsBuilt=true;
 // soft round glow for the lamps (plain points draw as squares)
 function skyGlowTex(){const c=document.createElement('canvas'); c.width=c.height=64; const x=c.getContext('2d'), g=x.createRadialGradient(32,32,0,32,32,32); g.addColorStop(0,'rgba(255,255,255,1)'); g.addColorStop(0.18,'rgba(255,240,210,0.9)'); g.addColorStop(0.45,'rgba(255,200,140,0.25)'); g.addColorStop(1,'rgba(255,180,120,0)'); x.fillStyle=g; x.fillRect(0,0,64,64); const t=new THREE.CanvasTexture(c); t.colorSpace=THREE.SRGBColorSpace; return t;}
 let _skyT=0; const _sd=new THREE.Vector3(), _md=new THREE.Vector3();
-function skyUpdate(dt){
+function skyUpdate(dt){ const fz=typeof running!=='undefined'&&running&&typeof paused!=='undefined'&&paused; /* v76: paused = snowfall hangs in the air and the auto weather waits */
   if(!SKYS.snow)skyBuild(); if(!SKYS.lampsBuilt&&hgt&&typeof running!=='undefined'&&(running||document.getElementById('b-start')&&!document.getElementById('b-start').disabled))skyLamps();
-  if(WX.auto&&(SKYS.autoT=(SKYS.autoT??WX.autoMin*60)-dt)<=0){SKYS.autoT=WX.autoMin*60*(0.6+0.8*Math.random()); WX.preset=Math.max(0,Math.min(4,Math.round(WX.preset)+(Math.random()<0.5?-1:1)));}
+  if(WX.auto&&(SKYS.autoT=(SKYS.autoT??WX.autoMin*60)-(fz?0:dt))<=0){SKYS.autoT=WX.autoMin*60*(0.6+0.8*Math.random()); WX.preset=Math.max(0,Math.min(4,Math.round(WX.preset)+(Math.random()<0.5?-1:1)));}
   const P=WXP[Math.round(WX.preset)]||WXP[0], C=SKYS.cur, k=Math.min(1,dt*0.6); // weather eases over a few seconds
   for(const f of ['sun','flat','snow','vis'])C[f]+=(P[f]-C[f])*k;
   const [alt,az]=solarPos(CLOCK.now(),WX.doy); SKYS.alt=alt; SKYS.az=az;
@@ -103,7 +103,7 @@ function skyUpdate(dt){
   renderer.toneMappingExposure=0.62*WX.exposure*(1+0.25*C.flat*day)*(1+1.1*night);
   /* snow spray lights itself from the sun, sky and fog each frame (42_spray sprayLight) */
   // snowfall
-  const sn=C.snow*WX.snow, s=SKYS.snow; s.visible=sn>0.02; if(s.visible){const u=s.material.uniforms; _skyT+=dt; u.t.value=_skyT; u.cam.value.copy(camera.position);
+  const sn=C.snow*WX.snow, s=SKYS.snow; s.visible=sn>0.02; if(s.visible){const u=s.material.uniforms; _skyT+=fz?0:dt; u.t.value=_skyT; u.cam.value.copy(camera.position);
     s.geometry.setDrawRange(0,Math.floor(s.geometry.attributes.position.count*Math.min(1,sn/2.4)));
     u.wind.value.set(1.5+4*WX.wind*Math.max(0,sn-1),0.6*WX.wind); u.fall.value=1.0+0.5*Math.max(0,sn-1); u.light.value.setRGB(1,1,1).multiplyScalar(0.2+0.8*sstep01(-6,10,alt)).lerp(SKYS.tmpC.setRGB(0.32,0.38,0.6),night*0.7); u.alpha.value=0.85*(1-0.55*night);}
   // twilight dome: fades in as the sun drops below the horizon; a warm band where it set, deep blue above

@@ -3407,7 +3407,7 @@ function ttStep(J,force){ const t0=performance.now(), end=force?1e18:t0+Math.max
 
 function ttFree(t,lod){const a=lod===0?t.near:t.far; if(!a)return; for(const m of a){scene.remove(m); if(!m.geometry.userData.shared)m.geometry.dispose(); else if(m.dispose)m.dispose();} /* the window casings share the kit geometry */ if(lod===0){t.near=null; t.kw=null;} else t.far=null;}
 let ttT=0;
-function updateTowns(dt,cx,cz,force){ if(!TT.ready)return; TT.flow.value+=dt*0.12; ttT+=dt; TT.night.value=typeof SKYS!=='undefined'?1-SKYS.day:0; const now=performance.now(), t0=now; const want=[]; // night: windows and porch lamps glow from dusk
+function updateTowns(dt,cx,cz,force){ if(!TT.ready)return; TT.flow.value+=(typeof paused!=='undefined'&&paused&&running?0:dt)*0.12; /* v76: the river stops while paused */ ttT+=dt; TT.night.value=typeof SKYS!=='undefined'?1-SKYS.day:0; const now=performance.now(), t0=now; const want=[]; // night: windows and porch lamps glow from dusk
   for(const t of TT.tiles.values()){const d=Math.hypot(t.x-cx,t.z-cz)-TT.tile*0.71, lod=d<TT.near?0:d<TT.far?1:2;
     if(lod<2)t.seen=now;
     if(t.near&&!t.kitV&&KIT.parts&&!t.stale)t.stale=1; // built before the window kit arrived: rebuild with it
@@ -5524,9 +5524,9 @@ function skyLamps(){SKYS.lampsBuilt=true;
 // soft round glow for the lamps (plain points draw as squares)
 function skyGlowTex(){const c=document.createElement('canvas'); c.width=c.height=64; const x=c.getContext('2d'), g=x.createRadialGradient(32,32,0,32,32,32); g.addColorStop(0,'rgba(255,255,255,1)'); g.addColorStop(0.18,'rgba(255,240,210,0.9)'); g.addColorStop(0.45,'rgba(255,200,140,0.25)'); g.addColorStop(1,'rgba(255,180,120,0)'); x.fillStyle=g; x.fillRect(0,0,64,64); const t=new THREE.CanvasTexture(c); t.colorSpace=THREE.SRGBColorSpace; return t;}
 let _skyT=0; const _sd=new THREE.Vector3(), _md=new THREE.Vector3();
-function skyUpdate(dt){
+function skyUpdate(dt){ const fz=typeof running!=='undefined'&&running&&typeof paused!=='undefined'&&paused; /* v76: paused = snowfall hangs in the air and the auto weather waits */
   if(!SKYS.snow)skyBuild(); if(!SKYS.lampsBuilt&&hgt&&typeof running!=='undefined'&&(running||document.getElementById('b-start')&&!document.getElementById('b-start').disabled))skyLamps();
-  if(WX.auto&&(SKYS.autoT=(SKYS.autoT??WX.autoMin*60)-dt)<=0){SKYS.autoT=WX.autoMin*60*(0.6+0.8*Math.random()); WX.preset=Math.max(0,Math.min(4,Math.round(WX.preset)+(Math.random()<0.5?-1:1)));}
+  if(WX.auto&&(SKYS.autoT=(SKYS.autoT??WX.autoMin*60)-(fz?0:dt))<=0){SKYS.autoT=WX.autoMin*60*(0.6+0.8*Math.random()); WX.preset=Math.max(0,Math.min(4,Math.round(WX.preset)+(Math.random()<0.5?-1:1)));}
   const P=WXP[Math.round(WX.preset)]||WXP[0], C=SKYS.cur, k=Math.min(1,dt*0.6); // weather eases over a few seconds
   for(const f of ['sun','flat','snow','vis'])C[f]+=(P[f]-C[f])*k;
   const [alt,az]=solarPos(CLOCK.now(),WX.doy); SKYS.alt=alt; SKYS.az=az;
@@ -5561,7 +5561,7 @@ function skyUpdate(dt){
   renderer.toneMappingExposure=0.62*WX.exposure*(1+0.25*C.flat*day)*(1+1.1*night);
   /* snow spray lights itself from the sun, sky and fog each frame (42_spray sprayLight) */
   // snowfall
-  const sn=C.snow*WX.snow, s=SKYS.snow; s.visible=sn>0.02; if(s.visible){const u=s.material.uniforms; _skyT+=dt; u.t.value=_skyT; u.cam.value.copy(camera.position);
+  const sn=C.snow*WX.snow, s=SKYS.snow; s.visible=sn>0.02; if(s.visible){const u=s.material.uniforms; _skyT+=fz?0:dt; u.t.value=_skyT; u.cam.value.copy(camera.position);
     s.geometry.setDrawRange(0,Math.floor(s.geometry.attributes.position.count*Math.min(1,sn/2.4)));
     u.wind.value.set(1.5+4*WX.wind*Math.max(0,sn-1),0.6*WX.wind); u.fall.value=1.0+0.5*Math.max(0,sn-1); u.light.value.setRGB(1,1,1).multiplyScalar(0.2+0.8*sstep01(-6,10,alt)).lerp(SKYS.tmpC.setRGB(0.32,0.38,0.6),night*0.7); u.alpha.value=0.85*(1-0.55*night);}
   // twilight dome: fades in as the sun drops below the horizon; a warm band where it set, deep blue above
@@ -8544,7 +8544,7 @@ function frame(now){
     if(window.__hold){} else if(CAR.in)carStep(dt); else if(LR.on){} else if(BOOT.on)bootStep(dt); else physFrame(dt);
     if(S.pos.y<S.lastY) S.vert+=S.lastY-S.pos.y; S.lastY=S.pos.y;
     if(outOfWorld(S.pos.x,S.pos.z)){flash('Out of bounds','Back to your last spot');respawn();}
-  } else dt*=0.5;
+  } else if(running)dt=0; /* v76 paused: the whole world holds still (spray, cloth, snowfall, water, chairs, people) */ else dt*=0.5;
   if(hgt&&res&&starts.summit){
     if(!running){ // idle flyover behind the menu
       const t=now/1000*0.04; const cx=starts.summit[0]+Math.cos(t)*1800, cz=starts.summit[1]+Math.sin(t)*1800;
