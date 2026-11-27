@@ -136,10 +136,10 @@ TOWNS: Ketchum, Sun Valley Village, Hailey, Bellevue (OpenStreetMap streets + bu
 helicopter
 - functions: updateHeli
 
-## 28_skis.js (29 lines)
+## 28_skis.js (37 lines)
 ski types
 - state/config: SKIS, PALETTE, STYLES, SK
-- functions: savePrefs
+- functions: savePrefs, skiTune
 
 ## 30_rider_model.js (188 lines)
 rider model (shared materials, so the menu preview and the game always match)
@@ -401,7 +401,7 @@ settings: every tuned number is a player setting (search, per-row + per-group re
 - state/config: FEEL_GROUPS, PRESETS
 - functions: settingsList, saveWorld, savePark, buildSettings, flashSet, fillReport, setPaused, lineEntry, startLine, buildLineList, signSpot, buildSigns, start
 
-## 80_menu_customizer.js (60 lines)
+## 80_menu_customizer.js (63 lines)
 menu tabs, customizer, ski picker, 3D preview
 - state/config: TABS, STATLAB
 - functions: showTab, buildSwatches, buildSkiList, buildStyles, setSpeedo, setGameMusic, saveFeel, buildTune, toggleTune, renderPreview
