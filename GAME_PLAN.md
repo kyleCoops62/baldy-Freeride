@@ -317,6 +317,8 @@ v12: no edge catch, easier flips (flipUp 5.4), cliff zones red fill on maps. M1 
 - (fixed v28e) boarding: you waited on the loading spot, so the chair before yours went straight through you; you now wait 2.4 m beside the line and step on 2.2 s before your chair
 - (fixed v28f) towers: the rope floated up to 1.5 m over the sheaves (tower feet sit on the ground under the snow); riders' skis dragged in the snow on Seattle Ridge and nearly on Challenger (towers now raised there, up to 11.8 m); the rope kinked at each tower instead of rolling over the sheave train
 - (fixed v28g) chairs were rigid on the rope (no swing over towers, in the breeze or leaving the terminal); now they swing gently and hang still in the terminal
+- (fixed v28h) top of the lift: you popped from seated to standing in one frame and the camera cut; now you stand up and glide off and the ski camera takes over smoothly
+- lifts: NPC riders still swap from seated to a standing skier in one frame at the top (the chair rider is instanced; the skier appears at the seat)
 - v28d: station banks and huts checked by headless numbers only, not yet seen in a browser
 - (fixed v27f) superpipe: 22 ft pipe on Dollar where the real one is + test lane 11; rides wall to wall, airs, spins, alley-oops (cloud harness only)
 - (fixed v27g) superpipe weak spots: walls drawn to true 90° vert at the top (physics arc 86°, rows mapped so drawn vs ridden ≤3 cm), overhanging 15 cm coping lip (catch it and you hang up), the speed cap replaced by real snow drag + leg-work pumping (hands-off now fades, pumping holds ~6-7 m), pipe trick names (Left/Right spins, Alley-oop, Flair, Michalchuk, Cork/Double Cork, Rodeo, Misty, grab airs), hand drag on the inside hand + a pipe stance

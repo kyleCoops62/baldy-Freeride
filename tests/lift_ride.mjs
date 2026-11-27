@@ -85,12 +85,16 @@ let t=0, tBoard=null, tOff=null, minSeat=99, minClear=99, clearWho='', sawStep=f
 const clearCheck=()=>{ if(!LR.wait)return; if(LR.ph===2)sawStep=true; for(const q of riders){ if(q===r||q.gond)continue; if(q.arc!=null)liftArcPose(q,_cv); else liftSideAt(q.sd,q.s,_cv);
   const d=Math.hypot(_cv.x-S.pos.x,_cv.z-S.pos.z); if(d<minClear){minClear=d; clearWho='ph '+LR.ph+' at '+t.toFixed(1)+' s';}}
   if(r.arc==null&&r.sd===sp.sd){liftSideAt(r.sd,r.s,_cv); const d=Math.hypot(_cv.x-sp.x,_cv.z-sp.z); if(d<1.5)atSpot=Math.min(atSpot,Math.hypot(S.pos.x-sp.x,S.pos.z-sp.z));}};
-while(t<600&&LR.on){ updateLifts(dt); liftAfter(dt); t+=dt; clearCheck(); if(tBoard===null&&r.player)tBoard=t; if(r.player){const sY=LR.cpos.y-2.5-H(LR.cpos.x,LR.cpos.z);  minSeat=Math.min(minSeat,sY);} }
+let offAt=null, offJump=0, kAtOff=null; const prevP=new THREE.Vector3();
+while(t<600&&LR.on){ updateLifts(dt); liftAfter(dt); t+=dt; clearCheck(); if(tBoard===null&&r.player)tBoard=t;
+  if(LR.off&&!offAt){offAt=prevP.clone(); kAtOff=LR.k;} if(offAt)offJump=Math.max(offJump,skier.position.distanceTo(prevP)); prevP.copy(skier.position); if(r.player){const sY=LR.cpos.y-2.5-H(LR.cpos.x,LR.cpos.z);  minSeat=Math.min(minSeat,sY);} }
 ok('no other chair comes through you while you wait in line', minClear>=1.9, 'closest chair centre '+minClear.toFixed(2)+' m ('+clearWho+')');
 ok('you step onto the spot just before your own chair', sawStep&&atSpot<0.3, sawStep?('you were '+atSpot.toFixed(2)+' m from the spot as it arrived'):'never stepped up');
 tOff=t; ok('the chair picked you up after you reached the spot', tBoard!==null&&tBoard>=LR.tg, 'boarded at '+(tBoard||0).toFixed(1)+' s, skate took '+LR.tg.toFixed(1)+' s');
 const upLen=sp.sd.len-2*LS, want=upLen/(4.6*LIFTF.speed); ok('ride takes real time for the rope length', Math.abs((tOff-tBoard)-want)/want<0.12, (tOff-tBoard).toFixed(1)+' s ride, rope '+upLen.toFixed(0)+' m at 4.6 m/s = '+want.toFixed(1)+' s (chairs slow near the terminals)');
-ok('you got off at the top spot', placed&&Math.hypot(placed.x-sp.top.x,placed.z-sp.top.z)<1.5, placed?('off '+Math.hypot(placed.x-sp.top.x,placed.z-sp.top.z).toFixed(2)+' m from the spot'):'never');
+ok('you got off at the top spot', offAt&&Math.hypot(offAt.x-sp.top.x,offAt.z-sp.top.z)<1.5, offAt?('stood up '+Math.hypot(offAt.x-sp.top.x,offAt.z-sp.top.z).toFixed(2)+' m from the spot'):'never');
+ok('...standing up and gliding off smoothly, no pop from the seat to the snow', offJump<0.12&&kAtOff>0.99, 'largest move in one frame '+(offJump*100).toFixed(1)+' cm (4 m/s is 6.7 cm a frame)');
+ok('...and the glide hands over to skiing a few metres on', placed&&Math.hypot(placed.x-offAt.x,placed.z-offAt.z)>1.5&&Math.hypot(placed.x-offAt.x,placed.z-offAt.z)<8, placed?Math.hypot(placed.x-offAt.x,placed.z-offAt.z).toFixed(1)+' m from where you stood up':'never');
 ok('your chair never dipped under 0.3 m of snow', minSeat>0.3, 'lowest seat '+minSeat.toFixed(2)+' m');
 {const s=sp.sd.side, out=new THREE.Vector3(-sp.top.fz*s,0,sp.top.fx*s), dir=new THREE.Vector3(S.vel.x,0,S.vel.z).normalize(), f=new THREE.Vector3(sp.top.fx,0,sp.top.fz);
  ok('you ski off forward and away from the line', dir.dot(out)>0.5&&dir.dot(f)>0.4, 'outward '+dir.dot(out).toFixed(2)+', forward '+dir.dot(f).toFixed(2)+', '+S.vel.length().toFixed(1)+' m/s');
