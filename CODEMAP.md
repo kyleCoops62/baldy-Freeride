@@ -377,6 +377,12 @@ coach: a short key bar, a full controls list that follow your own keys, and one-
 - saved settings: baldy.coach
 - functions: coachHint, coachKeys, coachCtl, coachDraw, coachQueue, coachShow, coachUpdate
 
+## 69c_trick_feed.js (23 lines)
+69c_trick_feed (v74, roadmap "HUD trick names/scores: keep minimal + polish"): every trick lands in a small feed under the minimap
+- state/config: TFEED_DEF, TFEED, TF
+- saved settings: baldy.tfeed
+- functions: tfEsc, tfInit, tfAdd, tfFrame
+
 ## 70_heli_map.js (67 lines)
 helicopter map
 - state/config: HV

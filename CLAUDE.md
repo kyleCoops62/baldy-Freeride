@@ -133,5 +133,6 @@ Read CLAUDE.md + GAME_PLAN.md (weak list, handoff) and only the src files CODEMA
 - v71 (11-27) SKI TUNE: 28_skis skiTune + prefs.skiLen/skiFlex; never compare SK to SKIS.x (SK is a derived copy): use SK.id. UI #skilen/#skiflex in page.html, wired in 80.
 - v72 (11-27) EJECTED SKIS: 61b_ski_eject (EJ, SKE, ejectSki/ejectStep/ejectReturn, system 'skieject').
 - v73 (11-27) CRASH REPLAY: 84 CRR + RP.auto/autoEnd/camPrev; FEEL.crashReplay/crashReplaySpeed.
+- v74 (11-27) TRICK FEED: 69c_trick_feed (TFEED/TF, #tfeed in style.css).
 - Next (open world): play-test the lifts in a browser, building facades/lodges/interiors (no Street View: public photos only), Hailey/Bellevue ski content (Rotarun), heli 'sat' mode for the valley.
 - Next: check the Blender rider's fps and look on the Mac (Ultra); original music; after PR #2 (open world) merges, pull main before pushing. Dollar lifts + lodge + Half Dollar features; Kyle feedback on Dollar + customizer; models PR #1 approval then merge; lift-base fps (near tree band); helmet cam horizon on steeps; skis under powder in chest cam; lidar merge from Mac.
