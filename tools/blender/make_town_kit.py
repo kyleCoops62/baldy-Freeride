@@ -57,6 +57,16 @@ fbox = [box((1.0, 0.2, 0.22), (0, 0, 0.11), mat('BoxWood', (0.36, 0.24, 0.15), 0
         box((0.96, 0.06, 0.18), (0, 0.12, 0.11), SNOW, bev=0.025, segs=2)]
 for k in range(5):   # evergreen boughs poking out of the snow
     fbox.append(cyl(0.05, 0.18, (-0.4 + k * 0.2, 0.2, 0.12 + 0.03 * (k % 2)), mat('Bough', (0.1, 0.22, 0.12), 0.9), r2=0.0, verts=6, detail=True))
-ft, lt = ship('town_kit', {'win_side': side, 'win_head': head, 'win_sill': sill, 'win_sash': sash, 'door_leaf': door, 'garage_door': garage, 'porch_lamp': lamp, 'shutter': shutter, 'flower_box': fbox},
+# v59 roof edges: the snow cornice that curls over each eave (1 m, stretched in x; origin at the eave edge, +Z out from the wall) and a
+# 1.5 m run of icicles hanging from the gutter (not stretched, placed one after another)
+ice = mat('Ice', (0.82, 0.9, 0.97), 0.05, 0.0)
+cornice = [cyl(0.11, 1.0, (0, -0.02, 0.08), SNOW, axis='x', verts=10), cyl(0.07, 1.0, (0, -0.1, 0.16), SNOW, axis='x', verts=8)]   # a rolled lip over the eave and its droop
+import random as _r
+_r.seed(5); icicles = []
+x = -0.72
+while x < 0.72:
+    L = 0.06 + 0.42 * _r.random() ** 2
+    icicles.append(cyl(0.018 + 0.012 * _r.random(), L, (x, -L / 2, 0.03), ice, r2=0.002, verts=6, cap=False)); x += 0.06 + 0.1 * _r.random()
+ft, lt = ship('town_kit', {'roof_cornice': cornice, 'icicles': icicles, 'win_side': side, 'win_head': head, 'win_sill': sill, 'win_sash': sash, 'door_leaf': door, 'garage_door': garage, 'porch_lamp': lamp, 'shutter': shutter, 'flower_box': fbox},
               view=(1.0, 0.4, 1.3), lens=50, preview_target=(0, 0, 0))
 print('KIT', ft, lt)
