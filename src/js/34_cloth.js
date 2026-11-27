@@ -74,7 +74,7 @@ function driveMix(R){const M=R.mix; if(!M||window.__nodrive)return; const b=M.b,
     const shQ=setWQ(M,S+'Shoulder',M.WQ.Spine2,_mq.copy(torQ).multiply(bw[S+'Shoulder']));
     P[S+'Shoulder']=P[S+'Shoulder']||new THREE.Vector3(); jointPos(M,S+'Shoulder','Spine2',P[S+'Shoulder']);
     const sh=P[S+'Arm']=P[S+'Arm']||new THREE.Vector3(); jointPos(M,S+'Arm',S+'Shoulder',sh);
-    const wr=_jt.subVectors(A.wr,A.sh).multiplyScalar(M.armK).add(sh);
+    const wr=_jt.subVectors(A.wr,A.sh).multiplyScalar(M.armK).add(sh); if(A.gw>0)wr.lerp(A.wr,A.gw); // a grab goes to the ski itself, not to a point scaled to this arm (the hand stopped short of the ski)
     const eh=_jh.subVectors(A.el,_jm.addVectors(A.sh,A.wr).multiplyScalar(0.5)); if(eh.lengthSq()<1e-6)eh.set(sg*0.7,-0.3,-1).applyQuaternion(torQ);
     const el=ik(sh,wr,M.A[S][0],M.A[S][1],eh,_jk);
     const wA=aimBone(M,S+'Arm',shQ,_jp.subVectors(el,sh),eh);
