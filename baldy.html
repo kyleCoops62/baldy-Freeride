@@ -5660,9 +5660,9 @@ system('wildlife',{step:11,name:'Wildlife and townspeople',status:'live: ravens,
 // line, board, and at the top get off and glide into a run (58_npc calls liftNpcEnd / liftNpcQueue). 24_lifts moves the chairs
 // (one rope loop, half circles round the bullwheels) and calls liftLoad / liftUnload / liftSeat / chairDip / liftChairUp.
 // Chairs dip to seat height near the loading spots because the terminal models carry the rope 6.4 m up.
-const LIFT_DEF={loadDist:35,loadS:17,seatH:0.62,dipFlat:1.2,dipW:9,speed:1,skate:5,waitOff:2.4,stepAhead:2.2,stepT:1,seat:1,camDist:6.5,camUp:2.2,lookSpeed:1.6,offSpeed:4,offDeg:50,fill:0.55,npcRide:1,npcWalk:250,npcReal:220,drawFar:3000,riderFar:1500};
+const LIFT_DEF={loadDist:35,loadS:17,seatH:0.62,dipFlat:1.2,dipW:9,speed:1,skate:5,waitOff:2.4,stepAhead:2.2,stepT:1,offT:0.9,standT:0.55,seat:1,camDist:6.5,camUp:2.2,lookSpeed:1.6,offSpeed:4,offDeg:50,fill:0.55,npcRide:1,npcWalk:250,npcReal:220,drawFar:3000,riderFar:1500};
 const LIFTF=sysStore('baldy.lifts',LIFT_DEF);
-const LR={on:false,wait:false,r:null,L:null,spot:null,near:null,t:0,tg:1,sitT:0,yawOff:0,camInit:false,p0:new THREE.Vector3(),wpos:new THREE.Vector3(),ph:0,stand:new THREE.Vector3(),standQ:new THREE.Quaternion(),
+const LR={on:false,wait:false,r:null,L:null,spot:null,near:null,t:0,tg:1,sitT:0,yawOff:0,camInit:false,p0:new THREE.Vector3(),wpos:new THREE.Vector3(),ph:0,off:false,offT:0,ov:new THREE.Vector3(),od:new THREE.Vector3(),op:new THREE.Vector3(),stand:new THREE.Vector3(),standQ:new THREE.Quaternion(),
   cpos:new THREE.Vector3(),cq:new THREE.Quaternion(),prev:new THREE.Vector3(),hasPrev:false,cam:new THREE.Vector3(),look:new THREE.Vector3(),base:null,el:null};
 const LSPOTS=[]; LSPOTS.v=0;
 const LIFT_JK=[0xc8392b,0x245d96,0xeea93a,0x2f7d4a,0x7a3a8a,0xe8e4d8,0x1b1b1b,0xff7a1a,0x4fa3c7]; // NPC jacket colours, so a seated rider matches the skier who gets off
@@ -5724,13 +5724,32 @@ function liftFillSeats(r,rand){ if(rand()>LIFTF.fill)return liftSeats(r,[]); let
   liftSeats(r,liftPickSeats(n,rand).map(i=>({x:LSEATX[i],col:LIFT_JK[Math.floor(rand()*LIFT_JK.length)],npc:null})));}
 // put the rider's boots, skis and bindings back where the model built them
 function liftUnseat(){ const B=LR.base; if(!B)return; rider.skis.forEach((s,i)=>s.position.copy(B.skis[i])); rider.bind.forEach((m,i)=>m.position.copy(B.bind[i])); for(const L of rider.legs)L.foot.position.set(0,0,0);}
-function liftClear(){ const r=LR.r; if(r){r.player=false; r.reserved=false;} liftUnseat(); skier.visible=true; LR.on=LR.wait=false; LR.r=null; camInit=false; camInit2=false; hcInit=false;}
+function liftClear(keepCam){ const r=LR.r; if(r){r.player=false; r.reserved=false;} liftUnseat(); skier.visible=true; LR.on=LR.wait=LR.off=false; LR.r=null; if(!keepCam){camInit=false; camInit2=false; hcInit=false;}}
 // at the top (or T): stand up and ski off the ramp, angled away from the line so you clear the station
+function liftOffDir(fx,fz,out){ const s=LR.spot.sd.side, a=LIFTF.offDeg*Math.PI/180; return out.set(fx*Math.cos(a)-fz*s*Math.sin(a),0,fz*Math.cos(a)+fx*s*Math.sin(a));}
 function liftOff(skip){ const sp=LR.spot; let x,z,fx,fz;
+  if(LR.off){ const v=LR.ov, sp2=Math.hypot(v.x,v.z)||1; x=S.pos.x; z=S.pos.z; // the stand-up glide ends: carry on from where and how fast it left you
+    liftClear(true); placeAt(x,z); S.psi=Math.atan2(v.x,v.z); S.vel.set(v.x,0,v.z); flash('Top of '+sp.name,'',1400); BUS.emit('lift-off',{name:sp.name,skip:false}); return;}
   if(!skip&&!LR.wait){x=LR.cpos.x; z=LR.cpos.z; _lf.set(0,0,1).applyQuaternion(LR.cq); fx=_lf.x; fz=_lf.z;} else {x=sp.top.x; z=sp.top.z; fx=sp.top.fx; fz=sp.top.fz;}
-  const s=sp.sd.side, a=LIFTF.offDeg*Math.PI/180, dx=fx*Math.cos(a)-fz*s*Math.sin(a), dz=fz*Math.cos(a)+fx*s*Math.sin(a);
+  const D=liftOffDir(fx,fz,_ld), dx=D.x, dz=D.z;
   liftClear(); placeAt(x,z); S.psi=Math.atan2(dx,dz); S.vel.set(dx*LIFTF.offSpeed,0,dz*LIFTF.offSpeed);
   flash('Top of '+sp.name,'',1400); BUS.emit('lift-off',{name:sp.name,skip:!!skip});}
+// at the top spot you stand up out of the chair and glide off down the ramp, angled away from the line, over LIFTF.offT s
+// (v28h; you used to pop from seated to standing in one frame and the camera cut to the ski camera). The chair carries on
+// behind you; the ski camera takes over from where the lift camera was looking.
+function liftOffStart(){ LR.off=true; LR.offT=0; _lf.set(0,0,1).applyQuaternion(LR.cq); _lf.y=0; _lf.normalize();
+  LR.ov.set(S.vel.x,0,S.vel.z); if(LR.ov.lengthSq()<0.25)LR.ov.copy(_lf).multiplyScalar(1.5); // leave at the chair's own speed
+  LR.p0.copy(LR.ov); liftOffDir(_lf.x,_lf.z,LR.od); LR.op.set(skier.position.x,0,skier.position.z).addScaledVector(_lf,0.35); // feet are a little ahead of the hips when seated
+  const look=LR.camInit?Math.atan2(LR.look.x-LR.cam.x,LR.look.z-LR.cam.z):Math.atan2(_lf.x,_lf.z);
+  camYaw=look; camH=camera.position.y; camInit=true; camInit2=false; LR.yawOff=0;}
+function liftOffStep(dt){ const T=LIFTF.offT, t=LR.offT=LR.offT+dt, u=Math.min(1,t/T), e=u*u*(3-2*u);
+  const V0=LR.p0, Vt=_lv.copy(LR.od).multiplyScalar(LIFTF.offSpeed), vx=V0.x+(Vt.x-V0.x)*e, vz=V0.z+(Vt.z-V0.z)*e; // chair speed and heading into the ski-off line
+  LR.ov.set(vx,0,vz); LR.op.x+=vx*dt; LR.op.z+=vz*dt; const x=LR.op.x, z=LR.op.z, yaw=Math.atan2(vx,vz);
+  S.pos.set(x,H(x,z),z); S.vel.set(vx,0,vz); S.psi=yaw; S.ground=true; S.lean=S.fore=0;
+  LR.stand.set(x,snowY(x,z),z); normalAt(x,z,_ln); _lq.setFromUnitVectors(_lu,_ln); LR.standQ.copy(_lq).multiply(_lq2.setFromAxisAngle(_lu,yaw));
+  const w=Math.min(1,t/LIFTF.standT), k=LR.k=1-w*w*(3-2*w); // stand up first, then glide
+  if(k>0.001)liftPose(dt,k); else { liftUnseat(); skier.position.copy(LR.stand); skier.quaternion.copy(LR.standQ); LB.ar=0; poseRider(rider,0.3,0,0,performance.now()/1000,null,LB); driveMix(rider); clothStep(rider,dt);}
+  updateCamera(dt); if(u>=1)liftOff(false);}
 // seated on the chair: your full rider with hips on the seat, thighs level, shins hanging, skis under the footrest, poles across
 // the lap. k blends from your standing pose as the chair scoops you up.
 const _lsr=new THREE.Vector3(); // chair-local root of the seated rider, set by liftSeatPose
@@ -5757,6 +5776,7 @@ function liftAfter(dt){ if(!LR.on)return;
     const sv=u<1&&LR.ph!==1?Math.hypot(T.x-A.x,T.z-A.z)/dur*6*u*(1-u):0; S.vel.set(Math.sin(go)*sv,0,Math.cos(go)*sv); S.pos.set(x,H(x,z),z); S.psi=yaw; S.ground=true; S.lean=S.fore=0;
     skier.position.set(x,snowY(x,z),z); normalAt(x,z,_ln); _lq.setFromUnitVectors(_lu,_ln); skier.quaternion.copy(_lq).multiply(_lq2.setFromAxisAngle(_lu,yaw));
     LB.ar=0; poseRider(rider,0.3,0,0,performance.now()/1000,null,LB); driveMix(rider); clothStep(rider,dt); updateCamera(dt); return;}
+  if(LR.off){liftOffStep(dt); return;}
   LR.sitT=Math.min(1,LR.sitT+dt/0.6); const k=LR.k=LR.sitT*LR.sitT*(3-2*LR.sitT); if(!LR.r.gond)liftPose(dt,k); else {skier.position.copy(LR.cpos); skier.position.y-=4.3;}
   if(LR.hasPrev&&dt>0)S.vel.subVectors(LR.cpos,LR.prev).divideScalar(dt); LR.prev.copy(LR.cpos); LR.hasPrev=true; S.pos.copy(skier.position); S.ground=false; S.airT=0;
   liftCam(dt);}
@@ -5777,7 +5797,7 @@ function liftLoad(r){ if(r.player)return; if(LR.wait&&LR.r===r){liftBoard(); ret
   const sp=L.spot; if(!LIFTF.npcRide||!sp||Math.hypot(sp.x-camera.position.x,sp.z-camera.position.z)>LIFTF.npcReal)liftFillSeats(r,Math.random);} // out of sight: chairs fill at random
 // top of the line: everyone on the chair gets off. Crowd riders (no NPC yet) borrow a skier that is out of sight, matching jacket first;
 // anyone left without one stays seated and rides down (they get off inside the bottom terminal, liftChairUp)
-function liftUnload(r){ if(r.player){liftOff(false); return;} if(!r.rider)return; const L=r.sd.L;
+function liftUnload(r){ if(r.player){liftOffStart(); return;} if(!r.rider)return; const L=r.sd.L;
   liftSideAt(r.sd,r.sd.len-LIFTF.loadS,_lv,_ld); const x=_lv.x, z=_lv.z, near=Math.hypot(x-camera.position.x,z-camera.position.z)<NPCF.show, stay=[];
   let free=null;
   for(const st of r.seats){ let m=st.npc;
@@ -5819,7 +5839,7 @@ system('lifts',{step:8,name:'Ridable lifts (real time or skip)',status:'live: ri
   settings:[['speed','Lift speed (1 = real time)',0.25,4,0.05],['loadDist','Board within (m of the loading spot)',10,80,1],['loadS','Loading spot (m from the bullwheel)',12,30,0.5,1],
     ['seatH','Chair seat height at the loading spot (m)',0.3,1.2,0.01,1],['dipFlat','Chair dip: level stretch (m)',0,4,0.1],['dipW','Chair dip: length of the drop (m)',2,15,0.5],
     ['skate','Skate speed to the loading spot (m/s)',2,10,0.5],['waitOff','Wait beside the line (m out from the rope)',1.6,5,0.1],['stepAhead','Step onto the loading spot (s before your chair)',1,5,0.1],['stepT','Time to step onto the spot (s)',0.4,2.5,0.1],['seat','Your seat on the chair (0 left to 3 right)',0,3,1],['camDist','Camera distance on the chair (m)',3,15,0.5],
-    ['camUp','Camera height on the chair (m)',0.5,6,0.1],['lookSpeed','Look-around speed (A/D)',0.3,4,0.1],['offSpeed','Get-off speed (m/s)',0,10,0.5],['offDeg','Get-off angle away from the line (°)',0,90,1],
+    ['camUp','Camera height on the chair (m)',0.5,6,0.1],['lookSpeed','Look-around speed (A/D)',0.3,4,0.1],['offSpeed','Get-off speed (m/s)',0,10,0.5],['offT','Glide off the chair (s)',0.3,2,0.05],['standT','Stand up out of the chair (s)',0.2,1.5,0.05],['offDeg','Get-off angle away from the line (°)',0,90,1],
     ['fill','Chairs with riders, out of sight (0 to 1)',0,1,0.05],['drawFar','Draw chairs up to (m away)',500,12000,100],['riderFar','Draw chair riders up to (m away)',200,6000,50],['npcRide','Skiers ride the lifts (0 off · 1 on)',0,1,1],['npcWalk','Skiers ski to a lift within (m)',50,600,10,1],
     ['npcReal','Near you, only real skiers board (within m)',0,1000,10]]
     .map(([k,lab,mn,mx,st,re])=>({g:'Lifts',lab,mn,mx,st,get:()=>LIFTF[k],set:v=>{LIFTF[k]=v;LIFTF.save(); if(re)liftDips();},def:LIFT_DEF[k]}))});
