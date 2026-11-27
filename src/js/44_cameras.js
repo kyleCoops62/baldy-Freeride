@@ -18,8 +18,9 @@ function updateCamera(dt){
   const back=FEEL.camBack+Math.min(sp,30)*0.06*FEEL.camBack/6.5;
   S.camAir=(S.camAir||0)+((!S.ground&&!S.crashed&&S.airT>0.25?1:0)-(S.camAir||0))*Math.min(1,dt*(S.ground?3:2.5));
   const backA=back*(1-FEEL.camAirIn*S.camAir); // big airs: the camera tucks in so you fill the frame
-  camPos.set(S.pos.x-Math.sin(camYaw)*backA,0,S.pos.z-Math.cos(camYaw)*backA);
-  const targetH=Math.max(S.pos.y+FEEL.camUp+FEEL.camAirUp*S.camAir,H(camPos.x,camPos.z)+1.5);
+  const cy=camYaw+(GP.on?GP.cy:0); // controller right stick: look round you (09b), springs back when you let go
+  camPos.set(S.pos.x-Math.sin(cy)*backA,0,S.pos.z-Math.cos(cy)*backA);
+  const targetH=Math.max(S.pos.y+FEEL.camUp+FEEL.camAirUp*S.camAir+(GP.on?GP.cu:0),H(camPos.x,camPos.z)+1.5);
   camH+= (targetH-camH)*(1-Math.exp(-dt*FEEL.camFollowY)); camPos.y=Math.max(camH,H(camPos.x,camPos.z)+1.2);
   // spring on the camera's offset from you (not its world position), so it sways with your flow but never trails at speed
   {const L=FEEL.camLag; if(L>0.02){const w=8.5/L; if(!camInit2||!S.camRel){S.camRel=new THREE.Vector3().subVectors(camPos,S.pos);S.camRelV=new THREE.Vector3();}

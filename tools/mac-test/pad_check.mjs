@@ -30,5 +30,7 @@ await page.evaluate(() => window.__pad.b[7] = 0.9); await W(200); const ck = awa
 await btn(9); await W(300); const paused = await page.evaluate(() => !document.getElementById('menu').hidden); ok(paused, 'Menu pauses');
 await btn(13); await W(200); const fc = await page.evaluate(() => document.activeElement?.tagName + ' ' + (document.activeElement?.textContent || '').slice(0, 20)); ok(/BUTTON/.test(fc), 'D-pad moves focus in the menu (' + fc + ')');
 await btn(1); await W(300); const res = await page.evaluate(() => document.getElementById('menu').hidden); ok(res, 'B closes the menu (back to riding)');
+const hint = await page.evaluate(() => document.getElementById('hint')?.textContent || ''); ok(/Apop/.test(hint) && /L stick/.test(hint) && !/L stick L stick/.test(hint), 'key bar shows Xbox buttons (' + hint.slice(0, 60) + ')');
+await page.evaluate(() => window.__pad.axes[2] = 1); await W(600); const cy = await page.evaluate(() => window.__gp.cy); await page.evaluate(() => window.__pad.axes[2] = 0); ok(Math.abs(cy) > 0.8, 'right stick looks round (' + cy.toFixed(2) + ' rad)');
 await page.screenshot({ path: 'results/pad.jpg', quality: 70 });
 await browser.close();
