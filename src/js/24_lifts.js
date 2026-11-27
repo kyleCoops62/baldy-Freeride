@@ -151,6 +151,7 @@ function buildLifts(){
       // never floats over them (it used to by the snow depth + 0.3 m, up to 1.5 m)
       const y0=end?H(x,z)-0.3:groundY(x,z,1.5)-0.2, ry=end?0:liftRopeY(sides[0],x,z)-y0, g2=(end?terg:tgAt(ry+0.65)).clone(); g2.rotateY(yaw); g2.translate(x,y0,z); if(!gond&&!end){cParts.push(g2);_chairTw.push([x,y0,z,yaw,ry]);} else if(end){termParts.push(g2); _terms.push([x,y0,z,yaw,gond?1:0]);} else tParts.push(g2);
       towers.push([x,y,z,1,end?'station':'tower']);
+      if(!end)for(const sd of sides){let b=Infinity,k=0; sd.pts.forEach((p,j)=>{const d=Math.abs(Math.hypot(p.x-x,p.z-z)-gap); if(d<b){b=d;k=j;}}); (sd.tw=sd.tw||[]).push(sd.cum[k]);} // where each side passes a sheave train (chair swing kicks)
     });
     sides[0].other=sides[1]; sides[1].other=sides[0]; L.sides=sides; L.gond=gond; // one haul-rope loop: up one side, round the bullwheel, down the other
     const spacing=gond?60:28, speed=gond?5.5:4.6, R=rng(L.n.length*31);
@@ -215,13 +216,31 @@ async function liftModels(){ termModels().catch(e=>console.warn('terminal models
 // the haul rope is one loop: a chair climbs the up side, swings round the top bullwheel (a half circle of radius gap) onto the
 // down side, and round the bottom one back again. The rope runs level through each station at seat height (graded pads, 13_height PAD), so chairDip (59_lift_ride) is only a safety net (measured < 5 cm).
 const _ra=new THREE.Vector3(), _rf=new THREE.Vector3();
+// Chairs swing on their hangers (v28g; they were rigid, so riding felt like a rail car). Each chair is a damped pendulum about its
+// grip: r.pw pitch (+ = seat swings back), r.rw roll. Speed changes swing it fore and aft; passing a tower's sheave train rocks it
+// (more where the rope bends more); leaving the terminal it rocks a little as the grip takes the rope. Inside the terminal the
+// detachable carrier runs on guide rails, which hold it still for loading and unloading.
+const LIFT_SWING={len:2.5,lenG:4.6,damp:0.07,tower:0.04,bend:0.25,exit:0.035,rail:22,wind:0.03,t:0}; // wind: a light breeze rocks every chair a little (rad/s2)
+const _rsq=new THREE.Quaternion(), _rse=new THREE.Euler(0,0,0,'XZY');
+function liftSwing(r,sd,v,de,dt){ const W=LIFT_SWING; dt=Math.min(dt,0.05); if(r.pw===undefined){r.pw=r.pv=r.rw=r.rv=0; r.vp=v;}
+  const a=(v-r.vp)/dt; r.vp=v; const inT=r.arc!=null||de<W.rail;
+  if(inT){const k=1-Math.exp(-dt*5); r.pw-=r.pw*k; r.rw-=r.rw*k; r.pv-=r.pv*k; r.rv-=r.rv*k; r.inT=1; return;} // guide rails
+  if(r.inT){r.inT=0; r.pv+=W.exit*(sd.up?1:0.6);} // onto the rope at full speed
+  if(sd.tw){const s=r.s, s0=s-(r.speed>0?1:-1)*v*dt; for(const t of sd.tw)if((s0-t)*(s-t)<0){ // over a sheave train
+    let k=1; while(k<sd.cum.length-1&&sd.cum[k]<t)k++; const P=sd.pts, i0=Math.max(1,k-3), i1=Math.min(P.length-1,k+3);
+    const sl=(A,B)=>(B.y-A.y)/Math.max(0.1,Math.hypot(B.x-A.x,B.z-A.z)), bend=Math.abs(Math.atan(sl(P[i1-1],P[i1]))-Math.atan(sl(P[i0-1],P[i0])));
+    r.pv+=(W.tower+W.bend*bend)*(r.speed>0?1:-1)*(((t*7.3)%2)<1?1:-0.7); r.rv+=W.tower*0.4*((t*3.1)%2<1?1:-1);}}
+  const w2=9.81/(r.gond?W.lenG:W.len), w=Math.sqrt(w2), c=2*W.damp*w, ph=r.ph===undefined?(r.ph=Math.random()*6.283):r.ph, T=W.t;
+  const gust=W.wind*(Math.sin(T*0.61+ph)*0.6+Math.sin(T*1.33+ph*2.1)*0.4)*(0.6+0.4*Math.sin(T*0.13+ph*0.5)); // slow gusts, different on every chair
+  r.pv+=(-w2*r.pw-c*r.pv+a/(r.gond?W.lenG:W.len)+gust*0.5)*dt; r.pw+=r.pv*dt; r.rv+=(-w2*r.rw-c*r.rv+gust)*dt; r.rw+=r.rv*dt;
+  r.pw=Math.max(-0.2,Math.min(0.2,r.pw)); r.rw=Math.max(-0.12,Math.min(0.12,r.rw));}
 function liftArcPose(r,out){ // position on the half circle round a bullwheel; returns the travel direction in _rf
   const sd=r.sd, top=r.s>0, n=sd.pts.length, E=top?sd.pts[n-1]:sd.pts[0], F=top?sd.pts[n-2]:sd.pts[1], O=top?sd.other.pts[sd.other.pts.length-1]:sd.other.pts[0];
   _ra.addVectors(E,O).multiplyScalar(0.5); const ux=E.x-_ra.x, uz=E.z-_ra.z, fl=Math.hypot(E.x-F.x,E.z-F.z)||1, fx=(E.x-F.x)/fl, fz=(E.z-F.z)/fl, g=Math.hypot(ux,uz)||1;
   const th=Math.min(Math.PI,r.arc/g), c=Math.cos(th), sn=Math.sin(th);
   out.set(_ra.x+ux*c+fx*g*sn,E.y+(O.y-E.y)*th/Math.PI,_ra.z+uz*c+fz*g*sn); _rf.set(-ux*sn+fx*g*c,0,-uz*sn+fz*g*c).normalize(); return g*Math.PI;}
 function updateLifts(dt){ camera.updateMatrixWorld(); _lpm.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse); _lfr.setFromProjectionMatrix(_lpm); updateTerms(dt);
-  let ic=0,ig=0,ir=0,irF=0; const spK=LIFTF.speed, LS=LIFTF.loadS;
+  let ic=0,ig=0,ir=0,irF=0; const spK=LIFTF.speed, LS=LIFTF.loadS; LIFT_SWING.t+=dt;
   // v30 draw only what can be seen: a chair is kept when it is inside the view (with a margin for the camera moving after this) and within LIFTF.drawFar,
   // or close enough to throw a shadow into view; seated riders past LIFTF.riderFar (under a pixel) are left out. Instanced meshes are never culled by three,
   // so every chair on the map used to be drawn twice (scene + shadow) wherever you were: ~3M triangles a frame.
@@ -236,6 +255,7 @@ function updateLifts(dt){ camera.updateMatrixWorld(); _lpm.multiplyMatrices(came
     else { let k=1;while(k<sd.cum.length-1&&sd.cum[k]<r.s)k++;
       const A=sd.pts[k-1],B=sd.pts[k],u=(r.s-sd.cum[k-1])/Math.max(1e-6,sd.cum[k]-sd.cum[k-1]);
       _rp.copy(A).lerp(B,u); _rp.y-=chairDip(r); const fwd=r.speed>0?1:-1; _rq.setFromAxisAngle(Y,Math.atan2((B.x-A.x)*fwd,(B.z-A.z)*fwd)); }
+    if(dt>0)liftSwing(r,sd,v/dt,de,dt); if(r.pw||r.rw){_rsq.setFromEuler(_rse.set(r.pw,0,r.rw)); _rq.multiply(_rsq);} // hang from the grip: swing about it
     _rm.compose(_rp,_rq,_rs); if(r.player)liftSeat(r,_rp,_rq);
     const d2=_rp.distanceToSquared(cp); if(!r.player&&d2>keep2){ if(d2>far2)return; _lsp.center.copy(_rp); _lsp.radius=6+0.02*Math.sqrt(d2); if(!_lfr.intersectsSphere(_lsp))return; }
     if(r.gond)_cabs.setMatrixAt(ig++,_rm); else {if(_chairModel)for(const m of _chairModel)m.setMatrixAt(ic,_rm); _chairs.setMatrixAt(ic++,_rm); if(d2>rf2&&!r.player)return; for(const st of r.seats){const near=d2<LIFTR.near*LIFTR.near, T=near?_rtop:_rtopF, L=near?_rlow:_rlowF, k=near?ir++:irF++; _rm2.makeTranslation(st.x,0,0).premultiply(_rm); T.setMatrixAt(k,_rm2); L.setMatrixAt(k,_rm2); if(T.instanceColor&&T.userData.c?.[k]!==st.col){T.setColorAt(k,_rcol.setHex(st.col)); (T.userData.c||(T.userData.c=[]))[k]=st.col; T.instanceColor.needsUpdate=true;}}}});
