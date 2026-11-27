@@ -16,24 +16,25 @@ quaking aspen groves (white bark, black eye scars), black cottonwood + willow al
 south faces.
 
 ## Map textures
-- [x] Snow base crust normal (replaces the canvas-made noise in 18_terrain_mesh) - tex/n_snow.webp
+- [x] Snow base crust normal (replaces the canvas-made noise in 18_terrain_mesh) - tex/n_snow.jpg
 - [x] Snow glitter / sparkle mask - tex/snow_glint.webp
-- [x] Groomed corduroy normal - tex/n_cord.webp
-- [x] Wind ripples / sastrugi normal (off-piste) - tex/n_ripple.webp
-- [x] Wind crust normal - tex/n_crust.webp
-- [x] Cliff / rock face normal (layered argillite + quartzite) - tex/n_rock.webp
-- [x] Bark normal (Douglas fir furrows, vertical) - tex/n_bark.webp
+- [x] Tiling normal maps saved as JPEG with full-res colour (11-27): lossy WebP left a faint line along every tile edge
+- [x] Groomed corduroy normal - tex/n_cord.jpg
+- [x] Wind ripples / sastrugi normal (off-piste) - tex/n_ripple.jpg
+- [x] Wind crust normal - tex/n_crust.jpg
+- [x] Cliff / rock face normal (layered argillite + quartzite) - tex/n_rock.jpg
+- [x] Bark normal (Douglas fir furrows, vertical) - tex/n_bark.jpg
 - [x] Needle branch cards, one per species (Douglas fir, lodgepole, subalpine fir) - tex/needles.webp
-- [x] River water ripple normal - tex/n_water.webp
+- [x] River water ripple normal - tex/n_water.jpg
 - [x] Sky light (environment) - Blender Nishita sky over snow - tex/sky_rgbe.png
 - [x] Boulder material (rocks a-e, models/rock_*.json): argillite, quartzite, quartz veins, iron stain, lichen
 - [ ] Town walls x8: dark lap siding, cedar lap siding, grey boards, vertical barnwood, stucco, brick, fieldstone,
       corrugated metal - tex/town_wall_*.webp (kept as photo scans unless the Blender versions look at least as real)
 - [ ] Town roofs (standing-seam metal, asphalt shingle, cedar shake)
 - [ ] Roads + sidewalks (plowed asphalt, packed snow)
-- [ ] Lift tower + chair (concrete footing, painted steel, grating)
+- [x] Lift tower + chair (concrete footing, painted steel, grating): Blender wear maps tex/m_*.webp + mn_*.jpg (paint chips and rust run-off, galvanised spangle and scratches, board-formed concrete, vinyl seat grain), laid on in model space (50f_detail_mats). The meshes are still the older ones.
 - [ ] Lift terminals (drive + gondola) and the wagon car (rebake from node materials)
-- [ ] Park rails + boxes (HDPE top, painted steel, legs)
+- [x] Park rails + boxes (HDPE top, painted steel, legs): same wear maps; box tops get ski-edge scratches along the box (m_hdpe).
 
 ## Objects (each its own movable entity in the editor, F4)
 - [x] Scatter trees: click any tree on the mountain to move, rotate, resize or delete it (saved), also the trees beyond the Baldy edge (kept while their area streams out and back in)

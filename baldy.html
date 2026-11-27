@@ -1454,13 +1454,15 @@ function dollarSeed(){ if(!WLD.on)return; const add=(t,x,z,rot,p,name)=>{const o
 // Blender-baked (tools/blender/make_textures.py): base snow normal (wind-packed swells + grain, one tile = 5 m) and the
 // ice-crystal sparkle mask. Loaded with texLoader below (declared later in this file, so this is a function).
 function makeSnowTextures(){
-  const nt=texLoader.load('tex/n_snow.webp'); nt.wrapS=nt.wrapT=THREE.RepeatWrapping; nt.colorSpace=THREE.NoColorSpace; nt.anisotropy=8;
+  const nt=texLoader.load('tex/n_snow.jpg'); nt.wrapS=nt.wrapT=THREE.RepeatWrapping; nt.colorSpace=THREE.NoColorSpace; nt.anisotropy=8;
   const st=texLoader.load('tex/snow_glint.webp'); st.wrapS=st.wrapT=THREE.RepeatWrapping; st.magFilter=THREE.LinearFilter; st.colorSpace=THREE.NoColorSpace;
   return {nt,st};
 }
 let snowMat=null;
 const texLoader=new THREE.TextureLoader();
-function ntex(name,rep=1){const t=texLoader.load('tex/'+name+'.webp');t.wrapS=t.wrapT=THREE.RepeatWrapping;t.colorSpace=THREE.NoColorSpace;t.anisotropy=8;t.repeat.set(rep,rep);return t;}
+// the Blender-baked map normals are JPEG with full-res colour (make_textures.py save: lossy WebP put a line on every tile seam); the rider cloth ones are still WebP
+const NJPG=new Set(['n_snow','n_cord','n_ripple','n_crust','n_rock','n_bark','n_water']);
+function ntex(name,rep=1){const t=texLoader.load('tex/'+name+(NJPG.has(name)?'.jpg':'.webp'));t.wrapS=t.wrapT=THREE.RepeatWrapping;t.colorSpace=THREE.NoColorSpace;t.anisotropy=8;t.repeat.set(rep,rep);return t;}
 const TX={cord:ntex('n_cord'),rock:ntex('n_rock'),rip:ntex('n_ripple'),crust:ntex('n_crust'),bark:ntex('n_bark'),weave:ntex('n_weave'),knit:ntex('n_knit'),nylon:ntex('n_nylon')};
 const C_POW=new THREE.Color(0xffffff), C_CRUST=new THREE.Color(0xdfe6ee), C_GROOM=new THREE.Color(0xfbfdff), C_OFF=new THREE.Color(0xe3ecf7), C_DYE=new THREE.Color(0x2f6fd6), C_SNOW=new THREE.Color(0xf6f9ff), C_SHADE=new THREE.Color(0xcfdcef), C_ROCK=new THREE.Color(0x5d5853), C_FOREST=new THREE.Color(0x56705f), C_WIND=new THREE.Color(0xe8eef7);
 const C_ROCK2=new THREE.Color(0x7a6e62), _rc=new THREE.Color();
@@ -2400,7 +2402,7 @@ function buildLifts(){
 const _rcol=new THREE.Color(), _rm=new THREE.Matrix4(),_rm2=new THREE.Matrix4(),_rp=new THREE.Vector3(),_rq=new THREE.Quaternion(),_rs=new THREE.Vector3(1,1,1);
 // Blender-made models (glTF JSON served as .json): each mesh part becomes an InstancedMesh so hundreds of copies stay cheap
 async function gltfParts(url){const {GLTFLoader}=await import('three/addons/loaders/GLTFLoader.js'); const g=await new GLTFLoader().loadAsync(url); g.scene.updateMatrixWorld(true);
-  const out=[]; g.scene.traverse(o=>{if(o.isMesh){const geo=o.geometry.clone(); geo.applyMatrix4(o.matrixWorld); geo.userData.shared=true; out.push({geo,mat:o.material});}}); out.nodes={}; g.scene.traverse(o=>{if(o.name)out.nodes[o.name]=o;}); return out;}
+  const out=[]; g.scene.traverse(o=>{if(o.isMesh){const geo=o.geometry.clone(); geo.applyMatrix4(o.matrixWorld); geo.userData.shared=true; out.push({geo,mat:detailMat(o.material)});}}); out.nodes={}; g.scene.traverse(o=>{if(o.name)out.nodes[o.name]=o;}); return out;}
 function instParts(parts,n){return parts.map(p=>{const m=new THREE.InstancedMesh(p.geo,p.mat,Math.max(1,n)); m.castShadow=true; m.receiveShadow=true; m.frustumCulled=false; scene.add(m); return m;});}
 let _chairModel=null;
 // Blender terminals (models/lift_terminal_drive|gondola + _lod1): full detail within TERM.near m of the camera, LOD1 beyond; the bullwheel spins
@@ -4811,6 +4813,65 @@ system('powtracks',{step:8,name:'Lasting tracks in powder',status:'live',live:tr
 // ---------- trick depth: settings and the run's memory of tricks (39b_trick_style) ----------
 system('trickstyle',{step:9,name:'Trick depth: names, double corks, style, switch-ups',status:'live',live:true,
   init(){BUS.on('crash',trickStyleReset); BUS.on('drop',trickStyleReset);}});
+// ---------- close-up detail on the Blender lift and park models (tex/m_*.webp, mn_*.jpg from tools/blender/make_textures.py) ----------
+// Lift towers, chairs, rails and boxes keep their glTF colours; this lays Blender-baked wear on top: chipped and rust-streaked
+// paint, galvanised spangle and scratches, board-formed concrete, scratched HDPE box tops, vinyl seat grain. Their UVs are
+// Blender's per-part defaults (uneven, box tops have none), so the maps go on in model space three ways at once (triplanar):
+// u runs along the model (z) on its sides and top, v is up on the sides. Model space, so the wear moves with an object you move.
+const DMAT_DEF={on:1,bump:1,wear:1};
+const DMAT=sysStore('baldy.detailmats',DMAT_DEF);
+// kind: textures, tile (m), wear colour (linear) + metalness where the wear shows (paint chipped to galvanised steel, scratched plastic)
+const DMAT_KIND={paint:{tile:1.0,wear:[0.30,0.30,0.31],wm:0.75}, metal:{tile:0.6,wear:[0,0,0],wm:-1}, concrete:{tile:2.0,wear:[0,0,0],wm:-1},
+  hdpe:{tile:1.0,wear:[0.22,0.22,0.23],wm:-1}, pad:{tile:0.3,wear:[0,0,0],wm:-1}};
+// glTF material name -> kind (lift/lift_tower, lift/lift_chair, park/*): anything else (rocks' own baked maps, Rubber) is left as it is
+const DMAT_NAMES={TowerPaint:'paint',Safety:'paint',LegPaint:'paint',BoxSide:'paint',Steel:'metal',Grate:'metal',Grip:'metal',RailSteel:'metal',
+  BoxEdge:'metal',Concrete:'concrete',BoxTop:'hdpe',SeatPad:'pad'};
+const DMAT_U={bump:{value:1},wear:{value:1}}, _dmTex={};
+function dmatSync(){DMAT_U.bump.value=DMAT.on?DMAT.bump:0; DMAT_U.wear.value=DMAT.on?DMAT.wear:0;}
+dmatSync();
+function dmatTex(k){ if(_dmTex[k])return _dmTex[k];
+  const ld=(n,e)=>{const t=texLoader.load('tex/'+n+'_'+k+e); t.wrapS=t.wrapT=THREE.RepeatWrapping; t.colorSpace=THREE.NoColorSpace; t.anisotropy=8; return t;};
+  return _dmTex[k]={c:ld('m','.webp'),n:ld('mn','.jpg')}; }
+function detailMat(mat){ const k=mat&&DMAT_NAMES[mat.name]; if(!k||!mat.isMeshStandardMaterial||mat.userData.dmat)return mat;
+  const K=DMAT_KIND[k], T=dmatTex(k); mat.userData.dmat=k;
+  mat.onBeforeCompile=sh=>{
+    Object.assign(sh.uniforms,{dCol:{value:T.c},dNrm:{value:T.n},dS:{value:1/K.tile},dWear:{value:new THREE.Color(...K.wear)},dWM:{value:K.wm},dBump:DMAT_U.bump,dWearK:DMAT_U.wear});
+    sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vDP,vDN,vDM0,vDM1,vDM2;')
+      .replace('#include <begin_vertex>',`#include <begin_vertex>
+  vDP=position; vDN=objectNormal;
+  #ifdef USE_INSTANCING
+  mat3 dM=normalMatrix*mat3(instanceMatrix);
+  #else
+  mat3 dM=normalMatrix;
+  #endif
+  vDM0=dM[0]; vDM1=dM[1]; vDM2=dM[2];`);
+    sh.fragmentShader=sh.fragmentShader.replace('#include <common>',`#include <common>
+uniform sampler2D dCol,dNrm; uniform float dS,dWM,dBump,dWearK; uniform vec3 dWear; varying vec3 vDP,vDN,vDM0,vDM1,vDM2;
+vec3 dTN(vec4 t){vec2 xy=(t.rg*2.-1.)*dBump; return vec3(xy,sqrt(max(0.,1.-dot(xy,xy))));}`)
+      .replace('#include <map_fragment>',`#include <map_fragment>
+  vec3 dn0=normalize(vDN), dW=pow(abs(dn0),vec3(4.)); dW/=dW.x+dW.y+dW.z;
+  vec2 dUX=vDP.zy*dS, dUY=vDP.zx*dS, dUZ=vDP.xy*dS;                      // sides: u along z / x, v up; top: u along z
+  vec4 dc=texture2D(dCol,dUX)*dW.x+texture2D(dCol,dUY)*dW.y+texture2D(dCol,dUZ)*dW.z;
+  vec4 dnX=texture2D(dNrm,dUX), dnY=texture2D(dNrm,dUY), dnZ=texture2D(dNrm,dUZ);
+  float dA=clamp(2.-2.*dc.a,0.,1.)*dWearK, dR=mix(0.5,dnX.b*dW.x+dnY.b*dW.y+dnZ.b*dW.z,dWearK);
+  diffuseColor.rgb=mix(diffuseColor.rgb,dWear,dA)*mix(vec3(1.),dc.rgb*2.,dWearK);
+  vec3 tX=dTN(dnX), tY=dTN(dnY), tZ=dTN(dnZ);                             // whiteout blend in model space
+  tX=vec3(tX.xy+dn0.zy,abs(tX.z)*dn0.x); tY=vec3(tY.xy+dn0.zx,abs(tY.z)*dn0.y); tZ=vec3(tZ.xy+dn0.xy,abs(tZ.z)*dn0.z);
+  vec3 dNo=normalize(tX.zyx*dW.x+tY.yzx*dW.y+tZ.xyz*dW.z);`)
+      .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\n  roughnessFactor=clamp(roughnessFactor*dR*2.,0.04,1.);')
+      .replace('#include <metalnessmap_fragment>','#include <metalnessmap_fragment>\n  if(dWM>=0.)metalnessFactor=mix(metalnessFactor,dWM,dA);')
+      .replace('#include <normal_fragment_maps>',`normal=normalize(mat3(vDM0,vDM1,vDM2)*dNo);
+  #ifdef DOUBLE_SIDED
+  normal*=faceDirection;
+  #endif`);
+  };
+  mat.customProgramCacheKey=()=>'dmat'; mat.needsUpdate=true; return mat; }
+
+system('detailMats',{step:0,name:'Lift and park close-up wear (Blender baked)',status:'live',live:true,
+  settings:[['on','Lift towers, chairs, rails and boxes: Blender wear and scratches (0 off)',0,1,1],
+    ['bump','Their bumps and scratches catch the light (0 flat, 1 as baked)',0,2,0.05],
+    ['wear','Their paint chips, rust streaks and scuffs (0 clean, 1 as baked)',0,1,0.05]]
+   .map(([k,lab,mn,mx,st])=>({g:'Graphics',lab,mn,mx,st,get:()=>DMAT[k],set:v=>{DMAT[k]=v;DMAT.save();dmatSync();},def:DMAT_DEF[k]}))});
 // ---------- SKY + WEATHER: the real sun path over Sun Valley from the game clock, sky/fog/light colours, weather, snowfall, night ----------
 // Sun: NOAA-style solar position for 43.7°N 114.35°W on WX.doy (day of year), clock hours in local standard time.
 // Weather presets set how much direct sun gets through, flat light, visibility and snowfall; every number is a setting.

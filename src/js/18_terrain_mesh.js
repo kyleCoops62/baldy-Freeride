@@ -2,13 +2,15 @@
 // Blender-baked (tools/blender/make_textures.py): base snow normal (wind-packed swells + grain, one tile = 5 m) and the
 // ice-crystal sparkle mask. Loaded with texLoader below (declared later in this file, so this is a function).
 function makeSnowTextures(){
-  const nt=texLoader.load('tex/n_snow.webp'); nt.wrapS=nt.wrapT=THREE.RepeatWrapping; nt.colorSpace=THREE.NoColorSpace; nt.anisotropy=8;
+  const nt=texLoader.load('tex/n_snow.jpg'); nt.wrapS=nt.wrapT=THREE.RepeatWrapping; nt.colorSpace=THREE.NoColorSpace; nt.anisotropy=8;
   const st=texLoader.load('tex/snow_glint.webp'); st.wrapS=st.wrapT=THREE.RepeatWrapping; st.magFilter=THREE.LinearFilter; st.colorSpace=THREE.NoColorSpace;
   return {nt,st};
 }
 let snowMat=null;
 const texLoader=new THREE.TextureLoader();
-function ntex(name,rep=1){const t=texLoader.load('tex/'+name+'.webp');t.wrapS=t.wrapT=THREE.RepeatWrapping;t.colorSpace=THREE.NoColorSpace;t.anisotropy=8;t.repeat.set(rep,rep);return t;}
+// the Blender-baked map normals are JPEG with full-res colour (make_textures.py save: lossy WebP put a line on every tile seam); the rider cloth ones are still WebP
+const NJPG=new Set(['n_snow','n_cord','n_ripple','n_crust','n_rock','n_bark','n_water']);
+function ntex(name,rep=1){const t=texLoader.load('tex/'+name+(NJPG.has(name)?'.jpg':'.webp'));t.wrapS=t.wrapT=THREE.RepeatWrapping;t.colorSpace=THREE.NoColorSpace;t.anisotropy=8;t.repeat.set(rep,rep);return t;}
 const TX={cord:ntex('n_cord'),rock:ntex('n_rock'),rip:ntex('n_ripple'),crust:ntex('n_crust'),bark:ntex('n_bark'),weave:ntex('n_weave'),knit:ntex('n_knit'),nylon:ntex('n_nylon')};
 const C_POW=new THREE.Color(0xffffff), C_CRUST=new THREE.Color(0xdfe6ee), C_GROOM=new THREE.Color(0xfbfdff), C_OFF=new THREE.Color(0xe3ecf7), C_DYE=new THREE.Color(0x2f6fd6), C_SNOW=new THREE.Color(0xf6f9ff), C_SHADE=new THREE.Color(0xcfdcef), C_ROCK=new THREE.Color(0x5d5853), C_FOREST=new THREE.Color(0x56705f), C_WIND=new THREE.Color(0xe8eef7);
 const C_ROCK2=new THREE.Color(0x7a6e62), _rc=new THREE.Color();

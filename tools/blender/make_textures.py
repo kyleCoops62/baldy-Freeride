@@ -145,11 +145,15 @@ def norm01(a):
 
 
 def save(name, rgb, q=90, lossless=False, size=None, mode='RGB'):
+    """.jpg = JPEG with full-resolution colour (4:4:4): lossy WebP always halves colour resolution, and its decoder can't wrap
+    that at the image edge, so a tiling RGB map (every normal map) got a faint line along each tile seam (11-27: 1.5-2x the
+    normal step between neighbouring pixels). Greyscale and alpha planes aren't halved, so lossy WebP is fine for those."""
     a = np.clip(rgb, 0, 1)
     im = Image.fromarray((a * 255 + 0.5).astype(np.uint8), mode if a.ndim == 3 else 'L')
     if size and im.size != (size, size): im = im.resize((size, size), Image.LANCZOS)
     p = os.path.join(TEXD, name)
-    im.save(p, quality=q, method=6, lossless=lossless)
+    if name.endswith('.jpg'): im.save(p, quality=q, subsampling=0, optimize=True)
+    else: im.save(p, quality=q, method=6, lossless=lossless, exact=True)   # exact: keep RGB where alpha is 0
     print('  ->', name, im.size, os.path.getsize(p) // 1024, 'KB')
     return p
 
@@ -178,7 +182,7 @@ def t_snow(P):
         return {'h': g.add(g.mul(swell, 1.0), g.mul(scal, 0.35), g.mul(grain, 0.08))}
     h = bake(P, build, RES(512))['h']
     n = normal_map(norm01(h), 5.0, 0.05)
-    save('n_snow.webp', n, q=92); lit_preview(n, 'n_snow')
+    save('n_snow.jpg', n, q=90); lit_preview(n, 'n_snow')
 
 
 def t_glint(P):
@@ -212,7 +216,7 @@ def t_cord(P):
         return {'h': g.add(g.mul(rib, g.sub(1.0, wear)), comb, crumb)}
     h = bake(P, build, RES(512))['h']
     n = normal_map(norm01(h), 1.0, 0.011)
-    save('n_cord.webp', n, q=92); lit_preview(n, 'n_cord')
+    save('n_cord.jpg', n, q=90); lit_preview(n, 'n_cord')
 
 
 def t_ripple(P):
@@ -231,7 +235,7 @@ def t_ripple(P):
         return {'h': g.add(ridge, small, grain)}
     h = bake(P, build, RES(512))['h']
     n = normal_map(norm01(h), 11.1, 0.07)
-    save('n_ripple.webp', n, q=92); lit_preview(n, 'n_ripple')
+    save('n_ripple.jpg', n, q=90); lit_preview(n, 'n_ripple')
 
 
 def t_crust(P):
@@ -245,7 +249,7 @@ def t_crust(P):
         return {'h': g.add(g.mul(rim, 0.35), g.mul(cup, 0.6), g.mul(grain, 0.12), g.mul(g.noise(vec, w, 1.2, 3), 0.5))}
     h = bake(P, build, RES(512))['h']
     n = normal_map(norm01(h), 4.0, 0.03)
-    save('n_crust.webp', n, q=92); lit_preview(n, 'n_crust')
+    save('n_crust.jpg', n, q=90); lit_preview(n, 'n_crust')
 
 
 def _facets(n, cells, seed, tilt=1.0, stretch=1.0):
@@ -278,7 +282,7 @@ def t_rock(P):
     jb = np.clip(gb / 0.012, 0, 1) ** 0.6; js = np.clip(gs / 0.006, 0, 1) ** 0.6
     h = (big + small * 0.2) * jb + (jb - 1) * 0.03 + (js - 1) * 0.0025 + grit * 0.01
     n = normal_map(h, 1.0, 1.0)                       # facets are already in tile units: slopes of ~0.9 = 40-45 deg block faces
-    save('n_rock.webp', n, q=92); lit_preview(n, 'n_rock', albedo=np.full(n.shape, 0.45))
+    save('n_rock.jpg', n, q=90); lit_preview(n, 'n_rock', albedo=np.full(n.shape, 0.45))
 
 
 def t_bark(P):
@@ -297,7 +301,7 @@ def t_bark(P):
         return {'h': g.add(g.mul(furrow, g.add(0.65, g.mul(plates, 0.35))), g.mul(flake, 0.15))}
     h = bake(P, build, RES(512))['h']
     n = normal_map(norm01(h), 1.0, 0.05, tile_v=1.5)
-    save('n_bark.webp', n, q=92); lit_preview(n, 'n_bark', albedo=np.full(n.shape, 0.4))
+    save('n_bark.jpg', n, q=90); lit_preview(n, 'n_bark', albedo=np.full(n.shape, 0.4))
 
 
 def t_water(P):
@@ -310,7 +314,7 @@ def t_water(P):
         return {'h': g.add(a, g.mul(b, 0.35))}
     h = bake(P, build, RES(256))['h']
     n = normal_map(norm01(h), 14.3, 0.12)
-    save('n_water.webp', n, q=92); lit_preview(n, 'n_water', albedo=np.full(n.shape, 0.3))
+    save('n_water.jpg', n, q=90); lit_preview(n, 'n_water', albedo=np.full(n.shape, 0.3))
 
 
 # ------------------------------------------------------------------ needle branch cards (rendered geometry)
@@ -464,6 +468,127 @@ def t_sky(P):
     Image.fromarray((ldr[::-1] * 255).astype(np.uint8)).save(os.path.join(PREV, 'sky.png'))
 
 
+# ------------------------------------------------------------------ hard-surface details for the lift and park models
+# The lift towers, chairs, rails and boxes keep their own colours (glTF baseColorFactor); these maps add what real ones
+# show up close. Their UVs are Blender's per-part defaults (uneven, box tops have none), so the game lays these on in
+# model space, three ways at once (triplanar, 50f_detail_mats): u runs along the model (z) on its sides and top, v is up on
+# the sides, so rail and box scratches run along the feature and paint streaks run down.
+#   m_<kind>.webp  RGB = colour multiplier (0.5 = unchanged), A = 1 - wear/2 (wear: paint chipped to steel, scratched plastic)
+#   mn_<kind>.jpg  RG = tangent normal (OpenGL), B = roughness multiplier (0.5 = unchanged)
+def _rgb(g, r, gg, b):
+    c = g.n('ShaderNodeCombineColor'); c.inputs[0].default_value, c.inputs[1].default_value, c.inputs[2].default_value = r, gg, b; return c.outputs[0]
+def _mixc(g, a, b, t):
+    m = g.n('ShaderNodeMix'); m.data_type = 'RGBA'; g.set(m.inputs['Factor'], t); g.set(m.inputs[6], a); g.set(m.inputs[7], b); return m.outputs[2]
+def _grey(g, x): return g.n('ShaderNodeCombineXYZ', x, x, x).outputs[0]
+
+
+def _detail(P, kind, build, res, tile_m, amp_m):
+    """m_ is lossless WebP: lossy WebP leaves a line along the tile edge even on grey maps (it can't wrap its block filters)."""
+    o = bake(P, build, res, channels=('col', 'mask', 'rough', 'h'))
+    col = np.clip(o['col'], 0, 1); mask = np.clip(o['mask'], 0, 1); rough = np.clip(o['rough'], 0, 1)
+    n = normal_map(norm01(o['h']), tile_m, amp_m)
+    save('m_' + kind + '.webp', np.dstack([col, 1 - 0.5 * mask]), lossless=True, mode='RGBA')   # alpha >= 0.5: a browser may premultiply, which loses the colour under alpha 0
+    save('mn_' + kind + '.jpg', np.dstack([n[..., 0], n[..., 1], rough]), q=90)
+    lit_preview(n, 'm_' + kind, albedo=np.clip(col * 2 * 0.45 * (1 - mask[..., None]) + mask[..., None] * 0.55, 0, 1))
+
+
+def t_paint(P):
+    """Painted tower and rail-leg steel, 1 m tile: orange-peel enamel, grime and old rust run-off streaking down from
+    bolts and seams (v = up), and chips through to grey steel on edges people and chairs knock."""
+    def build(g):
+        u, v = g.uv(); vec, w = g.torus(u, v, 1, 1)
+        peel = g.noise(vec, w, 14.0, 4, 0.5)
+        tone = g.noise(vec, w, 0.9, 3, 0.5)
+        svec, sw = g.torus(u, v, 1, 0.07, off=(2.1, 0.4, 1.7, 0.2))                  # stretched up v: run-off streaks
+        streak = g.mul(g.smooth(0.52, 0.72, g.noise(svec, sw, 7.0, 4, 0.55)), g.smooth(0.35, 0.65, g.noise(vec, w, 1.3, 2, 0.5)))
+        grime = g.smooth(0.45, 0.8, g.noise(vec, w, 2.2, 5, 0.6))
+        cvec, cw = g.torus(u, v, 1, 1, off=(0.7, 3.1, 2.4, 1.1))
+        chipn = g.add(g.noise(cvec, cw, 2.2, 2, 0.5), g.mul(g.noise(cvec, cw, 16.0, 3, 0.6), 0.35))
+        chip = g.smooth(0.835, 0.85, chipn)                                                 # ~3 % of the surface
+        rim = g.mul(g.smooth(0.8, 0.84, chipn), g.sub(1.0, chip))                         # rust ring round each chip
+        c = _mixc(g, _grey(g, g.add(0.44, g.mul(tone, 0.12))), _rgb(g, 0.36, 0.34, 0.31), g.mul(grime, 0.75))
+        c = _mixc(g, c, _rgb(g, 0.62, 0.42, 0.26), g.mul(streak, 0.8))
+        c = _mixc(g, c, _rgb(g, 0.70, 0.38, 0.18), g.mul(rim, 0.8))
+        rough = g.add(0.48, g.mul(grime, 0.12), g.mul(streak, 0.1), g.mul(rim, 0.15), g.mul(peel, 0.04))
+        h = g.add(g.mul(peel, 0.25), g.mul(chip, -1.0), g.mul(rim, -0.2))
+        return {'col': c, 'mask': chip, 'rough': rough, 'h': h}
+    _detail(P, 'paint', build, RES(512), 1.0, 0.0012)
+
+
+def t_metal(P):
+    """Hot-dip galvanised steel (sheaves' frames, chair bars, rail tubes, box edges), 0.6 m tile: zinc spangle cells,
+    dull white oxide blooms, and fine scratches along u from chairs, skis and edges."""
+    def build(g):
+        u, v = g.uv(); vec, w = g.torus(u, v, 1, 1)
+        sp = g.voronoi(vec, w, 5.0, 'F1', out='Color'); spv = g.n('ShaderNodeSeparateColor', sp).outputs[0]
+        bloom = g.smooth(0.6, 0.85, g.noise(vec, w, 1.4, 4, 0.6))
+        svec, sw = g.torus(u, v, 0.06, 1, off=(1.1, 0.3, 2.7, 0.9))                  # long in u: scratches along u
+        scr = g.smooth(0.62, 0.72, g.noise(svec, sw, 30.0, 3, 0.5))
+        svec2, sw2 = g.torus(u, v, 0.1, 1, off=(0.4, 2.2, 0.8, 1.9))
+        scr2 = g.smooth(0.7, 0.76, g.noise(svec2, sw2, 60.0, 2, 0.5))
+        sc = g.m('MAXIMUM', scr, g.mul(scr2, 0.7))
+        c = _grey(g, g.add(0.44, g.mul(spv, 0.12), g.mul(bloom, 0.14), g.mul(sc, 0.08)))
+        rough = g.add(0.44, g.mul(spv, 0.1), g.mul(bloom, 0.22), g.mul(sc, -0.12))
+        h = g.add(g.mul(spv, 0.1), g.mul(sc, -0.6), g.mul(bloom, 0.15))
+        return {'col': c, 'mask': g.mul(sc, 0.0), 'rough': rough, 'h': h}
+    _detail(P, 'metal', build, RES(256), 0.6, 0.0004)
+
+
+def t_concrete(P):
+    """Tower footings, 2 m tile: board-formed concrete (horizontal form lines, v = up), air pores, a pale efflorescence
+    tide line and darker wet staining low down where snow melts against it."""
+    def build(g):
+        u, v = g.uv(); vec, w = g.torus(u, v, 1, 1)
+        tone = g.noise(vec, w, 1.2, 5, 0.6)
+        board = g.sub(1.0, g.smooth(0.0, 0.05, g.m('ABSOLUTE', g.sub(g.m('FRACT', g.add(g.mul(v, 14.0), g.mul(g.noise(vec, w, 0.6, 2, 0.5), 0.3))), 0.5))))
+        pore = g.sub(1.0, g.smooth(0.0, 0.25, g.voronoi(vec, w, 40.0, 'F1')))
+        pore = g.mul(pore, g.smooth(0.45, 0.6, g.noise(vec, w, 3.0, 2, 0.5)))
+        effl = g.smooth(0.6, 0.8, g.noise(vec, w, 2.0, 4, 0.6))
+        grit = g.noise(vec, w, 35.0, 5, 0.6)
+        c = _grey(g, g.add(0.4, g.mul(tone, 0.22), g.mul(effl, 0.14), g.mul(board, -0.06), g.mul(pore, -0.2), g.mul(grit, 0.06)))
+        c = _mixc(g, c, _rgb(g, 0.34, 0.32, 0.28), g.mul(g.smooth(0.5, 0.75, g.noise(vec, w, 0.8, 3, 0.5)), 0.8))
+        rough = g.add(0.5, g.mul(effl, 0.04), g.mul(pore, 0.04))
+        h = g.add(g.mul(tone, 0.3), g.mul(board, -0.25), g.mul(pore, -0.6), g.mul(grit, 0.2))
+        return {'col': c, 'mask': g.mul(u, 0.0), 'rough': rough, 'h': h}
+    _detail(P, 'concrete', build, RES(256), 2.0, 0.004)
+
+
+def t_hdpe(P):
+    """Park box tops, 1 m tile: black HDPE scored with ski-edge scratches running along the box (u = along), pale scuffs
+    where people land, and waxy shine that varies."""
+    def build(g):
+        u, v = g.uv(); vec, w = g.torus(u, v, 1, 1)
+        svec, sw = g.torus(u, v, 0.03, 1, off=(1.7, 0.2, 0.6, 2.3))                  # long in u
+        s1 = g.smooth(0.56, 0.62, g.noise(svec, sw, 45.0, 3, 0.5))
+        svec2, sw2 = g.torus(u, v, 0.06, 1, off=(0.3, 1.4, 2.0, 0.5))
+        s2 = g.smooth(0.66, 0.7, g.noise(svec2, sw2, 90.0, 2, 0.5))
+        land = g.smooth(0.45, 0.75, g.noise(vec, w, 1.0, 3, 0.5))
+        scr = g.mul(g.m('MAXIMUM', s1, g.mul(s2, 0.8)), g.add(0.4, g.mul(land, 0.6)))
+        scuff = g.mul(g.smooth(0.55, 0.8, g.noise(vec, w, 4.0, 5, 0.6)), land)
+        wax = g.noise(vec, w, 2.5, 4, 0.6)
+        c = _grey(g, g.add(0.48, g.mul(wax, 0.04)))
+        mask = g.clamp01(g.add(scr, g.mul(scuff, 0.5)))
+        rough = g.add(0.4, g.mul(wax, 0.12), g.mul(scr, 0.25), g.mul(scuff, 0.2))
+        h = g.add(g.mul(scr, -0.6), g.mul(wax, 0.1))
+        return {'col': c, 'mask': mask, 'rough': rough, 'h': h}
+    _detail(P, 'hdpe', build, RES(512), 1.0, 0.0004)
+
+
+def t_pad(P):
+    """Chair seat and back pads, 0.3 m tile: marine vinyl with a fine leather grain and faint wear along the seat."""
+    def build(g):
+        u, v = g.uv(); vec, w = g.torus(u, v, 1, 1)
+        grain = g.voronoi(vec, w, 28.0, 'DISTANCE_TO_EDGE'); gr = g.smooth(0.0, 0.08, grain)
+        tone = g.noise(vec, w, 1.0, 3, 0.5)
+        wear = g.smooth(0.55, 0.8, g.noise(vec, w, 1.8, 4, 0.6))
+        c = _grey(g, g.add(0.47, g.mul(tone, 0.05), g.mul(wear, 0.06)))
+        rough = g.add(0.46, g.mul(gr, 0.08), g.mul(wear, -0.1))
+        h = g.add(g.mul(gr, 0.5), g.mul(tone, 0.2))
+        return {'col': c, 'mask': g.mul(u, 0.0), 'rough': rough, 'h': h}
+    _detail(P, 'pad', build, RES(256), 0.3, 0.0006)
+
+
+
 # ------------------------------------------------------------------ model materials (used by bf_common for the hero models)
 def bake_maps(build, res=512, tile_m=1.0, amp_m=0.01):
     """Bake a node material in the CURRENT scene (no reset): build(g) -> {'col': colour socket, 'rough': float, 'h': float}.
@@ -513,7 +638,8 @@ def rock_local(seed=1):
 
 
 TEXTURES = {'snow': t_snow, 'glint': t_glint, 'cord': t_cord, 'ripple': t_ripple, 'crust': t_crust, 'rock': t_rock,
-            'bark': t_bark, 'water': t_water, 'needles': t_needles, 'sky': t_sky}
+            'bark': t_bark, 'water': t_water, 'needles': t_needles, 'sky': t_sky,
+            'paint': t_paint, 'metal': t_metal, 'concrete': t_concrete, 'hdpe': t_hdpe, 'pad': t_pad}
 SCALE = float(os.environ.get('RES', '1'))
 def RES(n): return int(n * SCALE)
 
