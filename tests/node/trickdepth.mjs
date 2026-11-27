@@ -2,7 +2,7 @@
 // just after the lip really goes double (two lean-overs) and lands clean, and the same cork let go at the lip stays single; style scores out of
 // 10 (clean beats sketchy, a grab helps, the same trick again is worth less) and scales points x0.7..x1.3; a pop let go just before a kicker
 // still fires at its lip; on a rail, Grab switches up and spinning onto it is a "270 on".  MAP=test node tests/node/run.mjs tests/node/trickdepth.mjs
-export default async G=>{const S=G.S,I=G.input,T=G.THREE,EV=globalThis.__EV; let ok=true; globalThis.__hold=true; const F=G.FEEL;
+export default async G=>{G.FEEL.holdRot=0; globalThis.__EV("SIM").pace=0; /* the double-cork case needs the pre-v63 spin cap */ /* v66: these check the old freeride-staples assist; tests/node/holdrot.mjs checks hold to rotate */const S=G.S,I=G.input,T=G.THREE,EV=globalThis.__EV; let ok=true; globalThis.__hold=true; const F=G.FEEL;
   const say=(good,msg)=>{if(!good)ok=false; console.log(`${good?'PASS':'FAIL'} ${msg}`);};
   const prim=v=>v==null||typeof v!=='object'; const S0={}; for(const k of Object.keys(S))if(prim(S[k]))S0[k]=S[k];
   const reset=()=>{for(const k of Object.keys(S))if(prim(S[k])&&!(k in S0))delete S[k]; Object.assign(S,S0); S.fluid=null; S.rail=null; G.CB.on=false; Object.assign(I,{lean:0,fore:0,crouch:false,grab:false}); EV('trickStyleReset()');};

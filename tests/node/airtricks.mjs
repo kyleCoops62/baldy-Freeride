@@ -4,7 +4,7 @@
 // Per trick: awarded name, crash, peak body tilt off vertical, where the head went at the peak (lateral vs back/forward, rider's takeoff frame),
 // how far the hips stray from their own smooth arc (rotation about the centre of mass, not the feet), head lead into the spin, spotting
 // (head facing the landing in the last 0.3 s), opening up (tuck, arms, grab, tilt to the snow in the last 0.12 s), and ski penetration after touchdown.
-export default async G=>{const S=G.S,I=G.input,T=G.THREE;
+export default async G=>{G.FEEL.holdRot=0; /* v66: these check the old freeride-staples assist; tests/node/holdrot.mjs checks hold to rotate */const S=G.S,I=G.input,T=G.THREE;
  const fs=await import('fs'), path=await import('path'), DUMP=process.env.DUMP;
  if(DUMP&&G.loadMixamo){ // the Blender rider, as in the game (data: URIs and relative URLs need a little help in Node)
   globalThis.ProgressEvent=globalThis.ProgressEvent||class extends Event{constructor(t,o){super(t);Object.assign(this,o);}};

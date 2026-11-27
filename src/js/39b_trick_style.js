@@ -14,17 +14,19 @@ FEEL_UI.push(['styleK','Style judging: how much style changes your points (0 off
 const trickDir=()=>S.spin>0?'Left':'Right';
 // a cork goes double when you keep holding the cork keys (spin + S or W) for the first 0.15 s of the air on a spin heading for 900 or more.
 // S.dcW ramps 0..1 while you hold, then stays: the cork's lean-over (53_air_tricks corkAngle) blends from one hump to two, so nothing jumps
-function corkDouble(){if(!S.cork||!(FEEL.dblCork>0)||S.airT>0.15)return; const tl=Math.max(0,Math.min(4,S.tLand||0.5)), proj=Math.abs(S.spin+(S.spinR||0)*tl);
+function corkDouble(){if(!S.cork||S.offK>0||!(FEEL.dblCork>0)||S.airT>0.15)return; const tl=Math.max(0,Math.min(4,S.tLand||0.5)), proj=Math.abs(S.spin+(S.spinR||0)*tl);
   const hold=Math.abs(input.lean)>0.3&&Math.abs(input.fore)>0.35&&Math.sign(input.fore)===-S.cork;
   if(hold&&proj>=2.4*Math.PI&&S.airT+tl>1.3)S.dcW=Math.max(S.dcW||0,Math.min(1,S.airT/0.15));}
 const corkN=()=>S.cork&&(S.dcW||0)>=0.6?2:1;
 // the air trick's name and base points from what you rotated (deg = spin in 180s, flips = whole flips, fl = flip angle in rad)
 function airTrick(deg,flips,fl){const dir=trickDir(), nf=['','','Double ','Triple '][Math.min(3,flips)], out=S.railOut&&deg>=180?' out':'', D=deg>=180?dir+' ':'';
+  if(S.cork&&S.offK>0&&S.offK<0.75&&deg>=180)return {rot:`${D}Off-axis ${deg}${out}`,pts:deg*1.25+200};
   if(S.cork&&deg>=180){const k=corkN(); return {rot:`${D}${k>1?'Double ':''}${S.cork>0?'Cork':'Bio'} ${deg}${out}`,pts:deg*1.4+400+(k>1?700:0),cork:true,dbl:k>1};}
   if(flips>=1&&deg>=360)return {rot:`${D}${nf}${S.flip<0?'Rodeo':'Misty'} ${deg}${out}`,pts:deg*1.3+flips*700};
   if(flips>=1)return {rot:`${nf}${S.flip>0?'Front flip':'Backflip'}`,pts:flips*700};
   if(deg>=360&&fl>Math.PI*0.35)return {rot:`${D}Cork ${deg}${out}`,pts:deg*1.3+300,cork:true};
   if(deg>=180)return {rot:`${D}${deg}${out}`,pts:deg*1.1};
+  if(flips<1&&(S.hsShift||0)>0.45)return {rot:`${(S.hsShift*57.3|0)>60?'Big ':''}Shifty`,pts:120+Math.round(S.hsShift*57.3)};
   return {rot:'',pts:0};}
 // style out of 10. d: {kind:'air'|'rail', name, air, spinErr (rad left over from a clean finish), grab, grabT, sketchy, land (0 clean .. 1 at the
 // crash limit), bal (rails: 0 centred .. 1 falling), press}. Parts are 0..1, weighted, and kept on the result so the HUD can say why

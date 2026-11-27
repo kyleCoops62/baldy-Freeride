@@ -160,7 +160,7 @@ function step(dt){
     if(K0&&u0<K0.Lt){const kr=kickRampAt(S.pos.x,S.pos.z);
       if(!kr||kr.u>=K0.Lt){const ax=kr0.ax,az=kr0.az, vh=Math.hypot(S.vel.x,S.vel.z)||1, along=(S.vel.x*ax+S.vel.z*az)/vh;
         const e=1.5, bs=((H(S.pos.x+ax*e,S.pos.z+az*e)-editH(S.pos.x+ax*e,S.pos.z+az*e)-parkH(S.pos.x+ax*e,S.pos.z+az*e))-(H(S.pos.x-ax*e,S.pos.z-az*e)-editH(S.pos.x-ax*e,S.pos.z-az*e)-parkH(S.pos.x-ax*e,S.pos.z-az*e)))/(2*e);
-        const m=(bs+Math.tan(Math.atan(2*K0.lip/K0.Lt)))*along; // slope of the lip along your line (2·lip/Lt is the transition's end slope)
+        const m=(bs+Math.tan(Math.atan(2*K0.lip/K0.Lt)))*along; S.toLat=Math.sqrt(Math.max(0,1-along*along)); /* v66: how far across the kicker you leave (a carve off the lip) */ // slope of the lip along your line (2·lip/Lt is the transition's end slope)
         const spd=S.vel.length(); S.vel.set(S.vel.x/vh,m,S.vel.z/vh).normalize().multiplyScalar(spd);
         S.pos.y=Math.max(S.pos.y,H(S.pos.x,S.pos.z))+0.02; S.toPitch=Math.atan(m); // skis leave pointing along the lip
         if(S.popQ){const v=S.vel.length()||1; n.set(0,1,0).addScaledVector(S.vel,-S.vel.y/(v*v)).normalize(); S.vel.addScaledVector(n,S.popQ); S.popImp=1; S.popQ=0; S.wind=S.popQW||S.wind; S.crouchHeld=false; takeoff('pop');}
@@ -202,8 +202,9 @@ function step(dt){
     const stepS=freeS?Math.PI:2*Math.PI, capS2=freeS?Infinity:(midS?4:2)*Math.PI, capF2=freeF?Infinity:2*Math.PI, wantS=freeS?0:midS?4*Math.PI:2*Math.PI, wantF=st&&freeF?4*Math.PI:0;
     const chS=!st?1:freeS?FEEL.chargeBig:midS?FEEL.charge7:FEEL.charge3, chF=st&&freeF?FEEL.chargeFlip:1;
     const LsM=rotCap(0)*FEEL.airOver*chS, LfM=rotCap(1)*FEEL.airOver*chF, under=(v,d,m)=>Math.abs(v+d)<m||Math.abs(v+d)<Math.abs(v);
+    if(FEEL.holdRot>0)holdRotStep(dt,Is,If); else {
     const arm=(S.airArm?1:0.15)*Math.max(0,Math.min(1,(FEEL.airAddT-S.airT)/0.15)), ds=-S.lean*arm*FEEL.airSpinRate*FEEL.airCtl*SK.spin*dt; if(Math.abs(S.airAdd+ds)<capS&&under(S.spinV,ds,LsM)){S.spinV+=ds;S.airAdd+=ds;}
-    const df=(S.cork?0:1)*S.fore*arm*Math.min(1,S.airT/0.3)*FEEL.airFlipRate*FEEL.airCtl*(0.6+0.4*SK.spin)*dt; if(Math.abs(S.airAddF+df)<capF&&under(S.flipV,df,LfM)){S.flipV+=df;S.airAddF+=df;}
+    const df=(S.cork?0:1)*S.fore*arm*Math.min(1,S.airT/0.3)*FEEL.airFlipRate*FEEL.airCtl*(0.6+0.4*SK.spin)*dt; if(Math.abs(S.airAddF+df)<capF&&under(S.flipV,df,LfM)){S.flipV+=df;S.airAddF+=df;}}
     const spinR=S.spinV/Is, flipR=S.flipV/If;
     S.spin+=spinR*dt; S.flip+=flipR*dt; S.spinR=spinR; S.flipR=flipR;
     trickStep(dt); // spin, flip and cork lean as one rotation that lands upright (53_air_tricks: rodeos/misties lean toward the lead shoulder, corks lie over mid-air)
@@ -216,7 +217,7 @@ function step(dt){
       // a real rider finishes the rotation a beat early (FEEL.spotLead), opens up and spots the landing, instead of still turning at touchdown
       const tf=tl-FEEL.spotLead;
 
-      if(tf>0.06&&tl<4){
+      if(FEEL.holdRot>0){} /* v66 hold to rotate: you finish the rotation yourself, nothing snaps it to a 360 */ else if(tf>0.06&&tl<4){
         if(Math.abs(spinR)>1.2||Math.abs(S.spin)>1){let r=rotPace(S.spin,S.spinV,I0s,S.shS||1,tf,stepS,(1-FEEL.tuckSpin)/I0s,dt,LsM,tl,capS2,wantS,!st?0:(midS||freeS)?0.5:0.3); if(!r.ok&&rotShort(S.spin,S.spinV,I0s,stepS,tl,(1-FEEL.tuckSpin)/I0s))r=rotSettle(S.spin,S.spinV,I0s,S.shS||1,stepS,dt,tf,LsM,(1-FEEL.tuckSpin)/I0s,capS2); S.shS=r.sh; S.spinV=r.L;}
         if(Math.abs(flipR)>1.2||Math.abs(S.flip)>1.2){let r=rotPace(S.flip,S.flipV,I0f,S.shF||1,tf,2*Math.PI,(1-FEEL.tuckFlip)/I0f,dt,LfM,tl,capF2,wantF,chF>1?0.5:0); if(!r.ok&&rotShort(S.flip,S.flipV,I0f,2*Math.PI,tl,(1-FEEL.tuckFlip)/I0f))r=rotSettle(S.flip,S.flipV,I0f,S.shF||1,2*Math.PI,dt,tf,LfM,(1-FEEL.tuckFlip)/I0f,capF2); S.shF=r.sh; S.flipV=r.L;} // no clean finish by pacing: settle on the nearest one you can make
       } else if(tl>0&&tf<=0.06){
@@ -228,7 +229,7 @@ function step(dt){
       if(tl>0&&tl<0.42){const nl=normalAt(S.landX,S.landZ,tmp);const fw=tmp2.copy(Zv).applyQuaternion(S.qAir);fw.addScaledVector(nl,-fw.dot(nl));
         if(fw.lengthSq()>1e-4){fw.normalize(); const hv=_spot.set(S.vel.x,S.vel.y,S.vel.z); hv.addScaledVector(nl,-hv.dot(nl)); if(hv.lengthSq()>1)fw.lerp(hv.normalize().multiplyScalar(Math.sign(fw.dot(hv))||1),0.5*FEEL.assist).normalize();
           const up=tmp3.copy(Y).applyQuaternion(S.qAir); const err=up.angleTo(nl);
-          if(err<THREE.MathUtils.degToRad(35+45*FEEL.assist)){_m4.lookAt(_o0,fw,nl); _qs.setFromRotationMatrix(_m4); _qs.multiply(_qf.setFromAxisAngle(Y,Math.PI));
+          if(err<THREE.MathUtils.degToRad(FEEL.holdRot>0?12+30*FEEL.assist:35+45*FEEL.assist)){_m4.lookAt(_o0,fw,nl); _qs.setFromRotationMatrix(_m4); _qs.multiply(_qf.setFromAxisAngle(Y,Math.PI));
             S.qAir.slerp(_qs,Math.min(1,FEEL.assist*5.5*dt*(1-tl/0.42+0.3)));}}}
     }
     S.pos.addScaledVector(S.vel,dt);

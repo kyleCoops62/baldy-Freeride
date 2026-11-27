@@ -162,7 +162,7 @@ cloth: garments react to the physics
 - saved settings: baldy.cloth
 - functions: clothState, clothShader, clothStep, aimBone, setWQ, jointPos, segClosest, grabClear, driveMix, tailInit, tailPush, tailCone, tailStep, setSkiType
 
-## 36_state_feel.js (56 lines)
+## 36_state_feel.js (61 lines)
 state
 - state/config: MASS, FEEL_DEF, FEEL_UI, FEEL, S, Y
 - functions: dragK, placeAt, respawn, flash, crash, groundQuat
@@ -173,7 +173,7 @@ state
 - saved settings: baldy.sim
 - functions: simF
 
-## 38_physics.js (243 lines)
+## 38_physics.js (244 lines)
 physics
 - functions: pickGrab, step, legsReach
 
@@ -182,11 +182,15 @@ speed check (v35b)
 - state/config: CHK
 - functions: chkStep
 
-## 39_air_landing.js (131 lines)
+## 38c_hold_rotate.js (27 lines)
+38c_hold_rotate (v66, Kyle 11-27: "make the tricks you do proportional to the length you hold the button ... don't lock onto a three or a
+- functions: holdRotReset, holdRotStep
+
+## 39_air_landing.js (132 lines)
 air and landing: predictLand, takeoff (spin/flip wind-up), land (judging, squash, powder burst), scoreAir, awardTrick
 - functions: predictLand, airPitchNow, airPitch, airFollowStep, endButter, takeoff, softCap, rotCap, rotCapTO, rotPace, rotShort, rotSettle, land, scoreAir, awardTrick
 
-## 39b_trick_style.js (45 lines)
+## 39b_trick_style.js (47 lines)
 trick depth: names, double corks, style judging, a pop that waits for the kicker (v37, audit item 9)
 - state/config: TS
 - functions: corkDouble, airTrick, trickStyle, trickStyleReset, popBuffered, railStance

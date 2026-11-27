@@ -2,7 +2,7 @@
 // Prints takeoff, landing spot past the knuckle, impact as an equivalent fall height (EFH = v_normal^2 / 2g) and how deep the drawn skis go
 // under the snow over 0.8 s after touchdown. Pass: every case lands without a crash, popped airs EFH <= 1.15 m, ski penetration <= 4 cm
 // (a landing the game scores as sideways tumbles the body, so its skis are skipped). env: KICK=S,XL POPS=lip SPINS=0,wind LATE=0.5 TRACE=1
-export default async G=>{const S=G.S,I=G.input,out=[]; G.start('park'); globalThis.__hold=true; let why=''; G.BUS.on('crash',e=>why=e.why);
+export default async G=>{G.FEEL.holdRot=0; /* v66: these check the old freeride-staples assist; tests/node/holdrot.mjs checks hold to rotate */const S=G.S,I=G.input,out=[]; G.start('park'); globalThis.__hold=true; let why=''; G.BUS.on('crash',e=>why=e.why);
  const V=new G.THREE.Vector3(); let skiM=G.rider.skis;
  const pen=()=>{let worst=-9; G.skier.updateMatrixWorld(true); for(const m of skiM){const a=m.geometry.attributes.position; const step=Math.max(1,Math.floor(a.count/120)); for(let i=0;i<a.count;i+=step){V.fromBufferAttribute(a,i).applyMatrix4(m.matrixWorld); const d=G.H(V.x,V.z)+0.02; worst=Math.max(worst,d-V.y);}} return worst;};
  const only=(process.env.KICK||'').split(',').filter(Boolean), pops=(process.env.POPS||'none,early,lip,late').split(','), spins=(process.env.SPINS||'0,wind,air').split(',');
