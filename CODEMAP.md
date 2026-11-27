@@ -418,7 +418,7 @@ loop
 - saved settings: baldy.dynres2, baldy.physlock
 - functions: dynRes, physFrame, frame
 
-## 84_replay_photo.js (80 lines)
+## 84_replay_photo.js (92 lines)
 REPLAY (Y) + PHOTO MODE (O) + crash slow-mo
-- state/config: RP, PH, RPF, RPG, GRABN
+- state/config: RP, PH, RPF, RPG, GRABN, CRR
 - functions: rpHud, rpSample, rpGhost, rpOpen, rpClose, rpFrame, phOpen, phClose, phFrame, phSave

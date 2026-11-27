@@ -11,7 +11,7 @@ Status keys: D=done P=partial T=todo. Update after each milestone; don't reread 
 - D skis: 4 types (SKIS); D v71 adjustable length (±15 cm) + flex (soft..stiff) in Character > Skis (skiTune: radius ∝ length, swing weight ~1/L^1.5, stability, grip, pop, forgiveness; tests/node/skitune.mjs)
 - D pole push (E, double-pole), revert (Q), slow time (hold F, FEEL.slowmo 0.48; v11 energy meter S.slowE drains slowLen s, refills slowRecharge s, tricks refill total/2500); carve yaw-rate filter (FEEL.carveFlow, drift 1.3) v10
 - T crashes: keep current forgiving-on-feet behavior; ragdoll only on real mistakes (Kyle 11-23)
-- D ragdoll crash (v31b/v51) + D v72 ejected skis (61b_ski_eject: bindings release on hard tumbling impacts, loose skis tumble, slide and brake; 'Yard sale!'); P skippable slow-mo replay (setting to disable)
+- D ragdoll crash (v31b/v51) + D v72 ejected skis (61b_ski_eject: bindings release on hard tumbling impacts, loose skis tumble, slide and brake; 'Yard sale!'); D v73 skippable slow-mo crash replay (84: auto after big crashes, 0.5x trackside, any key skips) (setting to disable)
 - D 2nd-order lean smoothing (FEEL.inSmooth), camera offset spring (FEEL.camLag)
 ## Tricks
 - D spins (wind-up Space+A/D, late pop), flips (fore/aft), air tuck (tap Space again in air: faster spin, instant grab; grab no longer slows spin v11; untucked grab ramps slow, must time), grabs, butters, switch takeoff naming
