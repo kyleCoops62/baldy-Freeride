@@ -71,7 +71,7 @@ ok('everyone on a chair at the top gets off as a skier (riders shown = skiers of
   for(const m of pool)m.m.visible=false; LIFT_STATS.off=LIFT_STATS.stay=0;}
 // chairs swing on their hangers (v28g): a little on the line (towers, leaving the terminal), held still by the rails in the terminal
 { let lineMax=0, railMax=0, still=0, n=0; for(let f=0;f<60*90;f++){ updateLifts(dt);
-    for(const q of riders){ if(q.gond||q.pw===undefined)continue; const de=q.arc!=null?0:Math.min(q.s,q.sd.len-q.s), a=Math.max(Math.abs(q.pw),Math.abs(q.rw));
+    for(const q of riders){ if(q.gond||q.vp<0)continue; const de=q.arc!=null?0:Math.min(q.s,q.sd.len-q.s), a=Math.max(Math.abs(q.pw),Math.abs(q.rw));
       if(q.arc!=null||de<LIFT_SWING.rail){ if(de<LIFTF.loadS+1)railMax=Math.max(railMax,a);} else if(de>60){lineMax=Math.max(lineMax,a); n++; if(a<0.002)still++;}}}
   const deg=x=>(x*180/Math.PI).toFixed(2);
   ok('chairs swing on the line, gently', lineMax>0.01&&lineMax<0.09, 'largest swing '+deg(lineMax)+' deg (want 0.6-5)');
