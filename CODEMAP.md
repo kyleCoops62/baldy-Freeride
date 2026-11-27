@@ -60,10 +60,10 @@ PHYSICS TEST MAP: a compact course built from the game's own pieces, for tuning 
 - state/config: TESTMAP, TM
 - functions: tmLane, tmIdx, tmLaneH, tmH, buildTestWorld, tmGo, tmStarts, tmSeed, tmMarkers
 
-## 16_render_setup.js (133 lines)
+## 16_render_setup.js (148 lines)
 three setup
-- state/config: QUALITY, QK, Q, SKY, SUNDIR, FISH
-- functions: loadEnv, setAA, fixDepthNormals, halfDepthAO, setupPost, setQuality, resize
+- state/config: QUALITY, QK, Q, SKY, SUNDIR, FISH, AOQ
+- functions: loadEnv, setAA, fixDepthNormals, halfDepthAO, aoOut, setupPost, setQuality, resize
 
 ## 16b_far_shadow.js (83 lines)
 far shadows (v34, audit item 7)
@@ -122,10 +122,10 @@ rocks: fractured granite boulders (shared by the mountain scatter and the F4 edi
 - state/config: ROCK_DEF, ROCKGEO
 - functions: weldGeo, rockGeo, rockAssets, rockSnow, rockModels, rockMat, rockWrite, buildRocks, updateRocks
 
-## 24_lifts.js (290 lines)
+## 24_lifts.js (295 lines)
 lifts (OpenStreetMap aerialway lines via Overture Maps)
-- state/config: STEEL, LIFTR, TERMH, LIFT_CLEAR, TERM, LIFT_SWING
-- functions: nearLiftBox, mergeColored, towerGeo, terminalGeo, chairGeo, cabinGeo, lowSki, seatedGeo, seatedGeoLo, liftSpanLow, liftTowersClear, liftRopeY, buildLifts, gltfParts, instParts, termModels, liftSeen, liftTowersCull, updateTerms, liftModels, liftSwing, liftArcPose, liftDet, liftHx, updateLifts
+- state/config: STEEL, LIFTR, TERMH, LIFT_CLEAR, LIFT_BAR, TERM, LIFT_SWING
+- functions: nearLiftBox, mergeColored, towerGeo, terminalGeo, chairGeo, cabinGeo, lowSki, seatedGeo, seatedGeoLo, liftSpanLow, liftTowersClear, liftRopeY, buildLifts, gltfParts, instParts, liftBarEase, liftBarM, termModels, liftSeen, liftTowersCull, updateTerms, liftModels, liftSwing, liftArcPose, liftDet, liftHx, updateLifts
 
 ## 25_towns.js (665 lines)
 TOWNS: Ketchum, Sun Valley Village, Hailey, Bellevue (OpenStreetMap streets + buildings, streamed with distance LOD)
@@ -352,7 +352,7 @@ editor entities: every tree and boulder the map placed, and every real lidar cli
 - state/config: SCAT, RLF_WIN, RLF_ST, RLFK
 - functions: scatKey, scatModded, treeName, treeGridMove, rockGridMove, wTreeGridMove, scatSet, scatApply, scatState, scatWorldChunk, scatWorldFree, scatFind, scatLoad, scatProxy, scatUpdate, scatPick, scatPanel, relT, reliefGrab, reliefData, relSamp, relSrc, reliefH, reliefRock, reliefSync, reliefFarSoon, reliefFar
 
-## 69b_coach.js (80 lines)
+## 69b_coach.js (81 lines)
 coach: a short key bar, a full controls list that follow your own keys, and one-time tips (v39, second pass)
 - state/config: COACH_DEF, COACH, CO, HINT_SHORT, HINT_ALL, CTL_ROWS, COACH_TIPS
 - saved settings: baldy.coach

@@ -1374,7 +1374,7 @@ function halfDepthAO(a,depthTex){
   const ds=new THREE.ShaderMaterial({uniforms:{tDepth:{value:depthTex}},depthTest:false,depthWrite:false,
     vertexShader:'varying vec2 vUv; void main(){vUv=uv; gl_Position=vec4(position.xy,0.0,1.0);}',
     fragmentShader:'uniform highp sampler2D tDepth; void main(){ ivec2 s=textureSize(tDepth,0); ivec2 p=min(ivec2(gl_FragCoord.xy)*2,s-1); gl_FragColor=vec4(texelFetch(tDepth,p,0).r,0.0,0.0,1.0);}'});
-  const rp=a.renderPass.bind(a), r0=a.render.bind(a), ss=a.setSize.bind(a);
+  const rp=a.renderPass.bind(a), r0=a.render.bind(a), ss=a.setSize.bind(a); a.__r0=r0;
   a.setSize=(w,h)=>{ss(w,h); aoDepthRT.setSize(a.gtaoRenderTarget.width,a.gtaoRenderTarget.height);};
   aoDepthRT.setSize(a.gtaoRenderTarget.width,a.gtaoRenderTarget.height);
   // normals: the denoise rebuilt a normal from 9 depth taps for each of its 16 samples (144 taps a pixel). Build each
@@ -1388,9 +1388,24 @@ function halfDepthAO(a,depthTex){
   a.render=(renderer,...rest)=>{ rp(renderer,ds,aoDepthRT);
     a.gtaoMaterial.uniforms.tDepth.value=aoDepthRT.texture; a.pdMaterial.uniforms.tDepth.value=aoDepthRT.texture;
     a.gtaoMaterial.uniforms.cameraProjectionMatrixInverse.value.copy(a.camera.projectionMatrixInverse);
-    rp(renderer,nm,aoNormRT); return r0(renderer,...rest);};
+    rp(renderer,nm,aoNormRT); return aoOut(a,renderer,...rest);};
+  // v61 forest fps: cap how far the AO taps reach on screen (a trunk a metre away spread the 1.2 m radius over hundreds of pixels,
+  // so dense forest thrashed the texture cache: 46 -> 50 fps there), and blend AO into the image in one full-res pass instead of copy + blend
+  const g=a.gtaoMaterial; g.uniforms.aoMaxPx={value:AOQ.maxPx};
+  g.fragmentShader=g.fragmentShader.replace('uniform float radius;','uniform float radius; uniform float aoMaxPx;').replace('float distanceFalloffToUse = thickness;','float distanceFalloffToUse = thickness; radiusToUse=min(radiusToUse, aoMaxPx*(-viewPos.z)*2.0/(cameraProjectionMatrix[1][1]*resolution.y));'); g.needsUpdate=true;
 }
 let aoNormRT=null;
+const AOQ={maxPx:48,fuse:1}; window.__aoq=AOQ; let aoFuse=null;
+function aoOut(a,renderer,writeBuffer,readBuffer){ const u=a.gtaoMaterial.uniforms, c=a.camera; if(!AOQ.fuse){u.aoMaxPx.value=AOQ.maxPx; return a.__r0(renderer,writeBuffer,readBuffer);}
+  u.cameraNear.value=c.near; u.cameraFar.value=c.far; u.cameraProjectionMatrix.value.copy(c.projectionMatrix); u.cameraProjectionMatrixInverse.value.copy(c.projectionMatrixInverse); u.cameraWorldMatrix.value.copy(c.matrixWorld); u.aoMaxPx.value=AOQ.maxPx; if(u.sceneBoxMin){const p=c.position,R=80; u.sceneBoxMin.value.set(p.x-R,p.y-R,p.z-R); u.sceneBoxMax.value.set(p.x+R,p.y+R,p.z+R);} /* same 80 m box as the render wrapper in setupPost */
+  a.renderPass(renderer,a.gtaoMaterial,a.gtaoRenderTarget,0xffffff,1.0);
+  a.pdMaterial.uniforms.cameraProjectionMatrixInverse.value.copy(c.projectionMatrixInverse); a.renderPass(renderer,a.pdMaterial,a.pdRenderTarget,0xffffff,1.0);
+  if(a.output!==0)return a.__r0(renderer,writeBuffer,readBuffer); /* debug outputs keep three's path */
+  aoFuse=aoFuse||new THREE.ShaderMaterial({uniforms:{tBeauty:{value:null},tAO:{value:null},intensity:{value:1}},depthTest:false,depthWrite:false,blending:THREE.NoBlending,
+    vertexShader:'varying vec2 vUv; void main(){vUv=uv; gl_Position=vec4(position.xy,0.0,1.0);}',
+    fragmentShader:'uniform sampler2D tBeauty, tAO; uniform float intensity; varying vec2 vUv; void main(){ vec4 b=texture2D(tBeauty,vUv); vec3 ao=texture2D(tAO,vUv).rgb; gl_FragColor=vec4(b.rgb*mix(vec3(1.0),ao,intensity),b.a);}'});
+  aoFuse.uniforms.tBeauty.value=readBuffer.texture; aoFuse.uniforms.tAO.value=a.pdRenderTarget.texture; aoFuse.uniforms.intensity.value=a.blendIntensity;
+  a.renderPass(renderer,aoFuse,a.renderToScreen?null:writeBuffer);}
 function setupPost(){
   if(composer){composer.dispose();composer=null;}
   if(!Q.post)return;
@@ -2583,7 +2598,7 @@ function buildLifts(){
     });
     sides[0].other=sides[1]; sides[1].other=sides[0]; L.sides=sides; L.gond=gond; // one haul-rope loop: up one side, round the bullwheel, down the other
     const spacing=gond?60:28, speed=gond?5.5:4.6, R=rng(L.n.length*31);
-    for(const sd of sides){const n=Math.floor(sd.len/spacing);for(let k=0;k<n;k++){const r={sd,s:k*spacing,speed:speed*sd.dirSign,gond,seats:[],rider:0,arc:null,player:false,reserved:false,step:null,pw:0,pv:0,rw:0,rv:0,vp:-1,inT:0,ph:(k*2.399+sd.side+L.n.length)%6.283}; /* every field up front: one object shape, so the per-frame loop stays fast */ if(!gond&&sd.up)liftFillSeats(r,R); riders.push(r);}}
+    for(const sd of sides){const n=Math.floor(sd.len/spacing);for(let k=0;k<n;k++){const r={sd,s:k*spacing,speed:speed*sd.dirSign,gond,seats:[],rider:0,bar:0,arc:null,player:false,reserved:false,step:null,pw:0,pv:0,rw:0,rv:0,vp:-1,inT:0,ph:(k*2.399+sd.side+L.n.length)%6.283}; /* every field up front: one object shape, so the per-frame loop stays fast */ if(!gond&&sd.up)liftFillSeats(r,R); riders.push(r);}}
   }
   // all towers and terminals as one mesh
   const mergeT=parts=>{let total=0; parts.forEach(g=>total+=g.attributes.position.count);
@@ -2607,6 +2622,11 @@ async function gltfParts(url){const {GLTFLoader}=await import('three/addons/load
   const out=[]; g.scene.traverse(o=>{if(o.isMesh){const geo=o.geometry.clone(); geo.applyMatrix4(o.matrixWorld); geo.userData.shared=true; let nd=o; while(nd.parent&&nd.parent.parent)nd=nd.parent; out.push({geo,mat:detailMat(o.material),node:nd.name});}}); out.nodes={}; g.scene.traverse(o=>{if(o.name)out.nodes[o.name]=o;}); return out;}
 function instParts(parts,n){return parts.map(p=>{const m=new THREE.InstancedMesh(p.geo,p.mat,Math.max(1,n)); m.castShadow=true; m.receiveShadow=true; m.frustumCulled=false; scene.add(m); return m;});}
 let _chairModel=null;
+// v61 restraint bar (Blender node chair_bar): r.bar 1 = down over the laps, 0 = raised over the backrest. Down once riders are LIFT_BAR.clear m
+// out of a terminal, up again that far before the top, always up on an empty chair; eased over LIFT_BAR.t s.
+const LIFT_BAR={clear:14,t:1.4,up:-1.8,py:-2.22,pz:-0.45}, _rmb=new THREE.Matrix4(), _rbx=new THREE.Matrix4(), _rbt=new THREE.Matrix4();
+function liftBarEase(r,de,dt){const want=(r.rider>0||r.player)&&r.arc==null&&de>LIFT_BAR.clear?1:0; if(r.bar===undefined)r.bar=want; r.bar+=Math.sign(want-r.bar)*Math.min(Math.abs(want-r.bar),Math.max(0,dt)/LIFT_BAR.t);}
+function liftBarM(b){const e=b*b*(3-2*b); _rbx.makeRotationX(LIFT_BAR.up*(1-e)); _rbt.makeTranslation(0,LIFT_BAR.py,LIFT_BAR.pz); return _rbt.multiply(_rbx).multiply(_rbx.makeTranslation(0,-LIFT_BAR.py,-LIFT_BAR.pz));}
 // Blender terminals (models/lift_terminal_drive|gondola + _lod1): full detail within TERM.near m of the camera, LOD1 beyond; the bullwheel spins
 const TERM={near:260, kinds:null, spin:0};
 async function termModels(){ const {GLTFLoader}=await import('three/addons/loaders/GLTFLoader.js'), L=new GLTFLoader();
@@ -2650,8 +2670,8 @@ async function liftModels(){ termModels().catch(e=>console.warn('terminal models
   // the sheave wheels; each lift's loop has one outboard side (liftHx), so a mirrored copy (B) is drawn where outboard is -x. Full model
   // within LIFTF.chairNear m, LOD1 beyond.
   try{const [C,C1]=await Promise.all([gltfParts('lift/lift_chair.json'),gltfParts('lift/lift_chair_lod1.json')]), n=_chairs.instanceMatrix.count;
-    const mir=P=>P.map(p=>{const g=p.geo.clone(); g.scale(-1,1,1); const ix=g.index; if(ix)for(let i=0;i<ix.count;i+=3){const t=ix.getX(i+1); ix.setX(i+1,ix.getX(i+2)); ix.setX(i+2,t);} g.userData.shared=true; return {geo:g,mat:p.mat};});
-    const mk=P=>instParts(P,n).map(m=>{m.count=0; return m;});
+    const mir=P=>P.map(p=>{const g=p.geo.clone(); g.scale(-1,1,1); const ix=g.index; if(ix)for(let i=0;i<ix.count;i+=3){const t=ix.getX(i+1); ix.setX(i+1,ix.getX(i+2)); ix.setX(i+2,t);} g.userData.shared=true; return {geo:g,mat:p.mat,node:p.node};});
+    const mk=P=>instParts(P,n).map((m,i)=>{m.count=0; m.userData.bar=P[i].node==='chair_bar'; return m;});
     _chairModel={A:{hi:mk(C),lo:mk(C1)},B:{hi:mk(mir(C)),lo:mk(mir(C1))}}; window._chairModel=_chairModel; _chairs.visible=false;}catch(e){console.warn('lift chair model not loaded',e);}
 }
 // the haul rope is one loop: a chair climbs the up side, swings round the top bullwheel (a half circle of radius gap) onto the
@@ -2711,7 +2731,7 @@ function updateLifts(dt){ camera.updateMatrixWorld(); _lpm.multiplyMatrices(came
     const d2=_rp.distanceToSquared(cp); if(dt>0&&(d2<LIFT_SWING.far2||r.player||r.arc!=null||de<LIFT_SWING.rail))liftSwing(r,sd,v/dt,de,dt); if(r.pw||r.rw){ /* past ~600 m a chair is a few pixels: its swing waits where it is */_rsq.setFromEuler(_rse.set(r.pw,0,r.rw)); _rq.multiply(_rsq);} // hang from the grip: swing about it
     _rm.compose(_rp,_rq,_rs); if(r.player)liftSeat(r,_rp,_rq);
     if(!r.player&&d2>keep2){ if(d2>far2)return; _lsp.center.copy(_rp); _lsp.radius=6+0.02*Math.sqrt(d2); if(!_lfr.intersectsSphere(_lsp))return; }
-    if(r.gond)_cabs.setMatrixAt(ig++,_rm); else {if(_chairModel){const nr=d2<cn2, set=liftHx(sd)>0?(nr?_chairModel.A.hi:_chairModel.A.lo):(nr?_chairModel.B.hi:_chairModel.B.lo), k=set.n++; for(const m of set)m.setMatrixAt(k,_rm);} _chairs.setMatrixAt(ic++,_rm); if(d2>rf2&&!r.player)return; for(const st of r.seats){const near=d2<LIFTR.near*LIFTR.near, T=near?_rtop:_rtopF, L=near?_rlow:_rlowF, k=near?ir++:irF++; _rm2.makeTranslation(st.x,0,0).premultiply(_rm); T.setMatrixAt(k,_rm2); L.setMatrixAt(k,_rm2); if(T.instanceColor&&T.userData.c?.[k]!==st.col){T.setColorAt(k,_rcol.setHex(st.col)); (T.userData.c||(T.userData.c=[]))[k]=st.col; T.instanceColor.needsUpdate=true;}}}});
+    if(r.gond)_cabs.setMatrixAt(ig++,_rm); else {if(_chairModel){const nr=d2<cn2, set=liftHx(sd)>0?(nr?_chairModel.A.hi:_chairModel.A.lo):(nr?_chairModel.B.hi:_chairModel.B.lo), k=set.n++; liftBarEase(r,de,dt); const bm=r.bar<0.999?_rmb.multiplyMatrices(_rm,liftBarM(r.bar)):_rm; for(const m of set)m.setMatrixAt(k,m.userData.bar?bm:_rm);} _chairs.setMatrixAt(ic++,_rm); if(d2>rf2&&!r.player)return; for(const st of r.seats){const near=d2<LIFTR.near*LIFTR.near, T=near?_rtop:_rtopF, L=near?_rlow:_rlowF, k=near?ir++:irF++; _rm2.makeTranslation(st.x,0,0).premultiply(_rm); T.setMatrixAt(k,_rm2); L.setMatrixAt(k,_rm2); if(T.instanceColor&&T.userData.c?.[k]!==st.col){T.setColorAt(k,_rcol.setHex(st.col)); (T.userData.c||(T.userData.c=[]))[k]=st.col; T.instanceColor.needsUpdate=true;}}}});
   if(_chairModel)for(const S of [_chairModel.A.hi,_chairModel.A.lo,_chairModel.B.hi,_chairModel.B.lo]){for(const m of S){m.count=S.n; m.visible=S.n>0; m.instanceMatrix.needsUpdate=true;}}
   _chairs.count=ic; _cabs.count=ig; _chairs.instanceMatrix.needsUpdate=_cabs.instanceMatrix.needsUpdate=true; _rtop.count=_rlow.count=ir; _rtopF.count=_rlowF.count=irF;
   for(const m of [_rtop,_rlow,_rtopF,_rlowF])m.instanceMatrix.needsUpdate=true;
@@ -6206,7 +6226,7 @@ const LSEATX=[-0.885,-0.295,0.295,0.885]; // the quad's four seats (chairGeo)
 KEYACTS.push(['Ride the lift / leave the line','KeyL'],['Skip to the top of the lift','KeyT']); kmTable();
 const _lv=new THREE.Vector3(), _ld=new THREE.Vector3(), _lw=new THREE.Vector3(), _lf=new THREE.Vector3(), _lq=new THREE.Quaternion(), _lq2=new THREE.Quaternion(), _ln=new THREE.Vector3(), _lh=new THREE.Vector3(), _lt=new THREE.Vector3(), _lu=new THREE.Vector3(0,1,0);
 const LB={ang:0,tw:0,sw:0,ar:0,pole:-1,tp:-1,wob:0,Lz:0,hx:0,ch:0,hd:0};
-const liftKey=c=>(GP.on&&gpName(c,'lift'))||kmName(KMAP[c]||c);
+const liftKey=c=>(typeof GP!=='undefined'&&GP.on&&gpName(c,'lift'))||kmName(KMAP[c]||c);
 const liftName=L=>L.n?(/(lift|chair|gondola|express|quad)/i.test(L.n)?L.n:L.n+(L.gond?' gondola':' chair')):(L.gond?'the gondola':'the chair');
 const snowY=(x,z)=>H(x,z)+fineSnow(x,z)+0.02;
 function liftSideAt(sd,s,out,dir){ s=Math.max(0,Math.min(sd.len,s)); let k=1; while(k<sd.cum.length-1&&sd.cum[k]<s)k++;
@@ -7380,7 +7400,8 @@ const HINT_ALL=[[['KeyA','KeyD'],'lean · spin'],[['KeyW','KeyS'],'fore/aft · f
   [['KeyO'],'photo'],[['KeyU'],'speedo'],[['KeyN'],'challenges'],[['KeyJ'],'jump tuner'],[['KeyK'],'hide keys'],[['Escape'],'menu']];
 const coHas=c=>document.body.classList.contains(c)===true;
 const coEsc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]);
-const coachHintHTML=()=>(CO.full?HINT_ALL:HINT_SHORT).map(([k,l])=>`<span><kbd>${coEsc(coKs(...k))}</kbd>${l}</span>`).join('');
+const coPadRow=([k])=>!(typeof GP!=='undefined'&&GP.on)||k.some(c=>gpName(c)); /* v61: with a controller, rows with no pad button (K all keys, R reset...) are left out instead of showing a keyboard key */
+const coachHintHTML=()=>(CO.full?HINT_ALL:HINT_SHORT).filter(coPadRow).map(([k,l])=>`<span><kbd>${coEsc(coKs(...k))}</kbd>${l}</span>`).join('');
 function coachHint(){const el=document.getElementById('hint'); if(el)el.innerHTML=coachHintHTML();}
 // K: show every key; K again hides the bar (80_menu_customizer calls this)
 function coachKeys(){const b=document.body; if(coHas('nohint')||!CO.full){CO.full=true; coachHint(); b.classList.remove('nohint');} else {b.classList.add('nohint'); CO.full=false; setTimeout(coachHint,600);}}

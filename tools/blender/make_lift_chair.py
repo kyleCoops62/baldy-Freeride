@@ -56,7 +56,9 @@ for x in SEATX:
     P.append(box((0.5, 0.025, 0.46), (x, PAD_Y - 0.1, 0.12), STEEL, bev=0.006, detail=True))      # seat pan
     P.append(box((0.54, 0.48, 0.08), (x, -2.24, -0.2), PAD, bev=0.03, segs=3, rot=eul(x=-0.18)))
     P.append(box((0.5, 0.44, 0.02), (x, -2.24, -0.25), STEEL, bev=0.005, rot=eul(x=-0.18), detail=True))   # backrest shell
-# ---- restraint bar, lowered: pivots at the side frames, arms over the laps, a bar across, three drops to the footrests
+# ---- restraint bar, lowered: pivots at the side frames, arms over the laps, a bar across, three drops to the footrests.
+# v61: its own node 'chair_bar' (pivot at y -2.22, z -0.45) so 24_lifts raises it on empty chairs and near the terminals
+BAR = []; _P = P; P = BAR
 for sx in (-1.2, 1.2):
     P.append(cyl(0.045, 0.06, (sx, -2.22, -0.45), STEEL, axis='x', verts=12))
     P.append(tube([(sx, -2.22, -0.45), (sx * 1.03, -2.02, -0.05), (sx * 1.03, -2.0, 0.42), (sx * 0.98, -2.03, 0.56)], 0.025, STEEL, verts=8, res=6))
@@ -67,6 +69,7 @@ for x0, x1 in ((-1.18, -0.02), (0.02, 1.18)):
     P.append(box((x1 - x0, 0.03, 0.14), ((x0 + x1) / 2, -2.86, 0.5), STEEL, bev=0.008))           # footrest
     P.append(box((x1 - x0 - 0.04, 0.012, 0.1), ((x0 + x1) / 2, -2.84, 0.5), RUB, bev=0.0, detail=True))   # rubber tread
 
-ft, lt = ship('lift_chair', {'lift_chair': P}, view=(1.0, 0.35, 1.1), lens=40, preview_target=(0.2, -1.4, 0),
+P = _P
+ft, lt = ship('lift_chair', {'lift_chair': P, 'chair_bar': BAR}, view=(1.0, 0.35, 1.1), lens=40, preview_target=(0.2, -1.4, 0),
               extra_preview=lambda full: preview('lift_chair_side', list(full.values()), view=(1.0, 0.15, -0.15), lens=40, target=(0.2, -1.4, 0), ground=False))
 print('CHAIR', ft, lt)

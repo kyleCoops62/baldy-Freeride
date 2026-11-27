@@ -16,7 +16,8 @@ const HINT_ALL=[[['KeyA','KeyD'],'lean · spin'],[['KeyW','KeyS'],'fore/aft · f
   [['KeyO'],'photo'],[['KeyU'],'speedo'],[['KeyN'],'challenges'],[['KeyJ'],'jump tuner'],[['KeyK'],'hide keys'],[['Escape'],'menu']];
 const coHas=c=>document.body.classList.contains(c)===true;
 const coEsc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]);
-const coachHintHTML=()=>(CO.full?HINT_ALL:HINT_SHORT).map(([k,l])=>`<span><kbd>${coEsc(coKs(...k))}</kbd>${l}</span>`).join('');
+const coPadRow=([k])=>!(typeof GP!=='undefined'&&GP.on)||k.some(c=>gpName(c)); /* v61: with a controller, rows with no pad button (K all keys, R reset...) are left out instead of showing a keyboard key */
+const coachHintHTML=()=>(CO.full?HINT_ALL:HINT_SHORT).filter(coPadRow).map(([k,l])=>`<span><kbd>${coEsc(coKs(...k))}</kbd>${l}</span>`).join('');
 function coachHint(){const el=document.getElementById('hint'); if(el)el.innerHTML=coachHintHTML();}
 // K: show every key; K again hides the bar (80_menu_customizer calls this)
 function coachKeys(){const b=document.body; if(coHas('nohint')||!CO.full){CO.full=true; coachHint(); b.classList.remove('nohint');} else {b.classList.add('nohint'); CO.full=false; setTimeout(coachHint,600);}}
