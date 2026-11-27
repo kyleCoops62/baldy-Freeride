@@ -47,7 +47,7 @@ function frame(now){
     if(window.__hold){} else if(CAR.in)carStep(dt); else if(LR.on){} else if(BOOT.on)bootStep(dt); else physFrame(dt);
     if(S.pos.y<S.lastY) S.vert+=S.lastY-S.pos.y; S.lastY=S.pos.y;
     if(outOfWorld(S.pos.x,S.pos.z)){flash('Out of bounds','Back to your last spot');respawn();}
-  } else dt*=0.5;
+  } else if(running)dt=0; /* v76 paused: the whole world holds still (spray, cloth, snowfall, water, chairs, people) */ else dt*=0.5;
   if(hgt&&res&&starts.summit){
     if(!running){ // idle flyover behind the menu
       const t=now/1000*0.04; const cx=starts.summit[0]+Math.cos(t)*1800, cz=starts.summit[1]+Math.sin(t)*1800;

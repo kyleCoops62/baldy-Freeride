@@ -640,7 +640,7 @@ function ttStep(J,force){ const t0=performance.now(), end=force?1e18:t0+Math.max
 
 function ttFree(t,lod){const a=lod===0?t.near:t.far; if(!a)return; for(const m of a){scene.remove(m); if(!m.geometry.userData.shared)m.geometry.dispose(); else if(m.dispose)m.dispose();} /* the window casings share the kit geometry */ if(lod===0){t.near=null; t.kw=null;} else t.far=null;}
 let ttT=0;
-function updateTowns(dt,cx,cz,force){ if(!TT.ready)return; TT.flow.value+=dt*0.12; ttT+=dt; TT.night.value=typeof SKYS!=='undefined'?1-SKYS.day:0; const now=performance.now(), t0=now; const want=[]; // night: windows and porch lamps glow from dusk
+function updateTowns(dt,cx,cz,force){ if(!TT.ready)return; TT.flow.value+=(typeof paused!=='undefined'&&paused&&running?0:dt)*0.12; /* v76: the river stops while paused */ ttT+=dt; TT.night.value=typeof SKYS!=='undefined'?1-SKYS.day:0; const now=performance.now(), t0=now; const want=[]; // night: windows and porch lamps glow from dusk
   for(const t of TT.tiles.values()){const d=Math.hypot(t.x-cx,t.z-cz)-TT.tile*0.71, lod=d<TT.near?0:d<TT.far?1:2;
     if(lod<2)t.seen=now;
     if(t.near&&!t.kitV&&KIT.parts&&!t.stale)t.stale=1; // built before the window kit arrived: rebuild with it
