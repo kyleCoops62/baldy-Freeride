@@ -323,6 +323,12 @@ crashes: a real rigid-body wipeout (v31)
 - saved settings: baldy.crash
 - functions: crashStart, crashStep, crashGetUp, crashBody
 
+## 61b_ski_eject.js (40 lines)
+61b_ski_eject (v72, roadmap "ragdoll crash + ejected skis"): in a hard, twisting wipeout your bindings let go and the skis come off and
+- state/config: EJ_DEF, EJ, SKE
+- saved settings: baldy.eject
+- functions: ejectSki, ejectStep, ejectReturn
+
 ## 62_rails.js (91 lines)
 rails and boxes: Blender models + their slide line, ridden by railStep()
 - state/config: RAIL_FILES, RAIL_NAMES, RAILM, RAILF
