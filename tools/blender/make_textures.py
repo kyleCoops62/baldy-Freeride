@@ -800,22 +800,40 @@ def _row_hash(g, row, k, o=0.0):
 
 
 def wall_logs(g):
-    """round log walls (Wood River cabins, lodges): 8 courses of ~30 cm logs a 2.4 m tile, pale chinking between, each log its own
-    honey-to-brown tone, grain and checks along it, the lower half shaded where the round falls away"""
+    """round log walls (Wood River cabins, lodges): 8 courses of ~30 cm logs a 2.4 m tile, chinking between. v68 (Kyle: logs looked
+    uniform): each log wanders up and down along its length and has its own thickness, the chinking line is uneven, tone changes along
+    each log and between logs, dark knots, end checks, and grey rain streaks run down the wall"""
     u, v = g.uv(); vec, w = g.torus(u, v, 1, 1, off=(0.3, 1.1, 2.0, 0.4))
-    row = g.m('FLOOR', g.mul(v, 8.0)); fr = g.m('FRACT', g.mul(v, 8.0)); y = g.sub(g.mul(fr, 2.0), 1.0)
+    row0 = g.m('FLOOR', g.mul(v, 8.0))
+    lvec, lw = g.torus(u, v, 1.0, 0.02, off=(1.7, 0.2, 0.9, 1.4))
+    wander = g.mul(g.sub(g.noise(lvec, g.add(lw, g.mul(row0, 3.1)), 0.9, 2, 0.5), 0.5), 0.5)          # the log's edge drifts along its length
+    fr = g.m('FRACT', g.add(g.mul(v, 8.0), wander)); row = g.m('FLOOR', g.add(g.mul(v, 8.0), wander))
+    thick = g.add(0.78, g.mul(_row_hash(g, row, 7.0), 0.22))                                            # 78-100% of the course
+    y = g.m('DIVIDE', g.sub(g.mul(fr, 2.0), 1.0), thick)
     rnd = g.m('SQRT', g.m('MAXIMUM', g.sub(1.0, g.mul(y, y)), 0.0))
-    chink = g.sub(1.0, g.mul(g.smooth(0.05, 0.13, fr), g.smooth(0.05, 0.13, g.sub(1.0, fr))))
-    tone = _row_hash(g, row, 0.0); gvec, gw = g.torus(u, v, 0.06, 1.0, off=(0.4, 2.0, 1.2, 0.8))
+    cw = g.add(0.03, g.mul(g.noise(lvec, g.add(lw, g.mul(row, 1.7)), 1.5, 1, 0.5), 0.12))              # uneven chinking
+    def ss(x):   # smoothstep from cw to cw+0.06 (edges are sockets here)
+        t_ = g.clamp01(g.m('DIVIDE', g.sub(x, cw), 0.06)); return g.mul(g.mul(t_, t_), g.sub(3.0, g.mul(t_, 2.0)))
+    chink = g.sub(1.0, g.mul(ss(fr), ss(g.sub(1.0, fr))))
+    tone = _row_hash(g, row, 0.0); along = g.noise(lvec, g.add(lw, g.mul(row, 5.3)), 3.0, 3, 0.55)
+    gvec, gw = g.torus(u, v, 0.06, 1.0, off=(0.4, 2.0, 1.2, 0.8))
     grain = g.noise(gvec, gw, 60.0, 5, 0.6, dist=0.4); check = g.smooth(0.78, 0.83, g.noise(gvec, gw, 14.0, 3, 0.5))
+    kvec, kw = g.torus(u, v, 1.0, 0.25, off=(2.2, 0.7, 0.1, 1.9))
+    knot = g.mul(g.sub(1.0, g.smooth(0.0, 0.12, g.voronoi(kvec, kw, 4.0, 'F1'))), g.smooth(0.45, 0.6, g.noise(kvec, kw, 2.0, 1, 0.5)))
+    svec, sw = g.torus(u, v, 1.0, 0.04, off=(0.6, 1.3, 2.4, 0.2))
+    streak = g.mul(g.smooth(0.55, 0.8, g.noise(svec, sw, 9.0, 3, 0.6)), 0.5)                            # rain streaks, vertical
     weather = g.smooth(0.4, 0.8, g.noise(vec, w, 2.0, 3, 0.5))
-    t = g.clamp01(g.add(g.mul(tone, 0.6), g.mul(grain, 0.35), g.mul(check, -0.3)))
-    c = _mixc(g, _rgb(g, 0.30, 0.17, 0.08), _rgb(g, 0.62, 0.42, 0.24), t)
-    c = _mixc(g, c, _rgb(g, 0.50, 0.46, 0.40), g.mul(weather, 0.3))
-    c = g.n('ShaderNodeVectorMath', c, _grey(g, g.add(0.45, g.mul(rnd, 0.55))), operation='MULTIPLY').outputs[0]
-    c = _mixc(g, c, _rgb(g, 0.72, 0.70, 0.64), chink)
+    t = g.clamp01(g.add(g.mul(tone, 0.9), g.mul(along, 0.45), g.mul(grain, 0.25), g.mul(check, -0.3), -0.3))
+    c = _mixc(g, _rgb(g, 0.26, 0.15, 0.07), _rgb(g, 0.66, 0.46, 0.27), t)
+    c = _mixc(g, c, _rgb(g, 0.48, 0.45, 0.40), g.clamp01(g.add(g.mul(weather, 0.3), streak)))
+    h2 = _row_hash(g, row, 11.0)
+    c = _mixc(g, c, _rgb(g, 0.55, 0.50, 0.43), g.mul(g.smooth(0.6, 0.85, h2), 0.55))     # a few logs silvered by sun and weather
+    c = _mixc(g, c, _rgb(g, 0.72, 0.50, 0.28), g.mul(g.smooth(0.4, 0.15, h2), 0.4))      # a few fresher honey ones
+    c = _mixc(g, c, _rgb(g, 0.12, 0.07, 0.04), g.mul(knot, 0.8))
+    c = g.n('ShaderNodeVectorMath', c, _grey(g, g.add(0.42, g.mul(rnd, 0.58))), operation='MULTIPLY').outputs[0]
+    c = _mixc(g, c, _rgb(g, 0.70, 0.67, 0.60), chink)
     return {'col': c, 'rough': g.add(0.72, g.mul(grain, 0.12), g.mul(chink, 0.1)),
-            'h': g.add(g.mul(rnd, g.mul(g.sub(1.0, chink), 1.0)), g.mul(chink, 0.12), g.mul(grain, 0.05), g.mul(check, -0.08))}
+            'h': g.add(g.mul(rnd, g.mul(g.sub(1.0, chink), g.mul(thick, 1.1))), g.mul(chink, 0.1), g.mul(grain, 0.05), g.mul(check, -0.08), g.mul(knot, -0.06))}
 
 
 def wall_batten(g):
