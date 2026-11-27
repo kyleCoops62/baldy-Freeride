@@ -9,14 +9,14 @@ export default async G=>{const S=G.S,I=G.input; G.start('park'); globalThis.__ho
  const prim=v=>v==null||typeof v!=='object'; const S0={}; for(const kk of Object.keys(S))if(prim(S[kk]))S0[kk]=S[kk];
  function ride(plan,ang=0){ for(const k2 of Object.keys(S))if(prim(S[k2])&&!(k2 in S0))delete S[k2]; Object.assign(S,S0); S.fluid=null; S.hs=null; const u0=-30;
   S.pos.set(k.x+sx*u0,0,k.z+cz*u0); S.pos.y=G.H(S.pos.x,S.pos.z); S.psi=k.rot; if(ang){const c=Math.cos(ang),sn=Math.sin(ang), vx=sx*c+cz*sn, vz=cz*c-sx*sn, lx=k.x+sx*K.Lt, lz=k.z+cz*K.Lt; S.vel.set(vx*18,0,vz*18); S.pos.set(lx-vx*24,0,lz-vz*24); S.pos.y=G.H(S.pos.x,S.pos.z); S.psi=Math.atan2(vx,vz);} S.ground=true; S.crashed=0; S.spin=0; why=''; lastTrick='';
-  let toU=null,air=0,land=false; const dt=1/240, rates=[];
+  let toU=null,air=0,land=false; const dt=1/240, rates=[]; let tilt=0;
   for(let i=0;i<240*10;i++){const u=(S.pos.x-k.x)*sx+(S.pos.z-k.z)*cz, r=u-K.Lt; const t=toU==null?null:air;
     const inp=plan(r,t); if(inp.carve&&toU==null&&r>-1.5){S.carveEng=1; S.carveEdge=inp.carve;} I.crouch=toU==null&&r>-6&&r<-0.3; I.lean=inp.lean||0; I.fore=inp.fore||0;
     const g0=S.ground; G.step(dt); G.upd(dt);
     if(g0&&!S.ground&&toU==null&&u>-3)toU=u;
-    if(!S.ground&&toU!=null){air+=dt; rates.push([air,S.spinR||0]);}
+    if(!S.ground&&toU!=null){air+=dt; rates.push([air,S.spinR||0]); tilt=Math.max(tilt,Math.abs(globalThis.__EV('corkAngle()')));}
     if(!g0&&S.ground&&toU!=null&&air>0.2){land=true; break;}}
-  return {deg:Math.abs(S.spin)*57.3, fl:Math.abs(S.flip)*57.3, air, crash:S.crashed>0?(why||'crash'):'', land, rates, trick:lastTrick, shift:(S.hsShift||0)*57.3};}
+  return {deg:Math.abs(S.spin)*57.3, fl:Math.abs(S.flip)*57.3, air, crash:S.crashed>0?(why||'crash'):'', land, rates, trick:lastTrick, shift:(S.hsShift||0)*57.3, tilt:tilt*57.3, offK:S.offK||0};}
  let ok=true; const say=(p,m)=>{if(!p)ok=false; console.log((p?'ok   ':'FAIL ')+m);};
  // 1: proportional
  const holds=[0.2,0.4,0.6,0.8,1.0,1.2,1.4,1.6], degs=[];
@@ -34,6 +34,6 @@ export default async G=>{const S=G.S,I=G.input; G.start('park'); globalThis.__ho
  // 5: flips
  {const a=ride((r,t)=>({fore:t!=null&&t<0.3?-1:0})), b=ride((r,t)=>({fore:t!=null&&t<0.7?-1:0})); say(b.fl>a.fl+60,`flip hold 0.3 s -> ${a.fl.toFixed(0)}°, 0.7 s -> ${b.fl.toFixed(0)}°`);}
  // 6: carved takeoff -> off-axis spin (Kyle: "keep your lateral momentum ... steezy cork threes ... a little off axis")
- {let best=null; for(let h=0.5;h<=1.1;h+=0.025){const R=ride((r,t)=>({lean:(r>-6&&(t==null||t<h))?-1:0,carve:0.7}),0.3); if(process.env.VERBOSE)console.log('   carve h',h.toFixed(2),R.deg.toFixed(0),R.trick,R.crash,R.air.toFixed(2)); if(!R.crash&&R.land&&/Off-axis/.test(R.trick)){best=[h,R];break;}}
-  say(!!best,best?`carved takeoff: hold ${best[0].toFixed(2)} s lands "${best[1].trick}"`:'carved takeoff: no off-axis spin landed');}
+ {let best=null; for(let h=0.5;h<=1.1;h+=0.025){const R=ride((r,t)=>({lean:(r>-6&&(t==null||t<h))?-1:0,carve:0.7}),0.2); if(process.env.VERBOSE)console.log('   carve h',h.toFixed(2),R.deg.toFixed(0),R.trick,R.crash,R.air.toFixed(2)); if(!R.crash&&R.land&&/Off-axis/.test(R.trick)){best=[h,R];break;}}
+  say(!!best,best?`carved takeoff: hold ${best[0].toFixed(2)} s lands "${best[1].trick}", axis tipped up to ${best[1].tilt.toFixed(0)}° (off-axis share ${best[1].offK.toFixed(2)})`:'carved takeoff: no off-axis spin landed');}
  console.log(ok?'PASS hold to rotate':'FAIL hold to rotate'); return ok;};
