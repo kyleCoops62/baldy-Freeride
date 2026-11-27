@@ -218,7 +218,13 @@ async function liftModels(){ termModels().catch(e=>console.warn('terminal models
       mt[0].push(m4.clone()); S.makeTranslation(0,-b0,0).premultiply(new THREE.Matrix4().makeScale(1,sy,1)).premultiply(new THREE.Matrix4().makeTranslation(0,b0,0)); mt[1].push(m4.clone().multiply(S));
       mt[2].push(m4.clone().multiply(new THREE.Matrix4().makeTranslation(0,dy,0)));});
     if(window._chairTwProc)_chairTwProc.visible=false; window._twIms={hi:mk(T),lo:mk(T1),mt}; liftTowersCull();}catch(e){console.warn('lift tower model not loaded',e);}
-  try{const C=await gltfParts('lift/lift_chair.json'); _chairModel=instParts(C,_chairs.instanceMatrix.count); _chairs.visible=false;}catch(e){console.warn('lift chair model not loaded',e);}
+  // Blender chair (v45): the hanger leaves the grip on the chair's +x side, which must be the side away from the tower (outboard) to clear
+  // the sheave wheels; each lift's loop has one outboard side (liftHx), so a mirrored copy (B) is drawn where outboard is -x. Full model
+  // within LIFTF.chairNear m, LOD1 beyond.
+  try{const [C,C1]=await Promise.all([gltfParts('lift/lift_chair.json'),gltfParts('lift/lift_chair_lod1.json')]), n=_chairs.instanceMatrix.count;
+    const mir=P=>P.map(p=>{const g=p.geo.clone(); g.scale(-1,1,1); const ix=g.index; if(ix)for(let i=0;i<ix.count;i+=3){const t=ix.getX(i+1); ix.setX(i+1,ix.getX(i+2)); ix.setX(i+2,t);} g.userData.shared=true; return {geo:g,mat:p.mat};});
+    const mk=P=>instParts(P,n).map(m=>{m.count=0; return m;});
+    _chairModel={A:{hi:mk(C),lo:mk(C1)},B:{hi:mk(mir(C)),lo:mk(mir(C1))}}; window._chairModel=_chairModel; _chairs.visible=false;}catch(e){console.warn('lift chair model not loaded',e);}
 }
 // the haul rope is one loop: a chair climbs the up side, swings round the top bullwheel (a half circle of radius gap) onto the
 // down side, and round the bottom one back again. The rope runs level through each station at seat height (graded pads, 13_height PAD), so chairDip (59_lift_ride) is only a safety net (measured < 5 cm).
@@ -251,12 +257,19 @@ function liftArcPose(r,out){ // position on the half circle round a bullwheel; r
 // spot in, slowing over the 14 m before it like a real detachable station. liftEta in 59_lift_ride integrates the same curve.
 function liftDet(gond,de){ const LS=LIFTF.loadS; return gond?0.15+0.85*THREE.MathUtils.smoothstep(de,LS,LS+14):0.3+0.7*THREE.MathUtils.smoothstep(de,4,22);}
 const liftDetEnd=gond=>gond?LIFTF.loadS+14:22;
+// which way is outboard (away from the other rope) in a chair's own frame on this side: +1 = +x. Same for both sides of a loop
+// (the chair turns round with the direction of travel), cached on the side.
+function liftHx(sd){ if(sd.hx)return sd.hx; const O=sd.other; if(!O||sd.pts.length<2||!O.pts.length)return sd.hx=1;
+  const k=Math.floor(sd.pts.length/2), A=sd.pts[Math.max(0,k-1)], B=sd.pts[k]; let best=Infinity, Q=O.pts[0]; for(const p of O.pts){const d=(p.x-B.x)**2+(p.z-B.z)**2; if(d<best){best=d; Q=p;}}
+  const f=Math.sign(sd.dirSign||1), fx=(B.x-A.x)*f, fz=(B.z-A.z)*f, ox=B.x-Q.x, oz=B.z-Q.z; // chair local +x is (fz,0,-fx) in the world
+  return sd.hx=(ox*fz-oz*fx)>=0?1:-1;}
 function updateLifts(dt){ camera.updateMatrixWorld(); _lpm.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse); _lfr.setFromProjectionMatrix(_lpm); updateTerms(dt);
   let ic=0,ig=0,ir=0,irF=0; const spK=LIFTF.speed, LS=LIFTF.loadS; LIFT_SWING.t+=dt;
   // v30 draw only what can be seen: a chair is kept when it is inside the view (with a margin for the camera moving after this) and within LIFTF.drawFar,
   // or close enough to throw a shadow into view; seated riders past LIFTF.riderFar (under a pixel) are left out. Instanced meshes are never culled by three,
   // so every chair on the map used to be drawn twice (scene + shadow) wherever you were: ~3M triangles a frame.
-  const cp=camera.position, keep2=(Q.shadowR+25)**2, far2=LIFTF.drawFar**2, rf2=LIFTF.riderFar**2;
+  const cp=camera.position, keep2=(Q.shadowR+25)**2, far2=LIFTF.drawFar**2, rf2=LIFTF.riderFar**2, cn2=LIFTF.chairNear**2;
+  if(_chairModel)for(const S of [_chairModel.A.hi,_chairModel.A.lo,_chairModel.B.hi,_chairModel.B.lo])S.n=0;
   riders.forEach(r=>{let sd=r.sd; const de=r.arc!=null?0:Math.min(r.s,sd.len-r.s), det=liftDet(r.gond,de); // detachable grips slow the chair to walking pace at the terminals
     const v=Math.abs(r.speed)*spK*det*dt;
     if(r.arc!=null){ r.arc+=v; const L=liftArcPose(r,_rp); if(r.arc>=L){const over=r.arc-L, top=r.s>0, to=sd.other; r.arc=null; r.sd=sd=to; r.speed=-r.speed; r.s=top?to.len-over:over; if(!top)liftChairUp(r);}}
@@ -270,8 +283,8 @@ function updateLifts(dt){ camera.updateMatrixWorld(); _lpm.multiplyMatrices(came
     const d2=_rp.distanceToSquared(cp); if(dt>0&&(d2<LIFT_SWING.far2||r.player||r.arc!=null||de<LIFT_SWING.rail))liftSwing(r,sd,v/dt,de,dt); if(r.pw||r.rw){ /* past ~600 m a chair is a few pixels: its swing waits where it is */_rsq.setFromEuler(_rse.set(r.pw,0,r.rw)); _rq.multiply(_rsq);} // hang from the grip: swing about it
     _rm.compose(_rp,_rq,_rs); if(r.player)liftSeat(r,_rp,_rq);
     if(!r.player&&d2>keep2){ if(d2>far2)return; _lsp.center.copy(_rp); _lsp.radius=6+0.02*Math.sqrt(d2); if(!_lfr.intersectsSphere(_lsp))return; }
-    if(r.gond)_cabs.setMatrixAt(ig++,_rm); else {if(_chairModel)for(const m of _chairModel)m.setMatrixAt(ic,_rm); _chairs.setMatrixAt(ic++,_rm); if(d2>rf2&&!r.player)return; for(const st of r.seats){const near=d2<LIFTR.near*LIFTR.near, T=near?_rtop:_rtopF, L=near?_rlow:_rlowF, k=near?ir++:irF++; _rm2.makeTranslation(st.x,0,0).premultiply(_rm); T.setMatrixAt(k,_rm2); L.setMatrixAt(k,_rm2); if(T.instanceColor&&T.userData.c?.[k]!==st.col){T.setColorAt(k,_rcol.setHex(st.col)); (T.userData.c||(T.userData.c=[]))[k]=st.col; T.instanceColor.needsUpdate=true;}}}});
-  if(_chairModel)for(const m of _chairModel){m.count=ic; m.instanceMatrix.needsUpdate=true;}
+    if(r.gond)_cabs.setMatrixAt(ig++,_rm); else {if(_chairModel){const nr=d2<cn2, set=liftHx(sd)>0?(nr?_chairModel.A.hi:_chairModel.A.lo):(nr?_chairModel.B.hi:_chairModel.B.lo), k=set.n++; for(const m of set)m.setMatrixAt(k,_rm);} _chairs.setMatrixAt(ic++,_rm); if(d2>rf2&&!r.player)return; for(const st of r.seats){const near=d2<LIFTR.near*LIFTR.near, T=near?_rtop:_rtopF, L=near?_rlow:_rlowF, k=near?ir++:irF++; _rm2.makeTranslation(st.x,0,0).premultiply(_rm); T.setMatrixAt(k,_rm2); L.setMatrixAt(k,_rm2); if(T.instanceColor&&T.userData.c?.[k]!==st.col){T.setColorAt(k,_rcol.setHex(st.col)); (T.userData.c||(T.userData.c=[]))[k]=st.col; T.instanceColor.needsUpdate=true;}}}});
+  if(_chairModel)for(const S of [_chairModel.A.hi,_chairModel.A.lo,_chairModel.B.hi,_chairModel.B.lo]){for(const m of S){m.count=S.n; m.visible=S.n>0; m.instanceMatrix.needsUpdate=true;}}
   _chairs.count=ic; _cabs.count=ig; _chairs.instanceMatrix.needsUpdate=_cabs.instanceMatrix.needsUpdate=true; _rtop.count=_rlow.count=ir; _rtopF.count=_rlowF.count=irF;
   for(const m of [_rtop,_rlow,_rtopF,_rlowF])m.instanceMatrix.needsUpdate=true;
 }

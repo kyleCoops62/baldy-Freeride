@@ -19,7 +19,7 @@ function rpSample(back,out){const n=REPLAY.count||0; const f=Math.min(n-1.001,Ma
 // the chair or gondola cabin you rode, drawn at its recorded place (the live one has moved on since)
 const RPG={chair:null,cab:null};
 function rpGhost(s){ const want=s&&s.seat?(s.seat<0?'cab':'chair'):null;
-  if(want&&!RPG[want]){const g=new THREE.Group(), parts=want==='cab'?[_cabs]:(_chairModel||[_chairs]); for(const m of parts){const o=new THREE.Mesh(m.geometry,m.material); o.castShadow=true; g.add(o);} scene.add(g); RPG[want]=g;}
+  if(want&&!RPG[want]){const g=new THREE.Group(), parts=want==='cab'?[_cabs]:(_chairModel?_chairModel.A.hi:[_chairs]); for(const m of parts){const o=new THREE.Mesh(m.geometry,m.material); o.castShadow=true; g.add(o);} scene.add(g); RPG[want]=g;}
   for(const k of ['chair','cab'])if(RPG[k])RPG[k].visible=k===want;
   if(want){RPG[want].position.copy(s.cpos); RPG[want].quaternion.copy(s.cq);}}
 const _rps={pos:new THREE.Vector3(),q:new THREE.Quaternion()}, _rps2={pos:new THREE.Vector3(),q:new THREE.Quaternion()};
