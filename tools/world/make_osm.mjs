@@ -23,6 +23,11 @@ for (const e of E) { const t = e.tags || {}, g = e.geometry; if (!g || g.length 
   else if (t['piste:type'] === 'downhill') out.pistes.push({ n: t.name || '', d: t['piste:difficulty'] || '', p: P(g) });
   else if (t.landuse === 'winter_sports' && g.length > 3) out.areas.push({ n: t.name || '', p: P(g.slice(0, -1)) });
 }
+// v52: the big dump has only 71 waterways (Overpass cut it short: no Warm Springs Creek, 100 m of Trail Creek). A waterway-only query
+// (worlddata/osm/ww/waterways.json, same bbox) replaces them when it is there
+{ const ww = process.env.HOME + '/Baldy-Freeride/worlddata/osm/ww/waterways.json';
+  if (fs.existsSync(ww)) { const W = JSON.parse(fs.readFileSync(ww)).elements.filter(e => e.geometry && e.geometry.length > 1 && /^(river|stream)$/.test((e.tags || {}).waterway));
+    if (W.length > out.rivers.length) { out.rivers = W.map(e => ({ w: e.tags.waterway === 'river' ? 16 : 3, n: e.tags.name || '', p: P(e.geometry) })); console.log('rivers from waterways.json:', out.rivers.length); } } }
 fs.writeFileSync('world/osm.json', JSON.stringify(out));
 console.log(Object.fromEntries(Object.entries(out).map(([k, v]) => [k, v.length])), (fs.statSync('world/osm.json').size / 1e6).toFixed(2) + ' MB');
 console.log(out.lifts.map(l => l.n + ':' + l.c).join(', ')); console.log(out.areas.map(a => a.n).join(', '));
