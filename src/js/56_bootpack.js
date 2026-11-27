@@ -26,7 +26,7 @@ function bootToggle(){ if(CAR.in||S.crashed)return;
   if(!BOOT.on){ if(!S.ground){flash('Land first','',800);return;} BOOT.on=true; S.vel.set(0,0,0); bootGear(true);
     flash('Skis off','W walk · Shift hike faster · A/D turn · B to click back in',2000); BUS.emit('boot',{on:true});}
   else { BOOT.on=false; bootGear(false); S.vel.set(0,0,0); flash('Clicked in','',900); BUS.emit('boot',{on:false});}}
-function bootStep(dt){const k=keys, fw=(k.has('KeyW')||k.has('ArrowUp')?1:0)-(k.has('KeyS')||k.has('ArrowDown')?0.6:0), tr=(k.has('KeyD')||k.has('ArrowRight')?1:0)-(k.has('KeyA')||k.has('ArrowLeft')?1:0);
+function bootStep(dt){const k=keys, fw=((k.has('KeyW')||k.has('ArrowUp')?1:0)-(k.has('KeyS')||k.has('ArrowDown')?0.6:0))||(GP.on?(GP.ly<0?-GP.ly:-GP.ly*0.6):0), tr=((k.has('KeyD')||k.has('ArrowRight')?1:0)-(k.has('KeyA')||k.has('ArrowLeft')?1:0))||(GP.on?GP.lx:0); // controller: left stick walks (09b)
   S.psi-=tr*BOOTF.turn*dt; const f=[Math.sin(S.psi),Math.cos(S.psi)];
   // steeper uphill and deeper snow both slow you down, like a real bootpack
   const grade=(H(S.pos.x+f[0]*1.5,S.pos.z+f[1]*1.5)-H(S.pos.x,S.pos.z))/1.5*Math.sign(fw||1), pd=POW(S.pos.x,S.pos.z);

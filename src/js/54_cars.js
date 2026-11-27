@@ -72,7 +72,7 @@ function carEnter(){if(!CAR.obj||CAR.in)return; CAR.in=true; CAR.camInit=false; 
 function carLeave(place=true){if(!CAR.in)return; CAR.in=false; skier.visible=true; CAR.v=0;
   if(place){const s=Math.sin(CAR.yaw),c=Math.cos(CAR.yaw); CAR.exiting=true; placeAt(CAR.x-c*2.6,CAR.z+s*2.6); CAR.exiting=false; S.psi=CAR.yaw; camInit=false;}
   BUS.emit('car-out',{});}
-function carStep(dt){const k=keys, f=(k.has('KeyW')||k.has('ArrowUp')?1:0), b=(k.has('KeyS')||k.has('ArrowDown')?1:0), st=(k.has('KeyD')||k.has('ArrowRight')?1:0)-(k.has('KeyA')||k.has('ArrowLeft')?1:0), hb=k.has('Space');
+function carStep(dt){const k=keys, g=GP.on, f=Math.max(k.has('KeyW')||k.has('ArrowUp')?1:0,g?GP.rt:0), b=Math.max(k.has('KeyS')||k.has('ArrowDown')?1:0,g?GP.lt:0), st=((k.has('KeyD')||k.has('ArrowRight')?1:0)-(k.has('KeyA')||k.has('ArrowLeft')?1:0))||(g?GP.lx:0), hb=k.has('Space'); // controller: RT gas, LT brake, left stick steers (09b)
   // throttle, brake then reverse, rolling drag, and the slope pulling you downhill
   if(f)CAR.v+=CARF.accel*dt*(1-Math.max(0,CAR.v)/CARF.top); if(b){if(CAR.v>0.5)CAR.v-=CARF.brake*dt; else CAR.v-=CARF.accel*0.5*dt*(1+CAR.v/8);}
   CAR.v-=CAR.v*(0.06+(hb?1.2:0))*dt; if(!f&&!b&&Math.abs(CAR.v)<0.3)CAR.v*=0.9;

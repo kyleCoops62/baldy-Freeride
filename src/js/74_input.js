@@ -34,18 +34,14 @@ function readInput(){
   let lean=(keys.has('KeyD')||keys.has('ArrowRight')?1:0)-(keys.has('KeyA')||keys.has('ArrowLeft')?1:0);
   let fore=(keys.has('KeyW')||keys.has('ArrowUp')?1:0)-(keys.has('KeyS')||keys.has('ArrowDown')?1:0);
   let crouch=keys.has('Space'); let analog=false;
-  const gp=navigator.getGamepads?[...navigator.getGamepads()].find(p=>p):null;
-  if(gp){const ax=gp.axes[0]||0,ay=gp.axes[1]||0;
-    if(Math.abs(ax)>0.12){lean=ax;analog=true;} if(Math.abs(ay)>0.12){fore=-ay;analog=true;}
-    if(gp.buttons[0]?.pressed||gp.buttons[7]?.pressed)crouch=true;
-    if(gp.buttons[3]?.pressed&&!readInput.y){cycleCam();} readInput.y=gp.buttons[3]?.pressed;}
+  if(GP.on){ if(GP.lx){lean=GP.lx;analog=true;} if(GP.ly){fore=-GP.ly;analog=true;} } // 09b_gamepad: buttons arrive as their actions' keys
   if(touch.active){lean=touch.lean;fore=touch.fore;analog=true;}
   if(touch.crouch)crouch=true;
-  let grab=keys.has('ShiftLeft')||keys.has('ShiftRight')||keys.has('KeyK')||touch.grab||!!(gp&&(gp.buttons[2]?.pressed||gp.buttons[5]?.pressed));
-  input.pole=keys.has('KeyE')||touch.pole||!!(gp&&gp.buttons[1]?.pressed);
-  input.revert=keys.has('KeyQ')||!!(gp&&gp.buttons[4]?.pressed);
-  input.slow=keys.has('KeyF')||!!(gp&&gp.buttons[6]?.pressed);
-  input.check=keys.has('KeyX')||!!(gp&&gp.buttons[10]?.pressed); // speed check (38b_speed_check)
+  let grab=keys.has('ShiftLeft')||keys.has('ShiftRight')||keys.has('KeyK')||touch.grab;
+  input.pole=keys.has('KeyE')||touch.pole;
+  input.revert=keys.has('KeyQ');
+  input.slow=keys.has('KeyF');
+  input.check=keys.has('KeyX'); // speed check (38b_speed_check)
   input.lean=lean;input.fore=fore;input.crouch=crouch;input.analog=analog;input.grab=grab;
 }
 
