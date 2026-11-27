@@ -7,8 +7,8 @@
 // a multiple of 360 and T ends exactly upright (the old step-by-step spin x flip ended tilted: rodeos and misties landed 60° sideways).
 // Body: shoulders and head lead the spin, knees come up, the hands wrap or grab the shins in a flip tuck, the head finds the landing in the last
 // half second and the body opens up (legs reach, arms out, grab let go). The drawn body turns about its middle, not about the feet (airPivot).
-const TRK_DEF={offAxis:35,corkSide:60,corkOpen:0.85,pivot:1,pivotH:0.9,tuck:1,headLead:1,shLead:1,armWrap:1,flipArms:1,spot:1,open:1,coil:1,throwT:0.2,grabRelease:0.16,spring:14,shape:1,freeArm:1,dcFlow:0.45,railUnwind:0.22,railCatch:0.1};
-const TRK=sysStore('baldy.airtricks',TRK_DEF); const trkSync=()=>{if(typeof POSE_FREEARM!=='undefined')POSE_FREEARM=TRK.freeArm;}; trkSync();
+const TRK_DEF={offAxis:35,corkSide:60,corkOpen:0.85,pivot:1,pivotH:0.9,tuck:1,headLead:1,shLead:1,armWrap:1,flipArms:1,spot:1,open:1,coil:1,throwT:0.2,grabRelease:0.16,spring:14,shape:1,freeArm:1,grabFold:1,dcFlow:0.45,railUnwind:0.22,railCatch:0.1};
+const TRK=sysStore('baldy.airtricks',TRK_DEF); const trkSync=()=>{if(typeof POSE_FREEARM!=='undefined'){POSE_FREEARM=TRK.freeArm; POSE_GRABFOLD=TRK.grabFold;}}; trkSync();
 system('airtricks',{step:9,name:'Air tricks: off-axis rotation + trick body',status:'live',live:true,
   settings:[['offAxis','Rodeos and misties: how far the flip axis leans toward your lead shoulder when you also spin (°, 0 = plain flip + spin)',0,60,1],
     ['corkSide','Corks: how far to the lead side (vs back or forward) you lie over (°, 90 = straight sideways)',0,90,1],
@@ -26,6 +26,7 @@ system('airtricks',{step:9,name:'Air tricks: off-axis rotation + trick body',sta
     ['throwT','Take-off throw: how long the arms and head whip into the spin (s)',0.05,0.5,0.01],
     ['grabRelease','Grabs: let go this long before touchdown (s)',0,0.5,0.01],
     ['spring','Trick body: how fast the body moves into each shape (higher = snappier)',4,30,0.5],
+    ['grabFold','Grabs: how far the body folds down so the hand really reaches the ski (0 = old upright grab)',0,1.5,0.05],
     ['freeArm','Grabs: the free arm hangs relaxed with the elbow bent (0 = held straight out to the side)',0,1,0.05],
     ['dcFlow','Double cork: how far over you stay between the two flips (0 = sit up in the middle, 1 = one long lean-over)',0,0.9,0.05],
     ['railUnwind','Rails: how long the body takes to ease out of its rail pose (sideways skis, balance lean, press) after you leave a rail (s)',0.02,0.6,0.01],
