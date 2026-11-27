@@ -4459,8 +4459,9 @@ function legsReach(h0){if(FEEL.legReach<=0)return false; const reach=(0.3+0.4*S.
 // facing where you are going (the hips do the turning, 40_body_pose), and the skid throws its little spray and sound like any skid.
 // Physics: the brushing ski's friction is Coulomb sliding friction on its edge, a = bite x g x cos(slope) x sin(angle across), along -velocity.
 // Leaning (A/D) picks which way the tails swing; with no lean they swing out downhill so the tips point a touch up the hill.
-FEEL_DEF.chkAngle=25; FEEL_DEF.chkBite=0.7; FEEL_DEF.chkIn=0.12; FEEL_DEF.chkOut=0.18; FEEL_DEF.chkMin=2;
+FEEL_DEF.chkAngle=28; FEEL_DEF.chkBite=0.9; /* v60 (Kyle: speed check 'a bit stronger'): ~40% more speed off (was 25 / 0.7) */ FEEL_DEF.chkIn=0.12; FEEL_DEF.chkOut=0.18; FEEL_DEF.chkMin=2;
 for(const k of ['chkAngle','chkBite','chkIn','chkOut','chkMin'])if(FEEL[k]==null)FEEL[k]=FEEL_DEF[k];
+try{if(!localStorage.getItem('baldy.chkV60')){if(FEEL.chkAngle===25)FEEL.chkAngle=28; if(FEEL.chkBite===0.7)FEEL.chkBite=0.9; localStorage.setItem('baldy.chkV60','1');}}catch(e){}
 FEEL_UI.push(['chkAngle','Speed check: how far the hips turn the skis across (°)',8,60,1],['chkBite','Speed check: how hard the edges scrub (higher = more speed off)',0.1,1.5,0.05],
   ['chkIn','Speed check: how quickly the skis swing across (s)',0.04,0.4,0.01],['chkOut','Speed check: how quickly they swing back (s)',0.04,0.5,0.01],['chkMin','Speed check: works above this speed (m/s)',0,6,0.5]);
 const CHK={n:new THREE.Vector3(),lost:0,t:0};

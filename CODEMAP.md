@@ -171,7 +171,7 @@ state
 physics
 - functions: pickGrab, step, legsReach
 
-## 38b_speed_check.js (23 lines)
+## 38b_speed_check.js (24 lines)
 speed check (v35b)
 - state/config: CHK
 - functions: chkStep
