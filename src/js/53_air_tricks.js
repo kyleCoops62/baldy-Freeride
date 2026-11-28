@@ -7,11 +7,13 @@
 // a multiple of 360 and T ends exactly upright (the old step-by-step spin x flip ended tilted: rodeos and misties landed 60° sideways).
 // Body: shoulders and head lead the spin, knees come up, the hands wrap or grab the shins in a flip tuck, the head finds the landing in the last
 // half second and the body opens up (legs reach, arms out, grab let go). The drawn body turns about its middle, not about the feet (airPivot).
-const TRK_DEF={offAxis:35,corkSide:60,corkOpen:0.85,pivot:1,pivotH:0.9,tuck:1,headLead:1,shLead:1,armWrap:1,flipArms:1,spot:1,open:1,coil:1,throwT:0.2,grabRelease:0.16,spring:14,shape:1,freeArm:1,grabFold:1,dcFlow:0.45,railUnwind:0.22,railCatch:0.1};
+const TRK_DEF={shiftyCounter:0.85,shiftyTuck:0.3,corkHold:0.6,corkGrabTuck:0.25,corkSpot:1,offAxis:35,corkSide:60,corkOpen:0.85,pivot:1,pivotH:0.9,tuck:1,headLead:1,shLead:1,armWrap:1,flipArms:1,spot:1,open:1,coil:1,throwT:0.2,grabRelease:0.16,spring:14,shape:1,freeArm:1,grabFold:1,dcFlow:0.45,railUnwind:0.22,railCatch:0.1};
 const TRK=sysStore('baldy.airtricks',TRK_DEF); const trkSync=()=>{if(typeof POSE_FREEARM!=='undefined'){POSE_FREEARM=TRK.freeArm; POSE_GRABFOLD=TRK.grabFold;}}; trkSync();
 system('airtricks',{step:9,name:'Air tricks: off-axis rotation + trick body',status:'live',live:true,
   settings:[['offAxis','Rodeos and misties: how far the flip axis leans toward your lead shoulder when you also spin (°, 0 = plain flip + spin)',0,60,1],
     ['corkSide','Corks: how far to the lead side (vs back or forward) you lie over (°, 90 = straight sideways)',0,90,1],
+    ['shiftyCounter','Shifty: upper body holds the line while the skis twist (0 = whole body turns, 1 = shoulders stay square)',0,1.2,0.05],['shiftyTuck','Shifty: knees pull up at full twist',0,1,0.05],
+    ['corkHold','Corks: how long you stay laid over (lower = lie over early and hold it, 1 = smooth arc)',0.3,1,0.05],['corkGrabTuck','Corks: grabbing pulls the knees in tighter',0,0.6,0.05],['corkSpot','Corks: head finds the landing over the lead shoulder in the last half turn',0,1.5,0.05],
     ['corkOpen','Corks: share of the air before you are back upright (lower = come out of the cork earlier)',0.5,1,0.01],
     ['pivot','Body turns about its middle in the air, not about the feet (0 = old)',0,1,0.05],
     ['pivotH','Turning point height above the skis (m)',0.5,1.2,0.01],
@@ -42,7 +44,7 @@ function trickT(out,spin,a,cork,sg,off){const gam=(cork?TRK.corkSide:TRK.offAxis
   out.setFromAxisAngle(_tkK,a); return out.multiply(_tkQ2.setFromAxisAngle(Y,spin));}
 function trickPr(){const tl=Math.max(0.05,S.tLand||0.5); return Math.max(0,Math.min(1,S.airT/Math.max(0.2,S.airT+tl)));}
 function corkAngle(){if(!S.cork)return 0; if(typeof corkDouble==='function')corkDouble(); const u=Math.min(1,trickPr()/TRK.corkOpen), w=S.dcW||0, e=(1-w)*Math.sin(Math.PI*u)+w*(TRK.dcFlow*Math.sin(Math.PI*u)+(1-TRK.dcFlow)*Math.abs(Math.sin(2*Math.PI*u))), /* a double cork (39b): two lean-overs that stay off-axis between them (dcFlow), so it reads as one tumble, not two corks with a sit-up in the middle */ tl=Math.max(0,Math.min(4,S.tLand||0.5)), big=Math.min(1,Math.max(0,(Math.abs(S.spin+(S.spinR||0)*tl)-2*Math.PI)/Math.PI));
-  return -S.cork*2*FEEL.corkTilt*Math.PI/180*(1+0.3*big)*Math.max(0,e)*(S.offK||1);} // a cork 1080+ lies a little further over
+  return -S.cork*2*FEEL.corkTilt*Math.PI/180*(1+0.15*big)*Math.pow(Math.max(0,e),TRK.corkHold)*(S.offK||1);} // a cork 1080+ lies a little further over
 function trickReset(){if(!S.trkQ)S.trkQ=new THREE.Quaternion(); S.trkQ.identity(); S.railUnwQ=null; S.trkS=0; S.trkA=0; S.trkSg=Math.sign(S.spinV||-S.lean||1)||1; S.trkOff=0; S.trkCork=S.cork||0;}
 // called by 38_physics once S.spin/S.flip have moved on this step: turns S.qAir by the change in T
 const _tkU=new THREE.Quaternion(), _tkU2=new THREE.Quaternion(), _tkI1=new THREE.Quaternion();
@@ -89,8 +91,14 @@ function airBody(B,dt){const h=Math.min(dt,1/30), air=!S.ground&&!S.crashed&&!S.
   B.gr=air?_sm((tl-0.05)/Math.max(0.01,TRK.grabRelease)):1;
   // shoulder lead in the air (40_body_pose twist target) and the wind-up coil on the snow: shoulders turn against the spin you are loading
   B.twA=sg*TRK.shLead*(0.42*sp+0.12*ck+0.2*thr*sp)*tk*(1-op);
+  // v77 (Kyle 11-28 "make the corks and the shifties steezier, reference real tricks"): a real shifty twists the skis under you while the
+  // shoulders stay square down the line, knees up at full twist, then the skis snap back; the shifty window is 38c's uncommitted spin
+  const shW=air&&S.hs&&!S.hs.commitS&&!S.cork?1:0; abSpr(B,'shy',shW*(S.spin||0),w*1.6,h); B.shW=shW; B.twA=B.twA*(1-shW)-TRK.shiftyCounter*B.shy; B.hy*=1-shW; /* no spin lead while it's a shifty */
+  const shA=Math.min(1,Math.abs(B.shy)/0.9);
+  // corks: the last half turn the head comes round over the lead shoulder to find the landing early (spotting), grabbed corks stay compact
+  const ckEnd=(air&&S.cork&&S.airT>0.3?1:0)*_sm(1-(tl-0.12)/0.4); abSpr(B,'cks',TRK.corkSpot*ckEnd,w,h); B.hy+=sg*0.3*B.cks; B.hp+=0.15*B.cks;
   B.coil=S.ground&&input.crouch&&!S.crashed?TRK.coil*0.5*Math.max(-1,Math.min(1,S.wind||0)):0;
-  return TRK.tuck*tk*((0.18*sp+0.4*fl+0.3*ck)*(1-0.7*shO)+0.22*shT*Math.max(sp,fl,ck))*(1-op);}
+  return TRK.tuck*tk*((0.18*sp+0.4*fl+0.3*ck)*(1-0.7*shO)+0.22*shT*Math.max(sp,fl,ck))*(1-op)+TRK.shiftyTuck*0.35*shA*(1-op)+TRK.corkGrabTuck*ck*(S.grabAmt>0.1?1:0)*(1-op);}
 // the drawn body turns about its middle (pelvis + a little), not the feet: offset the skier so that point follows the untricked body
 function airPivot(B,c){B.pvx=B.pvy=B.pvz=0; if(S.ground||S.crashed||S.rail||!(TRK.pivot>0))return; const tl=Math.max(0,S.tLand||1);
   const w=TRK.pivot*_sm(S.airT/0.12)*_sm((tl-0.03)/0.2); if(w<=0)return;
