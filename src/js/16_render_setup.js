@@ -37,7 +37,7 @@ const SUNDIR=new THREE.Vector3(-0.29,0.545,0.79).normalize(); // Sun Valley, 43.
 sky.material.uniforms.sunPosition.value.copy(SUNDIR); sun.color.set(0xfff0dc); sun.intensity=2.6;
 
 // post: ambient occlusion (GTAO), a soft bloom on bright snow glare, then tone mapping in the output pass
-let composer=null, gtao=null, bloom=null; // v30 anti-aliasing: the composer's render targets have no MSAA, so with post effects on (Medium+) the scene had none (antialias:true only covers the default framebuffer); SMAA runs last, on the tone-mapped image
+let composer=null, gtao=null, bloom=null, dofPass=null; // v30 anti-aliasing: the composer's render targets have no MSAA, so with post effects on (Medium+) the scene had none (antialias:true only covers the default framebuffer); SMAA runs last, on the tone-mapped image
 let smaa=null, AAQ=1; try{const a=localStorage.getItem('baldy.aa'); if(a!==null&&a!=='')AAQ=+a;}catch(e){}
 function setAA(v){AAQ=v; try{localStorage.setItem('baldy.aa',String(v));}catch(e){} setupPost(); resize();}
 // action-cam lens: rectilinear render -> equidistant fisheye, corners kept, centre magnified
@@ -134,6 +134,7 @@ function setupPost(){
     gtao=new GTAOPass(scene,camera,innerWidth,innerHeight); gtao.setGBuffer(sceneDepth); gtao.setSceneClipBox(new THREE.Box3(new THREE.Vector3(-1,-1,-1),new THREE.Vector3(1,1,1))); {const r0=gtao.render.bind(gtao),R=80; gtao.render=(...a)=>{const p=camera.position,u=gtao.gtaoMaterial.uniforms; u.sceneBoxMin.value.set(p.x-R,p.y-R,p.z-R); u.sceneBoxMax.value.set(p.x+R,p.y+R,p.z+R); return r0(...a);};} gtao.updateGtaoMaterial({radius:1.2,distanceExponent:1.5,thickness:1.5,scale:1.0,samples:16,distanceFallOff:0.6}); gtao.blendIntensity=0.85; {const ss=gtao.setSize.bind(gtao); gtao.setSize=(w,h)=>ss(Math.ceil(w/2),Math.ceil(h/2));} fixDepthNormals(gtao.gtaoMaterial); fixDepthNormals(gtao.pdMaterial); halfDepthAO(gtao,sceneDepth); composer.addPass(gtao);} else gtao=null;
   bloom=new UnrealBloomPass(new THREE.Vector2(innerWidth,innerHeight),0.12,0.35,2.6); composer.addPass(bloom);
   fishPass=new ShaderPass(FISH); fishPass.enabled=camMode===1; composer.addPass(fishPass);
+  dofPass=new BokehPass(scene,camera,{focus:10,aperture:0.0001,maxblur:0.012}); dofPass.enabled=false; composer.addPass(dofPass); // v78 photo-mode depth of field (84 phFrame turns it on; it renders the scene depth again, so only there)
   composer.addPass(new OutputPass());
   smaa=null; if(AAQ){const pr=renderer.getPixelRatio(); smaa=new SMAAPass(innerWidth*pr,innerHeight*pr); composer.addPass(smaa);}
   composer.setPixelRatio(renderer.getPixelRatio()); composer.setSize(innerWidth,innerHeight);

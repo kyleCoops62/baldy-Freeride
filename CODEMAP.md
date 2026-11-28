@@ -12,7 +12,7 @@ GAMEPAD (v52, Kyle 11-27: "make it compatible with controller ASAP", Xbox pad)
 - state/config: GPAD_DEF, GPAD, GB_NAMES, GMAP_DEF, GMAP, GP
 - functions: gpadSave, gpPad, gpKey, gpCtx, gpMenuRoot, gpItems, gpFirst, gpMove, gpPoll, gpRumble, gpPanel, gpName
 
-## 10_ui_sun.js (25 lines)
+## 10_ui_sun.js (26 lines)
 the sun: original drawn mark; player can swap in their own image (kept only in this browser)
 
 ## 11_settings_world_cam.js (13 lines)
@@ -60,7 +60,7 @@ PHYSICS TEST MAP: a compact course built from the game's own pieces, for tuning 
 - state/config: TESTMAP, TM
 - functions: tmLane, tmIdx, tmLaneH, tmH, buildTestWorld, tmGo, tmStarts, tmSeed, tmMarkers
 
-## 16_render_setup.js (148 lines)
+## 16_render_setup.js (149 lines)
 three setup
 - state/config: QUALITY, QK, Q, SKY, SUNDIR, FISH, AOQ
 - functions: loadEnv, setAA, fixDepthNormals, halfDepthAO, aoOut, setupPost, setQuality, resize
@@ -429,7 +429,7 @@ loop
 - saved settings: baldy.dynres2, baldy.physlock
 - functions: dynRes, physFrame, frame
 
-## 84_replay_photo.js (92 lines)
+## 84_replay_photo.js (94 lines)
 REPLAY (Y) + PHOTO MODE (O) + crash slow-mo
 - state/config: RP, PH, RPF, RPG, GRABN, CRR
 - functions: rpHud, rpSample, rpGhost, rpOpen, rpClose, rpFrame, phOpen, phClose, phFrame, phSave
