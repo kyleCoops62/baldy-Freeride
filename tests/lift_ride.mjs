@@ -185,7 +185,12 @@ vm.runInNewContext(code,{THREE,console,Math,performance,process},{filename:'lift
   for(const [n,want] of [['lift_terminal_drive',+m[1]],['lift_terminal_gondola',+m[2]],['lift_terminal_drive_lod1',+m[1]],['lift_terminal_gondola_lod1',+m[2]]]){
     const d=JSON.parse(fs.readFileSync(path.join(root,'models',n+'.json'),'utf8')), w=d.nodes.find(o=>o.name==='bullwheel'), y=w&&w.translation?w.translation[1]:NaN;
     if(!(Math.abs(y-want)<0.01))bad++; lines.push(n+' '+(+y).toFixed(2)+'/'+want);}
-  const acc=d=>{const a=d.accessors; let zmax=-1e9; for(const x of a)if(x.type==='VEC3'&&x.max&&x.min&&x.max.length===3&&Math.abs(x.max[1])<40)zmax=Math.max(zmax,x.max[2]); return zmax;};
+  // world-space z extent of the mesh positions: compressed models (v83 meshopt + quantization) keep positions as normalized ints under a node scale/offset
+  const acc=d=>{const a=d.accessors; let zmax=-1e9; const NS={5120:127,5121:255,5122:32767,5123:65535};
+    for(const n of d.nodes||[]){ if(n.mesh==null)continue; const s=n.scale||[1,1,1], t=n.translation||[0,0,0];
+      for(const pr of d.meshes[n.mesh].primitives){ const x=a[pr.attributes.POSITION]; if(!x||!x.max)continue; const k=x.normalized?1/(NS[x.componentType]||1):1;
+        const ymax=x.max[1]*k*s[1]+t[1]; if(Math.abs(ymax)<40)zmax=Math.max(zmax,x.max[2]*k*s[2]+t[2],x.min[2]*k*s[2]+t[2]);}}
+    return zmax;};
   const zd=acc(JSON.parse(fs.readFileSync(path.join(root,'models/lift_terminal_drive.json'),'utf8')));
   console.log((bad?'FAIL':'PASS')+' terminal models carry the rope at the game height  '+lines.join(', '));
   console.log((zd>=loadS+2?'PASS':'FAIL')+' chair terminal reaches past the loading spot  model to '+zd.toFixed(1)+' m, spot '+loadS+' m');

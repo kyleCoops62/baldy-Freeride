@@ -52,7 +52,7 @@ function carSpawn(){const rr=LIFTS.find(l=>l.n==='River Run')||LIFTS[0], dl=null
   starts.car=[CAR.x+Math.cos(CAR.yaw)*3,CAR.z-Math.sin(CAR.yaw)*3];
   if(!CAR.obj){CAR.obj=buildCar(); scene.add(CAR.obj); carLoadModel();} carPose(0);}
 // the Blender-built hatchback replaces the stand-in as soon as it loads: ground origin, +Z forward, four named wheels
-async function carLoadModel(){ try{const {GLTFLoader}=await import('three/addons/loaders/GLTFLoader.js'); const L=new GLTFLoader(); let gl; try{gl=await L.loadAsync('models/car_wagon.json'); CAR.wr=0.325;}catch(e){gl=await L.loadAsync('car/hatchback.json'); CAR.wr=0.34;}
+async function carLoadModel(){ try{const {GLTFLoader}=await gltfMod(); const L=new GLTFLoader(); let gl; try{gl=await L.loadAsync('models/car_wagon.json'); CAR.wr=0.325;}catch(e){gl=await L.loadAsync('car/hatchback.json'); CAR.wr=0.34;}
   const root=gl.scene, body=root.getObjectByName('Body'); const wheels=[];
   for(const n of ['wheel_FL','wheel_FR','wheel_RL','wheel_RR']){const w=root.getObjectByName(n); if(!w)continue; const piv=new THREE.Group(), spin=new THREE.Group(); piv.position.copy(w.position); w.position.set(0,0,0); piv.add(spin); spin.add(w); body.parent.add(piv); wheels.push(spin);}
   root.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true; if(o.material&&o.material.name==='Glass'){o.material.transparent=true;o.material.opacity=0.75;}}});

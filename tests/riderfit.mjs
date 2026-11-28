@@ -22,6 +22,7 @@ let rider=null, skier=null, pvRider=null; const NPC={};
 const __load=async u=>{const {GLTFLoader}=await import('three/addons/loaders/GLTFLoader.js'); return new GLTFLoader().parseAsync(globalThis.__fs.readFileSync(globalThis.__repo+'/'+u,'utf8'),'');};
 ${store}
 ${rd('37_sim_pace.js')}
+async function gltfMod(){const {GLTFLoader}=await import('three/addons/loaders/GLTFLoader.js'); return {GLTFLoader};} /* v83: 24_lifts' shared loader (the rider isn't compressed) */
 let camMode=0; const CAM={arms:1};
 ${rd('28_skis.js')}
 ${rd('30_rider_model.js')}

@@ -47,7 +47,7 @@ function treeBNeedles(){ // TREEMAT's needle look (snow on what faces the sky), 
           float sn=smoothstep(0.15,0.75,gn.y)*(0.55+0.45*sin(vSnN*5.0))*smoothstep(0.15,0.5,diffuseColor.g+0.25)*(0.6+0.4*smoothstep(0.0,0.6,vUpN));
           diffuseColor.rgb=mix(diffuseColor.rgb,vec3(0.86,0.9,0.97),clamp(sn,0.0,1.0)*0.75); }`);};
   m.customProgramCacheKey=()=>'treeB2'; return m;}
-async function treeModels(){ if(!TREEB.on)return; const {GLTFLoader}=await import('three/addons/loaders/GLTFLoader.js'), L=new GLTFLoader();
+async function treeModels(){ if(!TREEB.on)return; const {GLTFLoader}=await gltfMod(), L=new GLTFLoader();
   const [F,Lo]=await Promise.all([L.loadAsync('models/trees.json'),L.loadAsync('models/trees_lod1.json')]);
   if(!TREEGEO)makeTreeAssets(); TBM.full=treeBGeos(F); TBM.lod=treeBGeos(Lo); const nd=treeBNeedles();
   TBM.mat=[[TREEMAT[0][0],nd],[TREEMAT[1][0],TREEMAT[1][1]]]; TREEMAT[0]=TBM.mat[0];
