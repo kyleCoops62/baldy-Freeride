@@ -2,10 +2,11 @@
 // node trick_look.mjs <rootDir> <outDir> <ck|sh|ckg>   ck = cork 720 (D+S at the lip), ckg = same with a grab, sh = shifty (tap D in the air)
 import { chromium } from 'playwright-core'; import fs from 'fs'; import path from 'path';
 const [root, out, kind] = process.argv.slice(2); fs.mkdirSync(out, { recursive: true });
+const CSP = "default-src http://game.local; script-src http://game.local 'unsafe-inline' 'unsafe-eval' blob: https://cdnjs.cloudflare.com https://cdn.jsdelivr.net/npm/ https://unpkg.com; style-src http://game.local 'unsafe-inline' https://fonts.googleapis.com; img-src http://game.local data: blob:; font-src http://game.local data: blob: https://fonts.gstatic.com; media-src http://game.local data: blob:; connect-src http://game.local blob: https://fonts.googleapis.com https://fonts.gstatic.com; worker-src http://game.local blob:; object-src 'none'"; // the live artifact's CSP (no data: in connect-src)
 const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp' };
 const browser = await chromium.launch({ channel: 'chrome', headless: false, args: ['--window-size=1300,820'] });
 const ctx = await browser.newContext({ viewport: { width: 1280, height: 720 } });
-await ctx.route('http://game.local/**', r => { const f = path.join(root, decodeURIComponent(new URL(r.request().url()).pathname)); if (!fs.existsSync(f) || fs.statSync(f).isDirectory()) return r.fulfill({ status: 404 }); r.fulfill({ body: fs.readFileSync(f), contentType: MIME[path.extname(f)] || 'application/octet-stream' }); });
+await ctx.route('http://game.local/**', r => { const f = path.join(root, decodeURIComponent(new URL(r.request().url()).pathname)); if (!fs.existsSync(f) || fs.statSync(f).isDirectory()) return r.fulfill({ status: 404 }); r.fulfill({ body: fs.readFileSync(f), contentType: MIME[path.extname(f)] || 'application/octet-stream', headers: { 'content-security-policy': CSP } }); });
 const page = await ctx.newPage(); page.on('pageerror', e => console.log('pageerror', e.message));
 await page.goto('http://game.local/baldy.html?map=test'); await page.waitForFunction(() => window.__game && !document.getElementById('b-start').disabled, null, { timeout: 240000 });
 let tr = []; await page.exposeFunction('__trk', n => tr.push(n)); await page.evaluate(() => __game.BUS.on('trick', e => window.__trk(e.name)));
