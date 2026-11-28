@@ -24,7 +24,7 @@ terrain data
 - state/config: MAPID, DEM, N, LIFTS, RW
 - functions: loadDEM, FEAT, STYPE, SAT, samp4, GROOM, FOREST, ROCKM, ROCKM0, buildPowder, powderGrid, sampN, offPiste, POW, CRUST, RES, resB, MOG, buildMoguls
 
-## 12_world_data.js (74 lines)
+## 12_world_data.js (76 lines)
 open world data: the Wood River Valley grid (WLD), lidar regions (REG: Dollar), and how heights/layers blend
 - state/config: WLD, STREAM, REG
 - functions: outOfWorld, inB, edgeW, loadPx, loadGrid, loadWorld, loadRegion, gridS, Hw, regHb, regRes, regIn, regGroom, regRock, worldForest, worldPow, buildWorldPowder, worldRegionLines, dollarRegionLines
