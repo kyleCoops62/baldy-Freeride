@@ -168,10 +168,10 @@ cloth: garments react to the physics
 - saved settings: baldy.cloth
 - functions: clothState, clothShader, clothStep, aimBone, setWQ, jointPos, segClosest, grabClear, driveMix, tailInit, tailPush, tailCone, tailStep, setSkiType
 
-## 36_state_feel.js (64 lines)
+## 36_state_feel.js (68 lines)
 state
-- state/config: MASS, FEEL_DEF, FEEL_UI, FEEL, S, Y
-- functions: dragK, placeAt, respawn, flash, crash, groundQuat
+- state/config: MASS, FEEL_DEF, FEEL_UI, FEEL, S, RESTART, Y
+- functions: dragK, placeAt, restartRun, respawn, flash, crash, groundQuat
 
 ## 37_sim_pace.js (8 lines)
 37_sim_pace (v63, Kyle 11-27: "all the physics in the game including the skiing feel a little too fast ... more like a simulator").
@@ -402,7 +402,7 @@ helicopter map
 - state/config: HV
 - functions: mapBox, hvFit, w2h, h2w, label, drawHeliMap, openHeli, closeHeli, evUV, zoomAt
 
-## 72_heli_map_3d.js (162 lines)
+## 72_heli_map_3d.js (163 lines)
 3D helicopter map: the whole mountain as a relief you can orbit, zoom and drop into
 - state/config: MAP3D_DEF, H3
 - saved settings: baldy.map3d

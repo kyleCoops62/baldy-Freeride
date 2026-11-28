@@ -66,7 +66,7 @@ function lineEntry(L){let x=L.top[0],z=L.top[1];const v=new THREE.Vector3(); con
     let sx=v.x,sz=v.z,sl2=Math.hypot(sx,sz); if(sl2<0.02){sx=dx0/l0;sz=dz0/l0;}else{sx/=sl2;sz/=sl2;} sx=sx*0.6+dx0/l0*0.4; sz=sz*0.6+dz0/l0*0.4; const q=Math.hypot(sx,sz);
     x+=sx/q*4; z+=sz/q*4; if(nearTree(x,z))break;}
   return [x,z];}
-function startLine(L){if(L.tm!=null){tmGo(L.tm);return;} const [ex,ez]=lineEntry(L); placeAt(ex,ez); // face toward the bottom of the line
+function startLine(L){RESTART.fn=()=>startLine(L); if(L.tm!=null){tmGo(L.tm);return;} const [ex,ez]=lineEntry(L); placeAt(ex,ez); // face toward the bottom of the line
   const dx=L.bot[0]-ex,dz=L.bot[1]-ez; const n=normalAt(ex,ez,new THREE.Vector3()); const fall=Math.atan2(n.x,n.z), toward=Math.atan2(dx,dz);
   let d=toward-fall; d=Math.atan2(Math.sin(d),Math.cos(d)); S.psi=fall+THREE.MathUtils.clamp(d,-0.7,0.7);
   S.safe.psi=S.psi; S.vert=0; camInit=false; running=true; setPaused(false);
@@ -99,7 +99,7 @@ function buildSigns(){
     for(const sx of [-1.3,1.3]){const pp=new THREE.Mesh(new THREE.CylinderGeometry(0.06,0.06,4.4,6),pm); pp.position.set(sx,1.0,0); post.add(pp);} sp.add(post);
     sp.visible=false; scene.add(sp);
     signs.push({sp,post,x:px,z:pz});}}
-function start(where){
+function start(where){ RESTART.fn=()=>start(where);
   if(typeof snowStickClear==='function')snowStickClear(); /* a new run starts with a clean outfit */
   const p=starts[where]; placeAt(p[0],p[1]); worldForce(p[0],p[1]); S.vert=0; camInit=false; running=true; setPaused(false);
   if(where==='park'&&!TESTMAP){S.psi=Math.atan2(parkDir[0],parkDir[1]);}

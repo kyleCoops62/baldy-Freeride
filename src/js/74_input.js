@@ -7,7 +7,7 @@ addEventListener('keydown',e=>{
   if(e.code==='KeyC')cycleCam();
   if(e.code==='KeyJ'&&running)jcOpenAhead(); // jump customizer on the kicker ahead
   if(e.code==='KeyH'&&running)openHeli();
-  if(e.code==='KeyR'&&running&&!paused)respawn();
+  if(e.code==='KeyR'&&running&&!paused)restartRun();
   if(TESTMAP&&running&&/^Digit\d$/.test(e.code))tmGo((+e.code[5]+9)%10); // test map: 1-0 jump to the top of lane 1-10
   if(TESTMAP&&running&&e.code==='Minus'&&TM.lanes.length>10)tmGo(10); // lane 11 (superpipe) on the - key
   if(e.code==='Escape'||e.code==='KeyP'){if(running)setPaused(!paused);}
