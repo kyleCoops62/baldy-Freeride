@@ -64,3 +64,6 @@ function parkH(x,z){
   return h;
 }
 
+
+// v80 park jibs between the Baldy park jumps (seeded in 67): [kind, label] left/right after each landing; kinds as ED_TYPES.rail
+const PARKJIB={v:1,after:14,off:9,pairs:{Small:[[4,'flat box'],[1,'down rail']],Medium:[[5,'rainbow box'],[2,'kink rail']],Large:[[6,'wide down box'],[0,'flat rail']]}};

@@ -1140,6 +1140,9 @@ function parkH(x,z){
   return h;
 }
 
+
+// v80 park jibs between the Baldy park jumps (seeded in 67): [kind, label] left/right after each landing; kinds as ED_TYPES.rail
+const PARKJIB={v:1,after:14,off:9,pairs:{Small:[[4,'flat box'],[1,'down rail']],Medium:[[5,'rainbow box'],[2,'kink rail']],Large:[[6,'wide down box'],[0,'flat rail']]}};
 // ---------- SUPERPIPE: a 22 ft competition halfpipe (Kyle 11-26 "there's no superpipe"), an editor object (F4) that replaces the snow under it ----------
 // Shape across the pipe (d = distance past the edge of the flat bottom): flat floor, a round transition of radius p.trans that steepens
 // to p.vert° (90 = true vert), then a straight vert face up to the coping, a flat deck,
@@ -7042,9 +7045,9 @@ function edRebuildAll(){edRegrid(); for(const o of ED.objs)edBuildMesh(o); edPat
 function edPatchSoon(){ED.patchT=0.12;}
 
 // ---- save, undo, export ----
-function edState(){return JSON.stringify({v:2,park:ED.parkSeeded?1:0,rails:ED.railSeeded?1:0,dol:ED.dollarSeeded||0,objs:ED.objs.map(o=>({id:o.id,t:o.t,x:+o.x.toFixed(2),z:+o.z.toFixed(2),rot:+o.rot.toFixed(4),name:o.name,p:o.p})),scat:scatState(),sculpt:[...ED.sculpt].filter(e=>Math.abs(e[1])>0.005).map(([k,v])=>[k,+v.toFixed(3)])});}
+function edState(){return JSON.stringify({v:2,park:ED.parkSeeded?1:0,rails:ED.railSeeded?1:0,dol:ED.dollarSeeded||0,pj:ED.parkJib||0,objs:ED.objs.map(o=>({id:o.id,t:o.t,x:+o.x.toFixed(2),z:+o.z.toFixed(2),rot:+o.rot.toFixed(4),name:o.name,p:o.p})),scat:scatState(),sculpt:[...ED.sculpt].filter(e=>Math.abs(e[1])>0.005).map(([k,v])=>[k,+v.toFixed(3)])});}
 function edApply(str){let d; try{d=JSON.parse(str);}catch(e){return false;} if(!d||!Array.isArray(d.objs))return false;
-  for(const o of ED.objs)edDisposeMesh(o); ED.objs=d.objs.filter(o=>ED_TYPES[o.t]).map(o=>({id:o.id,t:o.t,x:+o.x,z:+o.z,rot:+o.rot||0,name:o.name,p:Object.assign(edDefaults(o.t),o.p||{})})); if(d.park!==undefined)ED.parkSeeded=!!d.park; if(d.dol!==undefined)ED.dollarSeeded=+d.dol||0; if(d.rails!==undefined)ED.railSeeded=!!d.rails;
+  for(const o of ED.objs)edDisposeMesh(o); ED.objs=d.objs.filter(o=>ED_TYPES[o.t]).map(o=>({id:o.id,t:o.t,x:+o.x,z:+o.z,rot:+o.rot||0,name:o.name,p:Object.assign(edDefaults(o.t),o.p||{})})); if(d.park!==undefined)ED.parkSeeded=!!d.park; if(d.pj!==undefined)ED.parkJib=d.pj; if(d.dol!==undefined)ED.dollarSeeded=+d.dol||0; if(d.rails!==undefined)ED.railSeeded=!!d.rails;
   ED.nextId=Math.max(1,...ED.objs.map(o=>o.id+1)); ED.sculpt=new Map(d.sculpt||[]); ED.sel=null; edRebuildAll(); scatLoad(d.scat||[]); edPanel(); return true;}
 function edDefaults(t){const r={}; for(const [k,a] of Object.entries(ED_TYPES[t].p))r[k]=a[0]; return r;}
 let edSaveT=0; function edSave(){clearTimeout(edSaveT); edSaveT=setTimeout(()=>{try{localStorage.setItem((TESTMAP?'baldy.edits.test'+TM.ver:'baldy.edits'),edState());}catch(e){}},400);}
@@ -7197,6 +7200,14 @@ function edLoad(){let s=null; try{s=localStorage.getItem((TESTMAP?'baldy.edits.t
   if(!ED.parkSeeded&&parkDir){const rot=Math.atan2(parkDir[0],parkDir[1]);
     for(const K of KICK){const o={id:ED.nextId++,t:'kicker',x:PARK.a[0]+parkDir[0]*K.u0,z:PARK.a[1]+parkDir[1]*K.u0,rot,name:'Park '+K.n,p:Object.assign(edDefaults('kicker'),{lip:K.lip,ang:K.ang,gap:K.gap,width:+(2*(4+K.lip*0.9)).toFixed(1),landAng:kLandAng(K.lip),vIn:K.vIn})}; ED.objs.push(o);}
     ED.parkSeeded=true; edRebuildAll(); edSave();}
+  // v80 park line (roadmap "park rework"): a jib pair after each landing (box on one side, rail on the other, 9 m off the jump line), so the
+  // park rides jump, jib, jump like a real line; reseeded by its own version (ED.parkJib), your own objects stay
+  if(!TESTMAP&&parkDir&&(ED.parkJib||0)<PARKJIB.v){ for(const o of ED.objs.filter(o=>/^Park jib/.test(o.name||''))){edDisposeMesh(o); ED.objs.splice(ED.objs.indexOf(o),1);}
+    const rot=Math.atan2(parkDir[0],parkDir[1]), sx=parkDir[1], sz=-parkDir[0], ks=ED.objs.filter(o=>/^Park (Small|Medium|Large)$/.test(o.name||''));
+    for(const k of ks){ edDims(k); const pair=PARKJIB.pairs[k.name.split(' ')[1]]; if(!pair||!k.K)continue; const u=(k.K.end||30)+PARKJIB.after;
+      pair.forEach(([kind,label],j)=>{const side=j?1:-1, x=k.x+parkDir[0]*u+sx*side*PARKJIB.off, z=k.z+parkDir[1]*u+sz*side*PARKJIB.off;
+        ED.objs.push({id:ED.nextId++,t:'rail',x,z,rot,name:'Park jib '+label,p:Object.assign(edDefaults('rail'),{kind,follow:1})});});}
+    ED.parkJib=PARKJIB.v; edRebuildAll(); edSave();}
   if(WLD.on&&(ED.dollarSeeded||0)<DL.ver){ // (re)seed Dollar's park when its layout version moves on; your own objects stay
     for(const o of ED.objs.filter(o=>/^(Dollar big|Prospector|Dollar superpipe|Half Dollar)/.test(o.name||''))){edDisposeMesh(o); ED.objs.splice(ED.objs.indexOf(o),1);} dollarSeed(); edRebuildAll(); edSave();}
   seedRails(); loadRailModels();}
