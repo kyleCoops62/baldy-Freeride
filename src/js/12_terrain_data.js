@@ -40,7 +40,7 @@ async function loadDEM(){
   if(d5){forA=new Uint8Array(RW*RH); for(let i=0;i<RW*RH;i++)forA[i]=d5[i*4];}
   LINES=lj;
   buildPowder();
-  await worldP; if(WLD.on){buildWorldPowder(); dollarRegionLines();}
+  await worldP; if(WLD.on){buildWorldPowder(); dollarRegionLines(); WLD.runsAdded=worldRegionLines();}
 }
 let featA=null, stA=null, srA=null, satA=null, forA=null, LINES={runs:[],lines:[]};
 function FEAT(x,z){ if(!featA||(WLD.on&&!inB(x,z)))return 0;

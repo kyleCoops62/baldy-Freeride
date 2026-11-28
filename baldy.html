@@ -765,7 +765,7 @@ async function loadDEM(){
   if(d5){forA=new Uint8Array(RW*RH); for(let i=0;i<RW*RH;i++)forA[i]=d5[i*4];}
   LINES=lj;
   buildPowder();
-  await worldP; if(WLD.on){buildWorldPowder(); dollarRegionLines();}
+  await worldP; if(WLD.on){buildWorldPowder(); dollarRegionLines(); WLD.runsAdded=worldRegionLines();}
 }
 let featA=null, stA=null, srA=null, satA=null, forA=null, LINES={runs:[],lines:[]};
 function FEAT(x,z){ if(!featA||(WLD.on&&!inB(x,z)))return 0;
@@ -904,6 +904,15 @@ function buildWorldPowder(){
   for(let j=0;j<m;j++)for(let i=0;i<n;i++){const x=WLD.x0+i*ps, z=WLD.z0+j*ps; hg[j*n+i]=regHb(x,z); cv[j*n+i]=worldForest(x,z);}
   const P=powderGrid(hg,cv,n,m,ps,ps); Object.assign(WLD,{pow:P.pow,crust:P.crust,pn:n,pm:m});}
 // Dollar's real runs (OpenStreetMap pistes, merged by name, oriented top to bottom) join Baldy's LINES: signs, NPCs, maps, starts
+// v81 (roadmap "every run as accurate as possible"): the rest of the open world's named OSM pistes (Baldy's back side beyond the old DEM box:
+// Frenchman's, Mineshaft, Motherlode, Sepp, Lombard Street, the bowls ...) join LINES.runs as area 'world', so the HUD names them, the maps
+// draw them and the challenges count them. Lifts, ski jumps and Nordic trails are left out.
+function worldRegionLines(){ const O=WLD.osm; if(!O)return 0; const R=REG.find(r=>r.name==='dollar'), skip=/Ski Jump|Wood River Trails|Gondola|Express|^Challenger$|^Christmas$|^River Run$|^Lookout/;
+  const byName=new Map(); for(const p of O.pistes){if(!p.n||skip.test(p.n))continue; const pts=[]; for(let i=0;i<p.p.length;i+=2)pts.push([p.p[i]/10,p.p[i+1]/10]);
+    if(outOfWorld(pts[0][0],pts[0][1])||(R&&regIn(R,pts[0][0],pts[0][1])))continue; if(Hb(...pts[0])<Hb(...pts[pts.length-1]))pts.reverse(); (byName.get(p.n)||byName.set(p.n,{d:p.d,segs:[]}).get(p.n)).segs.push(pts);}
+  let n0=0; for(const [n,v] of byName){ if(LINES.runs.some(r=>r.n===n))continue; const all=v.segs.flat(); let top=all[0],bot=all[0]; for(const q of all){if(Hb(...q)>Hb(...top))top=q; if(Hb(...q)<Hb(...bot))bot=q;}
+    LINES.runs.push({n,k:v.d==='advanced'||v.d==='expert'?'chute':'run',top,bot,drop:Math.round(Hb(...top)-Hb(...bot)),segs:v.segs,area:'world',d:v.d}); n0++;}
+  return n0;}
 function dollarRegionLines(){ const O=WLD.osm; if(!O)return; const R=REG.find(r=>r.name==='dollar'); if(!R)return;
   const byName=new Map(); for(const p of O.pistes){if(!p.n)continue; const pts=[]; for(let i=0;i<p.p.length;i+=2)pts.push([p.p[i]/10,p.p[i+1]/10]);
     if(!regIn(R,pts[0][0],pts[0][1]))continue; if(Hb(...pts[0])<Hb(...pts[pts.length-1]))pts.reverse(); (byName.get(p.n)||byName.set(p.n,{d:p.d,segs:[]}).get(p.n)).segs.push(pts);}
