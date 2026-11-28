@@ -9,7 +9,7 @@ const TBM={full:null,lod:null,mat:null,pool:null,cur:new Set(),n:0,ms:0};
 const _tbZ=new THREE.Matrix4().makeScale(0,0,0), _tbM=new THREE.Matrix4(), _tbC=new THREE.Color();
 function treeBGeos(g){ // glTF scene -> per variant one geometry: group 0 bark/wood, group 1 needles (index order: wood then needles)
   const out=[]; g.scene.updateMatrixWorld(true);
-  for(let v=0;v<11;v++){const node=g.scene.getObjectByName('tree_'+v); if(!node){out.push(null); continue;}
+  for(let v=0;v<12;v++){const node=g.scene.getObjectByName('tree_'+v); if(!node){out.push(null); continue;} /* 11 = cottonwood (v79) */
     const parts=[]; node.traverse(o=>{if(o.isMesh)parts.push(o);}); parts.sort((a,b)=>(a.material.name==='Needles')-(b.material.name==='Needles'));
     const P=[],N=[],U=[],I=[],G=[]; let base=0;
     for(const o of parts){const ge=o.geometry.clone(); ge.applyMatrix4(o.matrixWorld); const p=ge.attributes.position, n=ge.attributes.normal, uv=ge.attributes.uv, nd=o.material.name==='Needles';
@@ -52,6 +52,7 @@ async function treeModels(){ if(!TREEB.on)return; const {GLTFLoader}=await impor
   if(!TREEGEO)makeTreeAssets(); TBM.full=treeBGeos(F); TBM.lod=treeBGeos(Lo); const nd=treeBNeedles();
   TBM.mat=[[TREEMAT[0][0],nd],[TREEMAT[1][0],TREEMAT[1][1]]]; TREEMAT[0]=TBM.mat[0];
   for(let v=0;v<11;v++)if(TBM.lod[v])TREEGEO[v]=TBM.lod[v];
+  if(TBM.lod[CWV]){TREEGEO[CWV]=TBM.lod[CWV]; for(const c of chunks)if(c.cw)c.cw.geometry=TBM.lod[CWV]; if(TBM.full[CWV])TBM.full[CWV]=null;} // v79 Blender cottonwood (make_trees.py deciduous) replaces the procedural one; LOD1 everywhere (towns have hundreds)
   for(const c of chunks)if(c.hi)for(const m of c.hi){const v=m.userData.list?.[0]?.[5]??0; if(v<11&&TBM.lod[v]){m.geometry=TBM.lod[v]; m.material=v>=9?TBM.mat[1]:TBM.mat[0];}}
   window._TBM=TBM; TBM.pool=TBM.full.map((g,v)=>{if(!g)return null; const m=new THREE.InstancedMesh(g,v>=9?TBM.mat[1]:TBM.mat[0],400); m.count=0; m.castShadow=true; m.receiveShadow=true; m.frustumCulled=false;
     m.instanceColor=new THREE.InstancedBufferAttribute(new Float32Array(400*3).fill(1),3); m.userData.list=[]; scene.add(m); return m;});}

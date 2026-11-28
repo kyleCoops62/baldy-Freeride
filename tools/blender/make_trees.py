@@ -26,7 +26,7 @@ SP = {
     'lodgepole': dict(H=19, base=10.0, rad=1.5, dz=0.36, per=7, droop=-0.05, shape=lambda h: math.sin(math.pi * min(1, h * 1.1)) ** 0.7 * 0.9 + 0.12, trunk=0.22, strip=2, cl=0.6, cw=0.62, side=2, hang=0),
 }
 VARIANTS = [('subalpine', 0), ('subalpine', 1), ('spruce', 2), ('douglas', 3), ('douglas', 4), ('douglas', 5),
-            ('lodgepole', 6), ('lodgepole', 7), ('lodgepole', 8), ('snag', 9), ('snag', 10)]
+            ('lodgepole', 6), ('lodgepole', 7), ('lodgepole', 8), ('snag', 9), ('snag', 10), ('cottonwood', 11)]
 
 
 class MB:
@@ -145,10 +145,62 @@ def snag(v, lod):
     return b.obj('tree_%d' % v)
 
 
+def tube(b, pts, rads, mat_i, segs):
+    """a bent, tapered tube through pts (Vectors) with radius per point; u round, v along / 1.5 m"""
+    rings = []; ref = Vector((0, 0, 1))
+    for i, p in enumerate(pts):
+        d = (pts[min(i + 1, len(pts) - 1)] - pts[max(i - 1, 0)]).normalized()
+        s_ = d.cross(ref)
+        if s_.length < 1e-3: s_ = d.cross(Vector((1, 0, 0)))
+        s_.normalize(); u = s_.cross(d).normalized(); ref = u
+        rings.append([b.vert(p + (s_ * math.cos(a) + u * math.sin(a)) * rads[i]) for a in [k / segs * math.tau for k in range(segs + 1)]])
+    L = 0.0
+    for i in range(len(pts) - 1):
+        l = (pts[i + 1] - pts[i]).length
+        for k in range(segs):
+            A, B2 = rings[i], rings[i + 1]
+            b.face((A[k], A[k + 1], B2[k + 1], B2[k]), [(k / segs, L / 1.5), ((k + 1) / segs, L / 1.5), ((k + 1) / segs, (L + l) / 1.5), (k / segs, (L + l) / 1.5)], mat_i)
+        L += l
+
+
+def deciduous(v, lod):
+    """v79 winter cottonwood (the valley floor, Ketchum's streets and the Big Wood): a short massive trunk that forks low into four big
+    limbs leaning out at 30-55 deg, each forking again into a broad vase crown wider than it is tall, all bare: limbs bend up toward the
+    light (gravitropism), taper by the pipe model and overlap where they fork (no seams), and every branch end carries a spray of
+    fine twigs."""
+    R = random.Random(900 + v * 31); b = MB(); n_tw = [0]
+    def branch(p, d, L, r, depth):
+        segs = 8 if depth == 0 else 6 if depth == 1 else 4 if depth < 4 else 3
+        if lod: segs = max(3, segs - 2)
+        k = 4 if depth < 2 else 3 if depth < 4 else 2; pts = [p]; rads = [r]; dd = d.normalized()
+        for i in range(1, k + 1):
+            t = i / k; dd = (dd + Vector((0, 0.10 if depth < 4 else -0.04, 0)) + Vector(((R.random() - 0.5) * 0.18, 0, (R.random() - 0.5) * 0.18))).normalized()
+            pts.append(pts[-1] + dd * (L / k)); rads.append(r * (1 - (0.55 if depth == 0 else 0.3) * t))
+        tube(b, pts, rads, 0, segs)
+        maxd = 5 if lod else 6
+        if depth >= maxd or rads[-1] < (0.014 if lod else 0.006):
+            n_tw[0] += 1
+            if True:   # twig spray at each end (LOD1 too: without them the far crowns read as bare skeletons)
+                for q in range(2):
+                    a = R.random() * math.tau; td = (dd + Vector((math.cos(a) * 0.9, 0.3 + R.random() * 0.4, math.sin(a) * 0.9))).normalized()
+                    tube(b, [pts[-1], pts[-1] + td * (0.25 + 0.2 * R.random())], [rads[-1] * 0.7, 0.002], 0, 3)
+            return
+        nch = (4 if depth == 0 else 3 if depth < 4 else 2) - (1 if lod and depth >= 3 else 0)
+        for j in range(nch):
+            a = R.random() * math.tau + j * math.tau / nch; spread = (0.6 + R.random() * 0.35) if depth == 0 else (0.35 + R.random() * 0.35 + depth * 0.05)
+            nd = (dd * (0.3 if depth == 0 else 0.55) + Vector((math.cos(a) * math.sin(spread), math.cos(spread) * 0.7, math.sin(a) * math.sin(spread)))).normalized()
+            start = pts[-2].lerp(pts[-1], 0.7) if depth == 0 or j == 0 else pts[-2].lerp(pts[-1], 0.35 + 0.55 * R.random())
+            Lf = (0.85 if depth == 0 else 0.66 + 0.16 * R.random())
+            branch(start, nd, L * Lf * (1.25 if depth == 0 else 1.0), rads[-1] * (0.95 if depth == 0 else 0.8 if j == 0 else 0.62), depth + 1)
+    H0 = 2.0 + R.random() * 1.0
+    branch(Vector((0, 0, 0)), Vector(((R.random() - 0.5) * 0.08, 1, (R.random() - 0.5) * 0.08)), H0, 0.42 + R.random() * 0.08, 0)
+    o = b.obj('tree_%d' % v); print('   cottonwood twigs', n_tw[0]); return o
+
+
 def build(lod):
     objs = []
     for name, v in VARIANTS:
-        o = snag(v, lod) if name == 'snag' else conifer(name, v, lod)
+        o = snag(v, lod) if name == 'snag' else deciduous(v, lod) if name == 'cottonwood' else conifer(name, v, lod)
         objs.append(o); print('  tree_%d %s %s tris %d' % (v, name, 'lod1' if lod else 'full', tris(o)))
     return objs
 
@@ -162,6 +214,10 @@ NEED.surface_render_method = 'DITHERED'
 pv = [o for o in full if o.name in ('tree_0', 'tree_2', 'tree_3', 'tree_6')]
 for i, o in enumerate(pv): o.location.x = (i - 1.5) * 8
 preview('trees', pv, view=(0.0, 0.25, 1.0), lens=35, target=(0, 9, 0))
+cw = [o for o in full if o.name == 'tree_11']
+for o in full:
+    if o.name != 'tree_11': o.location.y = -1000
+if cw: cw[0].location.x = 0; preview('trees_cottonwood', cw, view=(0.2, 0.15, 1.0), lens=35, target=(0, 4, 0))
 for o in full: bpy.data.objects.remove(o)
 lod = build(True)
 tl = export('trees_lod1', lod)

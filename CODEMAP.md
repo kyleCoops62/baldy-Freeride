@@ -112,7 +112,7 @@ trees
 - state/config: CH, TREEGEO, CWV, TREEVF, TREELOD
 - functions: rng, vnoise, distToLifts, pickVariant, branchTexture, treeGeometry, cottonwoodGeometry, makeTreeAssets, treeHiMat, treeMidMat, treeCwMat, treeWrite, buildHiChunk, skirtTree, treeMidGeo, treeFarGeo, treeVFarGeo, buildTrees, worldTreeChunk, worldTreeFree, updateWorldTrees, nearWorldTree, updateChunks, nearTree
 
-## 22b_tree_models.js (67 lines)
+## 22b_tree_models.js (68 lines)
 22b_tree_models: Blender trees (v48, tools/blender/make_trees.py -> models/trees.json + trees_lod1.json): subalpine fir, Engelmann spruce,
 - state/config: TREEB_DEF, TBM
 - functions: treeBGeos, treeBNeedles, treeModels, treeNearUpdate
