@@ -6,7 +6,7 @@ const GRAB_BACK_TW=0.9, GRAB_BACK_ROLL=-0.7, GRAB_POLE=[0.7,0.5,-0.5]; // tail a
 const _q=new THREE.Quaternion(),_e=new THREE.Euler(),_v1=new THREE.Vector3(),_v2=new THREE.Vector3(),_hint=new THREE.Vector3(),_up=new THREE.Vector3(0,1,0),_xax=new THREE.Vector3(1,0,0);
 let POSE_FREEARM=1, POSE_GRABFOLD=1; // set from Settings > Air tricks (53_air_tricks)
 const GRABT={Safety:[1,0.13,0.2,0.0],Mute:[-1,-0.13,0.18,0.35],Tail:[1,0.15,0.12,-0.4],Japan:[-1,0.13,0.14,0.42],Blunt:[1,0.13,0.12,-0.62]}; // [hand side, x, y, z] on the ski in rider space (feet at 0, tips +z): y is just over the ski top so the glove closes on it
-const _gt=new THREE.Vector3(), _qr=new THREE.Quaternion(), _zax=new THREE.Vector3(0,0,1);
+const _gt=new THREE.Vector3(), _qr=new THREE.Quaternion(), _zax=new THREE.Vector3(0,0,1), _yax=new THREE.Vector3(0,1,0);
 function poseRider(R,c,fore,lean,t=0,grab=null,B=null){
   const gA=grab&&GRABT[grab.type]?grab.amt:0, gF=gA*POSE_GRABFOLD; if(gA>0)c=Math.max(c,1+0.3*gA+0.35*gF); // a grab folds you down to the ski (53_air_tricks TRK.grabFold)
   const armK=R.armK||1, legK=R.legK||1, flare=R.flare||0;
@@ -39,7 +39,9 @@ function poseRider(R,c,fore,lean,t=0,grab=null,B=null){
   if(!walking){const sr=B&&B.skiRoll?B.skiRoll:0, cr=Math.cos(sr), sn=Math.sin(sr); _qr.setFromAxisAngle(_zax,sr);
     if(!R.side)R.side=R.legs.map(L=>[...(R.skis||[]).filter(k=>Math.sign(k.position.x)===Math.sign(L.sx)),...(R.bind||[]).filter(k=>Math.sign(k.position.x)===Math.sign(L.sx)),L.foot].map(o=>{o.userData.p0=o.position.clone();o.userData.q0=o.quaternion.clone();return o;}));
     R.legs.forEach((L,i)=>{const dy=-L.sx*Math.tan(th), roll=(p,out)=>{const x=p.x-L.sx; return out.set(L.sx+x*cr-p.y*sn,dy+x*sn+p.y*cr,p.z);};
-      for(const o of R.side[i]){roll(o.userData.p0,o.position); o.quaternion.copy(_qr).multiply(o.userData.q0);} roll(L.ank0,L.ankle);});}
+      for(const o of R.side[i]){roll(o.userData.p0,o.position); o.quaternion.copy(_qr).multiply(o.userData.q0);} roll(L.ank0,L.ankle);});
+    // v78 shifty (53 B.shy, 40 holds the body square): skis, bindings and boots twist about the middle of the stance, the legs follow
+    const sy=B&&B.shy&&typeof TRK!=='undefined'?B.shy*TRK.shiftyCounter:0; if(Math.abs(sy)>1e-3){_qr.setFromAxisAngle(_yax,sy); R.legs.forEach((L,i)=>{for(const o of R.side[i]){o.position.applyQuaternion(_qr); o.quaternion.premultiply(_qr);} L.ankle.applyQuaternion(_qr);});}}
   // legs
   for(const L of R.legs){
     L.hip.set(L.sx*0.78,0,0).applyQuaternion(_qp).add(P);
