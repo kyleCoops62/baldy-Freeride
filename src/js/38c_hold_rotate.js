@@ -10,10 +10,12 @@ function holdRotStep(dt,Is,If){ const H=S.hs||(holdRotReset(),S.hs), a=simF('air
   // spin
   {const tS=Math.abs(input.lean)>0.25?-Math.sign(input.lean):0; let w=S.spinV/Is;
     if(tS){ if(!H.onS){H.onS=true; H.rampS=0;} H.rampS=Math.min(1,H.rampS+dt/Math.max(0.01,FEEL.restartT));
-      const acc=FEEL.spinAcc*a*(H.startedS?FEEL.restartK*H.rampS:1); const top=FEEL.spinTop*a;
+      const shy=!H.commitS&&Math.abs(S.spin)<FEEL.shiftyMax*Math.PI/180*0.6&&!S.cork; /* v77: the first part of a twist is the skis alone (a shifty), quick */
+      const acc=FEEL.spinAcc*a*(H.startedS?FEEL.restartK*H.rampS:1)*(shy?FEEL.shiftyAcc:1); const top=FEEL.spinTop*a;
       if(Math.sign(w)===-tS&&Math.abs(w)>0.3)w+=tS*acc*1.6*dt; else w=Math.sign(w+tS*acc*dt)*Math.min(Math.max(top,Math.abs(w)),Math.abs(w+tS*acc*dt));}
-    else { if(H.onS){H.onS=false; H.startedS=true;}
-      if(!H.commitS&&Math.abs(S.spin)<FEEL.shiftyMax*Math.PI/180){const K=FEEL.shiftyK; w+=(-K*S.spin-2*Math.sqrt(K)*w)*dt; S.hsShift=Math.max(S.hsShift,Math.abs(S.spin));}
+    else { if(H.onS){H.onS=false; H.startedS=true; H.relT=0;} H.relT=(H.relT||0)+dt;
+      if(!H.commitS&&Math.abs(S.spin)<FEEL.shiftyMax*Math.PI/180&&H.relT<FEEL.shiftyHold){w*=Math.exp(-30*dt);} /* hold the shifty at full twist a beat */
+      else if(!H.commitS&&Math.abs(S.spin)<FEEL.shiftyMax*Math.PI/180){const K=FEEL.shiftyK; w+=(-K*S.spin-2*Math.sqrt(K)*w)*dt; S.hsShift=Math.max(S.hsShift,Math.abs(S.spin));}
       else w*=Math.exp(-FEEL.stallK*dt);}
     if(Math.abs(S.spin)>=FEEL.shiftyMax*Math.PI/180)H.commitS=true;
     S.spinV=w*Is;}

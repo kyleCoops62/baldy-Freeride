@@ -168,7 +168,7 @@ cloth: garments react to the physics
 - saved settings: baldy.cloth
 - functions: clothState, clothShader, clothStep, aimBone, setWQ, jointPos, segClosest, grabClear, driveMix, tailInit, tailPush, tailCone, tailStep, setSkiType
 
-## 36_state_feel.js (61 lines)
+## 36_state_feel.js (63 lines)
 state
 - state/config: MASS, FEEL_DEF, FEEL_UI, FEEL, S, Y
 - functions: dragK, placeAt, respawn, flash, crash, groundQuat
@@ -188,7 +188,7 @@ speed check (v35b)
 - state/config: CHK
 - functions: chkStep
 
-## 38c_hold_rotate.js (27 lines)
+## 38c_hold_rotate.js (29 lines)
 38c_hold_rotate (v66, Kyle 11-27: "make the tricks you do proportional to the length you hold the button ... don't lock onto a three or a
 - functions: holdRotReset, holdRotStep
 
@@ -270,7 +270,7 @@ WORLD + CAREER skeleton: many resorts, you roll into town broke and work your wa
 - saved settings: baldy.career, baldy.careerTune
 - functions: careerMoney, careerSpend, careerEarn, careerRep, careerJobsOpen, careerHire, careerMove, careerNextDay, careerSummary, careerNew
 
-## 53_air_tricks.js (110 lines)
+## 53_air_tricks.js (118 lines)
 air tricks: off-axis rotation (corks, rodeos, misties) and the body through a trick (wind-up, throw, tuck, head lead, spot, open up)
 - state/config: TRK_DEF, TRK, AIRREC
 - saved settings: baldy.airtricks
