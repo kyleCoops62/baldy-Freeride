@@ -6825,7 +6825,8 @@ function ejectReturn(){ const boot=typeof BOOT!=='undefined'&&BOOT.on; for(let i
 system('skieject',{step:4,name:'Crashes: skis come off in a hard wipeout',status:'live',live:true,
   init(){ BUS.on('drop',ejectReturn); BUS.on('getup',ejectReturn);
     // bindings let go on an impact, not in the air: the harder the hit and the faster you tumble and move, the likelier (a ski or boot hitting more so)
-    BUS.on('crash-hit',d=>{ if(!CB.on||EJ.on<=0||CB.t>EJ.window||!d)return; const sp=CB.v.length(), wr=CB.w.length();
+    BUS.on('crash',()=>{SKE.v0=S.vel.length();}); // the speed you went down at: a slow sit-down never releases, however the body lands
+    BUS.on('crash-hit',d=>{ if(!CB.on||EJ.on<=0||CB.t>EJ.window||!d||(SKE.v0||0)<EJ.speed)return; const sp=CB.v.length(), wr=CB.w.length();
       const p=Math.min(1,Math.max(0,(d.v-2)/6)*(0.4+0.6*Math.min(1.5,wr/EJ.spin))*THREE.MathUtils.smoothstep(sp,EJ.speed*0.6,EJ.speed)*(d.part?1.4:1)*EJ.chance);
       for(let i=0;i<2;i++)if(!SKE.skis[i]&&Math.random()<p)ejectSki(i);}); },
   update(dt){
