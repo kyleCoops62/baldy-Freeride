@@ -1,0 +1,1 @@
+{"name":"baldy-lint","private":true,"description":"ESLint for the built game module (tools/build.py runs it when installed: cd tools/lint && npm install)","devDependencies":{"eslint":"9.15.0","globals":"15.12.0"}}

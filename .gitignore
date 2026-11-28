@@ -8,3 +8,4 @@ tools/mac-test/node_modules
 tests/node/node_modules/
 tests/node/game.gen.mjs
 tools/blender/out/
+tools/lint/node_modules/
