@@ -383,6 +383,11 @@ coach: a short key bar, a full controls list that follow your own keys, and one-
 - saved settings: baldy.tfeed
 - functions: tfEsc, tfInit, tfAdd, tfFrame
 
+## 69d_fav_spots.js (16 lines)
+69d_fav_spots (v77, roadmap "favourites + best scores"): save where you are (pause menu > Save this spot) and drop back in there from
+- state/config: FAV_MAX
+- functions: favSave, favName, favAdd, favGo, favDraw
+
 ## 70_heli_map.js (67 lines)
 helicopter map
 - state/config: HV
