@@ -87,6 +87,7 @@ const _sdn=new THREE.Vector3();
 function skiDent(x,z,dep){const sk=rider.skis; if(!sk||!sk.length)return; if(!SKID.mat||SKID.src!==sk[0].material&&sk[0].material!==SKID.mat){SKID.src=sk[0].material; SKID.mat=skiDentMat(SKID.src);}
   for(const k of sk)if(k.material!==SKID.mat)k.material=SKID.mat; if(SKID.mat.map!==SKID.src.map){SKID.mat.map=SKID.src.map; SKID.mat.needsUpdate=true;}
   SKID.u.uDent.value=dep>0?dep+0.012:0; if(dep>0){SKID.u.uSnowP.value.set(x,Hdisp(x,z),z); SKID.u.uSnowN.value.copy(normalAt(x,z,_sdn,1));}}
+const _qRl=new THREE.Quaternion();
 function carveLift(B){S.carveEng=0; skiDent(0,0,0); if(!S.ground||S.crashed||BOOT.on)return;
   const ed=Math.abs(Math.min(1.1,Math.max(-1.1,S.visLean||0))*MAXEDGE*0.75+(B.skiRoll||0)), sp=Math.hypot(S.vel.x,S.vel.z);
   const eng=Math.min(1,Math.max(0,(ed-0.12)/0.45))*Math.min(1,Math.max(0,(sp-3)/6))*Math.max(0,1-3*(S.visSink||0))*(S.rail?0:1); S.carveEng=eng; S.carveEdge=ed; if(S.carving&&eng>0.05&&FEEL.carveGroove>0)skiDent(S.pos.x,S.pos.z,0.01*(FEEL.carveDepth+Math.max(0,FEEL.bite||0))*Math.min(2,FEEL.carveGroove)*eng);
@@ -96,8 +97,8 @@ function updateSkier(dt){
   if(S.crashed){crashBody(dt); return;
   }
   // visual sink and root orientation blend (no snaps on tiny hops off rollers)
-  S.visSink=(S.visSink||0)+((S.ground?Math.max(S.sink,0.3*Math.min(1,(S.powder||0)/0.35)):0)-(S.visSink||0))*Math.min(1,dt*9); skier.position.y+=fineSnow(S.pos.x,S.pos.z)+0.02-0.01*FEEL.bite-S.visSink*FEEL.powSink; // ride ON the drawn snow (it is drawn at H + fine relief + 2 cm; the skis sat ~5 cm under it, only tips and tails showing) // in powder the skis always ride a little under the surface, cutting through it
-  if(BOOT.on){qSk.setFromAxisAngle(Y,S.psi); skier.quaternion.slerp(qSk,Math.min(1,dt*10));} // on foot you stand upright to gravity, not square to the slope
+  S.visSink=(S.visSink||0)+((S.ground?Math.max(S.sink,0.3*Math.min(1,(S.powder||0)/0.35)):0)-(S.visSink||0))*Math.min(1,dt*9); if(!SKATE.on)skier.position.y+=fineSnow(S.pos.x,S.pos.z)+0.02-0.01*FEEL.bite-S.visSink*FEEL.powSink; // ride ON the drawn snow (it is drawn at H + fine relief + 2 cm; the skis sat ~5 cm under it, only tips and tails showing) // in powder the skis always ride a little under the surface, cutting through it
+  if(BOOT.on){qSk.setFromAxisAngle(Y,S.psi); if(SKATE.on){_qRl.setFromAxisAngle(Zv,SKATE.roll); qSk.multiply(_qRl);} skier.quaternion.slerp(qSk,Math.min(1,dt*10));} // on foot you stand upright to gravity, not square to the slope
   else if(S.ground){
     // the whole body's tilt into the turn rides a damped spring instead of snapping with the edge input: the rider rolls
     // across smoothly between linked turns (was up to ~650°/s at each edge change on the Mac test). Stiffer when loose=0.
