@@ -1,4 +1,5 @@
 # Baldy Freeride: handoff
+- Docs (11-28, Kyle "apply what is applicable"): CLAUDE.md trimmed to what every session needs (layout, rules, pitfalls, Mac testing, security-review rule); the per-version notes moved to docs/HISTORY.md. Keep CLAUDE.md tight: put version notes in HISTORY.md and this file, not CLAUDE.md.
 
 ## Paste this to start (Kyle: copy everything in the box into a new chat with Claude)
 ```
