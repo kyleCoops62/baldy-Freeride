@@ -66,6 +66,8 @@ function worldRegionLines(){ const O=WLD.osm; if(!O)return 0; const R=REG.find(r
     if(outOfWorld(pts[0][0],pts[0][1])||(R&&regIn(R,pts[0][0],pts[0][1])))continue; if(Hb(...pts[0])<Hb(...pts[pts.length-1]))pts.reverse(); (byName.get(p.n)||byName.set(p.n,{d:p.d,segs:[]}).get(p.n)).segs.push(pts);}
   let n0=0; for(const [n,v] of byName){ if(LINES.runs.some(r=>r.n===n))continue; const all=v.segs.flat(); let top=all[0],bot=all[0]; for(const q of all){if(Hb(...q)>Hb(...top))top=q; if(Hb(...q)<Hb(...bot))bot=q;}
     LINES.runs.push({n,k:v.d==='advanced'||v.d==='expert'?'chute':'run',top,bot,drop:Math.round(Hb(...top)-Hb(...bot)),segs:v.segs,area:'world',d:v.d}); n0++;}
+  // the highest top among them (Rotarun, Hailey's community hill) becomes a start: 15 m down from the top of its highest run
+  {let best=null; for(const r of LINES.runs)if(r.area==='world'&&(!best||Hb(...r.top)>Hb(...best.top)))best=r; if(best&&typeof starts!=='undefined'){const [x,z]=best.top, e=8, gx=Hb(x+e,z)-Hb(x-e,z), gz=Hb(x,z+e)-Hb(x,z-e), l=Math.hypot(gx,gz)||1; starts.rotarun=[x-gx/l*15,z-gz/l*15];}}
   return n0;}
 function dollarRegionLines(){ const O=WLD.osm; if(!O)return; const R=REG.find(r=>r.name==='dollar'); if(!R)return;
   const byName=new Map(); for(const p of O.pistes){if(!p.n)continue; const pts=[]; for(let i=0;i<p.p.length;i+=2)pts.push([p.p[i]/10,p.p[i+1]/10]);
