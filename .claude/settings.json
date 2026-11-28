@@ -3,8 +3,23 @@
     "PostToolUse": [
       {
         "matcher": "Edit|Write|MultiEdit",
-        "hooks": [{ "type": "command", "command": "\"$CLAUDE_PROJECT_DIR\"/tools/hooks/build_after_src_edit.sh" }]
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"$CLAUDE_PROJECT_DIR\"/tools/hooks/build_after_src_edit.sh"
+          }
+        ]
       }
+    ]
+  },
+  "permissions": {
+    "allow": [
+      "Bash(ffprobe *)",
+      "Bash(shasum *)",
+      "Bash(pmset -g *)",
+      "Bash(gh run watch *)",
+      "mcp__hearthbot__read_thread",
+      "mcp__1a59c906-04da-521d-bda7-7f71b9f9e01c__read"
     ]
   }
 }
