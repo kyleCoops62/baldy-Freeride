@@ -4,11 +4,14 @@
 // top, where the grip's jaw closes over it, is shared with the sheave liners.
 //   node tests/node/towerclear.mjs [lift/lift_tower.json]
 import fs from 'fs';
-const load = f => { const g = JSON.parse(fs.readFileSync(f)), buf = Buffer.from(g.buffers[0].uri.split(',')[1], 'base64'), out = [];
-  g.nodes.forEach(n => { if (n.mesh == null) return; for (const p of g.meshes[n.mesh].primitives) { const a = g.accessors[p.attributes.POSITION], bv = g.bufferViews[a.bufferView], o = (bv.byteOffset || 0) + (a.byteOffset || 0), st = bv.byteStride || 12;
-    for (let i = 0; i < a.count; i++) out.push({ x: buf.readFloatLE(o + i * st), y: buf.readFloatLE(o + i * st + 4), z: buf.readFloatLE(o + i * st + 8), m: g.materials[p.material].name, n: n.name }); } });
-  return { pts: out, nodes: Object.fromEntries(g.nodes.map(n => [n.name, n])) }; };
-const T = load(process.argv[2] || 'lift/lift_tower.json'), C = load('lift/lift_chair.json');
+// v83: models are meshopt-compressed and quantized, so read them with three's GLTFLoader + MeshoptDecoder (positions in world space)
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'; import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js'; import * as THREE from 'three';
+globalThis.ProgressEvent = globalThis.ProgressEvent || class extends Event { constructor(t, o) { super(t); Object.assign(this, o); } }; // three's FileLoader reads the data-URI buffer via fetch
+const load = async f => { const L = new GLTFLoader(); L.setMeshoptDecoder(MeshoptDecoder); const g = await L.parseAsync(fs.readFileSync(f, 'utf8'), ''); g.scene.updateMatrixWorld(true); const out = [], v = new THREE.Vector3();
+  g.scene.traverse(o => { if (!o.isMesh) return; let top = o; while (top.parent && top.parent !== g.scene) top = top.parent; const P = o.geometry.attributes.position;
+    for (let i = 0; i < P.count; i++) { v.fromBufferAttribute(P, i).applyMatrix4(o.matrixWorld); out.push({ x: v.x, y: v.y, z: v.z, m: o.material.name, n: top.name }); } });
+  const nodes = {}; g.scene.traverse(o => { if (o.name) nodes[o.name] = { translation: o.position.toArray() }; }); return { pts: out, nodes }; };
+const T = await load(process.argv[2] || 'lift/lift_tower.json'), C = await load('lift/lift_chair.json');
 const cy = T.nodes.cable_L.translation[1], sx = 2.4 / Math.abs(T.nodes.cable_L.translation[0]), GAP = 2.4;
 // chair cross-section: x range per 5 cm y bin (grip at the rope: y = 0), riders on the seat (SeatPad top), roll in steps
 const bins = new Map(), add = (x, y) => { const k = Math.floor(y / 0.05); const b = bins.get(k) || [1e9, -1e9]; b[0] = Math.min(b[0], x); b[1] = Math.max(b[1], x); bins.set(k, b); };

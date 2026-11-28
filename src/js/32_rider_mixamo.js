@@ -8,7 +8,7 @@ const _mA=new THREE.Matrix4(),_mB=new THREE.Matrix4(),_va=new THREE.Vector3(),_v
 const _jp=new THREE.Vector3(),_jk=new THREE.Vector3(),_jt=new THREE.Vector3(),_jh=new THREE.Vector3(),_jm=new THREE.Vector3();
 async function loadMixamo(){
   try{
-    const {GLTFLoader}=await import('three/addons/loaders/GLTFLoader.js');
+    const {GLTFLoader}=await gltfMod();
     const SU=await import('three/addons/utils/SkeletonUtils.js');
     const want=CLOTH.model>=0.5?1:0; let g;
     try{g=await new GLTFLoader().loadAsync(MIXSRCS[want]);}catch(e){if(!want)throw e; console.warn('Blender rider not loaded, trying the uploaded one',e); g=await new GLTFLoader().loadAsync(MIXSRCS[0]);}

@@ -1,0 +1,1 @@
+{"name":"baldy-models","private":true,"description":"glTF compression for the game's models (node compress.mjs)","dependencies":{"@gltf-transform/core":"4.1.1","@gltf-transform/extensions":"4.1.1","@gltf-transform/functions":"4.1.1","meshoptimizer":"0.22.0"}}

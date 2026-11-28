@@ -175,7 +175,15 @@ function buildLifts(){
 }
 const _rcol=new THREE.Color(), _rm=new THREE.Matrix4(),_rm2=new THREE.Matrix4(),_rp=new THREE.Vector3(),_rq=new THREE.Quaternion(),_rs=new THREE.Vector3(1,1,1);
 // Blender-made models (glTF JSON served as .json): each mesh part becomes an InstancedMesh so hundreds of copies stay cheap
-async function gltfParts(url){const {GLTFLoader}=await import('three/addons/loaders/GLTFLoader.js'); const g=await new GLTFLoader().loadAsync(url); g.scene.updateMatrixWorld(true);
+// v83 glTF loader for every model: meshopt-compressed files (tools/models/compress.mjs) decode with three's MeshoptDecoder (a JS module, wasm
+// inline, so the artifact CSP allows it); quantized attributes are turned back into plain floats on load, so code that reads .array sees
+// the same numbers as before. Use `const {GLTFLoader}=await gltfMod()` everywhere.
+async function gltfMod(){ if(!gltfMod.m){ const [{GLTFLoader},{MeshoptDecoder}]=await Promise.all([import('three/addons/loaders/GLTFLoader.js'),import('three/addons/libs/meshopt_decoder.module.js')]);
+  const deq=a=>{ if(!a||a.array instanceof Float32Array)return a; const n=a.count, k=a.itemSize, f=new Float32Array(n*k); for(let i=0;i<n;i++)for(let j=0;j<k;j++)f[i*k+j]=a.getComponent?a.getComponent(i,j):[a.getX(i),a.getY(i),a.getZ(i),a.getW(i)][j]; return new THREE.BufferAttribute(f,k);};
+  const fix=g=>{ g.scene.traverse(o=>{ if(!o.isMesh||!o.geometry)return; const G=o.geometry; for(const nm of ['position','normal','uv','tangent'])if(G.attributes[nm]&&!(G.attributes[nm].array instanceof Float32Array))G.setAttribute(nm,deq(G.attributes[nm])); }); return g;};
+  class L extends GLTFLoader{ constructor(m){super(m); this.setMeshoptDecoder(MeshoptDecoder);} async loadAsync(u,p){return fix(await super.loadAsync(u,p));} async parseAsync(d,p){return fix(await super.parseAsync(d,p));} }
+  gltfMod.m={GLTFLoader:L}; } return gltfMod.m;}
+async function gltfParts(url){const {GLTFLoader}=await gltfMod(); const g=await new GLTFLoader().loadAsync(url); g.scene.updateMatrixWorld(true);
   const out=[]; g.scene.traverse(o=>{if(o.isMesh){const geo=o.geometry.clone(); geo.applyMatrix4(o.matrixWorld); geo.userData.shared=true; let nd=o; while(nd.parent&&nd.parent.parent)nd=nd.parent; out.push({geo,mat:detailMat(o.material),node:nd.name});}}); out.nodes={}; g.scene.traverse(o=>{if(o.name)out.nodes[o.name]=o;}); return out;}
 function instParts(parts,n){return parts.map(p=>{const m=new THREE.InstancedMesh(p.geo,p.mat,Math.max(1,n)); m.castShadow=true; m.receiveShadow=true; m.frustumCulled=false; scene.add(m); return m;});}
 let _chairModel=null;
@@ -186,7 +194,7 @@ function liftBarEase(r,de,dt){const want=(r.rider>0||r.player)&&r.arc==null&&de>
 function liftBarM(b){const e=b*b*(3-2*b); _rbx.makeRotationX(LIFT_BAR.up*(1-e)); _rbt.makeTranslation(0,LIFT_BAR.py,LIFT_BAR.pz); return _rbt.multiply(_rbx).multiply(_rbx.makeTranslation(0,-LIFT_BAR.py,-LIFT_BAR.pz));}
 // Blender terminals (models/lift_terminal_drive|gondola + _lod1): full detail within TERM.near m of the camera, LOD1 beyond; the bullwheel spins
 const TERM={near:260, kinds:null, spin:0};
-async function termModels(){ const {GLTFLoader}=await import('three/addons/loaders/GLTFLoader.js'), L=new GLTFLoader();
+async function termModels(){ const {GLTFLoader}=await gltfMod(), L=new GLTFLoader();
   const load=async url=>{const g=await L.loadAsync(url); g.scene.updateMatrixWorld(true); const out=[];
     g.scene.traverse(o=>{if(!o.isMesh)return; let w=false; for(let p=o;p;p=p.parent)if(p.name==='bullwheel')w=true; const geo=o.geometry.clone(); geo.applyMatrix4(o.matrixWorld); out.push({geo,mat:o.material,w});}); return out;};
   const kinds=[];

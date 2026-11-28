@@ -1,4 +1,5 @@
 # Baldy Freeride: handoff
+- Models (v83, tools review): every model in models/ lift/ park/ car/ (not the skinned rider) is meshopt-compressed with quantized positions/normals/uvs (tools/models/compress.mjs; check.mjs compares with originals: worst vertex move 1.8 mm, same vertex counts): 22.4 -> 12.6 MB. All loaders go through 24_lifts gltfMod() (MeshoptDecoder, quantized attributes turned back into floats). After a Blender re-export run: cd tools/models && npm install && node compress.mjs. Tests that read model files use GLTFLoader + MeshoptDecoder (towerclear) or the quantized node transform (lift_ride).
 - Docs (11-28, Kyle "apply what is applicable"): CLAUDE.md trimmed to what every session needs (layout, rules, pitfalls, Mac testing, security-review rule); the per-version notes moved to docs/HISTORY.md. Keep CLAUDE.md tight: put version notes in HISTORY.md and this file, not CLAUDE.md.
 
 ## Paste this to start (Kyle: copy everything in the box into a new chat with Claude)
