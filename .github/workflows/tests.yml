@@ -1,0 +1,43 @@
+# Headless game tests on every push and pull request (Kyle 11-28: CI from the tools review). The game runs in Node with WebGL/DOM
+# stubbed (tests/node/run.mjs); physics, tricks, crashes, lifts and the rider fit are checked without a browser.
+name: tests
+on:
+  push:
+  pull_request:
+jobs:
+  headless:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: three.js 0.160 for the headless harness
+        run: |
+          mkdir -p /tmp/three && cd /tmp/three && npm pack three@0.160.0 --silent && tar xzf three-0.160.0.tgz
+          mkdir -p "$GITHUB_WORKSPACE/tests/node/node_modules" "$GITHUB_WORKSPACE/npm"
+          ln -sfn /tmp/three/package "$GITHUB_WORKSPACE/tests/node/node_modules/three"
+          ln -sfn /tmp/three/package "$GITHUB_WORKSPACE/npm/package"
+      - name: lint tools (ESLint for build.py)
+        run: cd tools/lint && npm ci --silent
+      - name: build (concatenate src, node --check, ESLint)
+        run: python3 tools/build.py
+      - name: test map
+        env: { MAP: test, NODE_OPTIONS: --max-old-space-size=8000 }
+        run: |
+          set -e
+          for t in simpace holdrot staples airspin kicklanding trickdepth crash skieject coach challenges skitune; do
+            echo "== $t"
+            if node tests/node/run.mjs tests/node/$t.mjs > /tmp/$t.log 2>&1; then grep -E "^(PASS|ok)" /tmp/$t.log | tail -3; else tail -40 /tmp/$t.log; exit 1; fi
+          done
+      - name: Baldy + Dollar kickers
+        env: { NODE_OPTIONS: --max-old-space-size=8000 }
+        run: |
+          set -o pipefail
+          node tests/node/run.mjs tests/node/kicklanding.mjs 2>&1 | tail -3
+      - name: rider fit + lifts
+        run: |
+          set -o pipefail
+          cd tests/node && node ../riderfit.mjs "$GITHUB_WORKSPACE" | tail -3
+          cd "$GITHUB_WORKSPACE" && node tests/lift_ride.mjs | tail -3
