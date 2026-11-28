@@ -44,9 +44,9 @@ RIVERS (Kyle 11-26: "there's no Big Wood River")
 - state/config: RV
 - functions: rvBuild, rvAt, rvNear, rvCarve
 
-## 14_park_kickers.js (66 lines)
+## 14_park_kickers.js (69 lines)
 terrain park: four real tabletop kickers (S, M, L, XL) on an open 18° fall line
-- state/config: PARK, KICK, KICK_DEF
+- state/config: PARK, KICK, KICK_DEF, PARKJIB
 - functions: kickDims, initPark, parkUV, parkLip, kickerProfile, kickCut, kickWall, kickPack, kickRampAt, rampFoot, parkCheck, parkH
 
 ## 14_superpipe.js (103 lines)
@@ -351,7 +351,7 @@ JUMP CUSTOMIZER: every kicker number grouped, presets, and a live flight preview
 an object's height change reaches its neighbours' meshes too, so rebuild everything it overlaps
 - functions: edRefresh, edRebuildAll, edPatchSoon, edState, edApply, edDefaults, edPush, edUndo, edRedo, edExport, edEnter, edExit, edPick, edPickObj, edSelBox, edBrushRing, edSculpt, edFrame, edPanel, edDelete
 
-## 67_editor_ghost_kick.js (56 lines)
+## 67_editor_ghost_kick.js (64 lines)
 editor placement ghost, edLoad (Baldy or test-map save), kicker speed checks (kickSweet auto sweet spot) and lip dye
 - state/config: KCH
 - functions: edGhostUpdate, edLoad, edSpeedCheck, kLandAng, kLandAngAt, kLandAng24, kickSweet, edLip
