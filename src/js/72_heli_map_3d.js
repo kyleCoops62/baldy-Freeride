@@ -157,6 +157,7 @@ function heliDrop(x,z){
   S.pos.y+=1.5; takeoff();
   heli.visible=true; heliT=0; heli.position.set(x,S.pos.y+11,z); heli.rotation.y=S.psi+Math.PI*0.6;
   S.safe.pos.set(x,H(x,z),z); S.safe.psi=S.psi;
+  {const px=x,pz=z,ps=S.psi; RESTART.fn=()=>{placeAt(px,pz); S.psi=ps; S.safe.psi=ps; S.vert=0; camInit=false;};} /* R: back to this drop, on the snow */
   flash('Dropped in',`${Math.round((H(x,z)+BASE)*3.28084).toLocaleString()} ft`,1500);
 }
 

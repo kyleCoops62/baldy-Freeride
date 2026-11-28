@@ -1302,7 +1302,7 @@ function buildTestWorld(){
   LINES.lines=TM.lanes.map((L,i)=>({t:L.n,k:L.trees?'glade':L.p>=30?'chute':'run',drop:LINES.runs[i].drop,runs:[L.n],tm:i,top:LINES.runs[i].top,bot:LINES.runs[i].bot}));
   buildPowder();}
 // drop in at the top of lane i, facing straight down it (menu line list, keys 1-0, - for lane 11)
-function tmGo(i){const L=TM.lanes[i]; placeAt(TM.x0+(i+0.5)*TM.w,TM.top+12); S.psi=0; S.safe.psi=0; S.vert=0; camInit=false; running=true; setPaused(false); flash(L.n,'Test lane '+(i+1)+' · keys 1-0 and - switch lanes',2200);}
+function tmGo(i){RESTART.fn=()=>tmGo(i); const L=TM.lanes[i]; placeAt(TM.x0+(i+0.5)*TM.w,TM.top+12); S.psi=0; S.safe.psi=0; S.vert=0; camInit=false; running=true; setPaused(false); flash(L.n,'Test lane '+(i+1)+' · keys 1-0 and - switch lanes',2200);}
 function tmStarts(){const s=i=>[TM.x0+(i+0.5)*TM.w,TM.top+12]; starts.summit=s(tmIdx('Black')); starts.round=s(tmIdx('Blue')); starts.powder=s(tmIdx('Deep')); starts.park=s(tmIdx('Park'));}
 // the test lanes' features are ordinary editor objects (F4 to move or tweak any of them)
 function tmSeed(){ED.objs.length=0; const add=(t,x,z,p,name)=>{const o={id:ED.nextId++,t,x,z,rot:0,name,p:Object.assign(edDefaults(t),p)}; ED.objs.push(o); return o;};
@@ -4411,6 +4411,10 @@ function placeAt(x,z){BUS.emit('drop',{x,z});S.popQ=0;S.pipeAir=S.pipeAirNext=S.
   S.psi=Math.atan2(n.x,n.z); S.ground=true; S.crashed=0; S.bal=0; S.diveT=0; S.sink=0; S.airT=0; S.lean=0; S.fore=0; S.crouch=0;
   S.safe.pos.copy(S.pos); S.safe.psi=S.psi; S.lastY=S.pos.y;
 }
+// v80 (Kyle 11-28: "when you press reset after starting a specific line like the dollar big jumps you start back at the top"): R takes you
+// back to the start of whatever you picked (start-menu spot, line, test lane, heli drop); crashes and out-of-bounds still use the last safe spot
+const RESTART={fn:null};
+function restartRun(){ if(!RESTART.fn){respawn(); return;} if(typeof CAR!=='undefined'&&CAR.in)return; RESTART.fn(); flash('Back to the start','',900);}
 function respawn(){trackBreak();placeAt(S.safe.pos.x,S.safe.pos.z);S.psi=S.safe.psi;S.vel.set(0,0,0);}
 
 function flash(text,sub='',ms=1600,color='var(--sun)'){
@@ -8052,6 +8056,7 @@ function heliDrop(x,z){
   S.pos.y+=1.5; takeoff();
   heli.visible=true; heliT=0; heli.position.set(x,S.pos.y+11,z); heli.rotation.y=S.psi+Math.PI*0.6;
   S.safe.pos.set(x,H(x,z),z); S.safe.psi=S.psi;
+  {const px=x,pz=z,ps=S.psi; RESTART.fn=()=>{placeAt(px,pz); S.psi=ps; S.safe.psi=ps; S.vert=0; camInit=false;};} /* R: back to this drop, on the snow */
   flash('Dropped in',`${Math.round((H(x,z)+BASE)*3.28084).toLocaleString()} ft`,1500);
 }
 
@@ -8451,7 +8456,7 @@ addEventListener('keydown',e=>{
   if(e.code==='KeyC')cycleCam();
   if(e.code==='KeyJ'&&running)jcOpenAhead(); // jump customizer on the kicker ahead
   if(e.code==='KeyH'&&running)openHeli();
-  if(e.code==='KeyR'&&running&&!paused)respawn();
+  if(e.code==='KeyR'&&running&&!paused)restartRun();
   if(TESTMAP&&running&&/^Digit\d$/.test(e.code))tmGo((+e.code[5]+9)%10); // test map: 1-0 jump to the top of lane 1-10
   if(TESTMAP&&running&&e.code==='Minus'&&TM.lanes.length>10)tmGo(10); // lane 11 (superpipe) on the - key
   if(e.code==='Escape'||e.code==='KeyP'){if(running)setPaused(!paused);}
@@ -8565,7 +8570,7 @@ function lineEntry(L){let x=L.top[0],z=L.top[1];const v=new THREE.Vector3(); con
     let sx=v.x,sz=v.z,sl2=Math.hypot(sx,sz); if(sl2<0.02){sx=dx0/l0;sz=dz0/l0;}else{sx/=sl2;sz/=sl2;} sx=sx*0.6+dx0/l0*0.4; sz=sz*0.6+dz0/l0*0.4; const q=Math.hypot(sx,sz);
     x+=sx/q*4; z+=sz/q*4; if(nearTree(x,z))break;}
   return [x,z];}
-function startLine(L){if(L.tm!=null){tmGo(L.tm);return;} const [ex,ez]=lineEntry(L); placeAt(ex,ez); // face toward the bottom of the line
+function startLine(L){RESTART.fn=()=>startLine(L); if(L.tm!=null){tmGo(L.tm);return;} const [ex,ez]=lineEntry(L); placeAt(ex,ez); // face toward the bottom of the line
   const dx=L.bot[0]-ex,dz=L.bot[1]-ez; const n=normalAt(ex,ez,new THREE.Vector3()); const fall=Math.atan2(n.x,n.z), toward=Math.atan2(dx,dz);
   let d=toward-fall; d=Math.atan2(Math.sin(d),Math.cos(d)); S.psi=fall+THREE.MathUtils.clamp(d,-0.7,0.7);
   S.safe.psi=S.psi; S.vert=0; camInit=false; running=true; setPaused(false);
@@ -8598,7 +8603,7 @@ function buildSigns(){
     for(const sx of [-1.3,1.3]){const pp=new THREE.Mesh(new THREE.CylinderGeometry(0.06,0.06,4.4,6),pm); pp.position.set(sx,1.0,0); post.add(pp);} sp.add(post);
     sp.visible=false; scene.add(sp);
     signs.push({sp,post,x:px,z:pz});}}
-function start(where){
+function start(where){ RESTART.fn=()=>start(where);
   if(typeof snowStickClear==='function')snowStickClear(); /* a new run starts with a clean outfit */
   const p=starts[where]; placeAt(p[0],p[1]); worldForce(p[0],p[1]); S.vert=0; camInit=false; running=true; setPaused(false);
   if(where==='park'&&!TESTMAP){S.psi=Math.atan2(parkDir[0],parkDir[1]);}

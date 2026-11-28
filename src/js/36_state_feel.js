@@ -37,6 +37,10 @@ function placeAt(x,z){BUS.emit('drop',{x,z});S.popQ=0;S.pipeAir=S.pipeAirNext=S.
   S.psi=Math.atan2(n.x,n.z); S.ground=true; S.crashed=0; S.bal=0; S.diveT=0; S.sink=0; S.airT=0; S.lean=0; S.fore=0; S.crouch=0;
   S.safe.pos.copy(S.pos); S.safe.psi=S.psi; S.lastY=S.pos.y;
 }
+// v80 (Kyle 11-28: "when you press reset after starting a specific line like the dollar big jumps you start back at the top"): R takes you
+// back to the start of whatever you picked (start-menu spot, line, test lane, heli drop); crashes and out-of-bounds still use the last safe spot
+const RESTART={fn:null};
+function restartRun(){ if(!RESTART.fn){respawn(); return;} if(typeof CAR!=='undefined'&&CAR.in)return; RESTART.fn(); flash('Back to the start','',900);}
 function respawn(){trackBreak();placeAt(S.safe.pos.x,S.safe.pos.z);S.psi=S.safe.psi;S.vel.set(0,0,0);}
 
 function flash(text,sub='',ms=1600,color='var(--sun)'){
