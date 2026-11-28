@@ -60,6 +60,8 @@ Run /security-review on any change that adds network access, accounts, leaderboa
 - Wall/world shots: a camera 12 m from a big building's centre can sit inside it (walls are one-sided).
 - The Mac throttles after long GPU runs: A/B in one page, or wait; GPU timer queries are useless on Apple silicon (every pass reads the same).
 
+- The live artifact's CSP has no data: in connect-src: GLTFLoader can't fetch embedded base64 buffers/textures there (24 gltfMod's URL modifier turns them into blob: URLs). tools/mac-test/world.mjs and trick_look.mjs serve with the same CSP: check model loads there, not only without CSP.
+
 ## Testing on the Mac (tools/mac-test, real Chrome, Ultra)
 world.mjs <root> <outDir> <script.json> (start/town/eval/snap/fps/ride), pose_look.mjs (rider stills), ride_fps.mjs, chair_look.mjs, pad_check.mjs. Headless physics: tests/node/run.mjs (MAP=test for the test map). Blender: ~/Applications/Blender.app/Contents/MacOS/Blender -b -P tools/blender/<script>.py.
 

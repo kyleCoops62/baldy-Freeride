@@ -183,6 +183,13 @@ async function gltfMod(){ if(!gltfMod.m){ const [{GLTFLoader},{MeshoptDecoder}]=
   const fix=g=>{ g.scene.traverse(o=>{ if(!o.isMesh||!o.geometry)return; const G=o.geometry; for(const nm of ['position','normal','uv','tangent'])if(G.attributes[nm]&&!(G.attributes[nm].array instanceof Float32Array))G.setAttribute(nm,deq(G.attributes[nm])); }); return g;};
   class L extends GLTFLoader{ constructor(m){super(m); this.setMeshoptDecoder(MeshoptDecoder);} async loadAsync(u,p){return fix(await super.loadAsync(u,p));} async parseAsync(d,p){return fix(await super.parseAsync(d,p));} }
   gltfMod.m={GLTFLoader:L}; } return gltfMod.m;}
+// v78 (Kyle 11-28 "the new character model ... doesn't seem to be in"): the live artifact's CSP has no data: in connect-src, so GLTFLoader's
+// fetch of every embedded base64 buffer and texture failed there and the game fell back to the procedural rider, lift chair, car and
+// rails (fine locally, which has no CSP). Turn each data: URI into a blob: URL (allowed) before any loader fetches it.
+THREE.DefaultLoadingManager.setURLModifier(u=>{ if(typeof u!=='string'||!u.startsWith('data:'))return u;
+  const i=u.indexOf(','), meta=u.slice(5,i), type=meta.split(';')[0]||'application/octet-stream', body=u.slice(i+1); let bytes;
+  if(meta.endsWith(';base64')){const s=atob(body); bytes=new Uint8Array(s.length); for(let k=0;k<s.length;k++)bytes[k]=s.charCodeAt(k);} else bytes=new TextEncoder().encode(decodeURIComponent(body));
+  const b=URL.createObjectURL(new Blob([bytes],{type})); setTimeout(()=>URL.revokeObjectURL(b),120000); return b;}); /* the loader fetches it right away; freed after 2 min */
 async function gltfParts(url){const {GLTFLoader}=await gltfMod(); const g=await new GLTFLoader().loadAsync(url); g.scene.updateMatrixWorld(true);
   const out=[]; g.scene.traverse(o=>{if(o.isMesh){const geo=o.geometry.clone(); geo.applyMatrix4(o.matrixWorld); geo.userData.shared=true; let nd=o; while(nd.parent&&nd.parent.parent)nd=nd.parent; out.push({geo,mat:detailMat(o.material),node:nd.name});}}); out.nodes={}; g.scene.traverse(o=>{if(o.name)out.nodes[o.name]=o;}); return out;}
 function instParts(parts,n){return parts.map(p=>{const m=new THREE.InstancedMesh(p.geo,p.mat,Math.max(1,n)); m.castShadow=true; m.receiveShadow=true; m.frustumCulled=false; scene.add(m); return m;});}
