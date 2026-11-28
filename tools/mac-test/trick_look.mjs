@@ -1,5 +1,5 @@
 // Real-GPU frames of a trick off the test-map L kicker, camera following beside the rider. Serves the repo itself (no server needed).
-// node trick_look.mjs <rootDir> <outDir> <ck|sh|ckg>   ck = cork 720 (D+S at the lip), ckg = same with a grab, sh = shifty (tap D in the air)
+// node trick_look.mjs <rootDir> <outDir> <ck|sh|ckg>   ck = cork 720 (D+S at the lip), ckg = same with a grab, sp = flat spin (D held from the lip), sh = shifty (tap D in the air)
 import { chromium } from 'playwright-core'; import fs from 'fs'; import path from 'path';
 const [root, out, kind] = process.argv.slice(2); fs.mkdirSync(out, { recursive: true });
 const CSP = "default-src http://game.local; script-src http://game.local 'unsafe-inline' 'unsafe-eval' blob: https://cdnjs.cloudflare.com https://cdn.jsdelivr.net/npm/ https://unpkg.com; style-src http://game.local 'unsafe-inline' https://fonts.googleapis.com; img-src http://game.local data: blob:; font-src http://game.local data: blob: https://fonts.gstatic.com; media-src http://game.local data: blob:; connect-src http://game.local blob: https://fonts.googleapis.com https://fonts.gstatic.com; worker-src http://game.local blob:; object-src 'none'"; // the live artifact's CSP (no data: in connect-src)
@@ -18,9 +18,9 @@ await page.evaluate(() => { const G = __game, S = G.S; G.start('park'); window._
 const kb = page.keyboard; let st = 0, shots = 0, t0 = Date.now(), maxSpin = 0, maxTilt = 0;
 while (Date.now() - t0 < 12000 && shots < 26) { const [u, gnd, spin, ta] = await page.evaluate(() => window.__U()); maxSpin = Math.max(maxSpin, Math.abs(spin)); maxTilt = Math.max(maxTilt, Math.abs(ta));
   if (st === 0 && u > -6) { await kb.down('Space'); st = 1; }
-  if (st === 1 && u > -2.5) { if (kind !== 'sh') { await kb.down('d'); await kb.down('s'); } st = 2; }
+  if (st === 1 && u > -2.5) { if (kind !== 'sh') { await kb.down('d'); if (kind !== 'sp') await kb.down('s'); } st = 2; }
   if (st === 2 && u > -0.4) { await kb.up('Space'); st = 3; }
-  if (st === 3 && !gnd) { if (kind === 'sh') { await page.waitForTimeout(120); await kb.down('d'); await page.waitForTimeout(220); await kb.up('d'); } else { await kb.up('s'); if (kind === 'ckg') await kb.down('ShiftLeft'); } st = 4; }
+  if (st === 3 && !gnd) { if (kind === 'sh') { await page.waitForTimeout(120); await kb.down('d'); await page.waitForTimeout(220); await kb.up('d'); } else { if (kind !== 'sp') await kb.up('s'); if (kind === 'ckg') await kb.down('ShiftLeft'); } st = 4; }
   if (st >= 3) await page.screenshot({ path: path.join(out, `${kind}_${String(shots++).padStart(2, '0')}.jpg`), quality: 70, clip: { x: 340, y: 110, width: 600, height: 500 } });
   if (st === 4 && gnd && shots > 6) { await kb.up('d'); await kb.up('ShiftLeft'); st = 5; } }
 console.log(kind, 'tricks', tr.join(' | '), 'max spin', (maxSpin * 180 / Math.PI).toFixed(0), 'max tilt', (maxTilt * 180 / Math.PI).toFixed(0));

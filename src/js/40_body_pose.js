@@ -87,7 +87,7 @@ const _sdn=new THREE.Vector3();
 function skiDent(x,z,dep){const sk=rider.skis; if(!sk||!sk.length)return; if(!SKID.mat||SKID.src!==sk[0].material&&sk[0].material!==SKID.mat){SKID.src=sk[0].material; SKID.mat=skiDentMat(SKID.src);}
   for(const k of sk)if(k.material!==SKID.mat)k.material=SKID.mat; if(SKID.mat.map!==SKID.src.map){SKID.mat.map=SKID.src.map; SKID.mat.needsUpdate=true;}
   SKID.u.uDent.value=dep>0?dep+0.012:0; if(dep>0){SKID.u.uSnowP.value.set(x,Hdisp(x,z),z); SKID.u.uSnowN.value.copy(normalAt(x,z,_sdn,1));}}
-const _qRl=new THREE.Quaternion();
+const _qRl=new THREE.Quaternion(), _qShy=new THREE.Quaternion(), _qShy2=new THREE.Quaternion();
 function carveLift(B){S.carveEng=0; skiDent(0,0,0); if(!S.ground||S.crashed||BOOT.on)return;
   const ed=Math.abs(Math.min(1.1,Math.max(-1.1,S.visLean||0))*MAXEDGE*0.75+(B.skiRoll||0)), sp=Math.hypot(S.vel.x,S.vel.z);
   const eng=Math.min(1,Math.max(0,(ed-0.12)/0.45))*Math.min(1,Math.max(0,(sp-3)/6))*Math.max(0,1-3*(S.visSink||0))*(S.rail?0:1); S.carveEng=eng; S.carveEdge=ed; if(S.carving&&eng>0.05&&FEEL.carveGroove>0)skiDent(S.pos.x,S.pos.z,0.01*(FEEL.carveDepth+Math.max(0,FEEL.bite||0))*Math.min(2,FEEL.carveGroove)*eng);
@@ -110,7 +110,7 @@ function updateSkier(dt){
     groundQuat(qSk,S.visLean); const nbA=(S.nb||0)*FEEL.nbTilt*(S.revTail?-1:1); if(Math.abs(nbA)>1e-3){qSk.multiply(qa.setFromAxisAngle(Xv,nbA)); skier.position.y+=0.82*Math.sin(Math.abs(nbA));}
     skier.quaternion.slerp(qSk,Math.min(1,dt*(S.sinceLand<0.25?FEEL.landAlign:S.nb>0.01?24:10)));
 }
-  else skier.quaternion.slerp(S.qAir,Math.min(1,dt*(S.airT<0.25?14:30)));
+  else {const sy=(S.fluid&&S.fluid.shy||0)*TRK.shiftyCounter; _qShy.copy(S.qAir); if(sy)_qShy.multiply(_qShy2.setFromAxisAngle(Y,-sy)); skier.quaternion.slerp(_qShy,Math.min(1,dt*(S.airT<0.25?14:30)));} /* v78 shifty: the body stays square, only the skis and legs twist (31) */
   FLAP.value=Math.min(1,S.vel.length()/22); FLAPT.value=performance.now()/1000;
   const B=fluidBody(dt);
   B.vlean=S.ground&&!S.crashed?(S.visLean||0):0; carveLift(B);

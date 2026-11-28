@@ -152,7 +152,7 @@ rider model (shared materials, so the menu preview and the game always match)
 - state/config: MAT
 - functions: applyColors, roundBox, capsule, mesh, skiGeometry, skiTopsheet, makeTube, setTube, ik, buildRider, applyStyle
 
-## 31_rider_pose.js (98 lines)
+## 31_rider_pose.js (100 lines)
 rider pose: poseRider (2-bone IK for legs and arms, grabs GRABT, walk cycle from R.walk)
 - state/config: GRAB_BACK_TW, POSE_FREEARM, GRABT
 - functions: poseRider
@@ -168,7 +168,7 @@ cloth: garments react to the physics
 - saved settings: baldy.cloth
 - functions: clothState, clothShader, clothStep, aimBone, setWQ, jointPos, segClosest, grabClear, driveMix, tailInit, tailPush, tailCone, tailStep, setSkiType
 
-## 36_state_feel.js (63 lines)
+## 36_state_feel.js (64 lines)
 state
 - state/config: MASS, FEEL_DEF, FEEL_UI, FEEL, S, Y
 - functions: dragK, placeAt, respawn, flash, crash, groundQuat
@@ -188,7 +188,7 @@ speed check (v35b)
 - state/config: CHK
 - functions: chkStep
 
-## 38c_hold_rotate.js (29 lines)
+## 38c_hold_rotate.js (33 lines)
 38c_hold_rotate (v66, Kyle 11-27: "make the tricks you do proportional to the length you hold the button ... don't lock onto a three or a
 - functions: holdRotReset, holdRotStep
 

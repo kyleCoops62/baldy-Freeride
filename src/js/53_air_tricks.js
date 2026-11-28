@@ -93,7 +93,7 @@ function airBody(B,dt){const h=Math.min(dt,1/30), air=!S.ground&&!S.crashed&&!S.
   B.twA=sg*TRK.shLead*(0.42*sp+0.12*ck+0.2*thr*sp)*tk*(1-op);
   // v77 (Kyle 11-28 "make the corks and the shifties steezier, reference real tricks"): a real shifty twists the skis under you while the
   // shoulders stay square down the line, knees up at full twist, then the skis snap back; the shifty window is 38c's uncommitted spin
-  const shW=air&&S.hs&&!S.hs.commitS&&!S.cork?1:0; abSpr(B,'shy',shW*(S.spin||0),w*1.6,h); B.shW=shW; B.twA=B.twA*(1-shW)-TRK.shiftyCounter*B.shy; B.hy*=1-shW; /* no spin lead while it's a shifty */
+  const shW=air&&FEEL.holdRot&&S.hs&&!S.hs.commitS&&!S.cork&&(S.hs.shy||Math.abs(S.spin||0)<FEEL.shiftyMax*Math.PI/180)?1:0; abSpr(B,'shy',shW*(S.spin||0),w*1.6,h); B.shW=shW; B.twA=B.twA*(1-shW)+0.25*TRK.shiftyCounter*B.shy; /* hips follow the skis a little */ B.hy*=1-shW; /* no spin lead while it's a shifty */
   const shA=Math.min(1,Math.abs(B.shy)/0.9);
   // corks: the last half turn the head comes round over the lead shoulder to find the landing early (spotting), grabbed corks stay compact
   const ckEnd=(air&&S.cork&&S.airT>0.3?1:0)*_sm(1-(tl-0.12)/0.4); abSpr(B,'cks',TRK.corkSpot*ckEnd,w,h); B.hy+=sg*0.3*B.cks; B.hp+=0.15*B.cks;
