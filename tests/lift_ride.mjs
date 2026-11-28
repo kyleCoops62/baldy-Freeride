@@ -23,6 +23,7 @@ function npcSpawn(n){n.ox=n.oz=0; n.lq=null; n.onChair=null; n.P=NPC.paths[1]; n
 const S={pos:new THREE.Vector3(),vel:new THREE.Vector3(),psi:0,crashed:0}, skier=new THREE.Object3D(), O=()=>new THREE.Object3D(), V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z);
 const rider={root:skier,pelvis:O(),torso:O(),headG:O(),skis:[-0.13,0.13].map(x=>{const o=O(); o.position.set(x,0.005,0.04); return o;}),bind:[-0.13,0.13].map(x=>{const o=O(); o.position.set(x,0.05,-0.17); return o;}),
   legs:[-0.13,0.13].map(sx=>({mesh:{visible:false,geometry:{}},ankle:V(sx,0.26,0.03),ank0:V(sx,0.26,0.03),foot:O(),hip:V(),knee:V(),sx})),arms:[-1,1].map(sx=>({mesh:{geometry:{}},glove:O(),pole:O(),sx,sh:V(),el:V(),wr:V()}))};
+let camMode=0; const CAM={arms:1}; /* v64 chest-cam arms read these in poseRider */
 const FEEL={legDrive:1,ankleFlex:1,footLevel:1,plant:1}, MAXEDGE=THREE.MathUtils.degToRad(62), BOOTF={arms:1}, setTube=()=>{}, driveMix=()=>{}, clothStep=()=>{};
 function placeAt(x,z){placed={x,z}; S.pos.set(x,H(x,z),z);} let camInit=false,camInit2=false,hcInit=false; const running=true,paused=false,CAR={in:false},BOOT={on:false},ED={on:false};
 `;
