@@ -425,6 +425,10 @@ body:has(#menu:not([hidden])) #coach, body:has(#menu:not([hidden])) #medal{visib
 @media (prefers-reduced-motion:reduce){#tfeed li{animation:none}}
 @media (max-width:620px){#tfeed{top:calc(12px + 120px + 16px + env(safe-area-inset-top,0px));width:200px}}
 body.replaying #tfeed, body.photo #tfeed{display:none!important}
+
+/* v77 saved spots */
+.start.fav{position:relative;padding-right:34px!important}.start.fav .favx{position:absolute;right:8px;top:50%;transform:translateY(-50%);font-style:normal;font-size:18px;line-height:1;color:var(--muted);padding:2px 6px}.start.fav .favx:hover{color:var(--red)}
+#b-savespot{justify-self:center}
 </style>
 
 <canvas id="c"></canvas>
@@ -481,6 +485,7 @@ body.replaying #tfeed, body.photo #tfeed{display:none!important}
     <h1>Baldy <span>Freeride</span></h1>
     <div class="bigbtns">
       <button class="big primary" id="b-resume" hidden><b>Resume</b><span>Back to your run</span></button>
+      <button class="ghost" id="b-savespot" hidden>Save this spot</button>
       <button class="big primary" id="b-start" disabled><b>Start</b><span id="loading">Loading the mountain…</span></button>
       <button class="big" id="b-char"><b>Character</b><span>Outfit and skis</span></button>
       <button class="big alt" id="b-set"><b>Settings</b><span>Tweak everything</span></button>
@@ -529,6 +534,8 @@ body.replaying #tfeed, body.photo #tfeed{display:none!important}
       <button class="start k-g" id="go-town-bellevue"><b>Bellevue</b><span>The south end of the valley</span></button>
       <button class="start k-g" id="go-test"><b>Physics test map</b><span>Ten lanes: groomers, steeps, moguls, rollers, powder, trees, park, cliffs</span></button>
     </div>
+    <div class="eyebrow" id="favhead" style="margin-top:4px" hidden>Your spots</div>
+    <div class="starts" id="favlist"></div>
     <div class="eyebrow" style="margin-top:4px">Classic lines</div>
     <div class="starts lines" id="linelist"></div>
   </section>
@@ -7637,6 +7644,22 @@ system('trickfeed',{step:9,name:'Trick feed: tricks listed under the minimap, bi
   update(){ if(TF.el){TF.el.hidden=!(TFEED.on>0); tfFrame();} },
   settings:[['on','Trick feed under the minimap (0 = big centre flashes for every trick, as before)',0,1,1],['big','Trick feed: tricks worth at least this many points still flash in the centre',0,10000,100],['show','Trick feed: seconds each trick stays listed',2,15,0.5]]
    .map(([k,lab,mn,mx,st])=>({g:'HUD',lab,mn,mx,st,get:()=>TFEED[k],set:v=>{TFEED[k]=v;TFEED.save();},def:TFEED_DEF[k]}))});
+// 69d_fav_spots (v77, roadmap "favourites + best scores"): save where you are (pause menu > Save this spot) and drop back in there from
+// Start > Your spots, facing the way you were. Up to FAV_MAX spots in localStorage 'baldy.favs' [{n,x,z,psi,m}] (m = map), x on each to remove.
+// Best scores and medals already live in 69_challenges (N).
+const FAV_MAX=12; let FAVS=[]; try{FAVS=JSON.parse(localStorage.getItem('baldy.favs')||'[]')||[];}catch(e){FAVS=[];}
+function favSave(){try{localStorage.setItem('baldy.favs',JSON.stringify(FAVS));}catch(e){}}
+function favName(x,z){ const rn=document.getElementById('runname'), t=rn&&rn.textContent; if(t&&t!=='—')return t; /* the run the HUD shows, or Off-piste */ const ft=Math.round((H(x,z)+BASE)*3.281/10)*10; return `Spot at ${ft.toLocaleString()} ft`; }
+function favAdd(){ if(!running)return; const x=S.pos.x, z=S.pos.z, map=typeof MAPID!=='undefined'?MAPID:''; let n=favName(x,z); const same=FAVS.filter(f=>f.n.startsWith(n)).length; if(same)n+=` ${same+1}`;
+  FAVS.unshift({n,x:+x.toFixed(1),z:+z.toFixed(1),psi:+S.psi.toFixed(3),m:map}); FAVS=FAVS.slice(0,FAV_MAX); favSave(); favDraw(); if(typeof flash==='function')flash('Spot saved',n+' · Start > Your spots',1600);}
+function favGo(i){ const f=FAVS[i]; if(!f)return; starts.fav=[f.x,f.z]; start('fav'); S.psi=f.psi; if(FEEL.spawnSpeed>0){const fx=Math.sin(S.psi), fz=Math.cos(S.psi), dy=H(S.pos.x+fx,S.pos.z+fz)-H(S.pos.x-fx,S.pos.z-fz); S.vel.set(fx,dy/2,fz).normalize().multiplyScalar(FEEL.spawnSpeed);} if(typeof flash==='function')flash(f.n,'Your spot',1400);}
+function favDraw(){ const L=document.getElementById('favlist'), hd=document.getElementById('favhead'); if(!L||!L.appendChild)return; const map=typeof MAPID!=='undefined'?MAPID:''; L.innerHTML='';
+  const list=FAVS.map((f,i)=>[f,i]).filter(([f])=>(f.m||'')===map); if(hd)hd.hidden=!list.length;
+  for(const [f,i] of list){const b=document.createElement('button'); b.className='start k-g fav'; b.innerHTML=`<b>${String(f.n).replace(/[&<>]/g,'')}</b><span>${Math.round((H(f.x,f.z)+BASE)*3.281).toLocaleString()} ft · saved spot</span><i class="favx" role="button" aria-label="Remove this spot" title="Remove">×</i>`;
+    b.onclick=e=>{ if(e.target.classList&&e.target.classList.contains('favx')){e.stopPropagation(); FAVS.splice(i,1); favSave(); favDraw(); return;} favGo(i);}; L.appendChild(b);}}
+{const b=document.getElementById('b-savespot'); if(b&&b.addEventListener)b.addEventListener('click',favAdd);}
+favDraw();
+window.__fav={favDraw,favGo,favAdd};
 // ---------- helicopter map ----------
 const heliEl=document.getElementById('heli'), hm=document.getElementById('helimap'), hcx=hm.getContext('2d'), heliPt=document.getElementById('helipt');
 let heliWasPaused=false, heliHover=null;
@@ -8303,7 +8326,7 @@ function readInput(){
 // ---------- menu ----------
 const menu=document.getElementById('menu');
 function showScreen(id){for(const x of ['home','maps','char','set'])document.getElementById('s-'+x).hidden=x!==id; document.getElementById('report').hidden=id!=='home'; if(id==='home')fillReport(); if(id==='set')buildSettings();
-  document.getElementById('b-resume').hidden=!running; if(id==='home'){const b=document.getElementById(running?'b-resume':'b-start');if(!b.disabled)b.focus({preventScroll:true});}}
+  document.getElementById('b-resume').hidden=!running; {const sv=document.getElementById('b-savespot'); if(sv)sv.hidden=!running;} if(id==='maps'&&typeof favDraw==='function')favDraw(); if(id==='home'){const b=document.getElementById(running?'b-resume':'b-start');if(!b.disabled)b.focus({preventScroll:true});}}
 document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>showScreen(b.dataset.go));
 document.getElementById('b-start').onclick=()=>showScreen('maps');
 document.getElementById('b-char').onclick=()=>showScreen('char');

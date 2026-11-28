@@ -135,5 +135,6 @@ Read CLAUDE.md + GAME_PLAN.md (weak list, handoff) and only the src files CODEMA
 - v73 (11-27) CRASH REPLAY: 84 CRR + RP.auto/autoEnd/camPrev; FEEL.crashReplay/crashReplaySpeed.
 - v74 (11-27) TRICK FEED: 69c_trick_feed (TFEED/TF, #tfeed in style.css).
 - v75 (11-27) HALF DOLLAR PARK + sim-pace regression fix (glide 0, crouch unscaled). Run the full Baldy+Dollar kicklanding (no MAP) after any physics feel change.
+- v77 (11-27) SAVED SPOTS: 69d_fav_spots (FAVS, favAdd/favGo/favDraw); 76 showScreen toggles #b-savespot and redraws on 'maps'.
 - Next (open world): play-test the lifts in a browser, building facades/lodges/interiors (no Street View: public photos only), Hailey/Bellevue ski content (Rotarun), heli 'sat' mode for the valley.
 - Next: check the Blender rider's fps and look on the Mac (Ultra); original music; after PR #2 (open world) merges, pull main before pushing. Dollar lifts + lodge + Half Dollar features; Kyle feedback on Dollar + customizer; models PR #1 approval then merge; lift-base fps (near tree band); helmet cam horizon on steeps; skis under powder in chest cam; lidar merge from Mac.
