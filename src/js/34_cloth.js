@@ -4,6 +4,9 @@
 // and fast air makes the hem and sleeves flutter. The shader moves only the loose parts: jacket hem, sleeves, pant legs.
 const CLOTH_DEF={grabClear:0.15,amount:1,wind:1,press:1,swing:1,flutter:1,flare:1,stiff:55,bounce:0.32,tail:1,tailStiff:26,tailDamp:3.2,tailWake:0.35,tailSkin:0.08,tailFlutter:3,tailCone:60,tailCarry:0.9,tailAir:0.6,tailSideThigh:0.15,tailHang:1,clavicle:0.35,model:1};
 const CLOTH=sysStore('baldy.cloth',CLOTH_DEF);
+// v76 (Kyle 11-28 "the main game doesn't have the new model"): outfit settings saved before the Blender rider became the default
+// carried model:0 (the old uploaded rider) forever. Move everyone onto the Blender rider once; the setting still switches it back.
+try{if(localStorage.getItem('baldy.riderV')!=='2'){CLOTH.model=1; CLOTH.save(); localStorage.setItem('baldy.riderV','2');}}catch(e){}
 function clothState(){return {D:new THREE.Vector3(),V:new THREE.Vector3(),acc:new THREE.Vector3(0,-9.81,0),wacc:new THREE.Vector3(),u:{uCloth:{value:new THREE.Vector3()},uWdir:{value:new THREE.Vector3(0,0,-1)},uPress:{value:0},uFlut:{value:0},uFlare:{value:0},uT:{value:0},uHip:{value:1}},pv:new THREE.Vector3(),a:new THREE.Vector3(),init:false};}
 // v42: the fabric moves AFTER skinning, in the outfit's own (object) frame, so the wind and inertia offsets point the same way in the world whatever
 // the arms and legs are doing (they used to be added in the T-pose bind space, so a sleeve's offset turned with the arm). The air presses fabric

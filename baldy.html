@@ -531,6 +531,7 @@ body.replaying #tfeed, body.photo #tfeed{display:none!important}
       <button class="start k-b" id="go-rotarun"><b>Rotarun</b><span>Hailey's community hill · seven runs</span></button>
       <button class="start k-g" id="go-town-ketchum"><b>Ketchum</b><span>Main Street · drive the valley</span></button>
       <button class="start k-g" id="go-town-village"><b>Sun Valley Village</b><span>The lodge, the pond, Dollar's base</span></button>
+      <button class="start k-g" id="go-rink"><b>Ice rink</b><span>Skate behind the Sun Valley Lodge · W stride, S stop</span></button>
       <button class="start k-g" id="go-town-hailey"><b>Hailey</b><span>Main Street, 17 km south</span></button>
       <button class="start k-g" id="go-town-bellevue"><b>Bellevue</b><span>The south end of the valley</span></button>
       <button class="start k-g" id="go-test"><b>Physics test map</b><span>Ten lanes: groomers, steeps, moguls, rollers, powder, trees, park, cliffs</span></button>
@@ -2259,7 +2260,7 @@ function buildTrees(avoid){
     if(R()>c*0.42*TER.treeDensity) continue;
     if(avoid.some(a=>Math.hypot(a[0]-px,a[1]-pz)<TER.treeClear)) continue;
     if(nearLiftBox(px,pz)&&distToLifts(px,pz)<9) continue; // lift lines are cut through the forest
-    if(roadMask(px,pz)||rvAt(px,pz)>0.4||nearBuilding(px,pz)||nearBuilding(px+3,pz)||nearBuilding(px-3,pz)||nearBuilding(px,pz+3)||nearBuilding(px,pz-3)) continue; // Ketchum's streets and houses
+    if(roadMask(px,pz)||rvAt(px,pz)>0.4||rinkAt(px,pz)>0||nearBuilding(px,pz)||nearBuilding(px+3,pz)||nearBuilding(px-3,pz)||nearBuilding(px,pz+3)||nearBuilding(px,pz-3)) continue; // Ketchum's streets and houses
     const yy=H(px,pz), low=WLD.on&&yy+BASE<1850&&(roadMask(px,pz)||rvAt(px,pz)>0||rvNear(px,pz,70)); // Ketchum's streets and the river: bare cottonwoods
     trees.push([px,yy,pz,(0.7+R()*0.7)*TER.treeSize*(low?1.25:1),null,low&&R()<0.9?CWV:pickVariant(yy+BASE,R),R()]);
   }
@@ -2880,7 +2881,7 @@ function townsInit(){ townKitLoad(); if(!WLD.osm)return; const O=WLD.osm, T=TT.t
   for(const r of O.roads){const p=r.p, rad=r.w/2+3; for(let i=2;i<p.length;i+=2){const ax=p[i-2]/10,az=p[i-1]/10,bx=p[i]/10,bz=p[i+1]/10,n=Math.max(1,Math.ceil(Math.hypot(bx-ax,bz-az)/3));
     for(let k=0;k<=n;k++){const x=ax+(bx-ax)*k/n, z=az+(bz-az)*k/n, ci=Math.floor((x-WLD.x0)/rs), cj=Math.floor((z-WLD.z0)/rs), m=Math.ceil(rad/rs);
       for(let b=-m;b<=m;b++)for(let a=-m;a<=m;a++){const I=ci+a,J=cj+b; if(I<0||J<0||I>=rw||J>=rh)continue; const qx=WLD.x0+(I+0.5)*rs-x, qz=WLD.z0+(J+0.5)*rs-z; if(qx*qx+qz*qz<=(rad+rs*0.5)**2)TT.rmask[J*rw+I]=1;}}}}
-  rdBuild(O.roads); TT.mats=townMats(); TT.ready=true;}
+  rdBuild(O.roads); rinkInit(); TT.mats=townMats(); TT.ready=true;}
 // ----- plowed road surface: each street gets a smoothed height profile (decks spanning river crossings) and H() blends the snow
 // flat to it across the road + RD.edge m, so the drawn road never has snow poking over its edge and the car drives on flat streets
 const RD={edge:2.5, smooth:10, gs:32, grid:new Map(), segs:[], h:0};
@@ -2893,7 +2894,7 @@ function rdBuild(roads){ RD.grid.clear(); RD.segs.length=0;
       const e=S.hw+RD.edge, x0=Math.min(S.ax,S.bx)-e, x1=Math.max(S.ax,S.bx)+e, z0=Math.min(S.az,S.bz)-e, z1=Math.max(S.az,S.bz)+e;
       for(let gi=Math.floor(x0/RD.gs);gi<=Math.floor(x1/RD.gs);gi++)for(let gj=Math.floor(z0/RD.gs);gj<=Math.floor(z1/RD.gs);gj++){const k=gi*100003+gj;(RD.grid.get(k)||RD.grid.set(k,[]).get(k)).push(S);}}}}
 // 1 on the road surface, fading to 0 RD.edge m past its edge; the road height goes to RD.h
-function rdAt(x,z){ if(!RD.segs.length)return 0; const l=RD.grid.get(Math.floor(x/RD.gs)*100003+Math.floor(z/RD.gs)); if(!l)return 0;
+function rdAt(x,z){ {const w=rinkAt(x,z); if(w>0){RD.h=RINK.h; return w;}} /* the ice rink's flat pad (25b) */ if(!RD.segs.length)return 0; const l=RD.grid.get(Math.floor(x/RD.gs)*100003+Math.floor(z/RD.gs)); if(!l)return 0;
   let best=1e9, bh=0; for(const S of l){const dx=S.bx-S.ax,dz=S.bz-S.az,L=dx*dx+dz*dz||1,t=Math.max(0,Math.min(1,((x-S.ax)*dx+(z-S.az)*dz)/L)),e=Math.hypot(S.ax+dx*t-x,S.az+dz*t-z)-S.hw; if(e<best){best=e; bh=S.ha+(S.hb-S.ha)*t;}}
   if(best>=RD.edge)return 0; RD.h=bh; if(best<=0)return 1; const u=1-best/RD.edge; return u*u*(3-2*u);}
 // ----- town look: every number is a setting (Settings > Towns); roof changes rebuild the town tiles, wall look changes are live -----
@@ -3468,6 +3469,99 @@ function nearBuilding(x,z){ if(!TT.ready)return null; const l=TT.grid.get(ttKey(
 
 // after a teleport (menu start, town car, respawn far away): build terrain, town and forest around the new spot right away
 function worldForce(x,z){ if(!WLD.on)return; const y=H(x,z)+3; updateWorldTerrain(x,y,z,true); updateTowns(1,x,z,true); updateChunks(1,x,z,true);}
+// ---------- ICE RINK (valley life, v76): the outdoor rink behind the Sun Valley Lodge. Walk on with your skis off (B) and you skate ----------
+// Placed in the open ground between the lodge and the Sun Valley Indoor Ice Rink (OSM footprints): approximate, there's no
+// outdoor-rink footprint in the map data. Rounded-corner sheet, boards with a wood cap and two gates on the lodge side.
+// rinkAt() feeds rdAt() (25_towns), so H(), the terrain mesh and the world terrain all grade the ground under it flat.
+const RINK={ok:false,cx:3900,cz:-2709,ang:0,a:30,b:13,r:8,gate:[-19.2,19.2],gw:1.7,board:1.07,h:0,ice:0,fade:9,mesh:null};
+const SKATE_DEF={push:3,top:6,sprint:8.5,glide:0.05,drag:0.012,grip:6,carry:0.8,turn:2.2,brake:6,bounce:0.35,stride:1,lean:1};
+const SKATE_F=sysStore('baldy.skate',SKATE_DEF);
+const SKATE={on:false,t:0,amp:0,roll:0,stop:0,blades:null,pushing:false};
+function rinkLocal(x,z){const dx=x-RINK.cx,dz=z-RINK.cz,c=Math.cos(RINK.ang),s=Math.sin(RINK.ang); return [dx*c-dz*s,dx*s+dz*c];}
+// signed distance to the inside face of the boards (negative = on the ice)
+function rinkSdf(x,z){const [u,v]=rinkLocal(x,z), r=RINK.r, qx=Math.abs(u)-(RINK.a-r), qz=Math.abs(v)-(RINK.b-r);
+  return Math.hypot(Math.max(qx,0),Math.max(qz,0))+Math.min(Math.max(qx,qz),0)-r;}
+function rinkGate(x,z){const [u,v]=rinkLocal(x,z); return v<-RINK.b+2&&RINK.gate.some(g=>Math.abs(u-g)<RINK.gw/2-0.25);}
+function rinkAt(x,z){ if(!RINK.ok)return 0; const d=rinkSdf(x,z); if(d>RINK.fade+1.5)return 0; if(d<=1.5)return 1; const u=1-(d-1.5)/RINK.fade; return u*u*(3-2*u);}
+function rinkIn(x,z){return RINK.ok&&rinkSdf(x,z)<-0.05;}
+function rinkInit(){ if(RINK.ok||TESTMAP)return; let s=0,n=0,lo=1e9; for(let u=-RINK.a;u<=RINK.a;u+=3)for(let v=-RINK.b;v<=RINK.b;v+=3){const c=Math.cos(RINK.ang),sn=Math.sin(RINK.ang), x=RINK.cx+u*c+v*sn, z=RINK.cz-u*sn+v*c, h=Hb(x,z)+RES(x,z); s+=h; n++; lo=Math.min(lo,h);}
+  RINK.h=s/n; RINK.ice=RINK.h+0.12; RINK.ok=true; rinkMesh();
+  {const c=Math.cos(RINK.ang),sn=Math.sin(RINK.ang), u=RINK.gate[0], v=-RINK.b-2.5; starts.rink=[RINK.cx+u*c+v*sn, RINK.cz-u*sn+v*c];}} /* start just outside the west gate, facing the ice */
+// ice texture: skate scratches run round the sheet (everyone skates the same loop), a few hockey-stop scuffs, cleaner centre
+function rinkTex(){ const W2=1024,H2=448, cv=document.createElement('canvas'); cv.width=W2; cv.height=H2; const g=cv.getContext('2d');
+  g.fillStyle='#d8dde0'; g.fillRect(0,0,W2,H2); let sd=7; const rnd=()=>{sd=(sd*16807)%2147483647; return sd/2147483647;};
+  for(let i=0;i<2600;i++){const k=0.35+rnd()*0.62, rx=W2/2*k, ry=H2/2*k, a0=rnd()*6.283, al=0.2+rnd()*0.9; g.strokeStyle=`rgba(255,255,255,${0.04+rnd()*0.1})`; g.lineWidth=0.6+rnd()*1.4;
+    g.beginPath(); g.ellipse(W2/2+(rnd()-0.5)*20,H2/2+(rnd()-0.5)*12,rx,ry,0,a0,a0+al); g.stroke();}
+  for(let i=0;i<70;i++){const x=rnd()*W2,y=rnd()*H2,a=rnd()*6.283,l=12+rnd()*30; g.strokeStyle=`rgba(255,255,255,${0.15+rnd()*0.2})`; g.lineWidth=3+rnd()*5; g.beginPath(); g.moveTo(x,y); g.lineTo(x+Math.cos(a)*l,y+Math.sin(a)*l); g.stroke();}
+  const gr=g.createRadialGradient(W2/2,H2/2,10,W2/2,H2/2,W2/2); gr.addColorStop(0,'rgba(170,190,205,0.25)'); gr.addColorStop(1,'rgba(170,190,205,0)'); g.fillStyle=gr; g.fillRect(0,0,W2,H2);
+  const t=new THREE.CanvasTexture(cv); t.colorSpace=THREE.SRGBColorSpace; t.anisotropy=8; return t;}
+// perimeter of the inside face, counter-clockwise, as local [u,v,nu,nv] (normal points onto the ice)
+function rinkLoop(step){ const P=[], r=RINK.r, A=RINK.a-r, B=RINK.b-r, cs=[[A,B,0],[-A,B,Math.PI/2],[-A,-B,Math.PI],[A,-B,Math.PI*1.5]];
+  for(const [ox,oz,a0] of cs){const n=Math.max(6,Math.ceil(r*Math.PI/2/step)); for(let i=0;i<=n;i++){const a=a0+i/n*Math.PI/2, c=Math.cos(a), s=Math.sin(a); P.push([ox+c*r,oz+s*r,-c,-s]);}
+    const nx=cs[(cs.indexOf(cs.find(q=>q[2]===a0))+1)%4], ex=nx[0]-ox, ez=nx[1]-oz, L=Math.hypot(ex,ez), m=Math.floor(L/step); /* straight to the next corner */
+    for(let i=1;i<m;i++){const t=i/m, lu=ox+ex*t, lv=oz+ez*t, a=a0+Math.PI/2, c=Math.cos(a), s=Math.sin(a); P.push([lu+c*r,lv+s*r,-c,-s]);}}
+  return P;}
+function rinkMesh(){ if(RINK.mesh)return; const G=new THREE.Group(); G.position.set(RINK.cx,0,RINK.cz); G.rotation.y=RINK.ang; G.name='iceRink';
+  // ice sheet
+  const sh=new THREE.Shape(), r=RINK.r, A=RINK.a, B=RINK.b; sh.moveTo(-A+r,-B); sh.lineTo(A-r,-B); sh.quadraticCurveTo(A,-B,A,-B+r); sh.lineTo(A,B-r); sh.quadraticCurveTo(A,B,A-r,B); sh.lineTo(-A+r,B); sh.quadraticCurveTo(-A,B,-A,B-r); sh.lineTo(-A,-B+r); sh.quadraticCurveTo(-A,-B,-A+r,-B);
+  const ig=new THREE.ShapeGeometry(sh,12); ig.rotateX(-Math.PI/2); const uv=ig.attributes.uv, pp=ig.attributes.position; for(let i=0;i<uv.count;i++)uv.setXY(i,(pp.getX(i)+A)/(2*A),(pp.getZ(i)+B)/(2*B));
+  const tex=rinkTex(), im=new THREE.MeshPhysicalMaterial({color:0xb4c3cc,map:tex,roughness:0.16,metalness:0,clearcoat:1,clearcoatRoughness:0.02,envMapIntensity:1.6,specularIntensity:1,ior:1.31});
+  const ice=new THREE.Mesh(ig,im); ice.position.y=RINK.ice; ice.receiveShadow=true; G.add(ice);
+  // boards: white HDPE face, kick plate, wood cap; gaps at the gates
+  const L=rinkLoop(0.5), pos=[], nor=[], col=[], bw=0.09, hb=RINK.board, y0=RINK.h, kick=0.22;
+  const gateAt=(u,v)=>v<-RINK.b+0.5&&RINK.gate.some(g=>Math.abs(u-g)<RINK.gw/2);
+  const quad=(a,b,c,d,n,cl)=>{for(const p of [a,b,c,a,c,d]){pos.push(...p); nor.push(...n); col.push(...cl);}};
+  const W=[0.93,0.94,0.93], K=[0.08,0.16,0.32], Wd=[0.42,0.27,0.15];
+  for(let i=0;i<L.length;i++){const p=L[i], q=L[(i+1)%L.length]; if(gateAt((p[0]+q[0])/2,(p[1]+q[1])/2))continue;
+    const pi=[p[0],p[1]], qi=[q[0],q[1]], po=[p[0]-p[2]*bw,p[1]-p[3]*bw], qo=[q[0]-q[2]*bw,q[1]-q[3]*bw], n=[(p[2]+q[2])/2,0,(p[3]+q[3])/2], no=[-n[0],0,-n[2]];
+    const V=(e,y)=>[e[0],y,e[1]];
+    quad(V(pi,y0+kick),V(qi,y0+kick),V(qi,y0+hb),V(pi,y0+hb),n,W); quad(V(pi,y0),V(qi,y0),V(qi,y0+kick),V(pi,y0+kick),n,K); // inside face + kick plate
+    quad(V(qo,y0),V(po,y0),V(po,y0+hb),V(qo,y0+hb),no,W);  // outside face
+    const ci=[p[0]+p[2]*0.03,p[1]+p[3]*0.03], cq=[q[0]+q[2]*0.03,q[1]+q[3]*0.03], co=[po[0]-p[2]*0.03,po[1]-p[3]*0.03], cr=[qo[0]-q[2]*0.03,qo[1]-q[3]*0.03];
+    quad(V(ci,y0+hb+0.05),V(cq,y0+hb+0.05),V(cr,y0+hb+0.05),V(co,y0+hb+0.05),[0,1,0],Wd); quad(V(ci,y0+hb),V(cq,y0+hb),V(cq,y0+hb+0.05),V(ci,y0+hb+0.05),n,Wd); quad(V(cr,y0+hb),V(co,y0+hb),V(co,y0+hb+0.05),V(cr,y0+hb+0.05),no,Wd);}
+  // gate posts
+  for(const g of RINK.gate)for(const e of [-1,1]){const u=g+e*RINK.gw/2, v=-RINK.b, V=(du,dv,y)=>[u+du,y,v+dv];
+    quad(V(0,0,y0),V(0,-bw,y0),V(0,-bw,y0+hb+0.05),V(0,0,y0+hb+0.05),[-e,0,0],Wd);}
+  const bg=new THREE.BufferGeometry(); bg.setAttribute('position',new THREE.Float32BufferAttribute(pos,3)); bg.setAttribute('normal',new THREE.Float32BufferAttribute(nor,3)); bg.setAttribute('color',new THREE.Float32BufferAttribute(col,3));
+  const bm=new THREE.Mesh(bg,new THREE.MeshStandardMaterial({vertexColors:true,roughness:0.45,side:THREE.DoubleSide})); bm.castShadow=true; bm.receiveShadow=true; G.add(bm);
+  // light poles at the corners, warm lamps (the rink is a night-skating spot)
+  const pm=new THREE.MeshStandardMaterial({color:0x2a2c2e,roughness:0.6,metalness:0.6}), lm=new THREE.MeshStandardMaterial({color:0xfff1d0,emissive:0xffd9a0,emissiveIntensity:2});
+  for(const [su,sv] of [[1,1],[-1,1],[1,-1],[-1,-1]]){const x=su*(RINK.a+1.6), z=sv*(RINK.b+1.6), p=new THREE.Mesh(new THREE.CylinderGeometry(0.07,0.1,7,10),pm); p.position.set(x,y0+3.5,z); p.castShadow=true; G.add(p);
+    const l=new THREE.Mesh(new THREE.BoxGeometry(0.6,0.18,0.35),lm); l.position.set(x-su*0.25,y0+7,z-sv*0.15); l.rotation.y=Math.atan2(-x,-z); G.add(l);}
+  scene.add(G); RINK.mesh=G;}
+// skate blades clipped under the boots while you're on the ice
+function skateBlades(on){ if(!SKATE.blades&&on){SKATE.blades=[]; const m=new THREE.MeshStandardMaterial({color:0xc9ced3,metalness:1,roughness:0.25});
+    for(const L of rider.legs){const b=new THREE.Group(), bl=new THREE.Mesh(new THREE.BoxGeometry(0.006,0.035,0.33),m); bl.position.y=-0.03; const hl=new THREE.Mesh(new THREE.BoxGeometry(0.03,0.05,0.26),new THREE.MeshStandardMaterial({color:0x1d1f22,roughness:0.5})); hl.position.y=0.005; b.add(bl,hl); bl.castShadow=true; scene.add(b); SKATE.blades.push({g:b,L});}}
+  if(SKATE.blades)for(const B of SKATE.blades)B.g.visible=on; for(const a of rider.arms||[])if(a.pole)a.pole.visible=!on;} /* poles stay stowed on the ice */
+const _skq=new THREE.Quaternion(), _skv=new THREE.Vector3(), _skq2=new THREE.Quaternion();
+// stride pose: each foot pushes out to the side and back, lifts, and comes back under you; you skate low with your weight forward
+function skatePose(sp,dt){ const w=rider.walk||(rider.walk={ph:0,amp:0}), push=SKATE.pushing;
+  const om=(2.2+Math.min(sp,8)*0.35)*SKATE_F.stride; SKATE.amp+=((push?0.32:Math.min(0.06,sp*0.02))-SKATE.amp)*Math.min(1,dt*5);
+  if(push)SKATE.t+=om*dt; else SKATE.t+=(Math.round(SKATE.t/Math.PI)*Math.PI-SKATE.t)*Math.min(1,dt*3);
+  w.ph=SKATE.t*0.5; w.amp=SKATE.amp*0.6; const A=SKATE.amp;
+  for(const L of rider.legs){const ph=SKATE.t+(L.sx<0?Math.PI:0), s=Math.sin(ph), c=Math.cos(ph), stroke=Math.max(0,s); /* push while s>0, recover while s<0 */
+    const x=L.sx>0?stroke*A*0.9:-stroke*A*0.9, z=-stroke*A*0.55+Math.max(0,-s)*A*0.25, y=RINK.ice-S.pos.y+Math.max(0,-s)*0.07*A/0.32;
+    const yaw=(L.sx>0?-1:1)*(0.12+stroke*0.5)*A/0.32, roll=(L.sx>0?1:-1)*stroke*0.35*A/0.32;
+    _skq.setFromAxisAngle(Y,yaw); _skq2.setFromAxisAngle(Zv,roll); _skq.multiply(_skq2); _skv.copy(L.pv).applyQuaternion(_skq);
+    L.foot.quaternion.copy(_skq); L.foot.position.set(x,y,z).add(L.pv).sub(_skv); L.ankle.copy(L.ank0).sub(L.pv).applyQuaternion(_skq).add(L.pv); L.ankle.x+=x; L.ankle.y+=y; L.ankle.z+=z; void c;}
+  return 0.17+0.06*A;}
+function skateEnter(on){ if(SKATE.on===on)return; SKATE.on=on; skateBlades(on); if(on)flash('On the ice','W stride · A/D turn · S stop · Shift sprint',2000); }
+// on-foot step when you're on the rink: glide, blades grip sideways, push strides, hockey stop, bounce off the boards
+function skateStep(dt,fw,tr,sprint){ const F=SKATE_F, f0=Math.sin(S.psi), f1=Math.cos(S.psi); let vx=S.vel.x, vz=S.vel.z;
+  let vf=vx*f0+vz*f1, vl=vx*f1-vz*f0; const sp=Math.hypot(vx,vz);
+  S.psi-=tr*F.turn*(0.55+0.45*Math.min(1,sp/3))*dt;
+  SKATE.pushing=fw>0; if(fw>0){const top=sprint?F.sprint:F.top, surge=0.55+0.9*Math.max(0,Math.sin(SKATE.t)); vf+=F.push*surge*Math.max(0,1-vf/top)*dt*fw*(sprint?1.25:1);}
+  else if(fw<0){const d=Math.min(Math.abs(vf),F.brake*dt); vf-=Math.sign(vf)*d; if(Math.abs(vf)<0.2&&sp<0.4)vf=Math.max(-1.2,vf-1.2*dt);} // S: hockey stop, then a slow backwards glide
+  SKATE.stop=fw<0&&sp>1.5?Math.min(1,SKATE.stop+dt*6):Math.max(0,SKATE.stop-dt*4);
+  const e=Math.exp(-F.grip*dt*(1-0.7*SKATE.stop)), vl2=vl*vl; vl*=e; if(Math.abs(vf)>0.1)vf=Math.sign(vf)*Math.sqrt(vf*vf+(vl2-vl*vl)*F.carry*(1-SKATE.stop)); // blades turn your momentum with you
+  const k=Math.exp(-(F.glide+F.drag*sp)*dt); vf*=k; vl*=k;
+  vx=vf*f0+vl*f1; vz=vf*f1-vl*f0; let nx=S.pos.x+vx*dt, nz=S.pos.z+vz*dt;
+  const d=rinkSdf(nx,nz); if(d>-0.35&&!rinkGate(nx,nz)){const e2=0.05, gx=(rinkSdf(nx+e2,nz)-rinkSdf(nx-e2,nz))/(2*e2), gz=(rinkSdf(nx,nz+e2)-rinkSdf(nx,nz-e2))/(2*e2), gl=Math.hypot(gx,gz)||1, ux=gx/gl, uz=gz/gl, vn=vx*ux+vz*uz;
+    if(vn>0){vx-=(1+F.bounce)*vn*ux; vz-=(1+F.bounce)*vn*uz; if(vn>2.5)flash('Boards!','',600);} nx=S.pos.x; nz=S.pos.z;} // off the boards
+  S.pos.set(nx,RINK.ice,nz); S.vel.set(vx,0,vz); S.ground=true; S.sink=0;
+  const latA=sp*tr*F.turn*0.55; SKATE.roll+=((Math.max(-0.5,Math.min(0.5,latA*0.09))*F.lean+(SKATE.stop?-0.25*Math.sign(vl||1):0))-SKATE.roll)*Math.min(1,dt*6);
+  S.fore=0.6+0.3*Math.min(1,sp/5); S.lean=0; S.crouch=skatePose(sp,dt);
+  if(SKATE.blades)for(const B of SKATE.blades){B.L.foot.updateWorldMatrix(true,false); B.g.position.setFromMatrixPosition(B.L.foot.matrixWorld); B.g.quaternion.setFromRotationMatrix(B.L.foot.matrixWorld); B.g.position.y=Math.max(B.g.position.y-0.02,RINK.ice+0.03);}}
 // ---------- helicopter ----------
 const heli=new THREE.Group(); scene.add(heli); heli.visible=false;
 {const bm=new THREE.MeshLambertMaterial({color:0xe6492d}),dm=new THREE.MeshLambertMaterial({color:0x1d2633});
@@ -4016,6 +4110,9 @@ function dressMix(R){const M=R.mix; if(!M)return; const k=prefs.jstyle+'|'+prefs
 // and fast air makes the hem and sleeves flutter. The shader moves only the loose parts: jacket hem, sleeves, pant legs.
 const CLOTH_DEF={grabClear:0.15,amount:1,wind:1,press:1,swing:1,flutter:1,flare:1,stiff:55,bounce:0.32,tail:1,tailStiff:26,tailDamp:3.2,tailWake:0.35,tailSkin:0.08,tailFlutter:3,tailCone:60,tailCarry:0.9,tailAir:0.6,tailSideThigh:0.15,tailHang:1,clavicle:0.35,model:1};
 const CLOTH=sysStore('baldy.cloth',CLOTH_DEF);
+// v76 (Kyle 11-28 "the main game doesn't have the new model"): outfit settings saved before the Blender rider became the default
+// carried model:0 (the old uploaded rider) forever. Move everyone onto the Blender rider once; the setting still switches it back.
+try{if(localStorage.getItem('baldy.riderV')!=='2'){CLOTH.model=1; CLOTH.save(); localStorage.setItem('baldy.riderV','2');}}catch(e){}
 function clothState(){return {D:new THREE.Vector3(),V:new THREE.Vector3(),acc:new THREE.Vector3(0,-9.81,0),wacc:new THREE.Vector3(),u:{uCloth:{value:new THREE.Vector3()},uWdir:{value:new THREE.Vector3(0,0,-1)},uPress:{value:0},uFlut:{value:0},uFlare:{value:0},uT:{value:0},uHip:{value:1}},pv:new THREE.Vector3(),a:new THREE.Vector3(),init:false};}
 // v42: the fabric moves AFTER skinning, in the outfit's own (object) frame, so the wind and inertia offsets point the same way in the world whatever
 // the arms and legs are doing (they used to be added in the T-pose bind space, so a sleeve's offset turned with the arm). The air presses fabric
@@ -4898,6 +4995,7 @@ const _sdn=new THREE.Vector3();
 function skiDent(x,z,dep){const sk=rider.skis; if(!sk||!sk.length)return; if(!SKID.mat||SKID.src!==sk[0].material&&sk[0].material!==SKID.mat){SKID.src=sk[0].material; SKID.mat=skiDentMat(SKID.src);}
   for(const k of sk)if(k.material!==SKID.mat)k.material=SKID.mat; if(SKID.mat.map!==SKID.src.map){SKID.mat.map=SKID.src.map; SKID.mat.needsUpdate=true;}
   SKID.u.uDent.value=dep>0?dep+0.012:0; if(dep>0){SKID.u.uSnowP.value.set(x,Hdisp(x,z),z); SKID.u.uSnowN.value.copy(normalAt(x,z,_sdn,1));}}
+const _qRl=new THREE.Quaternion();
 function carveLift(B){S.carveEng=0; skiDent(0,0,0); if(!S.ground||S.crashed||BOOT.on)return;
   const ed=Math.abs(Math.min(1.1,Math.max(-1.1,S.visLean||0))*MAXEDGE*0.75+(B.skiRoll||0)), sp=Math.hypot(S.vel.x,S.vel.z);
   const eng=Math.min(1,Math.max(0,(ed-0.12)/0.45))*Math.min(1,Math.max(0,(sp-3)/6))*Math.max(0,1-3*(S.visSink||0))*(S.rail?0:1); S.carveEng=eng; S.carveEdge=ed; if(S.carving&&eng>0.05&&FEEL.carveGroove>0)skiDent(S.pos.x,S.pos.z,0.01*(FEEL.carveDepth+Math.max(0,FEEL.bite||0))*Math.min(2,FEEL.carveGroove)*eng);
@@ -4907,8 +5005,8 @@ function updateSkier(dt){
   if(S.crashed){crashBody(dt); return;
   }
   // visual sink and root orientation blend (no snaps on tiny hops off rollers)
-  S.visSink=(S.visSink||0)+((S.ground?Math.max(S.sink,0.3*Math.min(1,(S.powder||0)/0.35)):0)-(S.visSink||0))*Math.min(1,dt*9); skier.position.y+=fineSnow(S.pos.x,S.pos.z)+0.02-0.01*FEEL.bite-S.visSink*FEEL.powSink; // ride ON the drawn snow (it is drawn at H + fine relief + 2 cm; the skis sat ~5 cm under it, only tips and tails showing) // in powder the skis always ride a little under the surface, cutting through it
-  if(BOOT.on){qSk.setFromAxisAngle(Y,S.psi); skier.quaternion.slerp(qSk,Math.min(1,dt*10));} // on foot you stand upright to gravity, not square to the slope
+  S.visSink=(S.visSink||0)+((S.ground?Math.max(S.sink,0.3*Math.min(1,(S.powder||0)/0.35)):0)-(S.visSink||0))*Math.min(1,dt*9); if(!SKATE.on)skier.position.y+=fineSnow(S.pos.x,S.pos.z)+0.02-0.01*FEEL.bite-S.visSink*FEEL.powSink; // ride ON the drawn snow (it is drawn at H + fine relief + 2 cm; the skis sat ~5 cm under it, only tips and tails showing) // in powder the skis always ride a little under the surface, cutting through it
+  if(BOOT.on){qSk.setFromAxisAngle(Y,S.psi); if(SKATE.on){_qRl.setFromAxisAngle(Zv,SKATE.roll); qSk.multiply(_qRl);} skier.quaternion.slerp(qSk,Math.min(1,dt*10));} // on foot you stand upright to gravity, not square to the slope
   else if(S.ground){
     // the whole body's tilt into the turn rides a damped spring instead of snapping with the edge input: the rider rolls
     // across smoothly between linked turns (was up to ~650°/s at each edge change on the Mac test). Stiffer when loose=0.
@@ -5997,13 +6095,14 @@ function bootWalkPose(sp,dt){ const w=rider.walk||(rider.walk={ph:0,amp:0});
 function bootToggle(){ if(CAR.in||S.crashed)return;
   if(!BOOT.on){ if(!S.ground){flash('Land first','',800);return;} BOOT.on=true; S.vel.set(0,0,0); bootGear(true);
     flash('Skis off','W walk · Shift hike faster · A/D turn · B to click back in',2000); BUS.emit('boot',{on:true});}
-  else { BOOT.on=false; bootGear(false); S.vel.set(0,0,0); flash('Clicked in','',900); BUS.emit('boot',{on:false});}}
+  else { if(SKATE.on){flash('Off the ice first','Skate out through a gate',1200);return;} BOOT.on=false; bootGear(false); S.vel.set(0,0,0); flash('Clicked in','',900); BUS.emit('boot',{on:false});}}
 function bootStep(dt){const k=keys, fw=((k.has('KeyW')||k.has('ArrowUp')?1:0)-(k.has('KeyS')||k.has('ArrowDown')?0.6:0))||(GP.on?(GP.ly<0?-GP.ly:-GP.ly*0.6):0), tr=((k.has('KeyD')||k.has('ArrowRight')?1:0)-(k.has('KeyA')||k.has('ArrowLeft')?1:0))||(GP.on?GP.lx:0); // controller: left stick walks (09b)
+  if(RINK.ok&&(SKATE.on?rinkSdf(S.pos.x,S.pos.z)<0.2:rinkIn(S.pos.x,S.pos.z))){skateEnter(true); skateStep(dt,fw,tr,k.has('ShiftLeft')||k.has('ShiftRight')||(GP.on&&GP.b&&GP.b[0])); return;} skateEnter(false); // on the ice you skate (25b)
   S.psi-=tr*BOOTF.turn*dt; const f=[Math.sin(S.psi),Math.cos(S.psi)];
   // steeper uphill and deeper snow both slow you down, like a real bootpack
   const grade=(H(S.pos.x+f[0]*1.5,S.pos.z+f[1]*1.5)-H(S.pos.x,S.pos.z))/1.5*Math.sign(fw||1), pd=POW(S.pos.x,S.pos.z);
   let sp=(k.has('ShiftLeft')||k.has('ShiftRight')?BOOTF.run:BOOTF.walk)*fw; sp*=1/(1+Math.max(0,grade)*(1/BOOTF.climb))/(1+pd*BOOTF.posthole*0.6);
-  let nx=S.pos.x+f[0]*sp*dt, nz=S.pos.z+f[1]*sp*dt; if(nearTree(nx,nz)||(rvAt(nx,nz)>=1&&RV.d<-1)){nx=S.pos.x;nz=S.pos.z;}
+  let nx=S.pos.x+f[0]*sp*dt, nz=S.pos.z+f[1]*sp*dt; if(nearTree(nx,nz)||(rvAt(nx,nz)>=1&&RV.d<-1)||(RINK.ok&&Math.abs(rinkSdf(nx,nz)+0.1)<0.35&&!rinkGate(nx,nz))){nx=S.pos.x;nz=S.pos.z;}
   S.pos.set(nx,H(nx,nz),nz); S.vel.set(f[0]*sp,0,f[1]*sp); S.ground=true; S.sink=Math.min(0.35,pd*0.5); S.lean=0; S.fore=grade>0.2?0.5:0;
   S.crouch=bootWalkPose(sp,dt); // knees bend with each step
   if(outOfWorld(S.pos.x,S.pos.z)){S.pos.x=WLD.on?Math.max(WLD.x0+31,Math.min(WLD.x1-31,S.pos.x)):Math.max(-W/2+31,Math.min(W/2-31,S.pos.x));S.pos.z=WLD.on?Math.max(WLD.z0+31,Math.min(WLD.z1-31,S.pos.z)):Math.max(-Hd/2+31,Math.min(Hd/2-31,S.pos.z));}}
@@ -6013,6 +6112,12 @@ system('boot',{step:12,name:'Bootpacking',status:'live: B to take skis off and h
     .map(([k,lab,mn,mx,st])=>({g:'Bootpacking (B)',lab,mn,mx,st,get:()=>BOOTF[k],set:v=>{BOOTF[k]=v;BOOTF.save();},def:BOOT_DEF[k]}))});
 addEventListener('keydown',e=>{if(e.code!=='KeyB'||e.repeat||!running||paused||ED.on)return; bootToggle();});
 
+// ---------- SKATING settings (the ice rink and skate step live in 25b_ice_rink) ----------
+system('skate',{step:12,name:'Ice skating',status:'live: walk onto the Sun Valley rink with your skis off',live:true,
+  settings:[['push','Stride push (m/s²)',0.5,6,0.1],['top','Cruising speed (m/s)',2,10,0.1],['sprint','Sprint speed, Shift (m/s)',3,14,0.1],['glide','Glide friction',0,0.5,0.005],['drag','Air drag',0,0.05,0.001],
+    ['grip','Blade grip (sideways)',1,15,0.1],['carry','Turns keep your speed',0,1,0.05],['turn','Turning speed',0.5,5,0.05],['brake','Hockey stop strength (m/s²)',1,15,0.1],['bounce','Board bounce',0,1,0.05],['stride','Stride rate',0.4,2,0.05],['lean','Lean into turns',0,2,0.05]]
+    .map(([k,lab,mn,mx,st])=>({g:'Ice skating',lab,mn,mx,st,get:()=>SKATE_F[k],set:v=>{SKATE_F[k]=v;SKATE_F.save();},def:SKATE_DEF[k]}))});
+window.__rink={RINK,SKATE,SKATE_F,rinkSdf,st:()=>({sk:SKATE.on,boot:BOOT.on,v:+Math.hypot(S.vel.x,S.vel.z).toFixed(2),sdf:+rinkSdf(S.pos.x,S.pos.z).toFixed(2),pos:[+S.pos.x.toFixed(1),+S.pos.y.toFixed(2),+S.pos.z.toFixed(1)],ok:RINK.ok,h:RINK.h,roll:+SKATE.roll.toFixed(2),cr:+S.crouch.toFixed(2)})};
 // ---------- music: an original generative soundtrack, played by the Web Audio synth (no samples, no recordings) ----------
 // v30 (Kyle: "make the game look crisp and fun to play"). A laid-back groove in D major / B minor that builds with how you ride:
 // standing still or on a lift it is a soft pad; skiing adds bass and a kick, speed adds hats, air and tricks bring in the arpeggio,
@@ -8472,9 +8577,10 @@ function start(where){
   const p=starts[where]; placeAt(p[0],p[1]); worldForce(p[0],p[1]); S.vert=0; camInit=false; running=true; setPaused(false);
   if(where==='park'&&!TESTMAP){S.psi=Math.atan2(parkDir[0],parkDir[1]);}
   if(where==='dollarPipe'&&DL.pipeO)S.psi=DL.pipeO.rot; else if(where==='dollarPark'&&DL.lineDir)S.psi=Math.atan2(DL.lineDir[0],DL.lineDir[1]); else if(where==='dollar'){const [dx,dz]=dlDown(p[0],p[1],10); S.psi=Math.atan2(dx,dz);} else if(where==='rotarun'){const [dx,dz]=dlDown(p[0],p[1],10); S.psi=Math.atan2(dx,dz);}
+  if(where==='rink'){S.vel.set(0,0,0); S.psi=RINK.ang; if(!BOOT.on)bootToggle(); S.pos.y=H(S.pos.x,S.pos.z);}
   // v51 (Kyle "give a little speed boost when you spawn in"): you start already moving down your heading at FEEL.spawnSpeed (m/s), along the snow
-  if(FEEL.spawnSpeed>0&&where!=='car'&&!/^town/.test(where)&&S.ground!==false){const fx=Math.sin(S.psi), fz=Math.cos(S.psi), x=S.pos.x, z=S.pos.z, dy=H(x+fx,z+fz)-H(x-fx,z-fz); S.vel.set(fx,dy/2,fz).normalize().multiplyScalar(FEEL.spawnSpeed);}
-  flash({summit:'Summit',round:'Roundhouse',park:'Terrain park',powder:'Powder stash',car:'River Run lot',dollar:'Dollar Mountain',dollarPark:'Dollar big jump line',dollarPipe:'Dollar superpipe',halfDollar:'Half Dollar',rotarun:'Rotarun'}[where]||'',where==='dollarPipe'?'Cut across into a wall and let the line carry you · let go of Space up the transition to pump':where==='park'||where==='dollarPark'?'Tuck to the first jump, pop at the lip':where==='powder'?'Keep your speed up and sit back a touch to float':'Lean to start moving',1800);
+  if(FEEL.spawnSpeed>0&&where!=='car'&&!/^town/.test(where)&&where!=='rink'&&S.ground!==false){const fx=Math.sin(S.psi), fz=Math.cos(S.psi), x=S.pos.x, z=S.pos.z, dy=H(x+fx,z+fz)-H(x-fx,z-fz); S.vel.set(fx,dy/2,fz).normalize().multiplyScalar(FEEL.spawnSpeed);}
+  flash({summit:'Summit',round:'Roundhouse',park:'Terrain park',powder:'Powder stash',car:'River Run lot',dollar:'Dollar Mountain',dollarPark:'Dollar big jump line',dollarPipe:'Dollar superpipe',halfDollar:'Half Dollar',rotarun:'Rotarun',rink:'Sun Valley ice rink'}[where]||'',where==='dollarPipe'?'Cut across into a wall and let the line carry you · let go of Space up the transition to pump':where==='park'||where==='dollarPark'?'Tuck to the first jump, pop at the lip':where==='powder'?'Keep your speed up and sit back a touch to float':'Lean to start moving',1800);
 }
 document.getElementById('go-summit').onclick=()=>start('summit');
 // physics test map: a separate small world (reloads the page); the same button takes you back to Baldy
@@ -8483,6 +8589,7 @@ document.getElementById('go-summit').onclick=()=>start('summit');
  b.onclick=()=>{try{localStorage.setItem('baldy.map',TESTMAP?'baldy':'test');}catch(e){} const u=new URL(location.href); u.searchParams.delete('map'); location.href=u.toString();};}
 // open world: Dollar + towns are places in the same map (no reload). Towns put you in your car on the main street.
 for(const [id,w] of [['go-dollar','dollarPark'],['go-dollarPipe','dollarPipe'],['go-dollarTop','dollar'],['go-rotarun','rotarun']]){const b=document.getElementById(id); if(b){b.hidden=!!TESTMAP; b.onclick=()=>{if(starts[w])start(w);};}}
+{const b=document.getElementById('go-rink'); if(b){b.hidden=!!TESTMAP; b.onclick=()=>{if(starts.rink)start('rink');};}}
 for(const t of ['ketchum','village','hailey','bellevue']){const b=document.getElementById('go-town-'+t); if(b){b.hidden=!!TESTMAP; b.onclick=()=>{if(starts['town_'+t]){townCar(t);}};}}
 document.getElementById('go-car').onclick=()=>{start('car'); carEnter();};
 document.getElementById('go-round').onclick=()=>start('round');

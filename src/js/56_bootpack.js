@@ -25,13 +25,14 @@ function bootWalkPose(sp,dt){ const w=rider.walk||(rider.walk={ph:0,amp:0});
 function bootToggle(){ if(CAR.in||S.crashed)return;
   if(!BOOT.on){ if(!S.ground){flash('Land first','',800);return;} BOOT.on=true; S.vel.set(0,0,0); bootGear(true);
     flash('Skis off','W walk · Shift hike faster · A/D turn · B to click back in',2000); BUS.emit('boot',{on:true});}
-  else { BOOT.on=false; bootGear(false); S.vel.set(0,0,0); flash('Clicked in','',900); BUS.emit('boot',{on:false});}}
+  else { if(SKATE.on){flash('Off the ice first','Skate out through a gate',1200);return;} BOOT.on=false; bootGear(false); S.vel.set(0,0,0); flash('Clicked in','',900); BUS.emit('boot',{on:false});}}
 function bootStep(dt){const k=keys, fw=((k.has('KeyW')||k.has('ArrowUp')?1:0)-(k.has('KeyS')||k.has('ArrowDown')?0.6:0))||(GP.on?(GP.ly<0?-GP.ly:-GP.ly*0.6):0), tr=((k.has('KeyD')||k.has('ArrowRight')?1:0)-(k.has('KeyA')||k.has('ArrowLeft')?1:0))||(GP.on?GP.lx:0); // controller: left stick walks (09b)
+  if(RINK.ok&&(SKATE.on?rinkSdf(S.pos.x,S.pos.z)<0.2:rinkIn(S.pos.x,S.pos.z))){skateEnter(true); skateStep(dt,fw,tr,k.has('ShiftLeft')||k.has('ShiftRight')||(GP.on&&GP.b&&GP.b[0])); return;} skateEnter(false); // on the ice you skate (25b)
   S.psi-=tr*BOOTF.turn*dt; const f=[Math.sin(S.psi),Math.cos(S.psi)];
   // steeper uphill and deeper snow both slow you down, like a real bootpack
   const grade=(H(S.pos.x+f[0]*1.5,S.pos.z+f[1]*1.5)-H(S.pos.x,S.pos.z))/1.5*Math.sign(fw||1), pd=POW(S.pos.x,S.pos.z);
   let sp=(k.has('ShiftLeft')||k.has('ShiftRight')?BOOTF.run:BOOTF.walk)*fw; sp*=1/(1+Math.max(0,grade)*(1/BOOTF.climb))/(1+pd*BOOTF.posthole*0.6);
-  let nx=S.pos.x+f[0]*sp*dt, nz=S.pos.z+f[1]*sp*dt; if(nearTree(nx,nz)||(rvAt(nx,nz)>=1&&RV.d<-1)){nx=S.pos.x;nz=S.pos.z;}
+  let nx=S.pos.x+f[0]*sp*dt, nz=S.pos.z+f[1]*sp*dt; if(nearTree(nx,nz)||(rvAt(nx,nz)>=1&&RV.d<-1)||(RINK.ok&&Math.abs(rinkSdf(nx,nz)+0.1)<0.35&&!rinkGate(nx,nz))){nx=S.pos.x;nz=S.pos.z;}
   S.pos.set(nx,H(nx,nz),nz); S.vel.set(f[0]*sp,0,f[1]*sp); S.ground=true; S.sink=Math.min(0.35,pd*0.5); S.lean=0; S.fore=grade>0.2?0.5:0;
   S.crouch=bootWalkPose(sp,dt); // knees bend with each step
   if(outOfWorld(S.pos.x,S.pos.z)){S.pos.x=WLD.on?Math.max(WLD.x0+31,Math.min(WLD.x1-31,S.pos.x)):Math.max(-W/2+31,Math.min(W/2-31,S.pos.x));S.pos.z=WLD.on?Math.max(WLD.z0+31,Math.min(WLD.z1-31,S.pos.z)):Math.max(-Hd/2+31,Math.min(Hd/2-31,S.pos.z));}}

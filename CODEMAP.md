@@ -132,6 +132,12 @@ TOWNS: Ketchum, Sun Valley Village, Hailey, Bellevue (OpenStreetMap streets + bu
 - state/config: TOWNS, MAINROADS, TT, WIN_HS, KIT, KIT_USE, RD, TOWN_DEF, TOWN, WALLMAT, WL, RES_T, COM_T, TCORE, LANDMARK, STN, TDC, BERM
 - functions: roadNear, townStarts, townCar, ttKey, ttDrop, ttN, ttC, winRects, townKitLoad, townKitPool, townKitPut, townKitUpdate, townsInit, rdBuild, rdAt, saveTown, townRebuild, townRebuildNow, townPlanIdle, townLive, townCore, wallLook, wallArray, wallArrayLoad, townMats, ttFlip, stationFrames, stationClear, bGround, ttHull, bOBB, roofPlan, detailPlan, townDetail, ttRun, townGeo, ttRoadMask, ttMask, ttOnRoad, roadGeo, riverGeo, ttCommit, ttBuild, ttStep, ttFree, updateTowns, roadMask, nearBuilding, worldForce
 
+## 25b_ice_rink.js (93 lines)
+ICE RINK (valley life, v76): the outdoor rink behind the Sun Valley Lodge. Walk on with your skis off (B) and you skate
+- state/config: RINK, SKATE_DEF, SKATE_F, SKATE
+- saved settings: baldy.skate
+- functions: rinkLocal, rinkSdf, rinkGate, rinkAt, rinkIn, rinkInit, rinkTex, rinkLoop, rinkMesh, skateBlades, skatePose, skateEnter, skateStep
+
 ## 26_helicopter.js (13 lines)
 helicopter
 - functions: updateHeli
@@ -156,7 +162,7 @@ your character: a rigged glTF dressed in ski gear and driven by the physics body
 - state/config: MIX
 - functions: loadMixamo, srcData, analyzeMix, buildShell, mixOutfit, attachMix, dressMix
 
-## 34_cloth.js (256 lines)
+## 34_cloth.js (259 lines)
 cloth: garments react to the physics
 - state/config: CLOTH_DEF, CLOTH, TAILD
 - saved settings: baldy.cloth
@@ -195,7 +201,7 @@ trick depth: names, double corks, style judging, a pop that waits for the kicker
 - state/config: TS
 - functions: corkDouble, airTrick, trickStyle, trickStyleReset, popBuffered, railStance
 
-## 40_body_pose.js (147 lines)
+## 40_body_pose.js (148 lines)
 visuals per frame
 - state/config: SKID
 - functions: fluidBody, edgeRoll, skiDentMat, skiDent, carveLift, updateSkier, skiContact
@@ -282,11 +288,14 @@ sound one-shots + world: landings, pops, pole plants, rails, crashes, trick stin
 - saved settings: baldy.sfx
 - functions: sfxOk, sfxEnd, sfxThump, sfxBurst, sfxMetal, sfxPluck, sfxLand, sfxTakeoff, sfxCrash, sfxTumble, sfxHit, sfxTrick, sfxRailOn, sfxRailOff, sfxPole, sfxSheaves, sfxLiftWorld, sfxBirds, sfxFrame
 
-## 56_bootpack.js (43 lines)
+## 56_bootpack.js (44 lines)
 BOOTPACK: B takes your skis off (they go on your back), walk or hike anywhere, B again to click back in
 - state/config: BOOT_DEF, BOOTF, BOOT
 - saved settings: baldy.boot
 - functions: bootBackSkis, bootGear, bootWalkPose, bootToggle, bootStep
+
+## 56b_skating.js (6 lines)
+SKATING settings (the ice rink and skate step live in 25b_ice_rink)
 
 ## 57_music.js (57 lines)
 music: an original generative soundtrack, played by the Web Audio synth (no samples, no recordings)
@@ -413,7 +422,7 @@ input
 menu
 - functions: showScreen
 
-## 78_settings.js (124 lines)
+## 78_settings.js (126 lines)
 settings: every tuned number is a player setting (search, per-row + per-group reset, presets)
 - state/config: FEEL_GROUPS, PRESETS
 - functions: settingsList, saveWorld, savePark, buildSettings, flashSet, fillReport, setPaused, lineEntry, startLine, buildLineList, signSpot, buildSigns, start
