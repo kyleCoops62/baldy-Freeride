@@ -437,6 +437,9 @@ input
 menu
 - functions: showScreen
 
+## 76b_home.js (18 lines)
+v85 home screen (Kyle 11-29 picked "E3 · bold sport"): big DROP IN, Heli / Summit / Park / Dollar tiles, Rider · Settings · More
+
 ## 78_settings.js (126 lines)
 settings: every tuned number is a player setting (search, per-row + per-group reset, presets)
 - state/config: FEEL_GROUPS, PRESETS
