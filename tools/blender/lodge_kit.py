@@ -1,6 +1,8 @@
 # Lodge kit: builds a 1:1 lodge from a measurement table (see make_seattle_ridge_lodge.py for the parameter format).
 # Shared by the real-structure scripts that came after make_river_run_lodge.py (which is standalone).
 #   Roof   = union of rectangular wings (ridge along local x or y, each end 'gable' or 'hip'), shelled to ROOF_T.
+#            FLAT_TOP_Z (optional) cuts the slopes at that height with a flat deck (mansard / flat-topped roofs), on every
+#            wing or only the wing indices in FLAT_WINGS.
 #   Walls  = the roof outline inset by the overhang, log walls split into quads around their openings, mitred corners.
 #   Extras = glazed gable infills, chimneys, terrace slab, collision mesh, LOD1, verification kit (aerial + cameras).
 # Frame: 1 unit = 1 m, +X east, +Y true north, +Z up, origin at ground at the footprint centre. glTF export is Y-up.
@@ -156,7 +158,7 @@ class Lodge:
 
     def roof_z(self, x, y):
         best = None
-        for w in self.P['WINGS']:
+        for wi, w in enumerate(self.P['WINGS']):
             if w[0] == 'poly':
                 pts = [Vector(p) for p in w[1]]; ds = []
                 for i in range(len(pts)):
@@ -165,6 +167,7 @@ class Lodge:
                     ds.append((Vector((x, y)) - a_).dot(Vector((-e.y, e.x))))
                 if min(ds) >= 0:
                     z = self.P['ROOF_EDGE_H'] + min(ds) * self.tanp
+                    if self.flat(wi): z = min(z, self.P['FLAT_TOP_Z'])
                     best = z if best is None else max(best, z)
                 continue
             axis, c, half, a0, a1, e0, e1 = w
@@ -175,8 +178,23 @@ class Lodge:
             if e0 == 'hip': d = min(d, a - a0)
             if e1 == 'hip': d = min(d, a1 - a)
             z = self.P['ROOF_EDGE_H'] + d * self.tanp
+            if self.flat(wi): z = min(z, self.P['FLAT_TOP_Z'])
             best = z if best is None else max(best, z)
         return best
+
+    def flat(self, i):
+        return bool(self.P.get('FLAT_TOP_Z')) and (self.P.get('FLAT_WINGS') is None or i in self.P['FLAT_WINGS'])
+
+    @staticmethod
+    def clip_top(obj, z):
+        bm = bmesh.new(); bm.from_mesh(obj.data)
+        geom = bm.verts[:] + bm.edges[:] + bm.faces[:]
+        res = bmesh.ops.bisect_plane(bm, geom=geom, plane_co=(0, 0, z), plane_no=(0, 0, 1), clear_outer=True)
+        cut = [g for g in res['geom_cut'] if isinstance(g, bmesh.types.BMEdge)]
+        if cut:
+            bmesh.ops.holes_fill(bm, edges=cut, sides=0)
+        bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+        bm.to_mesh(obj.data); bm.free()
 
     @staticmethod
     def boolean(target, cutter, op):
@@ -195,6 +213,8 @@ class Lodge:
             for i, w in enumerate(self.P['WINGS']):
                 b = bmesh.new(); self.prism(b, w, drop=drop)
                 objs.append(self.obj(b, f'{name}_{i}', 'Roof', scratch))
+                if self.flat(i):   # mansard / flat-topped wing: its slopes stop at FLAT_TOP_Z, a flat deck over it
+                    self.clip_top(objs[-1], self.P['FLAT_TOP_Z'] - (self.P['ROOF_T'] if drop else 0.0))
             base = objs[0]
             for o in objs[1:]:
                 self.boolean(base, o, 'UNION')
