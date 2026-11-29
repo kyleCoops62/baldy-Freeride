@@ -143,8 +143,10 @@ REAL LODGES (11-29, Kyle's 1:1 pipeline): River Run Lodge, Seattle Ridge Lodge, 
 - state/config: REAL_LODGES
 - functions: realLodgeAt
 
-## 26_helicopter.js (13 lines)
+## 26_helicopter.js (26 lines)
 helicopter
+- state/config: HELI_DEF, HELIF
+- saved settings: baldy.heli
 - functions: updateHeli
 
 ## 28_skis.js (37 lines)
@@ -271,6 +273,9 @@ snow sticking on the rider: powder, crashes and snowfall leave snow on the outfi
 
 ## 50i_glide_life_system.js (5 lines)
 GLIDE LIFE settings (the system itself is 40b_glide_life)
+
+## 50j_heli_system.js (5 lines)
+HELICOPTER settings (the heli itself is 26_helicopter)
 
 ## 50j_real_lodges.js (22 lines)
 real lodges (25c_real_lodges): load the Blender models, seat them on the terrain, LOD by distance

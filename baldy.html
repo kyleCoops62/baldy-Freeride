@@ -3666,10 +3666,23 @@ const heli=new THREE.Group(); scene.add(heli); heli.visible=false;
  const rotor=new THREE.Mesh(new THREE.BoxGeometry(10,0.06,0.35),dm);rotor.position.y=1.7;heli.add(rotor);heli.userData.rotor=rotor;
  const r2=rotor.clone();r2.rotation.y=Math.PI/2;rotor.add(r2);}
 let heliT=0;
-function updateHeli(dt){if(!heli.visible)return;heliT+=dt;heli.userData.rotor.rotation.y+=dt*28;
-  if(heliT>1.2){heli.position.x+=Math.sin(heli.rotation.y)*dt*(heliT-1.2)*14;heli.position.z+=Math.cos(heli.rotation.y)*dt*(heliT-1.2)*14;heli.position.y+=dt*(heliT-1.2)*5;}
+// v87: the Blender heli (tools/blender/make_heli.py: generic light utility helicopter, own livery). Origin at the skids, nose +Z;
+// rotor_hub spins about Y, tail_hub about X. The procedural one above stays as the fallback until it loads (or if it fails).
+const HELI_DEF={rotor:28,tail:90,blur:0.14,pitch:0.18,bank:0.12};
+const HELIF=sysStore('baldy.heli',HELI_DEF);
+(async()=>{try{const {GLTFLoader}=await gltfMod(); const g=await new GLTFLoader().loadAsync('models/heli.json'), m=g.scene;
+  m.position.y=-1.6; m.traverse(o=>{if(o.isMesh){o.castShadow=true; o.receiveShadow=true; if(o.material&&o.material.transparent)o.material.depthWrite=false;}});
+  const hub=m.getObjectByName('rotor_hub'), tail=m.getObjectByName('tail_hub'); if(!hub||!tail)throw new Error('heli: no rotor hubs');
+  const disc=new THREE.Mesh(new THREE.CircleGeometry(5.35,48),new THREE.MeshBasicMaterial({color:0x14171b,transparent:true,opacity:HELIF.blur,depthWrite:false,side:THREE.DoubleSide}));
+  disc.rotation.x=-Math.PI/2; disc.position.y=-0.06; hub.add(disc);
+  for(const c of [...heli.children])c.visible=false; heli.add(m); heli.userData={rotor:hub,tail,disc,model:m};
+}catch(e){console.warn('heli model',e);}})();
+function updateHeli(dt){if(!heli.visible)return;heliT+=dt; const U=heli.userData; U.rotor.rotation.y+=dt*HELIF.rotor; if(U.tail)U.tail.rotation.x+=dt*HELIF.tail;
+  if(U.disc)U.disc.material.opacity=HELIF.blur;
+  const f=Math.max(0,heliT-1.2); /* leaves: noses down and banks away as it pulls forward and up */
+  if(U.model){U.model.rotation.x=HELIF.pitch*Math.min(1,f/1.5); U.model.rotation.z=-HELIF.bank*Math.min(1,f/2);}
+  if(f>0){heli.position.x+=Math.sin(heli.rotation.y)*dt*f*14;heli.position.z+=Math.cos(heli.rotation.y)*dt*f*14;heli.position.y+=dt*f*5; heli.position.y=Math.max(heli.position.y,H(heli.position.x,heli.position.z)+9);} /* never flies into rising ground */
   if(heliT>8)heli.visible=false;}
-
 // ---------- ski types ----------
 // R = sidecut radius (m), grip = edge hold, glide = base friction (lower is faster), pop/spin = trick power,
 // forgive = how crooked a landing you can ride away from, stab = steadiness at high speed
@@ -4236,8 +4249,8 @@ function clothShader(mat,C,kind){mat.onBeforeCompile=sh=>{Object.assign(sh.unifo
     if(clF>0.0){ vec3 n=normalize(objectNormal); float into=dot(n,uWdir);
       float ph=uT*(15.0+5.0*clF)-dot(transformed,uWdir)*21.0+position.x*9.0+position.z*5.0;
       float wav=sin(ph)*0.6+sin(ph*1.73+1.3)*0.4;
-      vec3 rad=normalize(vec3(n.x,0.0,n.z)+1e-4);
-      transformed+=uCloth*clW + n*(into*uPress*clW + wav*0.016*uFlut*clF*(0.35+0.65*max(0.0,into))) + rad*uFlare*clW; }`);};
+      ${kind===1?`vec3 rad=normalize(vec3(position.x-sign(position.x)*0.095,0.0,position.z-0.01)+1e-4); vec3 fn=rad;`:`vec3 rad=normalize(vec3(n.x,0.0,n.z)+1e-4); vec3 fn=n;`} /* v86: pant legs flare out from the leg's axis, not along the normal: the rolled-in hem band's normals point inward, so it was pulled in while the outside flared out (a ragged, ruffled hem) */
+      transformed+=uCloth*clW + fn*(into*uPress*clW + wav*0.016*uFlut*clF*(0.35+0.65*max(0.0,into))) + rad*uFlare*clW; }`);};
   mat.customProgramCacheKey=()=>'cloth2_'+kind; mat.needsUpdate=true;}
 const _cw=new THREE.Vector3(),_cq=new THREE.Quaternion(),_ca=new THREE.Vector3(),_cP=new THREE.Vector3(),_cO=new THREE.Quaternion(),_cS=new THREE.Vector3();
 function clothStep(R,dt){const M=R.mix; if(!M||!M.cloth||dt<=0)return; const C=M.cloth; dt=Math.min(dt,1/30);
@@ -5733,6 +5746,11 @@ system('glide',{step:12,name:'Glide life: body on straight runs',status:'live',l
   settings:[['on','Body stays alive on straight runs (0 = old still pose)',0,2,0.05],['chatter','Knees soak up small bumps',0,3,0.05],['sway','Weight drifts fore/aft and side to side',0,3,0.05],['arms','Hands balance with the body',0,3,0.05],['speedTuck','Settle lower as speed builds',0,3,0.05],['stance','Ready stance: knees and ankles flexed, hands forward',0,3,0.05]]
     .map(([k,lab,mn,mx,st])=>({g:'Glide life',lab,mn,mx,st,get:()=>GLIDEF[k],set:v=>{GLIDEF[k]=v;GLIDEF.save();},def:GLIDE_DEF[k]}))});
 window.__glide=GLIDEF;
+// ---------- HELICOPTER settings (the heli itself is 26_helicopter) ----------
+system('heli',{step:12,name:'Helicopter (heli drops)',status:'live',live:true,
+  settings:[['rotor','Main rotor speed (rad/s)',0,60,1],['tail','Tail rotor speed (rad/s)',0,200,5],['blur','Rotor blur disc',0,0.5,0.01],['pitch','Nose down as it leaves',0,0.6,0.01],['bank','Bank away as it leaves',0,0.6,0.01]]
+    .map(([k,lab,mn,mx,st])=>({g:'Helicopter',lab,mn,mx,st,get:()=>HELIF[k],set:v=>{HELIF[k]=v;HELIF.save();},def:HELI_DEF[k]}))});
+window.__heli=heli;
 // ---------- real lodges (25c_real_lodges): load the Blender models, seat them on the terrain, LOD by distance ----------
 // Full model within RLODGE.near m of the camera, LOD1 to RLODGE.far, hidden beyond. Seated at the lowest ground under the walls so no
 // wall floats on a slope (the uphill side sinks into the snow, like a building dug into the hill).
