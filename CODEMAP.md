@@ -127,7 +127,7 @@ lifts (OpenStreetMap aerialway lines via Overture Maps)
 - state/config: STEEL, LIFTR, TERMH, LIFT_CLEAR, LIFT_BAR, TERM, LIFT_SWING
 - functions: nearLiftBox, mergeColored, towerGeo, terminalGeo, chairGeo, cabinGeo, lowSki, seatedGeo, seatedGeoLo, liftSpanLow, liftTowersClear, liftRopeY, buildLifts, gltfMod, gltfParts, instParts, liftBarEase, liftBarM, termModels, liftSeen, liftTowersCull, updateTerms, liftModels, liftSwing, liftArcPose, liftDet, liftHx, updateLifts
 
-## 25_towns.js (670 lines)
+## 25_towns.js (671 lines)
 TOWNS: Ketchum, Sun Valley Village, Hailey, Bellevue (OpenStreetMap streets + buildings, streamed with distance LOD)
 - state/config: TOWNS, MAINROADS, TT, WIN_HS, KIT, KIT_USE, RD, TOWN_DEF, TOWN, WALLMAT, WL, RES_T, COM_T, TCORE, LANDMARK, STN, TDC, BERM
 - functions: roadNear, townStarts, townCar, ttKey, ttDrop, ttN, ttC, winRects, townKitLoad, townKitPool, townKitPut, townKitUpdate, townsInit, rdBuild, rdAt, saveTown, townRebuild, townRebuildNow, townPlanIdle, townLive, townCore, wallLook, wallArray, wallArrayLoad, townMats, ttFlip, stationFrames, stationClear, bGround, ttHull, bOBB, roofPlan, detailPlan, townDetail, ttRun, townGeo, ttRoadMask, ttMask, ttOnRoad, roadGeo, riverGeo, ttCommit, ttBuild, ttStep, ttFree, updateTowns, roadMask, nearBuilding, worldForce
@@ -137,6 +137,11 @@ ICE RINK (valley life, v76): the outdoor rink behind the Sun Valley Lodge. Walk 
 - state/config: RINK, SKATE_DEF, SKATE_F, SKATE
 - saved settings: baldy.skate
 - functions: rinkLocal, rinkSdf, rinkGate, rinkAt, rinkIn, rinkInit, rinkTex, rinkLoop, rinkMesh, skateBlades, skatePose, skateLegs, skateEnter, skateStep
+
+## 25c_real_lodges.js (20 lines)
+REAL LODGES (11-29, Kyle's 1:1 pipeline): River Run Lodge, Seattle Ridge Lodge and the Roundhouse as Blender models measured on the
+- state/config: REAL_LODGES
+- functions: realLodgeAt
 
 ## 26_helicopter.js (13 lines)
 helicopter
@@ -266,6 +271,12 @@ snow sticking on the rider: powder, crashes and snowfall leave snow on the outfi
 
 ## 50i_glide_life_system.js (5 lines)
 GLIDE LIFE settings (the system itself is 40b_glide_life)
+
+## 50j_real_lodges.js (22 lines)
+real lodges (25c_real_lodges): load the Blender models, seat them on the terrain, LOD by distance
+- state/config: RLODGE_DEF, RLODGE
+- saved settings: baldy.reallodges
+- functions: realLodgeSeat, realLodgeLoad, realLodgesUpdate
 
 ## 51_sky_weather.js (140 lines)
 SKY + WEATHER: the real sun path over Sun Valley from the game clock, sky/fog/light colours, weather, snowfall, night

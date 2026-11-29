@@ -60,6 +60,7 @@ function townsInit(){ townKitLoad(); if(!WLD.osm)return; const O=WLD.osm, T=TT.t
   TT.bld=O.bld.map((b,id)=>{let p=[]; for(let i=0;i<b.p.length;i+=2)p.push([b.p[i]/10,b.p[i+1]/10]); p=stationClear(p); if(!p)return null; // lift stations keep clear (below)
     let a=0; for(let i=0;i<p.length;i++){const q=p[i],r=p[(i+1)%p.length]; a+=q[0]*r[1]-r[0]*q[1];} if(a<0)p.reverse(); // z points south: positive area = clockwise on the map = outward normals with this winding
     let cx=0,cz=0; for(const q of p){cx+=q[0];cz+=q[1];} cx/=p.length; cz/=p.length;
+    if(realLodgeAt(cx,cz))return null; // a 1:1 Blender lodge stands here (25c_real_lodges)
     const LM=LANDMARK[b.n], B={id,p,cx,cz,h:LM?LM.h:b.h,r:LM&&LM.roof?{flat:0,gable:1,hip:2}[LM.roof]:b.roof?b.roof[3]:b.r,t:b.t,a:b.a,n:b.n,roof:b.roof,lm:LM}; tileOf(cx,cz).bld.push(B);
     let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9; for(const q of p){x0=Math.min(x0,q[0]);x1=Math.max(x1,q[0]);z0=Math.min(z0,q[1]);z1=Math.max(z1,q[1]);} B.box=[x0,z0,x1,z1];
     for(let gi=Math.floor(x0/TT.gs);gi<=Math.floor(x1/TT.gs);gi++)for(let gj=Math.floor(z0/TT.gs);gj<=Math.floor(z1/TT.gs);gj++){const k=ttKey(gi,gj);(TT.grid.get(k)||TT.grid.set(k,[]).get(k)).push(B);}
@@ -660,7 +661,7 @@ function updateTowns(dt,cx,cz,force){ if(!TT.ready)return; TT.flow.value+=(typeo
   if(TT.rbT&&now>TT.rbT){TT.rbT=0; townRebuildNow();} townPlanIdle(cx,cz); townKitUpdate(dt,cx,cz);}
 function roadMask(x,z){ if(!TT.rmask)return 0; const i=Math.floor((x-WLD.x0)/TT.rs), j=Math.floor((z-WLD.z0)/TT.rs); return i>=0&&j>=0&&i<TT.rw&&j<TT.rh?TT.rmask[j*TT.rw+i]:0;}
 // is (x,z) inside a building? returns a tree-like record [cx, y, cz, 1, 'building'] for crash/collision code
-function nearBuilding(x,z){ if(!TT.ready)return null; const l=TT.grid.get(ttKey(Math.floor(x/TT.gs),Math.floor(z/TT.gs))); if(!l)return null;
+function nearBuilding(x,z){ const rl=realLodgeAt(x,z); if(rl)return rl; if(!TT.ready)return null; const l=TT.grid.get(ttKey(Math.floor(x/TT.gs),Math.floor(z/TT.gs))); if(!l)return null;
   for(const B of l){ if(x<B.box[0]-0.3||x>B.box[2]+0.3||z<B.box[1]-0.3||z>B.box[3]+0.3)continue; let c=false; const p=B.p;
     for(let i=0,j=p.length-1;i<p.length;j=i++){const a=p[i],b=p[j]; if((a[1]>z)!==(b[1]>z)&&x<(b[0]-a[0])*(z-a[1])/(b[1]-a[1])+a[0])c=!c;}
     if(c)return B.rec||(B.rec=[B.cx,0,B.cz,1,'building']);}
