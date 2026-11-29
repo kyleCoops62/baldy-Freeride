@@ -16,12 +16,14 @@ const mod=`import * as THREE from 'three';
 globalThis.document={createElement:()=>({getContext:()=>new Proxy({},{get:(t,k)=>k==='createLinearGradient'||k==='createRadialGradient'?()=>({addColorStop(){}}):k==='getImageData'?()=>({data:new Uint8ClampedArray(4)}):()=>{} ,set:()=>true}),width:0,height:0})};
 globalThis.localStorage={getItem:()=>null,setItem(){}}; globalThis.window=globalThis; globalThis.ProgressEvent=globalThis.ProgressEvent||class extends Event{constructor(t,o){super(t);Object.assign(this,o);}};
 const ntex=()=>null, pipeBody=()=>{}; const MAXEDGE=THREE.MathUtils.degToRad(62); ${feelDef} const FEEL=Object.assign({},FEEL_DEF); const BOOTF={arms:1};
-const S={vel:new THREE.Vector3(),lean:0,leanV:0,fore:0,crouch:0,load:1,flex:0,ground:true,crashed:0,rail:null,squash:0,poleT:0,wobT:0,overT:0,yawRate:0,tLand:1,sinceLand:9,nb:0,spinR:0};
+const S={vel:new THREE.Vector3(),pos:new THREE.Vector3(),lean:0,leanV:0,fore:0,crouch:0,load:1,flex:0,ground:true,crashed:0,rail:null,squash:0,poleT:0,wobT:0,overT:0,yawRate:0,tLand:1,sinceLand:9,nb:0,spinR:0};
 let g=9.81; const Y=new THREE.Vector3(0,1,0), Zv=new THREE.Vector3(0,0,1), Xv=new THREE.Vector3(1,0,0); const tmp3=new THREE.Vector3();
 let rider=null, skier=null, pvRider=null; const NPC={};
 const __load=async u=>{const {GLTFLoader}=await import('three/addons/loaders/GLTFLoader.js'); return new GLTFLoader().parseAsync(globalThis.__fs.readFileSync(globalThis.__repo+'/'+u,'utf8'),'');};
 ${store}
 ${rd('37_sim_pace.js')}
+function vnoise(){return 0.5;} function GROOM(){return 1;} /* v82: 40b glide life reads the snow */
+${rd('40b_glide_life.js')}
 async function gltfMod(){const {GLTFLoader}=await import('three/addons/loaders/GLTFLoader.js'); return {GLTFLoader};} /* v83: 24_lifts' shared loader (the rider isn't compressed) */
 let camMode=0; const CAM={arms:1};
 ${rd('28_skis.js')}
