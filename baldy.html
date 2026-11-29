@@ -3874,6 +3874,7 @@ function poseRider(R,c,fore,lean,t=0,grab=null,B=null){
       if(Lz>0&&B.pole<0){const ins=-Math.sign(lean)===Math.sign(sx)?Math.min(1,Math.abs(lean)/0.5):0, lag=chL-hx; // hands trail the chest's lag; the inside hand rides forward, ready to plant
         A.wr.x+=Lz*0.16*lag; A.wr.y+=Lz*(0.05*ins-0.03*sx*lag); A.wr.z+=Lz*(0.07*ins-0.03*(1-ins)*Math.min(1,Math.abs(lean)/0.5));}
       if(B.wob>0){A.wr.y+=Math.sin(B.wob*17+sx*2)*0.12; A.wr.z+=Math.cos(B.wob*13+sx)*0.1;}
+      if(B.gw>0.01){A.wr.y+=sx*(B.gsw||0)*0.05-(B.gbob||0)*0.025; A.wr.x+=sx*Math.abs(B.gsw||0)*0.03; A.wr.z+=sx*(B.gsw||0)*0.04+0.05*B.gw*(typeof GLIDEF!=='undefined'?GLIDEF.stance:0); A.wr.x+=sx*0.03*B.gw;} /* glide life (40b): hands balance the weight shifts, lag the chatter */
       if(B.pole>=0){const p=B.pole; // reach forward and up, plant, drive down and back past the hips, swing through
         const reach=p<0.28?p/0.28:p<0.62?1-(p-0.28)/0.34*1.6:-0.6+(p-0.62)/0.38*0.6;
         A.wr.z=0.3+0.32*reach; A.wr.y=0.17+0.22*Math.max(0,reach)-0.1*Math.max(0,-reach); A.wr.x=sx*(0.26+0.04*Math.max(0,-reach));}
@@ -4961,11 +4962,11 @@ function fluidBody(dt){
   // lower body (Kyle 11-26: "the upper body movement is good but we need more lower body movement"): the legs extend further through each
   // crossover and flex deeper as the new edges load, so the hips rise and sink under a quiet upper body
   {const lb=FEEL.lowerBody||0, e=S.ground&&!S.crashed&&!S.rail?Math.min(1,Math.max(0,(Math.abs(S.lean)-0.15)/0.6)):0; cT+=lb*(0.015*e*Math.min(1,speed/12)-0.14*B.xo);}
-  pipeBody(B,dt); cT+=0.12*(B.pst||0)+0.3*(B.hdr||0); // superpipe stance + hand drag (63_superpipe_ride)
+  pipeBody(B,dt); cT+=0.12*(B.pst||0)+0.3*(B.hdr||0); glideLife(B,dt,speed); cT+=B.gC||0; /* straight-run life (40b) */ // superpipe stance + hand drag (63_superpipe_ride)
   [B.c,B.cv]=spr(B.c,B.cv,cT); B.c=THREE.MathUtils.clamp(B.c,-0.12,1.15);
-  [B.fore,B.fv]=spr(B.fore,B.fv,(S.nb||0)*(S.revTail?-0.6:0.8)+S.fore*(S.ground&&!S.rail&&!S.crashed&&!(Math.abs(S.butterRot||0)>0.01)?1-(FEEL.slowStance||0)*0.65*Math.max(0,1-speed/10):1)+(S.rail?S.railLean||0:0)+(S.ground?0:-0.1)+(S.poleT>0?0.35:0)+0.45*(B.sqE||0),k*0.8); // absorbing a landing you fold forward over your boots, not sit back
+  [B.fore,B.fv]=spr(B.fore,B.fv,(S.nb||0)*(S.revTail?-0.6:0.8)+S.fore*(S.ground&&!S.rail&&!S.crashed&&!(Math.abs(S.butterRot||0)>0.01)?1-(FEEL.slowStance||0)*0.65*Math.max(0,1-speed/10):1)+(S.rail?S.railLean||0:0)+(S.ground?0:-0.1)+(S.poleT>0?0.35:0)+0.45*(B.sqE||0)+(B.gF||0),k*0.8); // absorbing a landing you fold forward over your boots, not sit back
   const L=S.ground?FEEL.loose:0, Lk=1/(1+0.8*L), Ld=d*(1-0.3*Math.min(1,L)); // looseness: softer, lazier upper-body springs that overshoot a touch when you link turns
-  [B.lean,B.lv]=spr(B.lean,B.lv,S.lean,k*1.3);
+  [B.lean,B.lv]=spr(B.lean,B.lv,S.lean+(B.gL||0),k*1.3);
   // edges (Kyle 11-26: "fluid edge changes"): the skis roll on their own quicker, critically damped spring, so the knees and ankles tip them onto
   // the new edges a touch ahead of the body and further than the body leans (angulation). B.skiRoll = extra roll about each ski's long axis (rad).
   {const on=S.ground&&!S.crashed&&!S.rail&&!(typeof BOOT!=='undefined'&&BOOT.on); edgeRoll(B,on,S.lean,S.leanV||0,on?S.visLean??S.lean:0,on&&S.sinceLand<0.05,dt);}
@@ -5078,6 +5079,28 @@ FEEL_UI.push(['skiContact','Landing: skis ride on top of firm snow while the bod
 
 
 // wipeout body: crashBody is in 61_crash_ragdoll (a real rigid body since v31)
+// ---------- GLIDE LIFE (v82, Kyle 11-28: "he looks a little static when just going straight"): on a straight run the body keeps riding the snow ----------
+// Everything here is read off the snow under you (noise in WORLD space, so the same patch always gives the same bumps) and off the distance you've
+// travelled, never off the clock: knees soak up small chatter (rougher off-piste than on the corduroy), weight drifts a touch fore/aft and side to
+// side, hands balance with it, and you sink a little lower as the speed builds. Fades out as you lean into a turn (the carving body takes over).
+// Visual only: physics never reads B.gC/B.gF/B.gL.
+const GLIDE_DEF={on:1,chatter:1,sway:1,arms:1,speedTuck:1,stance:1};
+const GLIDEF=sysStore('baldy.glide',GLIDE_DEF);
+function glideLife(B,dt,speed){
+  const ok=S.ground&&!S.crashed&&!S.rail&&!(typeof BOOT!=='undefined'&&BOOT.on)&&GLIDEF.on>0;
+  const st=1-THREE.MathUtils.smoothstep(Math.abs(S.lean),0.15,0.5), sp=Math.min(1,speed/6), wT=ok?st*sp*GLIDEF.on:0;
+  B.gw=(B.gw||0)+(wT-(B.gw||0))*Math.min(1,dt*4); const w=B.gw; B.gd=(B.gd||0)+speed*dt;
+  const x=S.pos.x, z=S.pos.z;
+  // chatter: two octaves of the snow's own small bumps, ~1.6 m and ~0.7 m across; corduroy is smoother than chopped-up snow
+  const n=(vnoise(x/1.6,z/1.6)*2-1)+0.5*(vnoise(x/0.7+5.3,z/0.7-3.1)*2-1), rough=0.55+0.9*(1-Math.min(1,GROOM(x,z)));
+  const cT=w*n*0.05*rough*GLIDEF.chatter;
+  // slow balance drift along the run (one cycle every ~10-15 m)
+  const nf=vnoise(B.gd/14+11.7,3.3)*2-1, ns=vnoise(B.gd/9-7.1,8.1)*2-1;
+  // speed tuck: from ~12 m/s you settle lower and a touch forward into the wind
+  const tk=w*Math.min(1,Math.max(0,(speed-12)/12))*GLIDEF.speedTuck;
+  B.gC=(B.gC||0)+(cT+0.08*tk+0.05*w*GLIDEF.stance-(B.gC||0))*Math.min(1,dt*14); /* stance: a ready, athletic flex instead of standing tall */
+  B.gF=w*0.09*nf*GLIDEF.sway+0.05*tk; B.gL=w*0.045*ns*GLIDEF.sway;
+  B.gsw=w*ns*GLIDEF.arms; B.gbob=(B.gbob||0)+((w*n*GLIDEF.arms)-(B.gbob||0))*Math.min(1,dt*8);}
 // ---------- snow spray and powder clouds (v33, audit item 6) ----------
 // Kyle: "make the game look crisp and fun to play". Three kinds of snow come off the skis, all lit by the sun and sky like the snow they
 // came from: 0 crystals (small, fast, fall quickly, glint in the sun), 1 puffs (soft clumps that grow as they spread), 2 clouds (big, slow,
@@ -5611,6 +5634,11 @@ system('simpace',{step:2,name:'Sim pace: heavier, slower-reacting skiing',status
     ['body','Sim pace: how much heavier your body reacts (softer, slower springs, slower crouch)',0,1,0.05],['air','Sim pace: how much slower spins and flips wind up',0,0.6,0.05],
     ['pivot','Sim pace: how much slower skids pivot and turns build',0,1,0.05],['glide','Sim pace: extra snow resistance (speed builds slower; top speed barely changes)',0,1,0.05]]
    .map(([k,lab,mn,mx,st])=>({g:'Sim pace',lab,mn,mx,st,get:()=>SIM[k],set:v=>{SIM[k]=v;SIM.save();},def:SIM_DEF[k]}))});
+// ---------- GLIDE LIFE settings (the system itself is 40b_glide_life) ----------
+system('glide',{step:12,name:'Glide life: body on straight runs',status:'live',live:true,
+  settings:[['on','Body stays alive on straight runs (0 = old still pose)',0,2,0.05],['chatter','Knees soak up small bumps',0,3,0.05],['sway','Weight drifts fore/aft and side to side',0,3,0.05],['arms','Hands balance with the body',0,3,0.05],['speedTuck','Settle lower as speed builds',0,3,0.05],['stance','Ready stance: knees and ankles flexed, hands forward',0,3,0.05]]
+    .map(([k,lab,mn,mx,st])=>({g:'Glide life',lab,mn,mx,st,get:()=>GLIDEF[k],set:v=>{GLIDEF[k]=v;GLIDEF.save();},def:GLIDE_DEF[k]}))});
+window.__glide=GLIDEF;
 // ---------- SKY + WEATHER: the real sun path over Sun Valley from the game clock, sky/fog/light colours, weather, snowfall, night ----------
 // Sun: NOAA-style solar position for 43.7°N 114.35°W on WX.doy (day of year), clock hours in local standard time.
 // Weather presets set how much direct sun gets through, flat light, visibility and snowfall; every number is a setting.
