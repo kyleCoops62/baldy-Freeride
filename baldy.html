@@ -798,6 +798,12 @@ const DEM={n:512,w:7650.63,h:7795.76,lat0:43.635,lat1:43.705,lon0:-114.45,lon1:-
 const N=DEM.n, W=DEM.w, Hd=DEM.h, DX=W/(N-1), DZ=Hd/(N-1), BASE=1700;
 let hgt=null, cov=null;
 const LIFTS=[{"n":"Broadway","c":"chair_lift","p":[[-114.372594,43.652233],[-114.373389,43.652749],[-114.374119,43.653224],[-114.374689,43.653595],[-114.375376,43.654042],[-114.376439,43.654733],[-114.377334,43.655315],[-114.377464,43.6554],[-114.37826,43.655918],[-114.379766,43.656897],[-114.380595,43.657436],[-114.381702,43.658156],[-114.382689,43.658798],[-114.383327,43.659213],[-114.383713,43.659464],[-114.38484,43.660196],[-114.385526,43.660643],[-114.386655,43.661377],[-114.387471,43.661908]]},{"n":"Lookout","c":"chair_lift","p":[[-114.405651,43.659653],[-114.406031,43.659162],[-114.406348,43.658755],[-114.406408,43.658677],[-114.406655,43.65836],[-114.406705,43.658295],[-114.407154,43.657717],[-114.407203,43.657654],[-114.407626,43.65711],[-114.407882,43.65678],[-114.407995,43.656634],[-114.408183,43.656392],[-114.408257,43.656297],[-114.409186,43.655101],[-114.409374,43.65486]]},{"n":"Christmas","c":"chair_lift","p":[[-114.388937,43.662165],[-114.389477,43.662109],[-114.390585,43.661994],[-114.391639,43.661885],[-114.392291,43.661817],[-114.393451,43.661697],[-114.394745,43.661563],[-114.395385,43.661496],[-114.395911,43.661442],[-114.396805,43.661349],[-114.398094,43.661215],[-114.399327,43.661087],[-114.399505,43.661069],[-114.400758,43.660939],[-114.401735,43.660837],[-114.40224,43.660785],[-114.402691,43.660738],[-114.403114,43.660694],[-114.40378,43.660625]]},{"n":"Lookout Express","c":"chair_lift","p":[[-114.37981,43.669398],[-114.379981,43.669337],[-114.380653,43.669096],[-114.381362,43.668842],[-114.381788,43.668689],[-114.382183,43.668548],[-114.383179,43.668191],[-114.384393,43.667756],[-114.385175,43.667476],[-114.385947,43.667199],[-114.386218,43.667102],[-114.386448,43.667019],[-114.387394,43.66668],[-114.388663,43.666225],[-114.389916,43.665776],[-114.390905,43.665421],[-114.391184,43.665321],[-114.39204,43.665015],[-114.393422,43.664519],[-114.394125,43.664267],[-114.395312,43.663842],[-114.396584,43.663386],[-114.398103,43.662841],[-114.399428,43.662366],[-114.400291,43.662057],[-114.401985,43.661449],[-114.402609,43.661226],[-114.402828,43.661147],[-114.403197,43.661015],[-114.4038,43.660799]]},{"n":"Roundhouse Gondola","c":"gondola","p":[[-114.367954,43.670333],[-114.368768,43.670024],[-114.369404,43.669782],[-114.371764,43.668885],[-114.372767,43.668503],[-114.373762,43.668125],[-114.376415,43.667116],[-114.377206,43.666815],[-114.378753,43.666227],[-114.379534,43.66593],[-114.380919,43.665404],[-114.382506,43.6648],[-114.384418,43.664073],[-114.386803,43.663166],[-114.387412,43.662934],[-114.387823,43.662778],[-114.388091,43.662676],[-114.388599,43.662487]]},{"n":"Challenger","c":"chair_lift","p":[[-114.402168,43.68309],[-114.402241,43.682477],[-114.402399,43.681159],[-114.402484,43.68045],[-114.402596,43.679513],[-114.402697,43.678674],[-114.402765,43.678103],[-114.402879,43.677149],[-114.40299,43.676227],[-114.403106,43.675254],[-114.403235,43.67418],[-114.403358,43.673154],[-114.403437,43.672494],[-114.403524,43.671691],[-114.403673,43.670323],[-114.403805,43.669105],[-114.403917,43.668073],[-114.404023,43.667095],[-114.404132,43.666092],[-114.404251,43.664996],[-114.404361,43.663983],[-114.404466,43.663015],[-114.404555,43.662191],[-114.404632,43.661488],[-114.404724,43.660635]]},{"n":"Frenchman's","c":"chair_lift","p":[[-114.386616,43.676451],[-114.387072,43.67606],[-114.387835,43.675407],[-114.388617,43.674738],[-114.389372,43.674092],[-114.390108,43.67345],[-114.390699,43.672943],[-114.391384,43.672354],[-114.392229,43.671628],[-114.393038,43.670933],[-114.393846,43.670239],[-114.394688,43.669515],[-114.395442,43.668867],[-114.395543,43.668781],[-114.395731,43.668619]]},{"n":"River Run","c":"chair_lift","p":[[-114.368461,43.670723],[-114.369489,43.670607],[-114.370491,43.670494],[-114.371449,43.670383],[-114.371971,43.670322],[-114.372311,43.670282],[-114.373328,43.670164],[-114.37457,43.670024],[-114.375631,43.669903],[-114.376722,43.669778],[-114.377078,43.669734],[-114.377497,43.669687],[-114.377766,43.669652],[-114.379167,43.669483]]},{"n":"Flying Squirrel","c":"chair_lift","p":[[-114.401718,43.683154],[-114.401641,43.682746],[-114.401521,43.682107],[-114.401371,43.681306],[-114.401203,43.680415],[-114.401013,43.679401],[-114.400819,43.678372],[-114.400696,43.677718],[-114.400594,43.677177],[-114.400503,43.676687],[-114.400211,43.675137],[-114.400122,43.674663],[-114.399801,43.672955],[-114.399332,43.670459],[-114.399157,43.669527],[-114.398974,43.668553],[-114.398734,43.667274]]},{"n":"Seattle Ridge","c":"chair_lift","p":[[-114.395313,43.654188],[-114.395476,43.653848],[-114.395846,43.653083],[-114.396526,43.651676],[-114.396931,43.650838],[-114.397366,43.649938],[-114.397787,43.649068],[-114.398226,43.64816],[-114.398651,43.64728],[-114.398973,43.646616],[-114.399303,43.645932],[-114.399582,43.645355],[-114.399735,43.645038],[-114.399872,43.644755],[-114.400034,43.644422]]},{"n":"Mayday","c":"chair_lift","p":[[-114.397416,43.653658],[-114.398205,43.653717],[-114.398993,43.653776],[-114.399796,43.653836],[-114.401189,43.653941],[-114.401509,43.653965],[-114.402488,43.654038],[-114.403294,43.654099],[-114.404166,43.654164],[-114.404921,43.654221],[-114.405856,43.654291],[-114.406893,43.654369],[-114.407561,43.654419],[-114.40839,43.654481],[-114.409139,43.654537],[-114.409247,43.654545],[-114.409427,43.654559]]}];
+// Six-seat detachables (liftblog): Seattle Ridge since 2024, the new Lookout Express (Doppelmayr, 2026-27). Their chairs are lift/lift_chair6,
+// on a wider rope gauge (3.0 m each side of the centre line vs 2.4 for the quads; 2 x 1.79 m six-seat chairs pass with 1.2 m between them).
+// The new Christmas detachable quad uses the quad chair. Lines and towers are still OSM's (the new alignments aren't in the 2025 aerials).
+const LIFT_SIX=new Set(['Lookout Express','Seattle Ridge']);
+function liftGapOf(n,gond){return gond?2.8:LIFT_SIX.has(n)?3.0:2.4;}
+function liftSeatsOf(n){return LIFT_SIX.has(n)?6:4;}
 const msgEl=document.getElementById('msg');
 
 async function loadDEM(){
@@ -1082,7 +1088,7 @@ function liftKeep(p,LS){ if(p.length<3)return p; const d=(a,b)=>Math.hypot(a[0]-
   const q=p.filter((v,i)=>i===0||i===p.length-1||(d(v,A)>=gap&&d(v,B)>=gap)); return q;}
 function padBuild(){ PAD.list.length=0; PAD.grid.clear(); if(!PAD.on||typeof LIFTS==='undefined')return; const LS=LIFTF.loadS, C=LS+3, front=LS+PAD.over, raw=(x,z)=>Hb(x,z)+RES(x,z);
   for(const L of LIFTS){ if(L.c==='carpet'||L.p.length<2)continue; const gond=L.c==='gondola', p=liftKeep(L.p.map(([lon,lat])=>lonlat(lat,lon)),LS), two=p.length===2;
-    const hang=gond?4.87:LIFTF.seatH+2.52, cab=gond?16.05:10.55, gap=gond?2.8:2.4, c0=gond?0.15:0.04;
+    const hang=gond?4.87:LIFTF.seatH+2.52, cab=gond?16.05:10.55, gap=liftGapOf(L.n,gond), c0=gond?0.15:0.04;
     for(const [E,N] of [[p[0],p[1]],[p[p.length-1],p[p.length-2]]]){ const dx=N[0]-E[0], dz=N[1]-E[1], l=Math.hypot(dx,dz)||1, fx=dx/l, fz=dz/l;
       let sh=0,n=0; for(let u=-PAD.back+1;u<=Math.min(front,l/2);u+=2){sh+=raw(E[0]+fx*u,E[1]+fz*u); n++;}
       PAD.list.push({x:E[0],z:E[1],fx,fz,h:sh/Math.max(1,n),front:Math.min(front,l/2),gap,c0,LS,l,N,two,hang,cab});}}
@@ -2651,14 +2657,14 @@ const TERMH={chair:3.45,gond:5.15};
 // dragged their skis 0.5 m deep for 70 m. Raise towers (not terminals or the station's sheave-train corner) until the skis
 // (gondola: cabin floor) clear the snow by LIFT_CLEAR m everywhere on the span, with the same sag the rope is drawn with.
 const LIFT_CLEAR=1.5, LIFT_RAISE=12;
-function liftSpanLow(A,B,depth,gap){ const l=Math.hypot(B.x-A.x,B.z-A.z), sag=A.knot||B.knot?0:Math.min(3.5,l/50), px=-(B.z-A.z)/l, pz=(B.x-A.x)/l; let lo=Infinity,u0=0.5;
+function liftSpanLow(A,B,depth,gap,hw=0.9){ const l=Math.hypot(B.x-A.x,B.z-A.z), sag=A.knot||B.knot?0:Math.min(3.5,l/50), px=-(B.z-A.z)/l, pz=(B.x-A.x)/l; let lo=Infinity,u0=0.5;
   const n=Math.max(20,Math.ceil(l/1.5)); for(let k=1;k<n;k++){const u=k/n, x=A.x+(B.x-A.x)*u, z=A.z+(B.z-A.z)*u; let h=-Infinity;
-    for(const o of [-gap-0.9,-gap+0.9,gap-0.9,gap+0.9])h=Math.max(h,H(x+px*o,z+pz*o)); // both ropes, outer and inner seats: on a side slope one side is higher
+    for(const o of [-gap-hw,-gap+hw,gap-hw,gap+hw])h=Math.max(h,H(x+px*o,z+pz*o)); // both ropes, outer and inner seats: on a side slope one side is higher
     const c=A.y+(B.y-A.y)*u-4*u*(1-u)*sag-depth-(h+0.15); if(c<lo){lo=c;u0=u;}} return [lo,u0];}
-function liftTowersClear(tops,gond,gap){ const depth=gond?5.2:3.05, fix=t=>t.term||t.knot;
+function liftTowersClear(tops,gond,gap,hw){ const depth=gond?5.2:3.05, fix=t=>t.term||t.knot;
   for(const t of tops)t.y0=t.y;
   for(let it=0;it<8;it++){ let moved=false;
-    for(let i=0;i<tops.length-1;i++){ const A=tops[i],B=tops[i+1], [lo,u]=liftSpanLow(A,B,depth,gap), d=LIFT_CLEAR-lo; if(d<=0.02)continue;
+    for(let i=0;i<tops.length-1;i++){ const A=tops[i],B=tops[i+1], [lo,u]=liftSpanLow(A,B,depth,gap,hw), d=LIFT_CLEAR-lo; if(d<=0.02)continue;
       const wa=fix(A)?0:1-u, wb=fix(B)?0:u, w=wa+wb; if(w<0.05)continue; // a span between two fixed ends (station corners) stays put
       const n=d/(wa*wa+wb*wb); // raise each end in proportion to its pull on the low point, so that point comes up by d
       if(wa)A.y=Math.min(A.y0+LIFT_RAISE,A.y+n*wa); if(wb)B.y=Math.min(B.y0+LIFT_RAISE,B.y+n*wb); moved=true;}
@@ -2675,7 +2681,7 @@ function buildLifts(){
   for(const L of liftW){ if(L.c==='carpet')continue; // carpets/tows get no towers or chairs
     {const a=L.p[0],b=L.p[L.p.length-1]; if(H(a[0],a[1])>H(b[0],b[1]))L.p.reverse();} // bottom terminal first, so the up side climbs (rideable lifts need it)
     L.p=liftKeep(L.p,LIFTF.loadS); // no tower right at a loading spot (13_height)
-    const gond=L.c==='gondola', TH=gond?17:11.5, gap=gond?2.8:2.4, cab=TH-0.95, termH=gond?TERMH.gond:TERMH.chair, LS=LIFTF.loadS;
+    const gond=L.c==='gondola', TH=gond?17:11.5, gap=liftGapOf(L.n,gond), cab=TH-0.95, termH=gond?TERMH.gond:TERMH.chair, LS=LIFTF.loadS;
     const xs=L.p.map(p=>p[0]), zs=L.p.map(p=>p[1]);
     liftBoxes.push([Math.min(...xs)-15,Math.max(...xs)+15,Math.min(...zs)-15,Math.max(...zs)+15]);
     const tops=L.p.map(([x,z],i)=>{const end=i===0||i===L.p.length-1, v=new THREE.Vector3(x,H(x,z)+(end?termH-0.3:cab),z); v.pi=i; return v;});
@@ -2687,7 +2693,7 @@ function buildLifts(){
       const x=A.x+(B.x-A.x)*KC/l, z=A.z+(B.z-A.z)*KC/l; knot.push([i===0?1:tops.length-1,new THREE.Vector3(x,H(A.x,A.z)+hang,z)]);}
     for(const [at,v] of knot.sort((a,b)=>b[0]-a[0])){tops.splice(at,0,v); v.knot=1;}
     tops[0].term=tops[tops.length-1].term=1;
-    liftTowersClear(tops,gond,gap); // raise towers where the snow comes up under a span (OSM gives every tower the same height)
+    L.ns=gond?0:liftSeatsOf(L.n); liftTowersClear(tops,gond,gap,L.ns>4?1.5:0.9); // raise towers where the snow comes up under a span (OSM gives every tower the same height)
     const tgC={}, tgAt=h=>{const k=Math.round(h*10); return tgC[k]||(tgC[k]=towerGeo(k/10,gap));}, terg=terminalGeo(gap,termH);
     const sides=[];
     for(const side of [-1,1]){
@@ -2710,13 +2716,13 @@ function buildLifts(){
       const yaw=end?Math.atan2(nb[0]-x,nb[1]-z):Math.atan2(nb[0]-pb[0],nb[1]-pb[1]);
       // a tower stands on the bare ground under the snow, and its sheaves carry the rope where the drawn rope passes (liftRopeY), so it
       // never floats over them (it used to by the snow depth + 0.3 m, up to 1.5 m)
-      const y0=end?H(x,z)-0.3:groundY(x,z,1.5)-0.2, ry=end?0:liftRopeY(sides[0],x,z)-y0, g2=(end?terg:tgAt(ry+0.65)).clone(); g2.rotateY(yaw); g2.translate(x,y0,z); if(!gond&&!end){cParts.push(g2);_chairTw.push([x,y0,z,yaw,ry]);} else if(end){termParts.push(g2); _terms.push([x,y0,z,yaw,gond?1:0]);} else tParts.push(g2);
+      const y0=end?H(x,z)-0.3:groundY(x,z,1.5)-0.2, ry=end?0:liftRopeY(sides[0],x,z)-y0, g2=(end?terg:tgAt(ry+0.65)).clone(); g2.rotateY(yaw); g2.translate(x,y0,z); if(!gond&&!end){cParts.push(g2);_chairTw.push([x,y0,z,yaw,ry,gap]);} else if(end){termParts.push(g2); _terms.push([x,y0,z,yaw,gond?1:0,gond?1:gap/2.4]);} /* six-pack terminals: the quad terminal widened to the rope gauge (bullwheel stays round) */ else tParts.push(g2);
       towers.push([x,y,z,1,end?'station':'tower']);
       if(!end)for(const sd of sides){let b=Infinity,k=0; sd.pts.forEach((p,j)=>{const d=Math.abs(Math.hypot(p.x-x,p.z-z)-gap); if(d<b){b=d;k=j;}}); (sd.tw=sd.tw||[]).push(sd.cum[k]);} // where each side passes a sheave train (chair swing kicks)
     });
     sides[0].other=sides[1]; sides[1].other=sides[0]; L.sides=sides; L.gond=gond; // one haul-rope loop: up one side, round the bullwheel, down the other
     const spacing=gond?60:28, speed=gond?5.5:4.6, R=rng(L.n.length*31);
-    for(const sd of sides){const n=Math.floor(sd.len/spacing);for(let k=0;k<n;k++){const r={sd,s:k*spacing,speed:speed*sd.dirSign,gond,seats:[],rider:0,bar:0,arc:null,player:false,reserved:false,step:null,pw:0,pv:0,rw:0,rv:0,vp:-1,inT:0,ph:(k*2.399+sd.side+L.n.length)%6.283}; /* every field up front: one object shape, so the per-frame loop stays fast */ if(!gond&&sd.up)liftFillSeats(r,R); riders.push(r);}}
+    for(const sd of sides){const n=Math.floor(sd.len/spacing);for(let k=0;k<n;k++){const r={sd,s:k*spacing,speed:speed*sd.dirSign,gond,ns:L.ns,seats:[],rider:0,bar:0,arc:null,player:false,reserved:false,step:null,pw:0,pv:0,rw:0,rv:0,vp:-1,inT:0,ph:(k*2.399+sd.side+L.n.length)%6.283}; /* every field up front: one object shape, so the per-frame loop stays fast */ if(!gond&&sd.up)liftFillSeats(r,R); riders.push(r);}}
   }
   // all towers and terminals as one mesh
   const mergeT=parts=>{let total=0; parts.forEach(g=>total+=g.attributes.position.count);
@@ -2725,7 +2731,7 @@ function buildLifts(){
   const tg=new THREE.BufferGeometry(); tg.setAttribute('position',new THREE.BufferAttribute(P,3)); tg.setAttribute('normal',new THREE.BufferAttribute(Nn,3)); tg.setAttribute('color',new THREE.BufferAttribute(C,3));
   const tm=new THREE.Mesh(tg,liftMat); tm.castShadow=true; tm.receiveShadow=true; scene.add(tm); return tm;};
   mergeT(tParts); window._chairTwProc=cParts.length?mergeT(cParts):null; window._termProc=termParts.length?mergeT(termParts):null;
-  const nc=riders.filter(r=>!r.gond).length, ng=riders.length-nc, nr=nc*4; // up to four riders per quad
+  const nc=riders.filter(r=>!r.gond).length, ng=riders.length-nc, nr=riders.reduce((a,r)=>a+(r.ns||0),0); // up to four riders per quad, six per six-pack
   window._chairs=new THREE.InstancedMesh(chairGeo(),liftMat,Math.max(1,nc));
   window._cabs=new THREE.InstancedMesh(cabinGeo(),liftMat,Math.max(1,ng));
   const rmat=new THREE.MeshStandardMaterial({vertexColors:true,roughness:0.75});
@@ -2771,7 +2777,7 @@ async function termModels(){ const {GLTFLoader}=await gltfMod(), L=new GLTFLoade
     const mk=parts=>parts.map(p=>{const m=new THREE.InstancedMesh(p.geo,p.mat,n); m.count=0; m.castShadow=m.receiveShadow=true; m.frustumCulled=false; m.userData.w=p.w; scene.add(m); return m;});
     kinds.push({hi:mk(hi),lo:mk(lo),r:k?2.8:2.4});}
   TERM.kinds=kinds; if(window._termProc)_termProc.visible=false; window.__termReady=1; }
-const _tm=new THREE.Matrix4(), _tw=new THREE.Matrix4();
+const _tm=new THREE.Matrix4(), _tw=new THREE.Matrix4(), _tsc=new THREE.Vector3();
 // v30: one visibility test for lift parts (frustum _lfr is set at the top of updateLifts): kept when close enough to throw a shadow into view,
 // else only inside the view (sphere radius r plus a margin for the camera moving after this) and within LIFTF.drawFar
 function liftSeen(x,y,z,d2,r){ const k=Q.shadowR+25+r; if(d2<k*k)return true; if(d2>LIFTF.drawFar**2)return false;
@@ -2785,9 +2791,9 @@ function liftTowersCull(){ const T=window._twIms; if(!T)return; const cp=camera.
   for(const m of T.hi){m.count=nh; m.visible=nh>0; m.instanceMatrix.needsUpdate=true;} for(const m of T.lo){m.count=nl; m.visible=nl>0; m.instanceMatrix.needsUpdate=true;}}
 function updateTerms(dt){ liftTowersCull(); if(!TERM.kinds)return; TERM.spin+=dt;
   for(let k=0;k<2;k++){const K=TERM.kinds[k]; if(!K)continue; let nh=0,nl=0;
-    for(const [x,y,z,yaw,g] of _terms){ if(g!==k)continue; const d2=(x-camera.position.x)**2+(z-camera.position.z)**2, near=d2<TERM.near*TERM.near;
+    for(const [x,y,z,yaw,g,ts] of _terms){ if(g!==k)continue; const d2=(x-camera.position.x)**2+(z-camera.position.z)**2, near=d2<TERM.near*TERM.near;
       if(!liftSeen(x,y+8,z,d2,28))continue; // v30: out of view and too far to shadow it
-      _tm.makeRotationY(yaw).setPosition(x,y,z); _tw.makeRotationY(TERM.spin*(k?5.5:4.6)/K.r).premultiply(_tm);
+      _tm.makeRotationY(yaw).scale(_tsc.set(ts,1,ts)).setPosition(x,y,z); _tw.makeRotationY(TERM.spin*(k?5.5:4.6)/(K.r*ts)).premultiply(_tm);
       const set=near?K.hi:K.lo, i=near?nh++:nl++; for(const m of set)m.setMatrixAt(i,m.userData.w?_tw:_tm);}
     for(const m of K.hi){m.count=nh; m.visible=nh>0; m.instanceMatrix.needsUpdate=true;} for(const m of K.lo){m.count=nl; m.visible=nl>0; m.instanceMatrix.needsUpdate=true;}}}
 async function liftModels(){ termModels().catch(e=>console.warn('terminal models not loaded',e));
@@ -2795,17 +2801,21 @@ async function liftModels(){ termModels().catch(e=>console.warn('terminal models
     const cy=N.cable_L?N.cable_L.position.y:11.95, cx=N.cable_L?Math.abs(N.cable_L.position.x):2.4, b0=N.stretch?N.stretch.position.y:0, b1=N.stretch?N.stretch.position.z:cy; // model's sheaves at +-2.35: stretch to the 2.4 m rope gap
     const K={tower_base:0,tower_column:1,tower_head:2}, mk=P=>instParts(P,_chairTw.length).map((m,i)=>{m.userData.k=K[P[i].node]??0; m.count=0; return m;});
     const mt=[[],[],[]], m4=new THREE.Matrix4(), q=new THREE.Quaternion(), sc=new THREE.Vector3(), S=new THREE.Matrix4();
-    _chairTw.forEach(([x,y,z,yaw,ry])=>{q.setFromAxisAngle(Y,yaw); sc.set(2.4/cx,1,1); m4.compose(_rp.set(x,y,z),q,sc); const dy=ry-cy, sy=Math.max(0.05,(b1+dy-b0)/(b1-b0));
+    _chairTw.forEach(([x,y,z,yaw,ry,gp])=>{q.setFromAxisAngle(Y,yaw); sc.set((gp||2.4)/cx,1,1); m4.compose(_rp.set(x,y,z),q,sc); const dy=ry-cy, sy=Math.max(0.05,(b1+dy-b0)/(b1-b0));
       mt[0].push(m4.clone()); S.makeTranslation(0,-b0,0).premultiply(new THREE.Matrix4().makeScale(1,sy,1)).premultiply(new THREE.Matrix4().makeTranslation(0,b0,0)); mt[1].push(m4.clone().multiply(S));
       mt[2].push(m4.clone().multiply(new THREE.Matrix4().makeTranslation(0,dy,0)));});
     if(window._chairTwProc)_chairTwProc.visible=false; window._twIms={hi:mk(T),lo:mk(T1),mt}; liftTowersCull();}catch(e){console.warn('lift tower model not loaded',e);}
   // Blender chair (v45): the hanger leaves the grip on the chair's +x side, which must be the side away from the tower (outboard) to clear
   // the sheave wheels; each lift's loop has one outboard side (liftHx), so a mirrored copy (B) is drawn where outboard is -x. Full model
-  // within LIFTF.chairNear m, LOD1 beyond.
-  try{const [C,C1]=await Promise.all([gltfParts('lift/lift_chair.json'),gltfParts('lift/lift_chair_lod1.json')]), n=_chairs.instanceMatrix.count;
+  // within LIFTF.chairNear m, LOD1 beyond. One model per seat count (lift/lift_chair = quad, lift/lift_chair6 = six-pack, L.ns), each
+  // with instances for that kind's chairs only; a six-pack falls back to the quad if its model doesn't load. _chairModel.all = every set.
+  try{const M={all:[]};
+    for(const ns of [4,6]){const n=riders.filter(r=>r.ns===ns).length; if(!n)continue; const f=ns===4?'lift/lift_chair':'lift/lift_chair'+ns;
+    let C,C1; try{[C,C1]=await Promise.all([gltfParts(f+'.json'),gltfParts(f+'_lod1.json')]);}catch(e){if(ns===4)throw e; console.warn('six-seat chair not loaded, using the quad',e); [C,C1]=await Promise.all([gltfParts('lift/lift_chair.json'),gltfParts('lift/lift_chair_lod1.json')]);}
     const mir=P=>P.map(p=>{const g=p.geo.clone(); g.scale(-1,1,1); const ix=g.index; if(ix)for(let i=0;i<ix.count;i+=3){const t=ix.getX(i+1); ix.setX(i+1,ix.getX(i+2)); ix.setX(i+2,t);} g.userData.shared=true; return {geo:g,mat:p.mat,node:p.node};});
     const mk=P=>instParts(P,n).map((m,i)=>{m.count=0; m.userData.bar=P[i].node==='chair_bar'; return m;});
-    _chairModel={A:{hi:mk(C),lo:mk(C1)},B:{hi:mk(mir(C)),lo:mk(mir(C1))}}; window._chairModel=_chairModel; _chairs.visible=false;}catch(e){console.warn('lift chair model not loaded',e);}
+    M[ns]={A:{hi:mk(C),lo:mk(C1)},B:{hi:mk(mir(C)),lo:mk(mir(C1))}}; M.all.push(M[ns].A.hi,M[ns].A.lo,M[ns].B.hi,M[ns].B.lo);}
+    _chairModel=M; window._chairModel=_chairModel; _chairs.visible=false;}catch(e){console.warn('lift chair model not loaded',e);}
 }
 // the haul rope is one loop: a chair climbs the up side, swings round the top bullwheel (a half circle of radius gap) onto the
 // down side, and round the bottom one back again. The rope runs level through each station at seat height (graded pads, 13_height PAD), so chairDip (59_lift_ride) is only a safety net (measured < 5 cm).
@@ -2850,7 +2860,7 @@ function updateLifts(dt){ camera.updateMatrixWorld(); _lpm.multiplyMatrices(came
   // or close enough to throw a shadow into view; seated riders past LIFTF.riderFar (under a pixel) are left out. Instanced meshes are never culled by three,
   // so every chair on the map used to be drawn twice (scene + shadow) wherever you were: ~3M triangles a frame.
   const cp=camera.position, keep2=(Q.shadowR+25)**2, far2=LIFTF.drawFar**2, rf2=LIFTF.riderFar**2, cn2=LIFTF.chairNear**2;
-  if(_chairModel)for(const S of [_chairModel.A.hi,_chairModel.A.lo,_chairModel.B.hi,_chairModel.B.lo])S.n=0;
+  if(_chairModel)for(const S of _chairModel.all)S.n=0;
   riders.forEach(r=>{let sd=r.sd; const de=r.arc!=null?0:Math.min(r.s,sd.len-r.s), det=liftDet(r.gond,de); // detachable grips slow the chair to walking pace at the terminals
     const v=Math.abs(r.speed)*spK*det*dt;
     if(r.arc!=null){ r.arc+=v; const L=liftArcPose(r,_rp); if(r.arc>=L){const over=r.arc-L, top=r.s>0, to=sd.other; r.arc=null; r.sd=sd=to; r.speed=-r.speed; r.s=top?to.len-over:over; if(!top)liftChairUp(r);}}
@@ -2864,8 +2874,8 @@ function updateLifts(dt){ camera.updateMatrixWorld(); _lpm.multiplyMatrices(came
     const d2=_rp.distanceToSquared(cp); if(dt>0&&(d2<LIFT_SWING.far2||r.player||r.arc!=null||de<LIFT_SWING.rail))liftSwing(r,sd,v/dt,de,dt); if(r.pw||r.rw){ /* past ~600 m a chair is a few pixels: its swing waits where it is */_rsq.setFromEuler(_rse.set(r.pw,0,r.rw)); _rq.multiply(_rsq);} // hang from the grip: swing about it
     _rm.compose(_rp,_rq,_rs); if(r.player)liftSeat(r,_rp,_rq);
     if(!r.player&&d2>keep2){ if(d2>far2)return; _lsp.center.copy(_rp); _lsp.radius=6+0.02*Math.sqrt(d2); if(!_lfr.intersectsSphere(_lsp))return; }
-    if(r.gond)_cabs.setMatrixAt(ig++,_rm); else {if(_chairModel){const nr=d2<cn2, set=liftHx(sd)>0?(nr?_chairModel.A.hi:_chairModel.A.lo):(nr?_chairModel.B.hi:_chairModel.B.lo), k=set.n++; liftBarEase(r,de,dt); const bm=r.bar<0.999?_rmb.multiplyMatrices(_rm,liftBarM(r.bar)):_rm; for(const m of set)m.setMatrixAt(k,m.userData.bar?bm:_rm);} _chairs.setMatrixAt(ic++,_rm); if(d2>rf2&&!r.player)return; for(const st of r.seats){const near=d2<LIFTR.near*LIFTR.near, T=near?_rtop:_rtopF, L=near?_rlow:_rlowF, k=near?ir++:irF++; _rm2.makeTranslation(st.x,0,0).premultiply(_rm); T.setMatrixAt(k,_rm2); L.setMatrixAt(k,_rm2); if(T.instanceColor&&T.userData.c?.[k]!==st.col){T.setColorAt(k,_rcol.setHex(st.col)); (T.userData.c||(T.userData.c=[]))[k]=st.col; T.instanceColor.needsUpdate=true;}}}});
-  if(_chairModel)for(const S of [_chairModel.A.hi,_chairModel.A.lo,_chairModel.B.hi,_chairModel.B.lo]){for(const m of S){m.count=S.n; m.visible=S.n>0; m.instanceMatrix.needsUpdate=true;}}
+    if(r.gond)_cabs.setMatrixAt(ig++,_rm); else {if(_chairModel){const nr=d2<cn2, CM=_chairModel[r.ns]||_chairModel[4], set=liftHx(sd)>0?(nr?CM.A.hi:CM.A.lo):(nr?CM.B.hi:CM.B.lo), k=set.n++; liftBarEase(r,de,dt); const bm=r.bar<0.999?_rmb.multiplyMatrices(_rm,liftBarM(r.bar)):_rm; for(const m of set)m.setMatrixAt(k,m.userData.bar?bm:_rm);} _chairs.setMatrixAt(ic++,_rm); if(d2>rf2&&!r.player)return; for(const st of r.seats){const near=d2<LIFTR.near*LIFTR.near, T=near?_rtop:_rtopF, L=near?_rlow:_rlowF, k=near?ir++:irF++; _rm2.makeTranslation(st.x,0,0).premultiply(_rm); T.setMatrixAt(k,_rm2); L.setMatrixAt(k,_rm2); if(T.instanceColor&&T.userData.c?.[k]!==st.col){T.setColorAt(k,_rcol.setHex(st.col)); (T.userData.c||(T.userData.c=[]))[k]=st.col; T.instanceColor.needsUpdate=true;}}}});
+  if(_chairModel)for(const S of _chairModel.all){for(const m of S){m.count=S.n; m.visible=S.n>0; m.instanceMatrix.needsUpdate=true;}}
   _chairs.count=ic; _cabs.count=ig; _chairs.instanceMatrix.needsUpdate=_cabs.instanceMatrix.needsUpdate=true; _rtop.count=_rlow.count=ir; _rtopF.count=_rlowF.count=irF;
   for(const m of [_rtop,_rlow,_rtopF,_rlowF])m.instanceMatrix.needsUpdate=true;
 }
@@ -5523,7 +5533,7 @@ REPLAY.frame=(i)=>{const k=((REPLAY.head-1-i)%REPLAY.n+REPLAY.n)%REPLAY.n; retur
 system('replay',{step:7,name:'Replay buffer',status:'recording (viewer in step 7)',live:true,init(){REPLAY.alloc();},
   update(dt,playing){if(!playing||!REPLAY.buf)return; REPLAY.acc+=dt; const step=1/REPLAY.hz; if(REPLAY.acc<step)return; REPLAY.acc%=step;
     const b=REPLAY.buf, o=REPLAY.head*REPLAY.stride, q=skier.quaternion, F=S.fluid||{}; b[o]=S.pos.x;b[o+1]=S.pos.y;b[o+2]=S.pos.z;b[o+3]=q.x;b[o+4]=q.y;b[o+5]=q.z;b[o+6]=q.w;b[o+7]=S.vel.length();b[o+8]=input.crouch?1:0;b[o+9]=S.ground?0:1; b[o+10]=F.lean??S.lean; b[o+11]=F.fore??S.fore; b[o+12]=F.c??0.3; b[o+13]=S.grabVis??S.grabAmt??0; b[o+14]=Math.max(0,Object.keys(GRABT).indexOf(S.grab||S.airGrab||'')); b[o+15]=F.skiRoll||0; b[o+16]=S.ground&&!S.crashed?(S.visLean||0):0; b[o+17]=skier.position.y-S.pos.y; {const hp=F.hdr>0.01&&F.hdP?F.hdP:null; b[o+18]=F.pst||0; b[o+19]=hp?F.hdr*(F.hdS||1):0; b[o+20]=hp?hp.x:0; b[o+21]=hp?hp.y:0; b[o+22]=hp?hp.z:0;} // superpipe stance + hand drag (signed by the hand) + the glove's snow point in the rider's frame
-    {const on=typeof LR!=='undefined'&&LR.on&&!LR.wait&&LR.r; b[o+23]=on?(LR.r.gond?-1:Math.max(0.001,LR.k||0)):0; if(on){const c=LR.cpos,cq=LR.cq; b[o+24]=c.x;b[o+25]=c.y;b[o+26]=c.z;b[o+27]=cq.x;b[o+28]=cq.y;b[o+29]=cq.z;b[o+30]=cq.w;b[o+31]=LIFTF.seat;}}
+    {const on=typeof LR!=='undefined'&&LR.on&&!LR.wait&&LR.r; b[o+23]=on?(LR.r.gond?-1:Math.max(0.001,LR.k||0)):0; if(on){const c=LR.cpos,cq=LR.cq; b[o+24]=c.x;b[o+25]=c.y;b[o+26]=c.z;b[o+27]=cq.x;b[o+28]=cq.y;b[o+29]=cq.z;b[o+30]=cq.w;b[o+31]=liftMySeat(LR.r);}}
     if(typeof airRec==='function')airRec(b,o,F); // 32-49: trick body + the pivot offset (53_air_tricks)
     REPLAY.head=(REPLAY.head+1)%REPLAY.n; REPLAY.count=Math.min(REPLAY.n,(REPLAY.count||0)+1);},
   settings:[{g:'Replay',lab:'Seconds kept for replays',mn:5,mx:120,st:1,get:()=>REPLAY.seconds,set:v=>{REPLAY.seconds=v;REPLAY.save();REPLAY.alloc();},def:REPLAY_DEF.seconds}]});
@@ -6720,6 +6730,10 @@ const LR={on:false,wait:false,r:null,L:null,spot:null,near:null,t:0,tg:1,sitT:0,
 const LSPOTS=[]; LSPOTS.v=0;
 const LIFT_JK=[0xc8392b,0x245d96,0xeea93a,0x2f7d4a,0x7a3a8a,0xe8e4d8,0x1b1b1b,0xff7a1a,0x4fa3c7]; // NPC jacket colours, so a seated rider matches the skier who gets off
 const LSEATX=[-0.885,-0.295,0.295,0.885]; // the quad's four seats (chairGeo)
+const LSEAT={4:LSEATX,6:[-1.475,-0.885,-0.295,0.295,0.885,1.475]}; // seat centres by seat count (lift/lift_chair, lift/lift_chair6: same 0.59 m pitch)
+function liftSX(ns){return LSEAT[ns]||LSEATX;}
+// your seat on this chair: LIFTF.seat counts from the left, clamped to the chair's seats. Recorded for the replay as index + 10 on a six-pack.
+function liftMySeat(r){const ns=r&&r.ns||4; return Math.max(0,Math.min(ns-1,Math.round(LIFTF.seat)))+(ns===6?10:0);}
 KEYACTS.push(['Ride the lift / leave the line','KeyL'],['Skip to the top of the lift','KeyT']); kmTable();
 const _lv=new THREE.Vector3(), _ld=new THREE.Vector3(), _lw=new THREE.Vector3(), _lf=new THREE.Vector3(), _lq=new THREE.Quaternion(), _lq2=new THREE.Quaternion(), _ln=new THREE.Vector3(), _lh=new THREE.Vector3(), _lt=new THREE.Vector3(), _lu=new THREE.Vector3(0,1,0);
 const LB={ang:0,tw:0,sw:0,ar:0,pole:-1,tp:-1,wob:0,Lz:0,hx:0,ch:0,hd:0};
@@ -6756,7 +6770,7 @@ function liftEta(r){ const LS=LIFTF.loadS, sd=r.sd; if(!isFinite(liftDistTo(r,LS
   const n=sd.len-r.s; return seg(0,Math.min(r.s,sd.len/2))+(r.s>sd.len/2?seg(Math.min(n,sd.len/2),sd.len/2):0)+arcT(0)+up;} // down side: far half from the top, then the near half
 // where you wait for your chair: beside the line (LIFTF.waitOff m out, the NPC line's side), clear of the chairs going past,
 // then you step onto the loading spot LIFTF.stepAhead s before yours arrives, over LIFTF.stepT s (Kyle 11-26: "the first chair goes straight through me")
-function liftWaitSpot(sp,out){const s=sp.sd.side, o=LIFTF.waitOff; return out.set(sp.x-sp.fz*s*o,0,sp.z+sp.fx*s*o);}
+function liftWaitSpot(sp,out){const s=sp.sd.side, o=LIFTF.waitOff+(sp.L.ns>4?0.6:0); /* a six-pack's chair reaches 0.6 m further out */ return out.set(sp.x-sp.fz*s*o,0,sp.z+sp.fx*s*o);}
 function liftStart(sp){ const L=sp.L, LS=LIFTF.loadS, W=liftWaitSpot(sp,LR.wpos), tg=Math.max(0.6,Math.hypot(W.x-S.pos.x,W.z-S.pos.z)/LIFTF.skate);
   let best=null,bt=Infinity; for(const r of riders){ if(r.sd.L!==L||r.player||r.reserved||r.rider||r.step)continue; const t=liftDistTo(r,LS)/liftV0(L); /* at full rope speed, so the chair cannot beat you there */ if(t>=tg+LIFTF.stepAhead+0.4&&t<bt){bt=t;best=r;}}
   if(!best)return flash('No free chair yet','Try again in a moment',1400);
@@ -6771,9 +6785,10 @@ function liftChairUp(r){ for(const st of r.seats)if(st.npc){st.npc.onChair=null;
 // 24_lifts draws one seated rider per entry, so what you see on a chair is exactly who gets off it at the top
 function liftSeats(r,list){r.seats=list; r.rider=list.length;}
 const LIFT_GROUP=[0.35,0.4,0.15,0.1]; // groups of 1..4 on a quad
-function liftPickSeats(n,rand){const idx=[0,1,2,3]; for(let i=3;i>0;i--){const j=Math.floor(rand()*(i+1)); [idx[i],idx[j]]=[idx[j],idx[i]];} return idx.slice(0,n).sort();}
-function liftFillSeats(r,rand){ if(rand()>LIFTF.fill)return liftSeats(r,[]); let u=rand(), n=1; for(const p of LIFT_GROUP){if(u<p)break; u-=p; n++;} n=Math.min(4,n);
-  liftSeats(r,liftPickSeats(n,rand).map(i=>({x:LSEATX[i],col:LIFT_JK[Math.floor(rand()*LIFT_JK.length)],npc:null})));}
+const LIFT_GROUP6=[0.3,0.35,0.13,0.12,0.05,0.05]; // groups of 1..6 on a six-pack
+function liftPickSeats(n,rand,ns=4){const idx=[...Array(ns).keys()]; for(let i=ns-1;i>0;i--){const j=Math.floor(rand()*(i+1)); [idx[i],idx[j]]=[idx[j],idx[i]];} return idx.slice(0,n).sort();}
+function liftFillSeats(r,rand){ if(rand()>LIFTF.fill)return liftSeats(r,[]); const ns=r.ns||4, SX=liftSX(ns); let u=rand(), n=1; for(const p of ns===6?LIFT_GROUP6:LIFT_GROUP){if(u<p)break; u-=p; n++;} n=Math.min(ns,n);
+  liftSeats(r,liftPickSeats(n,rand,ns).map(i=>({x:SX[i],col:LIFT_JK[Math.floor(rand()*LIFT_JK.length)],npc:null})));}
 // put the rider's boots, skis and bindings back where the model built them
 function liftUnseat(){ const B=LR.base; if(!B)return; rider.skis.forEach((s,i)=>s.position.copy(B.skis[i])); rider.bind.forEach((m,i)=>m.position.copy(B.bind[i])); for(const L of rider.legs)L.foot.position.set(0,0,0);}
 function liftClear(keepCam){ const r=LR.r; if(r){r.player=false; r.reserved=false;} liftUnseat(); skier.visible=true; LR.on=LR.wait=LR.off=false; LR.r=null; if(!keepCam){camInit=false; camInit2=false; hcInit=false;}}
@@ -6805,13 +6820,13 @@ function liftOffStep(dt){ const T=LIFTF.offT, t=LR.offT=LR.offT+dt, u=Math.min(1
 // seated on the chair: your full rider with hips on the seat, thighs level, shins hanging, skis under the footrest, poles across
 // the lap. k blends from your standing pose as the chair scoops you up.
 const _lsr=new THREE.Vector3(); // chair-local root of the seated rider, set by liftSeatPose
-function liftPose(dt,k){ liftSeatPose(rider,k,performance.now()/1000,dt,LIFTF.seat);
+function liftPose(dt,k){ liftSeatPose(rider,k,performance.now()/1000,dt,liftMySeat(LR.r));
   _lv.copy(_lsr).applyQuaternion(LR.cq).add(LR.cpos); skier.position.lerpVectors(LR.stand,_lv,k); skier.quaternion.slerpQuaternions(LR.standQ,LR.cq,k);}
 // the seated limbs alone (also used by the replay): leaves the chair-local root in _lsr
 function liftSeatPose(R,k,t,dt,seat){ LB.ar=-0.4*k;
   poseRider(R,0.3,-1.45*k,0,t,null,LB); const P=R.pelvis.position;
   if(!LR.base)LR.base={skis:R.skis.map(s=>s.position.clone()),bind:R.bind.map(m=>m.position.clone())};
-  const sx=LSEATX[Math.max(0,Math.min(3,Math.round(seat)))], ry=-2.38-P.y, rz=-0.05-P.z; // chair-local root: hips 12 cm over the seat pad
+  const sn=Math.round(seat), sx=sn>=10?LSEAT[6][Math.min(5,sn-10)]:LSEATX[Math.max(0,Math.min(3,sn))], ry=-2.38-P.y, rz=-0.05-P.z; // chair-local root: hips 12 cm over the seat pad
   const fy=(-2.795-(ry+0.26))*k, fz=(0.42-(rz+0.03))*k; // ankles hang just behind the footrest
   for(const L of R.legs){L.ankle.copy(L.ank0); L.ankle.y+=fy; L.ankle.z+=fz; ik(L.hip,L.ankle,0.45,0.46,_lh.set(0,0.5,1),L.knee); L.foot.position.set(0,fy,fz);
     if(L.mesh.visible)setTube(L.mesh.geometry,[L.hip,L.knee,L.ankle],u=>0.092-0.018*u,_xax);}
@@ -6846,7 +6861,7 @@ function liftCam(dt){ _lf.set(0,0,1).applyQuaternion(LR.cq); LR.yawOff=Math.max(
 function liftLoad(r){ if(r.player)return; if(LR.wait&&LR.r===r){liftBoard(); return;} if(r.reserved||r.rider)return; // gondola cabins take a group too (they used to queue for it, never board, and give up after 2 min)
   const L=r.sd.L, q=L.queue; if(r.step){const st=r.step; r.step=null; if(L.step===st)L.step=null; // the group that stepped onto the spot for this chair sits down
     for(const n of st.g){const j=q.indexOf(n); if(j>=0)q.splice(j,1);} const g=st.g.filter(n=>n.lq&&n.lq.step===st);
-    liftSeats(r,g.map(n=>{const i=n.lq.seat; n.lq=null; n.onChair=r; n.m.visible=false; return {x:LSEATX[i],col:n.col[0],npc:n};})); if(g.length)return;}
+    liftSeats(r,g.map(n=>{const i=n.lq.seat; n.lq=null; n.onChair=r; n.m.visible=false; return {x:liftSX(r.ns)[i],col:n.col[0],npc:n};})); if(g.length)return;}
   if(r.gond||(q&&q.length))return; // the line waits for the next chair: whoever boards steps onto the spot first (liftNpcStep)
   const sp=L.spot; if(!LIFTF.npcRide||!sp||Math.hypot(sp.x-camera.position.x,sp.z-camera.position.z)>LIFTF.npcReal)liftFillSeats(r,Math.random);} // out of sight: chairs fill at random
 // top of the line: everyone on the chair gets off. Crowd riders (no NPC yet) borrow a skier that is out of sight, matching jacket first;
@@ -6878,13 +6893,13 @@ function liftNpcStep(L,sp){ const o=L.step; if(o){ if(o.r.step===o&&!(o.r.arc==n
   let best=null,bt=LIFTF.stepAhead;
   for(const r of riders){ if(r.sd!==sp.sd&&!(r.sd.L===L&&r.arc!=null))continue; if(r.sd.L!==L||r.player||r.reserved||r.rider||r.step)continue; if(r.arc==null&&r.s>LIFTF.loadS)continue;
     const t=liftEta(r); if(t<bt&&t>0.4){bt=t;best=r;}}
-  if(!best)return; const g=L.queue.slice(0,Math.min(4,L.queue.length)).filter(n=>n.lq&&n.lq.wait), st={g,r:best}; if(!g.length)return; L.step=best.step=st;
+  if(!best)return; const g=L.queue.slice(0,Math.min(L.ns||4,L.queue.length)).filter(n=>n.lq&&n.lq.wait), st={g,r:best}; if(!g.length)return; L.step=best.step=st;
   const dur=Math.min(LIFTF.stepT,bt-0.15); /* a chair already close: step quicker so they are on the spot when it comes */
-  liftPickSeats(g.length,Math.random).forEach((i,k)=>{const q=g[k].lq; q.step=st; q.seat=i; q.st=0; q.dur=dur; q.sx=q.x; q.sz=q.z;});}
+  liftPickSeats(g.length,Math.random,L.ns||4).forEach((i,k)=>{const q=g[k].lq; q.step=st; q.seat=i; q.st=0; q.dur=dur; q.sx=q.x; q.sz=q.z;});}
 function liftNpcQueue(n,dt,pv,cx,cz){ const q=n.lq, sp=q.sp, s=sp.sd.side, ox=-sp.fz*s, oz=sp.fx*s; let tx,tz,yaw;
   if(!q.wait){ q.t+=LIFTF.skate*NPCF.speed*pv; const u=Math.min(1,q.t/q.d); tx=q.x0+(sp.x+ox*LIFTF.waitOff-q.x0)*u; tz=q.z0+(sp.z+oz*LIFTF.waitOff-q.z0)*u; q.x=tx; q.z=tz; yaw=Math.atan2(sp.x-q.x0,sp.z-q.z0);
     if(u>=1){q.wait=true; sp.L.queue.push(n);}}
-  else if(q.step){ if(sp.L.queue[0]===n)liftNpcStep(sp.L,sp); if(!q.step)return liftNpcQueue(n,0,0,cx,cz); q.st+=pv; const u=Math.min(1,q.st/q.dur), k=u*u*(3-2*u), sx=LSEATX[q.seat]; tx=sp.x+sp.fz*sx; tz=sp.z-sp.fx*sx; // stepping onto the spot under their seat
+  else if(q.step){ if(sp.L.queue[0]===n)liftNpcStep(sp.L,sp); if(!q.step)return liftNpcQueue(n,0,0,cx,cz); q.st+=pv; const u=Math.min(1,q.st/q.dur), k=u*u*(3-2*u), sx=liftSX(sp.L.ns)[q.seat]; tx=sp.x+sp.fz*sx; tz=sp.z-sp.fx*sx; // stepping onto the spot under their seat
     q.x=q.sx+(tx-q.sx)*k; q.z=q.sz+(tz-q.sz)*k; yaw=Math.atan2(sp.fx,sp.fz); n.offU=Math.max(0,Math.min(1,liftEta(q.step.r)/0.7));} // sinking toward the seat as the chair comes (58_npc npcRise: the same crouch they stand up out of at the top)
   else { q.wt+=pv; const L=sp.L; if(L.queue[0]===n)liftNpcStep(L,sp); if(q.step)return liftNpcQueue(n,0,0,cx,cz);
     const i=Math.max(0,L.queue.indexOf(n)-(L.step?L.step.g.length:0))+(LR.on&&LR.wait&&LR.L===L?1:0); /* you hold the front spot */ if(q.wt>120){L.queue.splice(L.queue.indexOf(n),1); npcSpawn(n,n.R); return;} // gave up waiting
@@ -6907,7 +6922,7 @@ addEventListener('keydown',e=>{ if(e.repeat||!running||paused||ED.on||(typeof RP
 system('lifts',{step:8,name:'Ridable lifts (real time or skip)',status:'live: ride any chair or the gondola (L), skip with T; skiers ride too',live:true,init(){liftInit();},update(){liftHint();},
   settings:[['speed','Lift speed (1 = real time)',0.25,4,0.05],['loadDist','Board within (m of the loading spot)',10,80,1],['loadS','Loading spot (m from the bullwheel)',12,30,0.5,1],
     ['seatH','Chair seat height at the loading spot (m)',0.3,1.2,0.01,1],['dipFlat','Chair dip: level stretch (m)',0,4,0.1],['dipW','Chair dip: length of the drop (m)',2,15,0.5],
-    ['skate','Skate speed to the loading spot (m/s)',2,10,0.5],['waitOff','Wait beside the line (m out from the rope)',1.6,5,0.1],['stepAhead','Step onto the loading spot (s before your chair)',1,5,0.1],['stepT','Time to step onto the spot (s)',0.4,2.5,0.1],['seat','Your seat on the chair (0 left to 3 right)',0,3,1],['camDist','Camera distance on the chair (m)',3,15,0.5],
+    ['skate','Skate speed to the loading spot (m/s)',2,10,0.5],['waitOff','Wait beside the line (m out from the rope)',1.6,5,0.1],['stepAhead','Step onto the loading spot (s before your chair)',1,5,0.1],['stepT','Time to step onto the spot (s)',0.4,2.5,0.1],['seat','Your seat on the chair (0 = left; quads 0-3, six-packs 0-5)',0,5,1],['camDist','Camera distance on the chair (m)',3,15,0.5],
     ['camUp','Camera height on the chair (m)',0.5,6,0.1],['lookSpeed','Look-around speed (A/D)',0.3,4,0.1],['offSpeed','Get-off speed (m/s)',0,10,0.5],['offT','Glide off the chair (s)',0.3,2,0.05],['standT','Stand up out of the chair (s)',0.2,1.5,0.05],['offDeg','Get-off angle away from the line (°)',0,90,1],
     ['fill','Chairs with riders, out of sight (0 to 1)',0,1,0.05],['drawFar','Draw chairs up to (m away)',500,12000,100],['riderFar','Draw chair riders up to (m away)',200,6000,50],['towerNear','Full-detail lift towers within (m)',50,1500,10],['chairNear','Full-detail chairs within (m)',30,1500,10],['npcRide','Skiers ride the lifts (0 off · 1 on)',0,1,1],['npcWalk','Skiers ski to a lift within (m)',50,600,10,1],
     ['npcReal','Near you, only real skiers board (within m)',0,1000,10]]
@@ -9048,10 +9063,10 @@ function rpSample(back,out){const n=REPLAY.count||0; const f=Math.min(n-1.001,Ma
   out.seat=RPF>23?A[23]:0; if(out.seat){const C=Bf[23]===A[23]||(A[23]>0&&Bf[23]>0)?a:0; out.seatX=A[31]; (out.cpos||(out.cpos=new THREE.Vector3())).set(A[24]+(Bf[24]-A[24])*C,A[25]+(Bf[25]-A[25])*C,A[26]+(Bf[26]-A[26])*C);
     _rpq.set(A[27],A[28],A[29],A[30]); _rpq1.set(Bf[27],Bf[28],Bf[29],Bf[30]); (out.cq||(out.cq=new THREE.Quaternion())).copy(_rpq).slerp(_rpq1,C);} if(typeof airPlay==='function')out.trk=airPlay(A,Bf,a,out.trk||{}); return out;}
 // the chair or gondola cabin you rode, drawn at its recorded place (the live one has moved on since)
-const RPG={chair:null,cab:null};
-function rpGhost(s){ const want=s&&s.seat?(s.seat<0?'cab':'chair'):null;
-  if(want&&!RPG[want]){const g=new THREE.Group(), parts=want==='cab'?[_cabs]:(_chairModel?_chairModel.A.hi:[_chairs]); for(const m of parts){const o=new THREE.Mesh(m.geometry,m.material); o.castShadow=true; g.add(o);} scene.add(g); RPG[want]=g;}
-  for(const k of ['chair','cab'])if(RPG[k])RPG[k].visible=k===want;
+const RPG={chair:null,chair6:null,cab:null};
+function rpGhost(s){ const want=s&&s.seat?(s.seat<0?'cab':s.seatX>=10?'chair6':'chair'):null; /* seatX >= 10: you rode a six-pack (59 liftMySeat) */
+  if(want&&!RPG[want]){const g=new THREE.Group(), CM=_chairModel&&(_chairModel[want==='chair6'?6:4]||_chairModel[4]), parts=want==='cab'?[_cabs]:(CM?CM.A.hi:[_chairs]); for(const m of parts){const o=new THREE.Mesh(m.geometry,m.material); o.castShadow=true; g.add(o);} scene.add(g); RPG[want]=g;}
+  for(const k of ['chair','chair6','cab'])if(RPG[k])RPG[k].visible=k===want;
   if(want){RPG[want].position.copy(s.cpos); RPG[want].quaternion.copy(s.cq);}}
 const _rps={pos:new THREE.Vector3(),q:new THREE.Quaternion()}, _rps2={pos:new THREE.Vector3(),q:new THREE.Quaternion()};
 function rpOpen(){if(!running||(REPLAY.count||0)<REPLAY.hz)return flash('Nothing to replay yet','Ride for a few seconds first',1500); RP.on=true; RP.len=(REPLAY.count-1)/REPLAY.hz; RP.t=Math.min(RP.len,FEEL.rpBack); RP.paused=false; RP.side=null; RP.init=false;

@@ -19,10 +19,10 @@ the sun: original drawn mark; player can swap in their own image (kept only in t
 world, terrain-build and helmet-cam settings (saved in this browser; every value is in the Settings menu)
 - state/config: WORLD_DEF, TER_DEF, TER, CAM_DEF, CAM, WORLD
 
-## 12_terrain_data.js (121 lines)
+## 12_terrain_data.js (127 lines)
 terrain data
-- state/config: MAPID, DEM, N, LIFTS, RW
-- functions: loadDEM, FEAT, STYPE, SAT, samp4, GROOM, FOREST, ROCKM, ROCKM0, buildPowder, powderGrid, sampN, offPiste, POW, CRUST, RES, resB, MOG, buildMoguls
+- state/config: MAPID, DEM, N, LIFTS, LIFT_SIX, RW
+- functions: liftGapOf, liftSeatsOf, loadDEM, FEAT, STYPE, SAT, samp4, GROOM, FOREST, ROCKM, ROCKM0, buildPowder, powderGrid, sampN, offPiste, POW, CRUST, RES, resB, MOG, buildMoguls
 
 ## 12_world_data.js (76 lines)
 open world data: the Wood River Valley grid (WLD), lidar regions (REG: Dollar), and how heights/layers blend
@@ -122,7 +122,7 @@ rocks: fractured granite boulders (shared by the mountain scatter and the F4 edi
 - state/config: ROCK_DEF, ROCKGEO
 - functions: weldGeo, rockGeo, rockAssets, rockSnow, rockModels, rockMat, rockWrite, buildRocks, updateRocks
 
-## 24_lifts.js (310 lines)
+## 24_lifts.js (314 lines)
 lifts (OpenStreetMap aerialway lines via Overture Maps)
 - state/config: STEEL, LIFTR, TERMH, LIFT_CLEAR, LIFT_BAR, TERM, LIFT_SWING
 - functions: nearLiftBox, mergeColored, towerGeo, terminalGeo, chairGeo, cabinGeo, lowSki, seatedGeo, seatedGeoLo, liftSpanLow, liftTowersClear, liftRopeY, buildLifts, gltfMod, gltfParts, instParts, liftBarEase, liftBarM, termModels, liftSeen, liftTowersCull, updateTerms, liftModels, liftSwing, liftArcPose, liftDet, liftHx, updateLifts
@@ -346,11 +346,11 @@ life on the hill (v38, audit item 10): ravens soaring over the ridges, little bi
 - saved settings: baldy.wild
 - functions: wildGeoFrom, birdBodyGeo, birdWingGeo, deerBodyGeo, deerHeadGeo, walkTopGeo, walkHeadGeo, walkLegGeo, wildMeshes, wildRavenNest, wildRavens, wildRavenStep, wildFlush, wildSongStep, wildFlushCheck, wildRunDist, wildHerdSpot, wildHerd, wildHerds, wildDeerStep, wildTownSegs, wildWalkers, wildWalkStep, wildDraw, wildCaw, wildFlutter, wildSound, wildUpdate
 
-## 59_lift_ride.js (206 lines)
+## 59_lift_ride.js (211 lines)
 RIDEABLE LIFTS: load a chair (or the gondola) at the bottom, ride it up in real time or skip, unload at the top
-- state/config: LIFT_DEF, LIFTF, LR, LSPOTS, LIFT_JK, LSEATX, LB, LIFT_GROUP, LIFT_STATS
+- state/config: LIFT_DEF, LIFTF, LR, LSPOTS, LIFT_JK, LSEATX, LSEAT, LB, LIFT_GROUP, LIFT_GROUP6, LIFT_STATS
 - saved settings: baldy.lifts
-- functions: liftSideAt, chairDip, liftDips, liftInit, liftNearSpot, liftDistTo, liftEta, liftWaitSpot, liftStart, liftBoard, liftSeat, liftChairUp, liftSeats, liftPickSeats, liftFillSeats, liftUnseat, liftClear, liftOffDir, liftOff, liftOffStart, liftOffStep, liftPose, liftSeatPose, liftAfter, liftCam, liftLoad, liftUnload, liftTopPath, liftNpcOff, liftNpcEnd, liftNpcStep, liftNpcQueue, liftHint
+- functions: liftSX, liftMySeat, liftSideAt, chairDip, liftDips, liftInit, liftNearSpot, liftDistTo, liftEta, liftWaitSpot, liftStart, liftBoard, liftSeat, liftChairUp, liftSeats, liftPickSeats, liftFillSeats, liftUnseat, liftClear, liftOffDir, liftOff, liftOffStart, liftOffStep, liftPose, liftSeatPose, liftAfter, liftCam, liftLoad, liftUnload, liftTopPath, liftNpcOff, liftNpcEnd, liftNpcStep, liftNpcQueue, liftHint
 
 ## 60_editor_types.js (93 lines)
 EDITOR (F4 or menu): place cliffs, kickers, hills, rocks and trees; click any one to change just that one; sculpt the snow
