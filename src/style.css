@@ -423,3 +423,61 @@ body.replaying #tfeed, body.photo #tfeed{display:none!important}
 /* v77 saved spots */
 .start.fav{position:relative;padding-right:34px!important}.start.fav .favx{position:absolute;right:8px;top:50%;transform:translateY(-50%);font-style:normal;font-size:18px;line-height:1;color:var(--muted);padding:2px 6px}.start.fav .favx:hover{color:var(--red)}
 #b-savespot{justify-self:center}
+/* ---------- v85 home screen "E3 · bold sport" (Kyle 11-29): the live mountain behind, one big DROP IN, four photo tiles, everything else under More ---------- */
+#menu:has(#s-home:not([hidden])){background:linear-gradient(180deg,rgba(11,20,36,.5),rgba(11,20,36,0) 28%,rgba(11,20,36,0) 52%,rgba(11,20,36,.92) 80%,#0b1424)!important}
+#report{display:none!important}
+.home3{position:fixed;inset:0;padding:34px 52px 40px;color:#fff;font-family:'Archivo',var(--body);display:flex;flex-direction:column;text-align:left}
+.home3 .h3top{display:flex;align-items:center;gap:14px}
+.home3 #sunslot{width:52px;height:52px;flex:none;border-radius:50%;overflow:hidden;background:#fff;border:2px solid #fff;display:grid;place-items:center}
+.home3 #sunslot svg,.home3 #sunslot img{width:100%;height:100%;object-fit:cover}
+.home3 .h3title{margin:0;font-family:'Archivo',var(--body);font-weight:900;font-stretch:75%;font-size:46px;line-height:1;letter-spacing:.01em;text-transform:uppercase;color:#fff;text-shadow:0 2px 14px rgba(0,0,0,.35)}
+.home3 .h3title span{color:#ff7a1a;display:inline}
+.home3 .h3nav{margin-left:auto;display:flex;gap:26px}
+.home3 .h3nav button{all:unset;cursor:pointer;font-family:'Archivo';font-weight:800;font-stretch:75%;font-size:17px;letter-spacing:.1em;text-transform:uppercase;color:rgba(255,255,255,.82);padding:4px 0;border-bottom:3px solid transparent;text-shadow:0 1px 8px rgba(0,0,0,.4)}
+.home3 .h3nav button:hover,.home3 .h3nav button:focus-visible,.home3 .h3nav button.on{color:#fff;border-bottom-color:#ff7a1a}
+.home3 .h3more{position:absolute;right:52px;top:84px;width:330px;max-height:70vh;overflow:auto;background:#0b1424f2;border:1px solid #ffffff22;border-radius:10px;padding:14px;display:grid;gap:8px;z-index:5;box-shadow:0 18px 40px rgba(0,0,0,.45)}
+.home3 .h3more[hidden]{display:none}
+.home3 .h3more .big{all:unset;cursor:pointer;display:block;padding:10px 14px;border-radius:8px;background:#14223a;color:#fff}
+.home3 .h3more .big:hover,.home3 .h3more .big:focus-visible{background:#1d2f4f;outline:2px solid #ff7a1a}
+.home3 .h3more .big b{display:block;font-family:'Archivo';font-weight:800;font-stretch:75%;font-size:20px;text-transform:uppercase}
+.home3 .h3more .big span{font:12px var(--mono,monospace);opacity:.7}
+.home3 .h3more .big[disabled]{opacity:.5;cursor:default}
+.home3 .h3img{cursor:pointer;font:12px var(--mono,monospace);color:#ffb27a;padding:4px 2px}
+.home3 .h3more details{color:#dfe6f2;font-size:13px}.home3 .h3more details summary{cursor:pointer;font-weight:700}
+.home3 .h3big{margin-top:auto;margin-bottom:22px;font-family:'Archivo';font-weight:900;font-stretch:75%;font-size:clamp(70px,11vw,132px);line-height:.85;text-transform:uppercase;text-shadow:0 6px 30px rgba(0,0,0,.35)}
+.home3 .h3big small{display:block;font:500 13px var(--mono,monospace);letter-spacing:.3em;margin-bottom:12px;opacity:.85}
+.home3 .h3resume{display:flex;gap:12px;align-items:center;margin-bottom:14px}
+.home3 .h3resume .big{all:unset;cursor:pointer;background:#ff7a1a;color:#0b1424;padding:12px 22px;border-radius:6px}
+.home3 .h3resume .big b{font-family:'Archivo';font-weight:900;font-stretch:75%;font-size:24px;text-transform:uppercase;margin-right:10px}
+.home3 .h3resume .big span{font:12px var(--mono,monospace)}
+.home3 .h3resume .ghost{color:#fff}
+.home3 .h3tiles{display:grid;grid-template-columns:1.25fr 1fr 1fr 1fr;gap:14px}
+.home3 .h3t{all:unset;box-sizing:border-box;cursor:pointer;height:clamp(150px,22vh,200px);position:relative;overflow:hidden;border-radius:6px;background:#14223a;color:#fff;display:flex;flex-direction:column;transition:transform .15s ease,outline-color .15s}
+.home3 .h3t img{width:100%;flex:1;min-height:0;object-fit:cover;display:block;transition:transform .4s ease}
+.home3 .h3t div{padding:10px 14px}
+.home3 .h3t b{display:block;font-family:'Archivo';font-weight:800;font-stretch:75%;font-size:24px;text-transform:uppercase;line-height:1.05}
+.home3 .h3t small{font:11px var(--mono,monospace);opacity:.75}
+.home3 .h3t:hover,.home3 .h3t:focus-visible{outline:3px solid #ff7a1a;transform:translateY(-3px)}
+.home3 .h3t:hover img{transform:scale(1.04)}
+.home3 .h3t[disabled]{opacity:.55;cursor:progress}
+.home3 .h3t.main{background:#ff7a1a;color:#0b1424}
+.home3 .h3t.main img{position:absolute;inset:0;height:100%;opacity:.38;mix-blend-mode:multiply}
+.home3 .h3t.main div{position:relative;margin-top:auto;padding:16px 18px}
+.home3 .h3t.main b{font-size:34px}
+.home3 .h3t.main i{position:absolute;right:16px;top:10px;font-style:normal;font-weight:900;font-size:38px;z-index:1}
+@media (max-width:820px){.home3{padding:20px}.home3 .h3tiles{grid-template-columns:1fr 1fr}.home3 .h3nav{gap:14px}.home3 .h3title{font-size:30px}}
+/* E3 overrides of the older lift-ticket theme (it styles every .big/.ghost with !important) */
+#s-home.home3::before,#s-home.home3::after{display:none!important;content:none!important}
+#s-home.home3{align-self:stretch!important;margin:0!important;max-width:none!important;background:none!important;border:0!important;box-shadow:none!important}
+.home3 #sunslot .sunlogo{width:100%!important;height:100%!important;margin:0!important;filter:none!important}
+.home3 .h3more .big,.home3 .h3resume .big{background:#14223a!important;color:#fff!important;border:0!important;box-shadow:none!important;border-radius:8px!important;padding:10px 14px!important;text-align:left!important;transform:none!important}
+.home3 .h3more .big::before,.home3 .h3more .big::after,.home3 .h3resume .big::before,.home3 .h3resume .big::after{display:none!important}
+.home3 .h3more .big b,.home3 .h3resume .big b{font-family:'Archivo',var(--body)!important;font-weight:800!important;font-stretch:75%;font-size:20px!important;letter-spacing:.02em!important}
+.home3 .h3more .big span,.home3 .h3resume .big span{color:rgba(255,255,255,.65)!important}
+.home3 .h3more .big:hover,.home3 .h3more .big:focus-visible{background:#1d2f4f!important;outline:2px solid #ff7a1a}
+.home3 .h3resume .big{background:#ff7a1a!important;color:#0b1424!important;padding:12px 22px!important}
+.home3 .h3resume .big span{color:rgba(11,20,36,.75)!important}
+.home3 .h3resume .ghost,.home3 .h3more .ghost{background:rgba(11,20,36,.6)!important;color:#fff!important;border:1px solid #ffffff55!important;box-shadow:none!important;border-radius:6px!important;font-family:'Archivo'!important;font-weight:700}
+.home3 .h3more details{text-align:left}.home3 .h3more details summary{color:#fff!important;font-family:'Archivo'!important;letter-spacing:.08em}
+.home3 .h3more .keys{display:grid;grid-template-columns:auto 1fr;gap:6px 10px;margin-top:8px}.home3 .h3more .keys kbd{color:#ffb27a}
+.home3 .h3more .big{display:block!important;width:100%!important;box-sizing:border-box!important}

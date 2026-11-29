@@ -55,19 +55,15 @@
   <div id="edtoast"></div>
 </div>
 <div id="menu">
-  <section class="card home scr" id="s-home">
-    <div id="sunslot"><svg class="sunlogo" id="sunsvg" viewBox="0 0 120 120" aria-hidden="true"><g class="rays" id="sunrays"></g><circle cx="60" cy="60" r="27" fill="#f6c445" stroke="#1c1915" stroke-width="2.5"/><path d="M47 55q4-4 8 0M65 55q4-4 8 0" fill="none" stroke="#1c1915" stroke-width="2.6" stroke-linecap="round"/><path d="M49 67q11 10 22 0" fill="none" stroke="#1c1915" stroke-width="2.8" stroke-linecap="round"/><circle cx="46" cy="63" r="3.2" fill="#e9893a" opacity=".55"/><circle cx="74" cy="63" r="3.2" fill="#e9893a" opacity=".55"/></svg></div>
-    <div class="eyebrow">Bald Mountain · Sun Valley, Idaho · 9,150 ft</div>
-    <h1>Baldy <span>Freeride</span></h1>
-    <div class="bigbtns">
-      <button class="big primary" id="b-resume" hidden><b>Resume</b><span>Back to your run</span></button>
-      <button class="ghost" id="b-savespot" hidden>Save this spot</button>
-      <button class="big primary" id="b-start" disabled><b>Start</b><span id="loading">Loading the mountain…</span></button>
-      <button class="big" id="b-char"><b>Character</b><span>Outfit and skis</span></button>
-      <button class="big alt" id="b-set"><b>Settings</b><span>Tweak everything</span></button>
+  <section class="scr home3" id="s-home">
+    <div class="h3top"><div id="sunslot"><svg class="sunlogo" id="sunsvg" viewBox="0 0 120 120" aria-hidden="true"><g class="rays" id="sunrays"></g><circle cx="60" cy="60" r="27" fill="#f6c445" stroke="#1c1915" stroke-width="2.5"/><path d="M47 55q4-4 8 0M65 55q4-4 8 0" fill="none" stroke="#1c1915" stroke-width="2.6" stroke-linecap="round"/><path d="M49 67q11 10 22 0" fill="none" stroke="#1c1915" stroke-width="2.8" stroke-linecap="round"/><circle cx="46" cy="63" r="3.2" fill="#e9893a" opacity=".55"/><circle cx="74" cy="63" r="3.2" fill="#e9893a" opacity=".55"/></svg></div><h1 class="h3title">Baldy <span>Freeride</span></h1>
+      <nav class="h3nav"><button class="on" id="n-ride">Ride</button><button id="b-char">Rider</button><button id="b-set">Settings</button><button id="n-more" aria-expanded="false">More</button></nav></div>
+    <div class="h3more" id="h3more" hidden>
+      <button class="big" id="b-start" disabled><b>Every start</b><span id="loading">Loading the mountain…</span></button>
       <button class="big" id="b-edit"><b>Editor</b><span>Build cliffs, kickers, hills · F4</span></button>
-    </div>
-    <details class="ctl"><summary>Controls</summary>
+      <span id="h3moreslot"></span>
+      <label class="h3img"><input type="file" id="heliimg" accept="image/*" hidden>Helicopter tile: use my image</label><button class="ghost" id="heliimgreset" hidden>Reset tile image</button>
+      <details class="ctl"><summary>Controls</summary>
       <div class="keys">
         <kbd>A / D</kbd><span>Lean to turn</span>
         <kbd>W / S</kbd><span>Weight forward or back, flips in the air</span>
@@ -81,6 +77,15 @@
       </div>
       <p class="note">Gamepad and touch work too. Hold Space and lean to wind up a spin, then let go to pop. <button class="ghost" id="opentune" style="padding:2px 8px;font-size:12px">Tune feel</button></p>
     </details>
+    </div>
+    <div class="h3big"><small>Bald Mountain · Sun Valley, Idaho · 9,150 ft</small>Drop<br>in.</div>
+    <div class="h3resume"><button class="big primary" id="b-resume" hidden><b>Resume</b><span>Back to your run</span></button><button class="ghost" id="b-savespot" hidden>Save this spot</button></div>
+    <div class="h3tiles" id="h3tiles">
+      <button class="h3t main" id="t-heli" disabled><img id="heliimgel" src="tex/home/heli.webp" alt=""><i>→</i><div><b>Heli drop</b><small>pick any spot from the air</small></div></button>
+      <button class="h3t" data-start="summit" disabled><img src="tex/home/summit.webp" alt=""><div><b>Summit</b><small>9,150 ft · top to bottom</small></div></button>
+      <button class="h3t" data-start="halfDollar" disabled><img src="tex/home/park.webp" alt=""><div><b>Park</b><small>Half Dollar · kickers &amp; rails</small></div></button>
+      <button class="h3t" data-start="dollarPark" disabled><img src="tex/home/dollar.webp" alt=""><div><b>Dollar</b><small>big jumps · pipe</small></div></button>
+    </div>
   </section>
   <aside class="report" id="report" aria-label="Snow report"><h3><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><circle cx="10" cy="10" r="4.5" fill="#f6c445"/><g stroke="#f6c445" stroke-width="2" stroke-linecap="round"><path d="M10 1.5v2.5M10 16v2.5M1.5 10h2.5M16 10h2.5M4 4l1.8 1.8M14.2 14.2L16 16M4 16l1.8-1.8M14.2 5.8L16 4"/></g></svg>Snow report</h3><dl id="reportdl"></dl><p>Change any of it in Settings.</p></aside>
   <section class="card wide scr" id="s-set" hidden>
