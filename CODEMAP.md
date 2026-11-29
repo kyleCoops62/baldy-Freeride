@@ -152,7 +152,7 @@ rider model (shared materials, so the menu preview and the game always match)
 - state/config: MAT
 - functions: applyColors, roundBox, capsule, mesh, skiGeometry, skiTopsheet, makeTube, setTube, ik, buildRider, applyStyle
 
-## 31_rider_pose.js (100 lines)
+## 31_rider_pose.js (101 lines)
 rider pose: poseRider (2-bone IK for legs and arms, grabs GRABT, walk cycle from R.walk)
 - state/config: GRAB_BACK_TW, POSE_FREEARM, GRABT
 - functions: poseRider
@@ -206,6 +206,12 @@ visuals per frame
 - state/config: SKID
 - functions: fluidBody, edgeRoll, skiDentMat, skiDent, carveLift, updateSkier, skiContact
 
+## 40b_glide_life.js (22 lines)
+GLIDE LIFE (v82, Kyle 11-28: "he looks a little static when just going straight"): on a straight run the body keeps riding the snow
+- state/config: GLIDE_DEF, GLIDEF
+- saved settings: baldy.glide
+- functions: glideLife
+
 ## 42_spray.js (127 lines)
 snow spray and powder clouds (v33, audit item 6)
 - state/config: SPRAY_DEF, SPRAY, PN, SPR
@@ -257,6 +263,9 @@ snow sticking on the rider: powder, crashes and snowfall leave snow on the outfi
 
 ## 50g_sim_pace_system.js (6 lines)
 50g: the Sim pace settings group (system() lives in 50_systems; SIM itself in 37_sim_pace so the physics can read it)
+
+## 50i_glide_life_system.js (5 lines)
+GLIDE LIFE settings (the system itself is 40b_glide_life)
 
 ## 51_sky_weather.js (140 lines)
 SKY + WEATHER: the real sun path over Sun Valley from the game clock, sky/fog/light colours, weather, snowfall, night

@@ -63,6 +63,7 @@ function poseRider(R,c,fore,lean,t=0,grab=null,B=null){
       if(Lz>0&&B.pole<0){const ins=-Math.sign(lean)===Math.sign(sx)?Math.min(1,Math.abs(lean)/0.5):0, lag=chL-hx; // hands trail the chest's lag; the inside hand rides forward, ready to plant
         A.wr.x+=Lz*0.16*lag; A.wr.y+=Lz*(0.05*ins-0.03*sx*lag); A.wr.z+=Lz*(0.07*ins-0.03*(1-ins)*Math.min(1,Math.abs(lean)/0.5));}
       if(B.wob>0){A.wr.y+=Math.sin(B.wob*17+sx*2)*0.12; A.wr.z+=Math.cos(B.wob*13+sx)*0.1;}
+      if(B.gw>0.01){A.wr.y+=sx*(B.gsw||0)*0.05-(B.gbob||0)*0.025; A.wr.x+=sx*Math.abs(B.gsw||0)*0.03; A.wr.z+=sx*(B.gsw||0)*0.04+0.05*B.gw*(typeof GLIDEF!=='undefined'?GLIDEF.stance:0); A.wr.x+=sx*0.03*B.gw;} /* glide life (40b): hands balance the weight shifts, lag the chatter */
       if(B.pole>=0){const p=B.pole; // reach forward and up, plant, drive down and back past the hips, swing through
         const reach=p<0.28?p/0.28:p<0.62?1-(p-0.28)/0.34*1.6:-0.6+(p-0.62)/0.38*0.6;
         A.wr.z=0.3+0.32*reach; A.wr.y=0.17+0.22*Math.max(0,reach)-0.1*Math.max(0,-reach); A.wr.x=sx*(0.26+0.04*Math.max(0,-reach));}
