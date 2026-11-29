@@ -138,8 +138,8 @@ ICE RINK (valley life, v76): the outdoor rink behind the Sun Valley Lodge. Walk 
 - saved settings: baldy.skate
 - functions: rinkLocal, rinkSdf, rinkGate, rinkAt, rinkIn, rinkInit, rinkTex, rinkLoop, rinkMesh, skateBlades, skatePose, skateLegs, skateEnter, skateStep
 
-## 25c_real_lodges.js (22 lines)
-REAL LODGES (11-29, Kyle's 1:1 pipeline): River Run Lodge, Seattle Ridge Lodge, the Roundhouse and Tamarack Lodge (Ketchum) as Blender models measured on the
+## 25c_real_lodges.js (27 lines)
+REAL LODGES (11-29, Kyle's 1:1 pipeline): River Run Lodge, Seattle Ridge Lodge, the Roundhouse, Tamarack and Kentwood Lodges (Ketchum) and
 - state/config: REAL_LODGES
 - functions: realLodgeAt
 

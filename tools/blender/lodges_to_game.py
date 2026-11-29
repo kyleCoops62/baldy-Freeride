@@ -10,7 +10,9 @@ REPO = os.path.abspath(os.path.join(HERE, '..', '..'))
 LODGES = [('make_river_run_lodge.py', 'RiverRunLodge', 'river_run_lodge'),
           ('make_seattle_ridge_lodge.py', 'SeattleRidgeLodge', 'seattle_ridge_lodge'),
           ('make_roundhouse.py', 'Roundhouse', 'roundhouse'),
-          ('make_tamarack_lodge.py', 'TamarackLodge', 'tamarack_lodge')]
+          ('make_tamarack_lodge.py', 'TamarackLodge', 'tamarack_lodge'),
+          ('make_kentwood_lodge.py', 'KentwoodLodge', 'kentwood_lodge'),
+          ('make_mountain_valley_lodge.py', 'MountainValleyLodge', 'mountain_valley_lodge')]
 
 
 def glb_to_json(glb_path, out_path):
