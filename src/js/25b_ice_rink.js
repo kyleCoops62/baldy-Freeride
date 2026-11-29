@@ -64,15 +64,17 @@ function skateBlades(on){ if(!SKATE.blades&&on){SKATE.blades=[]; const m=new THR
   if(SKATE.blades)for(const B of SKATE.blades)B.g.visible=on; for(const a of rider.arms||[])if(a.pole)a.pole.visible=!on;} /* poles stay stowed on the ice */
 const _skq=new THREE.Quaternion(), _skv=new THREE.Vector3(), _skq2=new THREE.Quaternion();
 // stride pose: each foot pushes out to the side and back, lifts, and comes back under you; you skate low with your weight forward
-function skatePose(sp,dt){ const w=rider.walk||(rider.walk={ph:0,amp:0}), push=SKATE.pushing;
-  const om=(2.2+Math.min(sp,8)*0.35)*SKATE_F.stride; SKATE.amp+=((push?0.32:Math.min(0.06,sp*0.02))-SKATE.amp)*Math.min(1,dt*5);
-  if(push)SKATE.t+=om*dt; else SKATE.t+=(Math.round(SKATE.t/Math.PI)*Math.PI-SKATE.t)*Math.min(1,dt*3);
-  w.ph=SKATE.t*0.5; w.amp=SKATE.amp*0.6; const A=SKATE.amp;
-  for(const L of rider.legs){const ph=SKATE.t+(L.sx<0?Math.PI:0), s=Math.sin(ph), c=Math.cos(ph), stroke=Math.max(0,s); /* push while s>0, recover while s<0 */
-    const x=L.sx>0?stroke*A*0.9:-stroke*A*0.9, z=-stroke*A*0.55+Math.max(0,-s)*A*0.25, y=RINK.ice-S.pos.y+Math.max(0,-s)*0.07*A/0.32;
+function skatePose(sp,dt){return skateLegs(rider,SKATE,sp,SKATE.pushing,RINK.ice-S.pos.y,dt);}
+// the stride on any rider R (you, or the rink's other skaters, 56c): st keeps the stride phase t and size amp; y0 = ice height in R's frame
+function skateLegs(R,st,sp,push,y0,dt){ const w=R.walk||(R.walk={ph:0,amp:0});
+  const om=(2.2+Math.min(sp,8)*0.35)*SKATE_F.stride; st.amp+=((push?0.32:Math.min(0.06,sp*0.02))-st.amp)*Math.min(1,dt*5);
+  if(push)st.t+=om*dt; else st.t+=(Math.round(st.t/Math.PI)*Math.PI-st.t)*Math.min(1,dt*3);
+  w.ph=st.t*0.5; w.amp=st.amp*0.6; const A=st.amp;
+  for(const L of R.legs){const ph=st.t+(L.sx<0?Math.PI:0), s=Math.sin(ph), stroke=Math.max(0,s); /* push while s>0, recover while s<0 */
+    const x=L.sx>0?stroke*A*0.9:-stroke*A*0.9, z=-stroke*A*0.55+Math.max(0,-s)*A*0.25, y=y0+Math.max(0,-s)*0.07*A/0.32;
     const yaw=(L.sx>0?-1:1)*(0.12+stroke*0.5)*A/0.32, roll=(L.sx>0?1:-1)*stroke*0.35*A/0.32;
     _skq.setFromAxisAngle(Y,yaw); _skq2.setFromAxisAngle(Zv,roll); _skq.multiply(_skq2); _skv.copy(L.pv).applyQuaternion(_skq);
-    L.foot.quaternion.copy(_skq); L.foot.position.set(x,y,z).add(L.pv).sub(_skv); L.ankle.copy(L.ank0).sub(L.pv).applyQuaternion(_skq).add(L.pv); L.ankle.x+=x; L.ankle.y+=y; L.ankle.z+=z; void c;}
+    L.foot.quaternion.copy(_skq); L.foot.position.set(x,y,z).add(L.pv).sub(_skv); L.ankle.copy(L.ank0).sub(L.pv).applyQuaternion(_skq).add(L.pv); L.ankle.x+=x; L.ankle.y+=y; L.ankle.z+=z;}
   return 0.17+0.06*A;}
 function skateEnter(on){ if(SKATE.on===on)return; SKATE.on=on; skateBlades(on); if(on)flash('On the ice','W stride · A/D turn · S stop · Shift sprint',2000); }
 // on-foot step when you're on the rink: glide, blades grip sideways, push strides, hockey stop, bounce off the boards

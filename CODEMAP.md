@@ -132,11 +132,11 @@ TOWNS: Ketchum, Sun Valley Village, Hailey, Bellevue (OpenStreetMap streets + bu
 - state/config: TOWNS, MAINROADS, TT, WIN_HS, KIT, KIT_USE, RD, TOWN_DEF, TOWN, WALLMAT, WL, RES_T, COM_T, TCORE, LANDMARK, STN, TDC, BERM
 - functions: roadNear, townStarts, townCar, ttKey, ttDrop, ttN, ttC, winRects, townKitLoad, townKitPool, townKitPut, townKitUpdate, townsInit, rdBuild, rdAt, saveTown, townRebuild, townRebuildNow, townPlanIdle, townLive, townCore, wallLook, wallArray, wallArrayLoad, townMats, ttFlip, stationFrames, stationClear, bGround, ttHull, bOBB, roofPlan, detailPlan, townDetail, ttRun, townGeo, ttRoadMask, ttMask, ttOnRoad, roadGeo, riverGeo, ttCommit, ttBuild, ttStep, ttFree, updateTowns, roadMask, nearBuilding, worldForce
 
-## 25b_ice_rink.js (93 lines)
+## 25b_ice_rink.js (95 lines)
 ICE RINK (valley life, v76): the outdoor rink behind the Sun Valley Lodge. Walk on with your skis off (B) and you skate
 - state/config: RINK, SKATE_DEF, SKATE_F, SKATE
 - saved settings: baldy.skate
-- functions: rinkLocal, rinkSdf, rinkGate, rinkAt, rinkIn, rinkInit, rinkTex, rinkLoop, rinkMesh, skateBlades, skatePose, skateEnter, skateStep
+- functions: rinkLocal, rinkSdf, rinkGate, rinkAt, rinkIn, rinkInit, rinkTex, rinkLoop, rinkMesh, skateBlades, skatePose, skateLegs, skateEnter, skateStep
 
 ## 26_helicopter.js (13 lines)
 helicopter
@@ -296,6 +296,12 @@ BOOTPACK: B takes your skis off (they go on your back), walk or hike anywhere, B
 
 ## 56b_skating.js (6 lines)
 SKATING settings (the ice rink and skate step live in 25b_ice_rink)
+
+## 56c_rink_skaters.js (54 lines)
+RINK SKATERS (valley life, v81): other people skating laps on the Sun Valley rink (25b), stopping at the boards for a breather
+- state/config: RSK_DEF, RSKF, RSK, RSK_COLS
+- saved settings: baldy.rinkskaters
+- functions: rskLap, rskLapLen, rskToWorld, rskBuild, rskUpdate
 
 ## 57_music.js (57 lines)
 music: an original generative soundtrack, played by the Web Audio synth (no samples, no recordings)
