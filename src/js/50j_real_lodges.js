@@ -16,7 +16,7 @@ window.__lodges=REAL_LODGES; /* test hook */
 system('reallodges',{step:10,name:'Real lodges (1:1 Blender)',status:'live',live:true,
   init(){ if(typeof TESTMAP!=='undefined'&&TESTMAP)return; for(const L of REAL_LODGES)realLodgeLoad(L).catch(e=>console.warn('[lodge '+L.f+']',e)); },
   update(){ realLodgesUpdate(); },
-  settings:[{g:'World · real lodges',lab:'Show the 1:1 lodges (River Run, Seattle Ridge, Roundhouse)',mn:0,mx:1,st:1,get:()=>RLODGE.on,set:v=>{RLODGE.on=v;RLODGE.save();},def:RLODGE_DEF.on},
+  settings:[{g:'World · real lodges',lab:'Show the 1:1 lodges (River Run, Seattle Ridge, Roundhouse, Tamarack)',mn:0,mx:1,st:1,get:()=>RLODGE.on,set:v=>{RLODGE.on=v;RLODGE.save();},def:RLODGE_DEF.on},
     {g:'World · real lodges',lab:'Full detail within (m)',mn:80,mx:1500,st:10,get:()=>RLODGE.near,set:v=>{RLODGE.near=v;RLODGE.save();},def:RLODGE_DEF.near},
     {g:'World · real lodges',lab:'Draw distance (m)',mn:500,mx:9000,st:50,get:()=>RLODGE.far,set:v=>{RLODGE.far=v;RLODGE.save();},def:RLODGE_DEF.far},
     {g:'World · real lodges',lab:'Sink into the ground (m)',mn:0,mx:2,st:0.05,get:()=>RLODGE.sink,set:v=>{RLODGE.sink=v;RLODGE.save();for(const L of REAL_LODGES)if(L.g)realLodgeSeat(L);},def:RLODGE_DEF.sink}]});

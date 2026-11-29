@@ -9,7 +9,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.abspath(os.path.join(HERE, '..', '..'))
 LODGES = [('make_river_run_lodge.py', 'RiverRunLodge', 'river_run_lodge'),
           ('make_seattle_ridge_lodge.py', 'SeattleRidgeLodge', 'seattle_ridge_lodge'),
-          ('make_roundhouse.py', 'Roundhouse', 'roundhouse')]
+          ('make_roundhouse.py', 'Roundhouse', 'roundhouse'),
+          ('make_tamarack_lodge.py', 'TamarackLodge', 'tamarack_lodge')]
 
 
 def glb_to_json(glb_path, out_path):
@@ -43,7 +44,10 @@ def footprint(g, name):
 
 
 tmp = tempfile.mkdtemp()
+ONLY = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []   # e.g. -- tamarack_lodge
 for script, name, file in LODGES:
+    if ONLY and file not in ONLY:
+        continue
     sys.argv = ['blender', '--', tmp]
     g = runpy.run_path(os.path.join(HERE, script), run_name='__main__')
     for suf, col in (('', name + '_LOD0'), ('_lod1', name + '_LOD1')):
