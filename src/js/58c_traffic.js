@@ -18,13 +18,14 @@ function trafNext(c){ const g=RD.segs[c.si], end=c.dir>0?[g.bx,g.bz]:[g.ax,g.az]
   if(!opts.length)return {si:c.si,dir:-c.dir,cs:-1};
   let s=0; for(const o of opts)s+=o.w; let r=TRAF.R()*s; for(const o of opts){r-=o.w; if(r<=0)return o;} return opts[opts.length-1];}
 async function trafLoad(){ if(TRAF.loading)return; TRAF.loading=true;
-  try{const {GLTFLoader}=await gltfMod(); const L=new GLTFLoader(); const [a,b]=await Promise.all([L.loadAsync('models/car_wagon.json'),L.loadAsync('models/car_wagon_lod1.json')]);
-    for(const g of [a,b])g.scene.traverse(o=>{if(o.isMesh&&o.material&&o.material.name==='Glass'){o.material.transparent=true; o.material.opacity=0.8;}});
-    TRAF.hi=a.scene; TRAF.lo=b.scene;}catch(e){console.warn('traffic cars',e);}}
-function trafBuild(col){ const o=new THREE.Group(), mk=src=>{const m=src.clone(true); m.traverse(n=>{if(!n.isMesh)return; n.castShadow=true; n.receiveShadow=true;
+  try{const {GLTFLoader}=await gltfMod(); const L=new GLTFLoader(), kinds=['car_wagon','car_suv','car_pickup'], M={};
+    await Promise.all(kinds.map(async k=>{try{const [a,b]=await Promise.all([L.loadAsync('models/'+k+'.json'),L.loadAsync('models/'+k+'_lod1.json')]);
+      for(const g of [a,b])g.scene.traverse(o=>{if(o.isMesh&&o.material&&o.material.name==='Glass'){o.material.transparent=true; o.material.opacity=0.8;}}); M[k]={hi:a.scene,lo:b.scene};}catch(e){console.warn('traffic '+k,e);}}));
+    TRAF.models=kinds.filter(k=>M[k]).map(k=>M[k]); if(TRAF.models.length)TRAF.hi=TRAF.models[0].hi;}catch(e){console.warn('traffic cars',e);}}
+function trafBuild(col,mi){ const o=new THREE.Group(), md=TRAF.models[mi%TRAF.models.length], mk=src=>{const m=src.clone(true); m.traverse(n=>{if(!n.isMesh)return; n.castShadow=true; n.receiveShadow=true;
       if(n.material&&n.material.name==='Paint'){const k='p'+col; n.material=TRAF.mats[k]||(TRAF.mats[k]=(()=>{const m=n.material.clone(); m.name='Paint'; m.map=null; m.color.setHex(col); return m;})()); /* the baked paint map is the wagon's green: drop it, keep the rest */}}); return m;};
-  const hi=mk(TRAF.hi), lo=mk(TRAF.lo); o.add(hi,lo); const wh=[]; for(const m of [hi,lo])for(const n of ['wheel_FL','wheel_FR','wheel_RL','wheel_RR']){const w=m.getObjectByName(n); if(w)wh.push(w);}
-  scene.add(o); return {o,hi,lo,wh};}
+  const hi=mk(md.hi), lo=mk(md.lo); o.add(hi,lo); const wh=[]; for(const m of [hi,lo])for(const n of ['wheel_FL','wheel_FR','wheel_RL','wheel_RR']){const w=m.getObjectByName(n); if(w)wh.push(w);}
+  scene.add(o); return {o,hi,lo,wh,wr:wh[0]&&wh[0].position.y>0.2?wh[0].position.y:0.33};} /* hub height = wheel radius */
 function trafSpawn(c){ const C=TRAF.cand; if(!C.length)return false; const cam=camera.position;
   for(let k=0;k<30;k++){const si=C[Math.floor(TRAF.R()*C.length)], g=RD.segs[si], mx=(g.ax+g.bx)/2, mz=(g.az+g.bz)/2, d=Math.hypot(mx-cam.x,mz-cam.z);
     if(d<90&&TRAF.cars.length>2)continue; /* pop in out of the way, not under your nose */
@@ -49,12 +50,12 @@ function trafStep(c,dt,others){ const G=RD.segs; let g=G[c.si]; if(!g)return fal
   if(c.init===true){c.x=tx; c.z=tz; c.y=ty; c.yaw=yawT; c.pitch=pitchT; c.init=1;}
   const k=Math.min(1,dt*7); c.x+=(tx-c.x)*k; c.z+=(tz-c.z)*k; c.y+=(ty-c.y)*k; c.pitch+=(pitchT-c.pitch)*k;
   const dy=Math.atan2(Math.sin(yawT-c.yaw),Math.cos(yawT-c.yaw)); c.yaw+=dy*Math.min(1,dt*Math.max(2,c.v*0.45));
-  c.spin=(c.spin||0)+c.v*dt/0.325; return true;}
+  c.spin=(c.spin||0)+c.v*dt/c.wr; return true;}
 function trafUpdate(dt,playing){ if(TESTMAP||!RD.segs.length||!(TRAFF.count>0)){for(const c of TRAF.cars)c.o.visible=false; return;}
   if(!TRAF.hi){trafLoad(); return;} trafGraph();
   TRAF.reT-=dt; if(TRAF.reT<=0){TRAF.reT=2; trafCands();}
   const want=TRAF.cand.length>20?Math.round(TRAFF.count):0, cam=camera.position;
-  while(TRAF.cars.length<want){const c=trafBuild(TRAF_COLS[TRAF.cars.length%TRAF_COLS.length]); c.init=false; TRAF.cars.push(c);}
+  while(TRAF.cars.length<want){const n=TRAF.cars.length, c=trafBuild(TRAF_COLS[(n*7)%TRAF_COLS.length],[1,2,0,1,2,1,0,2][n%8]); /* SUVs, pickups and wagons */ c.init=false; TRAF.cars.push(c);}
   const h=playing||!running?Math.min(dt,1/20):0;
   for(let i=TRAF.cars.length-1;i>=0;i--){const c=TRAF.cars[i];
     if(i>=want){c.o.visible=false; c.init=false; continue;}
