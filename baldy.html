@@ -3915,6 +3915,7 @@ function poseRider(R,c,fore,lean,t=0,grab=null,B=null){
 // Default model: rider/bf_rider.json, built in Blender by tools/blender/make_rider.py (body, rig, and a jacket and pants draped
 // with Blender cloth; the jacket tail hangs from 8 bone chains that 34_cloth swings). Settings > Rider · outfit movement > Rider model
 // switches back to the uploaded character (rider/rider.json). Same bone names either way.
+const GLOVE_CUFF=0.15, GLOVE_FLARE=0.014; /* gauntlet length up the forearm (m) and how far its top flares out over the sleeve (m) */
 let MIX=null; window.__mix=()=>MIX; const MIXSRCS=['rider/rider.json','rider/bf_rider.json'];
 const _mA=new THREE.Matrix4(),_mB=new THREE.Matrix4(),_va=new THREE.Vector3(),_vb=new THREE.Vector3(),_vc=new THREE.Vector3(),_mq=new THREE.Quaternion(),_mq2=new THREE.Quaternion();
 const _jp=new THREE.Vector3(),_jk=new THREE.Vector3(),_jt=new THREE.Vector3(),_jh=new THREE.Vector3(),_jm=new THREE.Vector3();
@@ -4029,8 +4030,15 @@ function mixOutfit(){
   out.drapeJ=prefs.jstyle==='tall'&&!!M.drape.jacket; out.drapeP=prefs.fit!=='slim'&&!!M.drape.pants;
   const bJ=mk(B,(x,y,z,i)=>B.wHand[i]<=0.12&&y>=hem&&y<collar&&B.wHead[i]<0.5);
   const bP=mk(B,(x,y,z,i)=>y<waist&&y>bootTop-0.03&&B.wHand[i]<=0.12&&!isArm(x,y));
-  const bG=mk(B,(x,y,z,i)=>B.wHand[i]>0.02);
-  if(!out.drapeJ)out.jacket.push(buildShell(B,bJ,jThick,jTint)); if(!out.drapeP)out.pants.push(buildShell(B,bP,(x,y,z)=>pantsT(y,x,z),pTint)); out.gloves.push(buildShell(B,bG,(x,y,z,c)=>0.006+0.016*Math.max(0,1-B.wHand[c]/0.6),(x,y,z,c,r)=>r<=1?0.6:1,0,0)); // gauntlet cuff over the sleeve
+  // v83 (Kyle 11-28 "keep working on the quality of the character"): ski gloves are gauntlets: the cuff runs ~8 cm up the forearm and flares out
+  // over the jacket sleeve, so there's no hollow sleeve end or bare wrist between them. gT[i] = 0..1 up the gauntlet for forearm verts.
+  const gT=new Float32Array(B.geo.attributes.position.count); {const P=B.geo.attributes.position, n=P.count;
+    for(const sd of [-1,1]){const cw=new THREE.Vector3(), ch=new THREE.Vector3(); let nw=0, nh=0;
+      for(let i=0;i<n;i++){if(Math.sign(P.getX(i))!==sd)continue; const w=B.wHand[i]; if(w>0.02&&w<0.25){cw.x+=P.getX(i);cw.y+=P.getY(i);cw.z+=P.getZ(i);nw++;} else if(w>0.85){ch.x+=P.getX(i);ch.y+=P.getY(i);ch.z+=P.getZ(i);nh++;}}
+      if(!nw||!nh)continue; cw.divideScalar(nw); ch.divideScalar(nh); const u=cw.clone().sub(ch).normalize(), v=new THREE.Vector3();
+      for(let i=0;i<n;i++){if(Math.sign(P.getX(i))!==sd||B.wHand[i]>0.02)continue; v.set(P.getX(i),P.getY(i),P.getZ(i)).sub(cw); const a=v.dot(u), r=v.addScaledVector(u,-a).length(); if(a>-0.01&&a<GLOVE_CUFF&&r<0.075)gT[i]=Math.max(0,a)/GLOVE_CUFF;}}}
+  const bG=mk(B,(x,y,z,i)=>B.wHand[i]>0.02), bGa=mk(B,(x,y,z,i)=>B.wHand[i]>0.02||gT[i]>0);
+  if(!out.drapeJ)out.jacket.push(buildShell(B,bJ,jThick,jTint)); if(!out.drapeP)out.pants.push(buildShell(B,bP,(x,y,z)=>pantsT(y,x,z),pTint)); out.gloves.push(buildShell(B,bG,(x,y,z,c)=>0.006+0.016*Math.max(0,1-B.wHand[c]/0.6),(x,y,z,c,r)=>r<=1?0.6:1,0,0)); out.gaunt=[buildShell(B,bGa,(x,y,z,c)=>B.wHand[c]>0.02?0.006+0.016*Math.max(0,1-B.wHand[c]/0.6):(0.02+GLOVE_FLARE*THREE.MathUtils.smoothstep(gT[c],0,0.4))*(1-THREE.MathUtils.smoothstep(gT[c],0.55,0.92)),(x,y,z,c,r)=>r<=1?0.45:(gT[c]>0.8?0.75:1),0,0)]; // gauntlet cuff over the sleeve: flares to clear the sleeve end, darker cinch at the top
   // face mask: a fleece gaiter grown from the lower face and neck, pulled up to tuck under the goggles' foam
   const eyeY=M.eye.y; out.mask=[buildShell(B,mk(B,(x,y,z,i)=>B.wHand[i]<0.1&&y>collar-0.07&&y<eyeY-0.02&&!isArm(x,y)),(x,y,z)=>0.007+(z<0?0.004:0),(x,y,z,c,r)=>r===0?0.7:1,12)];
   if(T)out.jacket.push(buildShell(T,mk(T,(x,y)=>y>=hem&&y<collar),(x,y,z)=>jThick(x,y,z)-0.004,jTint));
@@ -4111,7 +4119,7 @@ function dressMix(R){const M=R.mix; if(!M)return; const k=prefs.jstyle+'|'+prefs
   M.root.traverse(o=>{if(o.isMesh&&(o.name==='Tops'||o.name==='Bottoms'))o.visible=false;});
   const add=(geo,mat,name)=>{const m=new THREE.SkinnedMesh(geo,mat);m.name=name;m.castShadow=true;m.receiveShadow=true;m.frustumCulled=false;M.body.parent.add(m);m.bind(M.body.skeleton,M.body.bindMatrix);M.shellMeshes.push(m);return m;};
   if(M.drape.jacket)M.drape.jacket.visible=!!O.drapeJ; if(M.drape.pants)M.drape.pants.visible=!!O.drapeP;
-  O.jacket.forEach(g=>add(g,prefs.jstyle==='puffer'?M.mat.puff:M.mat.jacket,'Jacket')); O.pants.forEach(g=>add(g,M.mat.pants,'Pants')); O.gloves.forEach(g=>add(g,M.mat.gloves,'Gloves')); if(prefs.hat!=='hood'||true)O.mask.forEach(g=>add(g,M.mat.mask,'Mask'));
+  O.jacket.forEach(g=>add(g,prefs.jstyle==='puffer'?M.mat.puff:M.mat.jacket,'Jacket')); O.pants.forEach(g=>add(g,M.mat.pants,'Pants')); O.gloves.forEach(g=>add(g,M.mat.gloves,'Gloves')); (O.gaunt||[]).forEach(g=>{M.gloveTP=add(g,M.mat.gloves,'GlovesTP');}); if(M.gloveTP){M.gloveFP=M.shellMeshes.find(m=>m.name==='Gloves'); if(M.gloveFP)M.gloveFP.visible=false;} /* gloves with gauntlet cuffs; the chest cam swaps back to the plain gloves (34 head setter): close up the cuffs stretch into blades */ if(prefs.hat!=='hood'||true)O.mask.forEach(g=>add(g,M.mat.mask,'Mask'));
   // the body keeps only what shows; the face is split off so first-person view can hide it
   const g=MIX.src.body.geo.clone(); g.setIndex(new THREE.BufferAttribute(O.rest,1)); M.body.geometry=g;
   const hgeo=MIX.src.body.geo.clone(); hgeo.setIndex(new THREE.BufferAttribute(O.head,1)); M.face=add(hgeo,M.body.material,'Face');
@@ -4369,7 +4377,7 @@ function tailStep(R,M){const T=tailInit(M); if(!T)return; const now=performance.
 
 const rider=buildRider(); const skier=rider.root; scene.add(skier);
 for(const m of rider.st.pack.on)m.layers.set(3); sun.shadow.camera.layers.enable(3); // pack + straps: hidden from the chest cam (they'd hang in front of the lens)
-const skis=rider.skis, head={get visible(){return rider.mix?rider.mix.headGroup.visible:rider.headG.visible},set visible(v){if(rider.mix){rider.mix.headGroup.visible=v;if(rider.mix.face)rider.mix.face.visible=v;if(rider.mix.gear)rider.mix.gear.visible=v;}else rider.headG.visible=v},getWorldPosition:o=>rider.head.getWorldPosition(o)};
+const skis=rider.skis, head={get visible(){return rider.mix?rider.mix.headGroup.visible:rider.headG.visible},set visible(v){if(rider.mix){rider.mix.headGroup.visible=v;if(rider.mix.face)rider.mix.face.visible=v;if(rider.mix.gear)rider.mix.gear.visible=v;if(rider.mix.gloveTP){rider.mix.gloveTP.visible=v;if(rider.mix.gloveFP)rider.mix.gloveFP.visible=!v;}}else rider.headG.visible=v},getWorldPosition:o=>rider.head.getWorldPosition(o)};
 const goggles={visible:true};
 function setSkiType(id){prefs.ski=id;SK=skiTune(SKIS[id]);savePrefs();
   for(const R of [rider,pvRider])if(R)R.skis.forEach(s=>{s.geometry.dispose();s.geometry=skiGeometry(SK);});

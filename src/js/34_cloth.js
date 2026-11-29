@@ -251,7 +251,7 @@ function tailStep(R,M){const T=tailInit(M); if(!T)return; const now=performance.
 
 const rider=buildRider(); const skier=rider.root; scene.add(skier);
 for(const m of rider.st.pack.on)m.layers.set(3); sun.shadow.camera.layers.enable(3); // pack + straps: hidden from the chest cam (they'd hang in front of the lens)
-const skis=rider.skis, head={get visible(){return rider.mix?rider.mix.headGroup.visible:rider.headG.visible},set visible(v){if(rider.mix){rider.mix.headGroup.visible=v;if(rider.mix.face)rider.mix.face.visible=v;if(rider.mix.gear)rider.mix.gear.visible=v;}else rider.headG.visible=v},getWorldPosition:o=>rider.head.getWorldPosition(o)};
+const skis=rider.skis, head={get visible(){return rider.mix?rider.mix.headGroup.visible:rider.headG.visible},set visible(v){if(rider.mix){rider.mix.headGroup.visible=v;if(rider.mix.face)rider.mix.face.visible=v;if(rider.mix.gear)rider.mix.gear.visible=v;if(rider.mix.gloveTP){rider.mix.gloveTP.visible=v;if(rider.mix.gloveFP)rider.mix.gloveFP.visible=!v;}}else rider.headG.visible=v},getWorldPosition:o=>rider.head.getWorldPosition(o)};
 const goggles={visible:true};
 function setSkiType(id){prefs.ski=id;SK=skiTune(SKIS[id]);savePrefs();
   for(const R of [rider,pvRider])if(R)R.skis.forEach(s=>{s.geometry.dispose();s.geometry=skiGeometry(SK);});
