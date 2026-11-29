@@ -22,7 +22,9 @@ ROOT = bf.ROOT
 OUTDIR = os.path.join(ROOT, 'rider')
 PREV = os.path.join(OUTDIR, 'preview')
 ARGS = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else sys.argv[1:]
-FAST = 'fast' in ARGS          # quick iteration: coarser voxels, fewer cloth frames, small previews
+FAST = 'fast' in ARGS
+SLV_CAP = tuple(float(x) for x in os.environ.get('SLV_CAP', '0.085,0.062').split(','))   # v84 sleeve radius cap, shoulder -> cuff (m)
+SLV_MIN = tuple(float(x) for x in os.environ.get('SLV_MIN', '0.062,0.046').split(','))   # never closer than this to the arm axis          # quick iteration: coarser voxels, fewer cloth frames, small previews
 VOX = 0.0032 if FAST else 0.0024
 EYE_X, EYE_Y, EYE_Z, EYE_R = 0.031, 1.727, 0.0795, 0.0125   # eyeball centre and radius (the game fits the goggles to them)
 V = Vector
@@ -471,6 +473,29 @@ def drape(garment, colliders, pin_fn, frames, shrink=0.0, bend=0.4, mass=0.25):
     return garment
 
 
+def level_hem(o, y_top=0.34, band=0.07, iters=25):
+    """v84: the pants hems came out of the drape ragged (a saw-tooth edge stacked on the boots). Per leg: set the open hem edge to one
+    smooth height (a touch lower at the back, where pants break over the boot heel), then relax the band above it so it meets that line."""
+    bm = bmesh.new(); bm.from_mesh(o.data)
+    hem = [v for e in bm.edges if e.is_boundary and e.verts[0].co.y < y_top for v in e.verts]
+    hem = list({v.index: v for v in hem}.values())
+    for sd in (-1, 1):
+        H = [v for v in hem if (v.co.x > 0) == (sd > 0)]
+        if not H: continue
+        ys = sorted(v.co.y for v in H); y0 = ys[len(ys) // 2]
+        cz = sum(v.co.z for v in H) / len(H)
+        for v in H: v.co.y = y0 - 0.012 * max(0.0, min(1.0, (cz - v.co.z) / 0.06))
+    hs = {v.index for v in hem}
+    band_v = [v for v in bm.verts if v.index not in hs and v.co.y < y_top + band and v.co.y > 0.02]
+    for _ in range(iters):
+        new = {}
+        for v in band_v:
+            nb = [e.other_vert(v).co for e in v.link_edges]
+            if nb: new[v] = sum(nb, V((0, 0, 0))) / len(nb)
+        for v, c in new.items(): v.co = v.co.lerp(c, 0.5)
+    bm.to_mesh(o.data); bm.free(); print('level_hem', len(hem), 'hem verts,', len(band_v), 'relaxed')
+
+
 def hem_roll(o, depth=0.014, inset=0.006):
     """turn every open edge (hem, cuffs, collar, waist) back inside: a folded-over band so the edge reads as thick fabric."""
     bm = bmesh.new(); bm.from_mesh(o.data); bm.normal_update()
@@ -833,6 +858,12 @@ def sleeve_tube(o, x0=0.21, x1=0.27):
         for v, d in zip(me.vertices, data):
             if not d or d[5] != side: continue
             w, r, ph, i, j = d[:5]; t = max(r, D[i][j] * 0.97 + 0.004)
+            # v84 (Kyle 11-28 "keep working on the quality of the character"): the envelope carried the shoulder's radius down the whole arm,
+            # so the sleeves read as huge padded tubes. Cap it to a tapering sleeve (SLV_CAP at the shoulder -> at the cuff) and let the
+            # fabric come in to it, never closer than SLV_MIN to the arm's axis (clear of the skin)
+            s_ = min(1.0, max(0.0, (X0 + (i + 0.5) / NX * (X1 - X0) - 0.21) / 0.50))
+            cap = SLV_CAP[0] + (SLV_CAP[1] - SLV_CAP[0]) * s_; flo = SLV_MIN[0] + (SLV_MIN[1] - SLV_MIN[0]) * s_
+            t = min(t, max(cap, flo)) if SLV_CAP[0] > 0 else t; t = max(t, flo)
             nr = r + (t - r) * w; v.co.y = 1.479 + nr * math.cos(ph); v.co.z = -0.055 + nr * math.sin(ph)
     me.update(); print('sleeve_tube', sum(1 for d in data if d), 'verts')
 
@@ -1461,6 +1492,7 @@ def build(previews=True):
     fill_hollows(jk, lambda c: min(1.0, max(0.0, (c.y - 1.12) / 0.08)) * min(1.0, max(0.0, (1.58 - c.y) / 0.04)), int(os.environ.get("FH_IT", 250)))
     tuck_under(pa, 0.80, 1.075, 0.016, body=b)   # the pants top is hidden under the jacket: pull it in (to 3 mm off the skin) so hips and seat can't push it through
     refit_tail(jk, [b, pa])
+    if os.environ.get('LEVEL_HEM', '0') == '1': level_hem(pa)   # v84 experiment: levelled pant hems (decimation still ruffles them; off by default)
     hem_roll(jk); hem_roll(pa)
     for o, n in ((jk, 11000), (pa, 9000)):
         bf.decimate_to(o, n); bf.box_uv(o)
