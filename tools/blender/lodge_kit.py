@@ -95,8 +95,35 @@ class Lodge:
             fs.append(bm.faces.new([v[i], v[k], v[4 + k], v[4 + i]]))
         bmesh.ops.recalc_face_normals(bm, faces=fs)
 
+    def poly_solid(self, bm, pts, drop=0.0):
+        """Hipped roof solid over a CONVEX outline (CCW): every edge rises inward at the pitch (lower envelope)."""
+        z0 = self.P['ROOF_EDGE_H'] - self.P['FASCIA'] - drop
+        ze = self.P['ROOF_EDGE_H'] - drop
+        pts = [Vector((x, y)) for x, y in pts]
+        bot = [bm.verts.new((p.x, p.y, z0)) for p in pts]
+        top = [bm.verts.new((p.x, p.y, ze + 60)) for p in pts]
+        bm.faces.new(list(reversed(bot))); bm.faces.new(top)
+        n = len(pts)
+        for i in range(n):
+            j = (i + 1) % n
+            bm.faces.new([bot[i], bot[j], top[j], top[i]])
+        for i in range(n):
+            a, b = pts[i], pts[(i + 1) % n]
+            e = (b - a).normalized(); nout = Vector((e.y, -e.x))
+            geom = bm.verts[:] + bm.edges[:] + bm.faces[:]
+            r = bmesh.ops.bisect_plane(bm, geom=geom, plane_co=(a.x, a.y, ze),
+                                       plane_no=(nout.x * self.tanp, nout.y * self.tanp, 1.0), clear_outer=True)
+            cut = [g for g in r['geom_cut'] if isinstance(g, bmesh.types.BMEdge)]
+            if cut:
+                bmesh.ops.holes_fill(bm, edges=cut, sides=0)
+        bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-5)
+        bmesh.ops.dissolve_limit(bm, angle_limit=0.001, verts=bm.verts, edges=bm.edges)
+        bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+
     def prism(self, bm, w, drop=0.0, edge_h=None):
-        """Closed roof solid for wing w = (axis, c, half, a0, a1, end0, end1)."""
+        """Closed roof solid for wing w = (axis, c, half, a0, a1, end0, end1), or ('poly', convex_pts)."""
+        if w[0] == 'poly':
+            return self.poly_solid(bm, w[1], drop)
         axis, c, half, a0, a1, end0, end1 = w
         z_edge = self.P['ROOF_EDGE_H'] if edge_h is None else edge_h
         fascia = self.P['FASCIA']
@@ -129,7 +156,18 @@ class Lodge:
 
     def roof_z(self, x, y):
         best = None
-        for axis, c, half, a0, a1, e0, e1 in self.P['WINGS']:
+        for w in self.P['WINGS']:
+            if w[0] == 'poly':
+                pts = [Vector(p) for p in w[1]]; ds = []
+                for i in range(len(pts)):
+                    a_, b_ = pts[i], pts[(i + 1) % len(pts)]
+                    e = (b_ - a_).normalized()
+                    ds.append((Vector((x, y)) - a_).dot(Vector((-e.y, e.x))))
+                if min(ds) >= 0:
+                    z = self.P['ROOF_EDGE_H'] + min(ds) * self.tanp
+                    best = z if best is None else max(best, z)
+                continue
+            axis, c, half, a0, a1, e0, e1 = w
             a, b = (x, y - c) if axis == 'x' else (y, x - c)
             if not (a0 <= a <= a1 and abs(b) <= half):
                 continue
@@ -174,14 +212,14 @@ class Lodge:
 
     # ------------------------------------------------------------ walls
     def outline(self, off):
-        """Roof outline inset by the overhang, then offset by `off` (+ outward). CCW, right-angle corners."""
+        """Roof outline inset by the overhang, then offset by `off` (+ outward). CCW, any corner angle (mitred)."""
         P = [Vector(p) for p in self.P['ROOF_OUTLINE']]
         d = -self.P['OVERHANG'] + off
         n = len(P); out = []
         for i in range(n):
             a, b, c = P[i - 1], P[i], P[(i + 1) % n]
             n1 = Vector(((b - a).y, -(b - a).x)).normalized(); n2 = Vector(((c - b).y, -(c - b).x)).normalized()
-            out.append(b + (n1 + n2) * d)
+            out.append(b + (n1 + n2) * (d / (1 + n1.dot(n2))))
         return out
 
     def openings(self, idx, L, facing):
@@ -291,7 +329,8 @@ class Lodge:
         T = self.P.get('TERRACE')
         if not T:
             return []
-        poly, h = T
+        poly, h = T[0], T[1]
+        key, name = (T[2], T[3]) if len(T) > 3 else ('Stone', 'Terrace')
         bm = bmesh.new()
         bot = [bm.verts.new((x, y, 0)) for x, y in poly]; top = [bm.verts.new((x, y, h)) for x, y in poly]
         bm.faces.new(top); bm.faces.new(list(reversed(bot)))
@@ -300,7 +339,7 @@ class Lodge:
             j = (i + 1) % n
             bm.faces.new([bot[i], bot[j], top[j], top[i]])
         bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
-        return [self.obj(bm, self.P['PREFIX'] + '_Terrace', 'Stone', col)]
+        return [self.obj(bm, self.P['PREFIX'] + '_' + name, key, col)]
 
     def build_collision(self, col, roof_solid):
         bm = bmesh.new()
@@ -344,7 +383,7 @@ class Lodge:
         for o in objs:
             c = o.copy(); c.data = o.data.copy(); c.name = o.name + '_LOD1'; c.data.name = c.name
             col.objects.link(c)
-            if self.tris(o) > 40:
+            if self.tris(o) > 40 and not any(k in o.name for k in self.P.get('LOD1_KEEP', ())):
                 md = c.modifiers.new('dec', 'DECIMATE'); md.ratio = self.P.get('LOD1_RATIO', 0.5)
                 bpy.context.view_layer.objects.active = c
                 bpy.ops.object.modifier_apply(modifier=md.name)
