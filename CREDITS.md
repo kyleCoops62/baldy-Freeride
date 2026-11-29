@@ -16,3 +16,4 @@
 - Valley forest (v27): USDA NAIP aerial imagery via the USGS National Map. Public domain.
 - Streets, buildings, rivers, Dollar's runs, lifts and ski-area boundaries (v27): © OpenStreetMap contributors, ODbL (world/osm.json is derived from OSM).
 - Building walls (wood siding, barnwood, stucco, brick, fieldstone, corrugated metal): ambientCG photo-scanned materials WoodSiding008, WoodSiding003, WoodSiding011, Planks001, PaintedPlaster017, Bricks031, Rocks001, CorrugatedSteel005 by Lennart Demes (ambientCG.com), CC0 1.0; fetched from the zuujis-cc0 GitHub mirror of ambientCG and packed into tex/town_wall_albedo.webp + tex/town_wall_nrm.webp by tools/world/make_walltex.py.
+- River Run, Seattle Ridge and Roundhouse model references (tools/blender/ref): USDA NAIP 2025 aerial via the Idaho State University GIS Center ImageServer. Public domain. Architect and liftblog photos were used for measurement only and are not shipped.
