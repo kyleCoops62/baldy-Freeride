@@ -346,6 +346,12 @@ life on the hill (v38, audit item 10): ravens soaring over the ridges, little bi
 - saved settings: baldy.wild
 - functions: wildGeoFrom, birdBodyGeo, birdWingGeo, deerBodyGeo, deerHeadGeo, walkTopGeo, walkHeadGeo, walkLegGeo, wildMeshes, wildRavenNest, wildRavens, wildRavenStep, wildFlush, wildSongStep, wildFlushCheck, wildRunDist, wildHerdSpot, wildHerd, wildHerds, wildDeerStep, wildTownSegs, wildWalkers, wildWalkStep, wildDraw, wildCaw, wildFlutter, wildSound, wildUpdate
 
+## 58c_traffic.js (71 lines)
+TOWN TRAFFIC (valley life, v88): cars driving the real town roads (RD.segs from 25_towns), on the right, turning at junctions
+- state/config: TRAF_DEF, TRAFF, TRAF, TRAF_COLS
+- saved settings: baldy.traffic
+- functions: trafGraph, trafDirOf, trafNext, trafLoad, trafBuild, trafSpawn, trafCands, trafStep, trafUpdate
+
 ## 59_lift_ride.js (211 lines)
 RIDEABLE LIFTS: load a chair (or the gondola) at the bottom, ride it up in real time or skip, unload at the top
 - state/config: LIFT_DEF, LIFTF, LR, LSPOTS, LIFT_JK, LSEATX, LSEAT, LB, LIFT_GROUP, LIFT_GROUP6, LIFT_STATS
