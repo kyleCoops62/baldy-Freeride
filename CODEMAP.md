@@ -138,8 +138,10 @@ ICE RINK (valley life, v76): the outdoor rink behind the Sun Valley Lodge. Walk 
 - saved settings: baldy.skate
 - functions: rinkLocal, rinkSdf, rinkGate, rinkAt, rinkIn, rinkInit, rinkTex, rinkLoop, rinkMesh, skateBlades, skatePose, skateLegs, skateEnter, skateStep
 
-## 26_helicopter.js (13 lines)
+## 26_helicopter.js (26 lines)
 helicopter
+- state/config: HELI_DEF, HELIF
+- saved settings: baldy.heli
 - functions: updateHeli
 
 ## 28_skis.js (37 lines)
@@ -266,6 +268,9 @@ snow sticking on the rider: powder, crashes and snowfall leave snow on the outfi
 
 ## 50i_glide_life_system.js (5 lines)
 GLIDE LIFE settings (the system itself is 40b_glide_life)
+
+## 50j_heli_system.js (5 lines)
+HELICOPTER settings (the heli itself is 26_helicopter)
 
 ## 51_sky_weather.js (140 lines)
 SKY + WEATHER: the real sun path over Sun Valley from the game clock, sky/fog/light colours, weather, snowfall, night
