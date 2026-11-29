@@ -57,7 +57,7 @@ function npcLife(n,pv){ if(n.vk==null)npcLifeReset(n,n.R); if(!(pv>0))return; co
   if(NPCF.hops>0&&n.hu<0&&n.s>=n.hopAt){if(!P.hard&&n.vk>0.9&&R()<0.6*NPCF.hops)n.hu=0; else n.hopAt=n.s+50+R()*200;}}
 const npcAng=(a,b,k)=>a+Math.atan2(Math.sin(b-a),Math.cos(b-a))*k;
 // the skiers nearest you swap their stand-in figure for a full rider (same body, outfit cloth and pose system as yours, in their own colours)
-function npcColor(R){const M=R.mix; if(!M)return; M.mat.jacket.color.setHex(R.npcCol[0]); M.mat.puff.color.setHex(R.npcCol[0]); M.mat.pants.color.setHex(R.npcCol[1]);}
+function npcColor(R){const M=R.mix; if(!M)return; M.mat.jacket.color.setHex(R.npcCol[0]); if(M.mat.jacketD)M.mat.jacketD.color.setHex(R.npcCol[0]); /* v81: the draped jacket uses jacketD (others all wore your colour) */ M.mat.puff.color.setHex(R.npcCol[0]); M.mat.pants.color.setHex(R.npcCol[1]);}
 function npcPool(){NPC.pool=[]; for(let i=0;i<NPCF.near;i++){const R=buildRider(); R.root.visible=false; R.root.traverse(o=>{if(o.isMesh)o.castShadow=true;}); scene.add(R.root); R.npcCol=[0,0]; if(MIX)attachMix(R); NPC.pool.push(R);}}
 const _nq=new THREE.Quaternion(),_nq2=new THREE.Quaternion(),_nn=new THREE.Vector3(),_ny=new THREE.Vector3(0,1,0);
 function npcNear(dt){ if(!NPC.pool)return; const cx=S.pos.x, cz=S.pos.z; const cand=NPC.list.filter(n=>n.m.visible).map(n=>[n,Math.hypot(n.m.position.x-cx,n.m.position.z-cz)]).filter(a=>a[1]<NPCF.nearDist).sort((a,b)=>a[1]-b[1]).slice(0,NPC.pool.length);
