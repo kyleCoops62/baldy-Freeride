@@ -17,10 +17,10 @@ function rpSample(back,out){const n=REPLAY.count||0; const f=Math.min(n-1.001,Ma
   out.seat=RPF>23?A[23]:0; if(out.seat){const C=Bf[23]===A[23]||(A[23]>0&&Bf[23]>0)?a:0; out.seatX=A[31]; (out.cpos||(out.cpos=new THREE.Vector3())).set(A[24]+(Bf[24]-A[24])*C,A[25]+(Bf[25]-A[25])*C,A[26]+(Bf[26]-A[26])*C);
     _rpq.set(A[27],A[28],A[29],A[30]); _rpq1.set(Bf[27],Bf[28],Bf[29],Bf[30]); (out.cq||(out.cq=new THREE.Quaternion())).copy(_rpq).slerp(_rpq1,C);} if(typeof airPlay==='function')out.trk=airPlay(A,Bf,a,out.trk||{}); return out;}
 // the chair or gondola cabin you rode, drawn at its recorded place (the live one has moved on since)
-const RPG={chair:null,cab:null};
-function rpGhost(s){ const want=s&&s.seat?(s.seat<0?'cab':'chair'):null;
-  if(want&&!RPG[want]){const g=new THREE.Group(), parts=want==='cab'?[_cabs]:(_chairModel?_chairModel.A.hi:[_chairs]); for(const m of parts){const o=new THREE.Mesh(m.geometry,m.material); o.castShadow=true; g.add(o);} scene.add(g); RPG[want]=g;}
-  for(const k of ['chair','cab'])if(RPG[k])RPG[k].visible=k===want;
+const RPG={chair:null,chair6:null,cab:null};
+function rpGhost(s){ const want=s&&s.seat?(s.seat<0?'cab':s.seatX>=10?'chair6':'chair'):null; /* seatX >= 10: you rode a six-pack (59 liftMySeat) */
+  if(want&&!RPG[want]){const g=new THREE.Group(), CM=_chairModel&&(_chairModel[want==='chair6'?6:4]||_chairModel[4]), parts=want==='cab'?[_cabs]:(CM?CM.A.hi:[_chairs]); for(const m of parts){const o=new THREE.Mesh(m.geometry,m.material); o.castShadow=true; g.add(o);} scene.add(g); RPG[want]=g;}
+  for(const k of ['chair','chair6','cab'])if(RPG[k])RPG[k].visible=k===want;
   if(want){RPG[want].position.copy(s.cpos); RPG[want].quaternion.copy(s.cq);}}
 const _rps={pos:new THREE.Vector3(),q:new THREE.Quaternion()}, _rps2={pos:new THREE.Vector3(),q:new THREE.Quaternion()};
 function rpOpen(){if(!running||(REPLAY.count||0)<REPLAY.hz)return flash('Nothing to replay yet','Ride for a few seconds first',1500); RP.on=true; RP.len=(REPLAY.count-1)/REPLAY.hz; RP.t=Math.min(RP.len,FEEL.rpBack); RP.paused=false; RP.side=null; RP.init=false;

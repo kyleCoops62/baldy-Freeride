@@ -1,6 +1,6 @@
 // Rideable lifts: number checks that run in plain Node (no browser). node tests/lift_ride.mjs
 // Loads the real src/js/24_lifts.js + 59_lift_ride.js (and a few helpers) into a sandbox with a synthetic slope and two lifts
-// (one drawn top-first, to check the reversal), runs the chair loop for simulated minutes and checks: no chair ever jumps,
+// (one drawn top-first, to check the reversal; it is a six-pack, Seattle Ridge), runs the chair loop for simulated minutes and checks: no chair ever jumps,
 // every chair goes round the whole loop, the seat sits at loading height at both spots, riders get off at the top, you can
 // line up, board, ride and get off (and skip with T), you ski off away from the line, and NPC skiers queue, board and get off.
 import fs from 'fs'; import vm from 'vm'; import path from 'path'; import {fileURLToPath} from 'url';
@@ -9,12 +9,12 @@ const THREE=await import(path.join(root,'npm/package/build/three.module.js'));
 const src=f=>fs.readFileSync(path.join(root,'src/js',f),'utf8');
 function fn(file,name){const s=src(file), i=s.indexOf('function '+name+'('); if(i<0)throw new Error(name); let d=0,j=s.indexOf('{',i);
   for(;j<s.length;j++){if(s[j]==='{')d++; else if(s[j]==='}'&&--d===0)break;} return s.slice(i,j+1);}
-const helpers=[fn('22_trees.js','rng'),fn('30_rider_model.js','roundBox'),fn('58_npc.js','npcAt'),fn('30_rider_model.js','ik'),'const _ik1=new THREE.Vector3(),_ik2=new THREE.Vector3();',src('31_rider_pose.js')].join('\n');
+const helpers=["const LIFT_SIX=new Set(['Lookout Express','Seattle Ridge']);",fn('12_terrain_data.js','liftGapOf'),fn('12_terrain_data.js','liftSeatsOf'),fn('22_trees.js','rng'),fn('30_rider_model.js','roundBox'),fn('58_npc.js','npcAt'),fn('30_rider_model.js','ik'),'const _ik1=new THREE.Vector3(),_ik2=new THREE.Vector3();',src('31_rider_pose.js')].join('\n');
 const stubs=`globalThis.window=globalThis;
 const Hraw=(x,z)=>2000+0.32*z+3*Math.sin(x/40)*Math.cos(z/55), Hb=Hraw, RES=()=>0, H=(x,z)=>{const h=Hraw(x,z), w=padAt(x,z); return padCap(w?padTrim(h+(PAD.h-h)*w,h):h);}, fineSnow=()=>0, groundY=(x,z)=>H(x,z)-0.1, lonlat=(lat,lon)=>[lon,lat];
 const normalAt=(x,z,o)=>o.set(0,1,0), Y=new THREE.Vector3(0,1,0), scene={add(){}}, camera=Object.assign(new THREE.PerspectiveCamera(60,16/9,0.1,20000),{}), Q={shadowR:90}; camera.position.set(0,2000,-60); // v30: a real camera (updateLifts culls chairs against its view)
 const LIFTS=[{n:'Test',c:'chair_lift',p:[[0,0],[0,150],[0,300],[0,450],[0,600],[0,750],[0,900]]},
-             {n:'Back',c:'chair_lift',p:[[300,700],[300,500],[300,300],[300,100]]}]; // drawn top first
+             {n:'Seattle Ridge',c:'chair_lift',p:[[300,700],[300,500],[300,300],[300,100]]}]; // drawn top first
 const sysStore=(k,d)=>Object.assign({},d,{save(){}}), system=(id,o)=>{SYSC[id]=o;}, KEYACTS=[], kmTable=()=>{}, kmName=c=>c, KMAP={};
 const addEventListener=()=>{}, document={createElement:()=>({style:{},hidden:true}),body:{appendChild(){}}}, BUS={on(){},emit(){}}, flash=()=>{};
 const SYSC={}, input={crouch:false}, head=new THREE.Object3D(), goggles=new THREE.Object3D();
@@ -34,7 +34,7 @@ const chairs=riders.filter(r=>!r.gond), pos=chairs.map(()=>new THREE.Vector3()),
 const m4=new THREE.Matrix4(), q=new THREE.Quaternion(), sc=new THREE.Vector3(), seen=chairs.map(()=>({up:0,down:0,arcs:0}));
 _chairs.setMatrixAt=(i,m)=>{m.decompose(pos[i],q,sc);}; Q.shadowR=1e7; // chairs are indexed by rider here, so keep every chair drawn (culling has its own checks below)
 const dt=1/60, LS=LIFTF.loadS; let maxJump=0, maxRatio=0, maxKink=0; const lastD=chairs.map(()=>null);
-const back=liftW.find(L=>L.n==='Back'); ok('lift drawn top-first is reversed so the up side climbs', back.p[0][1]<back.p[back.p.length-1][1], 'bottom z '+back.p[0][1]);
+const back=liftW.find(L=>L.n==='Seattle Ridge'); ok('lift drawn top-first is reversed so the up side climbs', back.p[0][1]<back.p[back.p.length-1][1], 'bottom z '+back.p[0][1]);
 for(const L of liftW){ const up=L.sides.find(s=>s.up); ok(L.n+': up side climbs', up.pts[up.pts.length-1].y>up.pts[0].y+50, 'rise '+(up.pts[up.pts.length-1].y-up.pts[0].y).toFixed(0)+' m');
   for(const sd of L.sides)for(const [k,s] of [['bottom',LS],['top',sd.len-LS]]){ liftSideAt(sd,s,_lv); const r={sd,s}; const seat=_lv.y-chairDip(r)-2.5-H(_lv.x,_lv.z)-0.02;
     ok(L.n+' '+(sd.up?'up':'down')+' side '+k+' spot: seat height', Math.abs(seat-LIFTF.seatH)<0.01, seat.toFixed(3)+' m (want '+LIFTF.seatH+')');}}
@@ -57,13 +57,13 @@ let seatsAtTop=0; const _unl=liftUnload; liftUnload=function(r){ if(!r.player)se
 const n0=chairs.length; let unloads=0, riderOnDown=0, maxSeats=0, drawnMismatch=0;
 for(let f=0;f<60*900;f++){ const before=chairs.map(r=>[r.sd.up,r.arc!=null]); updateLifts(dt);
   chairs.forEach((r,i)=>{ if(last[i]){const dd=new THREE.Vector3().subVectors(pos[i],last[i]), d=Math.hypot(dd.x,dd.z), v=Math.abs(r.speed)*LIFTF.speed*dt; maxJump=Math.max(maxJump,dd.length()); maxRatio=Math.max(maxRatio,d/v); if(lastD[i])maxKink=Math.max(maxKink,dd.distanceTo(lastD[i])); lastD[i]=dd;} (last[i]||(last[i]=new THREE.Vector3())).copy(pos[i]);
-    if(r.arc!=null&&!before[i][1])seen[i].arcs++; if(r.sd.up)seen[i].up=1; else seen[i].down=1; if(!r.sd.up&&r.arc==null&&r.rider)riderOnDown++; maxSeats=Math.max(maxSeats,r.rider); if(r.rider!==r.seats.length||new Set(r.seats.map(q=>q.x)).size!==r.seats.length)drawnMismatch++;});}
+    if(r.arc!=null&&!before[i][1])seen[i].arcs++; if(r.sd.up)seen[i].up=1; else seen[i].down=1; if(!r.sd.up&&r.arc==null&&r.rider)riderOnDown++; maxSeats=Math.max(maxSeats,r.rider); if(r.rider>r.ns)drawnMismatch++; if(r.rider!==r.seats.length||new Set(r.seats.map(q=>q.x)).size!==r.seats.length)drawnMismatch++;});}
 ok('no chair goes faster than the rope (sideways move per frame vs rope speed x dt)', maxRatio<1.02, 'ratio '+maxRatio.toFixed(3)+', largest 3D move '+maxJump.toFixed(3)+' m/frame');
 ok('no chair jumps (frame-to-frame change in its move under 2 cm; the rope bending over a tower is about 1 cm)', maxKink<0.02, 'max '+(maxKink*1000).toFixed(1)+' mm');
 ok('chair count kept', riders.filter(r=>!r.gond).length===n0, n0+' chairs');
 ok('every chair rode both sides and both bullwheels', seen.every(s=>s.up&&s.down&&s.arcs>=2), seen.filter(s=>s.up&&s.down&&s.arcs>=2).length+'/'+n0);
 ok('nobody rides a chair back down', riderOnDown===0, riderOnDown+' rider-frames on the down side');
-ok('chairs carry groups of 1 to 4, one rider per seat, never two on a seat', maxSeats>=3&&maxSeats<=4&&drawnMismatch===0, 'biggest group '+maxSeats+', '+drawnMismatch+' bad frames');
+ok('chairs carry groups of 1 to 4 (six on the six-pack), one rider per seat, never two on a seat', maxSeats>=3&&maxSeats<=6&&drawnMismatch===0, 'biggest group '+maxSeats+', '+drawnMismatch+' bad frames');
 ok('everyone on a chair at the top gets off as a skier (riders shown = skiers off)', seatsAtTop>20&&LIFT_STATS.off===seatsAtTop&&LIFT_STATS.stay===0, seatsAtTop+' riders reached the top, '+LIFT_STATS.off+' got off, '+LIFT_STATS.stay+' stayed on');
 { // no free skiers at all: riders stay seated, ride down and are gone by the time the chair comes back up; nobody gets stuck on a chair
   for(const m of pool)m.m.visible=true; LIFT_STATS.off=LIFT_STATS.stay=0; let down=0, upLoaded=0;
@@ -169,6 +169,12 @@ liftUnseat(); ok('getting off puts skis and bindings back', rider.skis[1].positi
   ok('a building on a lift terminal is dropped (it is the station house the game draws)', onTerm===null, '');
   ok('a hut clipping a terminal slides clear by under 0.5 m and then clears it', !!clip&&stationClear(clip)===clip&&Math.max(...clip.map(q=>q[0]))<=-5.25&&clip[0][0]>-9.5, clip?'edge at x '+Math.max(...clip.map(q=>q[0])).toFixed(2):'dropped');
   ok('a building away from the station stays where OSM has it', farOut===far, '');}
+{const six=riders.filter(r=>r.sd.L===back), sx=new Set(LSEAT[6]), quad=riders.filter(r=>r.sd.L!==back&&!r.gond);
+  ok('six-pack: its chairs carry six seats on a 3.0 m rope gauge, the quad keeps four on 2.4 m', six.length&&six.every(r=>r.ns===6&&r.sd.gap===3)&&quad.every(r=>r.ns===4&&r.sd.gap===2.4), six.length+' six-seat chairs');
+  let mx=0, bad=0; for(let i=0;i<4000;i++){const r={ns:6,seats:[]}; liftFillSeats(r,Math.random); mx=Math.max(mx,r.seats.length); for(const st of r.seats)if(!sx.has(st.x))bad++;}
+  ok('six-pack: chairs fill with groups of up to six, every rider on one of its six seats', mx===6&&!bad, 'largest group '+mx+', '+bad+' off a seat');
+  const keep=LIFTF.seat; LIFTF.seat=5; const a=liftMySeat({ns:6}), b=liftMySeat({ns:4}); LIFTF.seat=keep;
+  ok('your seat: seat 5 is the right-hand seat on a six-pack and clamps to seat 3 on a quad', a===15&&b===3, a+' / '+b);}
 console.log(out.join('\\n')); console.log(fails?fails+' FAILED':'all passed'); if(fails)process.exitCode=1;
 `;
 const hSrc=src('13_height.js'), pads=hSrc.slice(hSrc.indexOf('const PAD='));

@@ -52,7 +52,7 @@ function liftKeep(p,LS){ if(p.length<3)return p; const d=(a,b)=>Math.hypot(a[0]-
   const q=p.filter((v,i)=>i===0||i===p.length-1||(d(v,A)>=gap&&d(v,B)>=gap)); return q;}
 function padBuild(){ PAD.list.length=0; PAD.grid.clear(); if(!PAD.on||typeof LIFTS==='undefined')return; const LS=LIFTF.loadS, C=LS+3, front=LS+PAD.over, raw=(x,z)=>Hb(x,z)+RES(x,z);
   for(const L of LIFTS){ if(L.c==='carpet'||L.p.length<2)continue; const gond=L.c==='gondola', p=liftKeep(L.p.map(([lon,lat])=>lonlat(lat,lon)),LS), two=p.length===2;
-    const hang=gond?4.87:LIFTF.seatH+2.52, cab=gond?16.05:10.55, gap=gond?2.8:2.4, c0=gond?0.15:0.04;
+    const hang=gond?4.87:LIFTF.seatH+2.52, cab=gond?16.05:10.55, gap=liftGapOf(L.n,gond), c0=gond?0.15:0.04;
     for(const [E,N] of [[p[0],p[1]],[p[p.length-1],p[p.length-2]]]){ const dx=N[0]-E[0], dz=N[1]-E[1], l=Math.hypot(dx,dz)||1, fx=dx/l, fz=dz/l;
       let sh=0,n=0; for(let u=-PAD.back+1;u<=Math.min(front,l/2);u+=2){sh+=raw(E[0]+fx*u,E[1]+fz*u); n++;}
       PAD.list.push({x:E[0],z:E[1],fx,fz,h:sh/Math.max(1,n),front:Math.min(front,l/2),gap,c0,LS,l,N,two,hang,cab});}}

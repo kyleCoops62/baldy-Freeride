@@ -14,7 +14,7 @@ export default async G=>{const E=globalThis.__EV; let ok=true; const check=(c,ms
   // v45: every chair's hanger (Blender chair, +x side; the mirrored copy B has it on -x) is on the side away from the tower: it
   // leaves the grip outboard so it clears the sheave wheels
   const CM=E('_chairModel'); if(CM){ await new Promise(r=>setTimeout(r,0)); E('updateLifts')(0.016); const M=new G.THREE.Matrix4(), g=new G.THREE.Vector3(), h=new G.THREE.Vector3(); let n=0, bad=0;
-    for(const [k,sx] of [['A',1],['B',-1]])for(const S of [CM[k].hi,CM[k].lo]){const m=S[0]; for(let i=0;i<m.count;i++){m.getMatrixAt(i,M); g.set(0,0,0).applyMatrix4(M); h.set(0.5*sx,-0.3,0).applyMatrix4(M);
+    for(const ns of [4,6])if(CM[ns])for(const [k,sx] of [['A',1],['B',-1]])for(const S of [CM[ns][k].hi,CM[ns][k].lo]){const m=S[0]; for(let i=0;i<m.count;i++){m.getMatrixAt(i,M); g.set(0,0,0).applyMatrix4(M); h.set(0.5*sx,-0.3,0).applyMatrix4(M);
       let best=Infinity, T=null; for(const t of tw){const d=(t[0]-g.x)**2+(t[2]-g.z)**2; if(d<best){best=d; T=t;}} if(!T||best>36)continue; n++;
       if(Math.hypot(h.x-T[0],h.z-T[2])<Math.hypot(g.x-T[0],g.z-T[2]))bad++;}}
     check(n>0&&bad===0,'chair hangers are on the outboard side at every tower: '+n+' chairs near a tower, '+bad+' on the inside');}
