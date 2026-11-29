@@ -10,3 +10,4 @@ tests/node/game.gen.mjs
 tools/blender/out/
 tools/lint/node_modules/
 tools/models/node_modules/
+exports/
