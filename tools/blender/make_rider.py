@@ -1560,9 +1560,9 @@ def make_hood_up():
     print('hood up tris', bf.tris(ho)); return ho
 
 
-GLV_CUFF, GLV_WRIST = 0.575, 0.722      # v91 gauntlet: open cuff end and wrist (T-pose x)
+GLV_CUFF, GLV_WRIST = 0.600, 0.722      # v91 gauntlet: open cuff end and wrist (T-pose x)
 GLV_RINGS = [(0.778, 0.026, 0.046), (0.765, 0.040, 0.056), (0.750, 0.062, 0.067), (0.735, 0.068, 0.070), (0.70, 0.070, 0.072),
-             (0.65, 0.072, 0.074), (0.615, 0.075, 0.077), (0.592, 0.073, 0.075), (GLV_CUFF, 0.066, 0.068)]   # cinched shut on the sleeve at the cuff   # (x, half height, half width) round the forearm axis
+             (0.665, 0.072, 0.074), (0.635, 0.075, 0.077), (0.615, 0.073, 0.075), (GLV_CUFF, 0.066, 0.068)]   # cinched shut on the sleeve at the cuff   # (x, half height, half width) round the forearm axis
 
 
 def tuck_sleeves(jk, gap=0.012):
