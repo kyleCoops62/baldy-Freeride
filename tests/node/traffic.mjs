@@ -54,5 +54,27 @@ export default function traffic(){
   TRAF.cand=[0];
   TRAF.cars.push({si:0,init:false});
   assert.equal(trafSpawn(car),true,'inactive cars cannot reserve a road');
+  const {trafParkingSpot,trafParkedUpdate,TT,camera,THREE}=globalThis.__EV('({trafParkingSpot,trafParkedUpdate,TT,camera,THREE})');
+  const drive={pts:[[0,0],[0,8]],w:3.6,b:{id:2}};
+  assert.equal(trafParkingSpot(drive),null,'leave the street and garage door clear');
+  drive.pts[1][1]=12;
+  const spot=trafParkingSpot(drive);
+  assert.equal(spot.z,4);
+  assert.equal(spot.yaw,0);
+  camera.position.set(0,spot.y,0);
+  const tile={near:[{visible:true}]};
+  tile.near.parking=[spot,{...spot,id:3,z:10}];
+  TT.tiles.set('test-driveways',tile);
+  TRAF.models=[{lo:new THREE.Group()}];
+  TRAFF.parked=1;
+  trafParkedUpdate();
+  const parked=TRAF.parked[0];
+  assert.equal(parked.spot,spot,'select nearest driveway');
+  trafParkedUpdate();
+  assert.equal(TRAF.parked.length,1,'reuse the vehicle');
+  tile.near=null;
+  trafParkedUpdate();
+  assert.equal(parked.o.visible,false,'hide vehicles on unloaded tiles');
+  console.log('PASS driveway clearance, nearest parking, model reuse and tile unloading');
   console.log('PASS traffic direction, lead distance, cancellation, bends and inactive cars');
 }
