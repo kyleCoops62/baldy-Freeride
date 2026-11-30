@@ -127,7 +127,7 @@ lifts (OpenStreetMap aerialway lines via Overture Maps)
 - state/config: STEEL, LIFTR, TERMH, LIFT_CLEAR, LIFT_BAR, TERM, LIFT_SWING
 - functions: nearLiftBox, mergeColored, towerGeo, terminalGeo, chairGeo, cabinGeo, lowSki, seatedGeo, seatedGeoLo, liftSpanLow, liftTowersClear, liftRopeY, buildLifts, gltfMod, gltfParts, instParts, liftBarEase, liftBarM, termModels, liftSeen, liftTowersCull, updateTerms, liftModels, liftSwing, liftArcPose, liftDet, liftHx, updateLifts
 
-## 25_towns.js (671 lines)
+## 25_towns.js (672 lines)
 TOWNS: Ketchum, Sun Valley Village, Hailey, Bellevue (OpenStreetMap streets + buildings, streamed with distance LOD)
 - state/config: TOWNS, MAINROADS, TT, WIN_HS, KIT, KIT_USE, RD, TOWN_DEF, TOWN, WALLMAT, WL, RES_T, COM_T, TCORE, LANDMARK, STN, TDC, BERM
 - functions: roadNear, townStarts, townCar, ttKey, ttDrop, ttN, ttC, winRects, townKitLoad, townKitPool, townKitPut, townKitUpdate, townsInit, rdBuild, rdAt, saveTown, townRebuild, townRebuildNow, townPlanIdle, townLive, townCore, wallLook, wallArray, wallArrayLoad, townMats, ttFlip, stationFrames, stationClear, bGround, ttHull, bOBB, roofPlan, detailPlan, townDetail, ttRun, townGeo, ttRoadMask, ttMask, ttOnRoad, roadGeo, riverGeo, ttCommit, ttBuild, ttStep, ttFree, updateTowns, roadMask, nearBuilding, worldForce
@@ -346,11 +346,11 @@ life on the hill (v38, audit item 10): ravens soaring over the ridges, little bi
 - saved settings: baldy.wild
 - functions: wildGeoFrom, birdBodyGeo, birdWingGeo, deerBodyGeo, deerHeadGeo, walkTopGeo, walkHeadGeo, walkLegGeo, wildMeshes, wildRavenNest, wildRavens, wildRavenStep, wildFlush, wildSongStep, wildFlushCheck, wildRunDist, wildHerdSpot, wildHerd, wildHerds, wildDeerStep, wildTownSegs, wildWalkers, wildWalkStep, wildDraw, wildCaw, wildFlutter, wildSound, wildUpdate
 
-## 58c_traffic.js (151 lines)
+## 58c_traffic.js (185 lines)
 TOWN TRAFFIC (valley life, v88): cars driving the real town roads (RD.segs from 25_towns), on the right, turning at junctions
 - state/config: TRAF_DEF, TRAFF, TRAF, TRAF_COLS
 - saved settings: baldy.traffic
-- functions: trafGraph, trafDirOf, trafNext, trafLoad, trafIndicators, trafUpcomingAngle, trafSignal, trafBuild, trafBeam, trafSpawn, trafCands, trafStopDistance, trafStep, trafUpdate
+- functions: trafGraph, trafDirOf, trafNext, trafLoad, trafIndicators, trafUpcomingAngle, trafSignal, trafBuild, trafBeam, trafSpawn, trafCands, trafStopDistance, trafStep, trafParkingSpot, trafParkedUpdate, trafUpdate
 
 ## 58d_avalanche.js (81 lines)
 AVALANCHES (valley life, v90): rare, visual-only slides on steep open backcountry slopes you can see
