@@ -12,7 +12,8 @@ LODGES = [('make_river_run_lodge.py', 'RiverRunLodge', 'river_run_lodge'),
           ('make_roundhouse.py', 'Roundhouse', 'roundhouse'),
           ('make_tamarack_lodge.py', 'TamarackLodge', 'tamarack_lodge'),
           ('make_kentwood_lodge.py', 'KentwoodLodge', 'kentwood_lodge'),
-          ('make_mountain_valley_lodge.py', 'MountainValleyLodge', 'mountain_valley_lodge')]
+          ('make_mountain_valley_lodge.py', 'MountainValleyLodge', 'mountain_valley_lodge'),
+          ('make_sun_valley_lodge.py', 'SunValleyLodge', 'sun_valley_lodge')]
 
 
 def glb_to_json(glb_path, out_path):

@@ -1,5 +1,5 @@
 // REAL LODGES (11-29, Kyle's 1:1 pipeline): River Run Lodge, Seattle Ridge Lodge, the Roundhouse, Tamarack and Kentwood Lodges (Ketchum) and
-// Mountain Valley Lodge (Hailey) as Blender models measured on the
+// Mountain Valley Lodge (Hailey), the Sun Valley Lodge as Blender models measured on the
 // 2025 NAIP aerial (tools/blender/make_*.py, tools/blender/lodge_kit.py). Each sits at its real origin (lon/lat), seated on the terrain;
 // the OpenStreetMap stand-in under it is dropped (townsInit). fp = wall outline in metres from the origin (x east, z south), written by
 // tools/blender/lodges_to_game.py: trees keep out of it and the rider stops at the walls (nearBuilding). Models load in 50j_real_lodges.
@@ -15,10 +15,16 @@ const REAL_LODGES=[
   {n:'Kentwood Lodge',f:'kentwood_lodge',lon:-114.361911,lat:43.679513,
    fp:[[-34.83,1.8],[-26.81,9.55],[-14.64,-3.05],[4.37,15.31],[-7.41,27.5],[-0.2,34.46],[26.58,6.73],[0.37,-18.59],[8.61,-27.12],[0.59,-34.87]]},
   {n:'Mountain Valley Lodge',f:'mountain_valley_lodge',lon:-114.320383,lat:43.528025,
-   fp:[[-23.24,0.38],[-8.07,28.54],[14.13,16.59],[16.65,21.26],[30.79,13.65],[5.56,-33.22],[-8.58,-25.6],[-1.03,-11.58]]}];
+   fp:[[-23.24,0.38],[-8.07,28.54],[14.13,16.59],[16.65,21.26],[30.79,13.65],[5.56,-33.22],[-8.58,-25.6],[-1.03,-11.58]]},
+  {n:'Sun Valley Lodge',f:'sun_valley_lodge',lon:-114.354420,lat:43.694849,osm:'Sun Valley Resort',
+   fp:[[-61.21,-7.98],[-29.69,6.97],[-46.43,33.71],[-32.8,39.21],[-12.85,11.98],[36.57,11.98],[64.44,31.22],[72.98,21.81],[49.81,-0.93],[63.47,-26.94],[50.58,-33.25],[36.19,-4.83],[15.93,-4.83],[15.93,-25.79],[-3.61,-25.79],[-3.61,-4.83],[-10.22,-4.83],[-50.27,-26.95],[-50.27,-32.13],[-57.48,-39.34],[-68.0,-37.99],[-73.23,-24.23],[-68.06,-12.65],[-58.73,-12.65]]}];
 for(const L of REAL_LODGES){ const [x,z]=lonlat(L.lat,L.lon); L.x=x; L.z=z; L.p=L.fp.map(q=>[x+q[0],z+q[1]]);
   L.box=[Math.min(...L.p.map(q=>q[0])),Math.min(...L.p.map(q=>q[1])),Math.max(...L.p.map(q=>q[0])),Math.max(...L.p.map(q=>q[1]))];
   L.rec=[x,0,z,1,'building']; L.r=Math.max(...L.fp.map(q=>Math.hypot(q[0],q[1])));}
+// OSM stand-in to drop under a real lodge: centroid inside its walls, or (L.osm) the named OSM building within L.r of its origin, for an
+// OSM outline offset from the 2025 aerial so its centroid lands just outside (Sun Valley Lodge: 0.4 m inside)
+function realLodgeDrop(x,z,n){ if(realLodgeAt(x,z))return true; if(!n)return false;
+  for(const L of REAL_LODGES)if(L.osm===n&&(x-L.x)**2+(z-L.z)**2<L.r*L.r)return true; return false;}
 // inside a real lodge's walls (pad m outward: 0 = the walls themselves)? returns that lodge's collision record
 function realLodgeAt(x,z,pad=0){ if(typeof TESTMAP!=='undefined'&&TESTMAP)return null;
   for(const L of REAL_LODGES){ if(x<L.box[0]-pad||x>L.box[2]+pad||z<L.box[1]-pad||z>L.box[3]+pad)continue; const p=L.p; let c=false;
