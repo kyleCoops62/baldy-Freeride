@@ -80,6 +80,28 @@ function trafSpawn(c){ const C=TRAF.cand; if(!C.length)return false; const cam=c
   return false;}
 function trafCands(){ const cam=camera.position, G=RD.segs, r=TRAFF.near, out=[]; for(let i=0;i<G.length;i++){if(!TRAF.ok[i])continue; const g=G[i]; if(Math.abs(g.ax-cam.x)<r&&Math.abs(g.az-cam.z)<r&&Math.hypot(g.ax-cam.x,g.az-cam.z)<r)out.push(i);} TRAF.cand=out;}
 const _trQ=new THREE.Quaternion(), _trE=new THREE.Euler();
+// Follow the same cached route as the indicators to find the first intersection in yielding range.
+function trafStopDistance(c,distance){
+  let segment=c, index=0;
+  while(distance<=TRAFF.yield){
+    const road=RD.segs[segment.si], x=segment.dir>0?road.bx:road.ax, z=segment.dir>0?road.bz:road.az;
+    const key=_trK(x,z);
+    if((TRAF.nodes.get(key)||[]).length>2){
+      const owner=TRAF.occ.get(key)?.c;
+      if(owner&&owner!==c&&owner.init&&Math.hypot(owner.x-x,owner.z-z)<TRAFF.yield+2)return Math.max(0,distance-5);
+      if(owner!==c)TRAF.occ.set(key,{c});
+      break;
+    }
+    if(index>=64)break;
+    if(index===0)segment=c.nx;
+    else segment=c.route[index-1]||(c.route[index-1]=trafNext(segment));
+    if(!segment||segment.cs===-1)break;
+    const next=RD.segs[segment.si];
+    distance+=Math.hypot(next.bx-next.ax,next.bz-next.az);
+    index++;
+  }
+  return Infinity;
+}
 function trafStep(c,dt,others){ const G=RD.segs; let g=G[c.si]; if(!g)return false; let L=Math.hypot(g.bx-g.ax,g.bz-g.az)||1;
   // target speed: cruise, slow into a sharp turn, keep the gap to whoever is ahead, stop for you
   const left=(c.dir>0?1-c.t:c.t)*L, turn=c.nx?c.nx.cs:1; let vT=TRAFF.speed*c.vMul;
@@ -87,13 +109,12 @@ function trafStep(c,dt,others){ const G=RD.segs; let g=G[c.si]; if(!g)return fal
   const fx=Math.sin(c.yaw), fz=Math.cos(c.yaw);
   const block=(x,z,gap)=>{const dx=x-c.x, dz=z-c.z, ah=dx*fx+dz*fz, lat=Math.abs(dx*fz-dz*fx); if(ah>0&&ah<gap*3&&lat<2.4)vT=Math.min(vT,Math.max(0,(ah-gap)*0.9));};
   for(const o of others)if(o!==c&&o.init){const hd=Math.sin(o.yaw)*fx+Math.cos(o.yaw)*fz; if(hd>0.2)block(o.x,o.z,TRAFF.gap);}
-  // right of way: one car at a time through a junction (3+ roads meet); whoever got there first goes, the rest wait at the line
-  {const ex=c.dir>0?g.bx:g.ax, ez=c.dir>0?g.bz:g.az, k=_trK(ex,ez), deg=(TRAF.nodes.get(k)||[]).length;
-    if(deg>2&&left<TRAFF.yield){const o=TRAF.occ.get(k), live=o&&o.c!==c&&o.c.init&&Math.hypot(o.c.x-ex,o.c.z-ez)<TRAFF.yield+2;
-      if(live)vT=Math.min(vT,Math.max(0,(left-5)*0.9)); else TRAF.occ.set(k,{c});}}
+  const stopDistance=trafStopDistance(c,left);
+  vT=Math.min(vT,stopDistance*0.9);
   if(!(typeof CAR!=='undefined'&&CAR.in))block(S.pos.x,S.pos.z,5); if(typeof CAR!=='undefined'&&CAR.obj)block(CAR.x,CAR.z,TRAFF.gap);
   c.v+=(vT-c.v)*Math.min(1,dt*(vT<c.v?2.5:0.8));
   trafSignal(c,dt,left);
+  if(dt>0)c.v=Math.min(c.v,stopDistance/dt);
   c.t+=c.dir*c.v*dt/L;
   if(c.t>1||c.t<0){const over=(c.t>1?c.t-1:-c.t)*L, n=c.nx||trafNext(c); if(c.signalSide&&Math.sign(n.angle)===c.signalSide)c.signalExit=true; c.si=n.si; c.dir=n.dir; g=G[c.si]; L=Math.hypot(g.bx-g.ax,g.bz-g.az)||1; c.t=c.dir>0?Math.min(1,over/L):Math.max(0,1-over/L); c.nx=c.route.shift()||trafNext(c);}
   const dx=g.bx-g.ax, dz=g.bz-g.az, ux=c.dir*dx/L, uz=c.dir*dz/L, off=TRAFF.lane*g.hw; /* drive on the right */
