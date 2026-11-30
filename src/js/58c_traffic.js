@@ -149,7 +149,23 @@ function trafParkedUpdate(){
     const model=TRAF.models[spot.id%TRAF.models.length];
     let car=TRAF.parked.find(c=>c.model===model&&!used.has(c));
     if(!car){
-      const o=model.lo.clone(true); o.traverse(n=>{if(n.isMesh){n.castShadow=true; n.receiveShadow=true;}});
+      if(!model.parked){
+        model.parked=model.lo.clone(true);
+        const lamps=new Map();
+        model.parked.traverse(part=>{
+          if(!part.isMesh)return;
+          part.castShadow=true; part.receiveShadow=true;
+          const source=part.material;
+          if(!/Headlight|Taillight/.test(source.name))return;
+          if(!lamps.has(source)){
+            const unlit=source.clone();
+            unlit.emissiveIntensity=0;
+            lamps.set(source,unlit);
+          }
+          part.material=lamps.get(source);
+        });
+      }
+      const o=model.parked.clone(true);
       scene.add(o); car={model,o}; TRAF.parked.push(car);
     }
     car.tile=tile; car.spot=spot; used.add(car);

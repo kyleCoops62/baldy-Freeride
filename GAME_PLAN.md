@@ -298,7 +298,7 @@ v12: no edge catch, easier flips (flipUp 5.4), cliff zones red fill on maps. M1 
 - no snow on the car roof / terminal hood beyond what's modeled; buildings (lodges) still not placed
 - outfit motion is a spring approximation, not real cloth (jacket tail improved v41: no flip-ups, no wind lift at speed; sleeves and pant legs still shader springs; deep squat skirt fixed v42b, sides still flare a little)
 - editor object colors at the snow line
-- (part fixed v27) roads drawn + plowed in towns; moving town traffic now signals at junctions. Drivers also check across segments for an occupied junction and hold five meters back. The player car still uses terrain physics. Parked cars now use long, plowed residential driveways, with a separate count in Town traffic settings
+- (part fixed v27) roads drawn + plowed in towns; moving town traffic now signals at junctions. Drivers also check across segments for an occupied junction and hold five meters back. The player car still uses terrain physics. Parked cars keep their lamps off after dusk and use long, plowed residential driveways, with a separate count in Town traffic settings
 - (boot prints fixed v24) knees a bit bent walking
 - (fixed 11-25, Mac) Ultra steady 60: carving 60/56.5, helmet cam 60/56.4, park jump 59.9/46 (AO 4x cheaper, teleport shader stall gone); re-verify once the Mac is on power
 - (fixed v26g) skis sank ~5 cm under the drawn snow; (checked v26j) linking turns on the snow has no snaps (tests/snap.js: twist peak/median 1.8, root 6 rad/s at the edge change); the snap was the body squaring up after an air landed off-rotation (15 rad/s), now eased (FEEL.landAlign 11, was 22)

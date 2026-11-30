@@ -65,10 +65,21 @@ export default function traffic(){
   const tile={near:[{visible:true}]};
   tile.near.parking=[spot,{...spot,id:3,z:10}];
   TT.tiles.set('test-driveways',tile);
-  TRAF.models=[{lo:new THREE.Group()}];
+  const movingModel=new THREE.Group();
+  for(const name of ['Headlight','Taillight','Paint']){
+    const material=new THREE.MeshStandardMaterial({name,emissiveIntensity:2});
+    movingModel.add(new THREE.Mesh(new THREE.BoxGeometry(),material));
+  }
+  TRAF.models=[{lo:movingModel}];
   TRAFF.parked=1;
   trafParkedUpdate();
   const parked=TRAF.parked[0];
+  for(const index of [0,1]){
+    const movingLamp=movingModel.children[index].material;
+    movingLamp.emissiveIntensity=6;
+    assert.equal(parked.o.children[index].material.emissiveIntensity,0,'parked lamps stay off at dusk');
+  }
+  assert.equal(parked.o.children[2].material,movingModel.children[2].material,'paint stays shared');
   assert.equal(parked.spot,spot,'select nearest driveway');
   trafParkedUpdate();
   assert.equal(TRAF.parked.length,1,'reuse the vehicle');
