@@ -57,7 +57,6 @@ const Y=new THREE.Vector3(0,1,0), Zv=new THREE.Vector3(0,0,1), Xv=new THREE.Vect
 const f=new THREE.Vector3(), s=new THREE.Vector3(), n=new THREE.Vector3(), tmp=new THREE.Vector3(), tmp2=new THREE.Vector3();
 const qa=new THREE.Quaternion(), qb=new THREE.Quaternion();
 
-function bodyTiltNow(){return (FEEL.bodyTilt??0.75)*(1-(FEEL.powTilt||0)*Math.min(1,(S.powder||0)/0.3)*(S.ground?1:0));} // v91: drawn body tilt per lean unit, less in deep powder
 function groundQuat(out,leanV){
   normalAt(S.pos.x,S.pos.z,n,rampFoot(S.pos.x,S.pos.z,FEEL.bodyFoot)); // body lies along the snow under the skis (was a 6 m average: flat on kicker ramps)
   out.setFromUnitVectors(Y,n);

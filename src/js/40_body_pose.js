@@ -63,6 +63,7 @@ function fluidBody(dt){
 // ski edge roll (shared by you, replays record it, and the NPC riders in 58_npc): B.er = edge spring that anticipates the lean (FEEL.edgeLead) on
 // its own quicker critically damped spring; B.skiRoll = how much further than the body each ski rolls about its own long axis (rad), so the skis
 // reach 0.75+0.25*skiAngul of the edge while the body tilts 0.75 of it. lean, leanV = edge input (lean units) and its rate, vl = body visual lean.
+function bodyTiltNow(){return (FEEL.bodyTilt??0.75)*(1-(FEEL.powTilt||0)*Math.min(1,(S.powder||0)/0.3)*(S.ground?1:0));} // v91: drawn body tilt per lean unit, less in deep powder
 function edgeRoll(B,on,lean,leanV,vl,snap,dt,bt=0.75){ /* bt = body tilt per lean unit (x MAXEDGE): the player's FEEL.bodyTilt, NPCs 0.75 */const EL=FEEL.edgeLead||0, SA=FEEL.skiAngul||0, kr=420-240*Math.min(1,FEEL.loose||0), kE=kr*(1+0.4*EL);
   const tgt=THREE.MathUtils.clamp(on?lean+leanV*(0.06+0.1*EL):0,-1.1,1.1); if(B.er===undefined||snap){B.er=tgt;B.erv=0;} /* leads by anticipating the lean, not by a stiffer (snappier) spring */
   const h=Math.min(dt,1/30); B.erv+=(kE*(tgt-B.er)-2*Math.sqrt(kE)*B.erv)*h; B.er+=B.erv*h;
