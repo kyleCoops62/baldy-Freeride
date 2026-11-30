@@ -1,0 +1,228 @@
+{
+ "_about": "Real-athlete targets for the freeride feel loop (tools/feel). Ranges = [min, max]. Units: s, m/s, m, deg, g; hip* = hips-above-feet along the slope normal / the rider's own standing height; hand* = metres from the chest (Spine2) along travel (Fwd) and the slope normal (Up, - = below the chest). Sources: frame reads of the athlete footage listed in docs/FEEL_LOOP.md (FWT Verbier winning runs 2024/2026, Markus Eder 'The Ultimate Run', Ted Ligety GS slow motion, slow-motion powder clips) at 8 fps (+-0.1 s), and published ski biomechanics for angles (GS/freeski carving: edge 50-70 deg, inclination 40-55 deg, angulation 10-25 deg, counter-rotation 10-35 deg). Feel beats realism (Kyle's top rule): a range may be widened on purpose; say so in _note. halfTurn depends on how wide the scripted rider swings its turns, so it is logged but not scored; turnIn (edge flip to 70% of the new turn's peak yaw rate) scores how fast a new arc bites.",
+ "carve": {
+  "_src": "black groomer 30 deg, big round freeride carves (Ligety slow-mo for angles, Eder 2:55 + FWT run-outs for rhythm)",
+  "edgeChange": [
+   0.2,
+   0.4
+  ],
+  "speed": [
+   14,
+   24
+  ],
+  "radius": [
+   15,
+   32
+  ],
+  "latG": [
+   1.2,
+   2.4
+  ],
+  "edge": [
+   48,
+   70
+  ],
+  "incl": [
+   38,
+   56
+  ],
+  "angulation": [
+   8,
+   26
+  ],
+  "counter": [
+   8,
+   35
+  ],
+  "hipApex": [
+   0.5,
+   0.78
+  ],
+  "hipCross": [
+   0.86,
+   0.98
+  ],
+  "handFwd": [
+   0.22,
+   0.45
+  ],
+  "handUp": [
+   -0.38,
+   -0.08
+  ],
+  "plantsPerTurn": [
+   0.7,
+   1.1
+  ],
+  "plantLead": [
+   -0.3,
+   0.05
+  ],
+  "turnIn": [
+   0.2,
+   0.5
+  ]
+ },
+ "blue": {
+  "_src": "blue groomer 20 deg, same as carve at lower speed",
+  "edgeChange": [
+   0.2,
+   0.4
+  ],
+  "speed": [
+   11,
+   20
+  ],
+  "radius": [
+   12,
+   30
+  ],
+  "latG": [
+   0.9,
+   2.2
+  ],
+  "edge": [
+   40,
+   66
+  ],
+  "incl": [
+   30,
+   52
+  ],
+  "angulation": [
+   8,
+   26
+  ],
+  "counter": [
+   8,
+   35
+  ],
+  "hipApex": [
+   0.52,
+   0.8
+  ],
+  "hipCross": [
+   0.86,
+   0.98
+  ],
+  "handFwd": [
+   0.22,
+   0.45
+  ],
+  "handUp": [
+   -0.38,
+   -0.08
+  ],
+  "plantsPerTurn": [
+   0.7,
+   1.1
+  ],
+  "plantLead": [
+   -0.3,
+   0.05
+  ],
+  "turnIn": [
+   0.2,
+   0.5
+  ]
+ },
+ "pow": {
+  "_src": "deep powder 26 deg: slow-mo pow clips (vQdSOb1MUDE 0:10-0:48), Eder 2:00-2:05, 4:45-4:50, FWT Goguen 0:14-0:20",
+  "edgeChange": [
+   0.2,
+   0.45
+  ],
+  "speed": [
+   9,
+   17
+  ],
+  "radius": [
+   8,
+   25
+  ],
+  "latG": [
+   0.5,
+   1.6
+  ],
+  "edge": [
+   18,
+   45
+  ],
+  "incl": [
+   18,
+   40
+  ],
+  "angulation": [
+   0,
+   18
+  ],
+  "counter": [
+   10,
+   40
+  ],
+  "hipApex": [
+   0.58,
+   0.76
+  ],
+  "hipCross": [
+   0.82,
+   0.98
+  ],
+  "handFwd": [
+   0.24,
+   0.5
+  ],
+  "handUp": [
+   -0.38,
+   -0.05
+  ],
+  "plantsPerTurn": [
+   0.7,
+   1.1
+  ],
+  "plantLead": [
+   -0.3,
+   0.05
+  ],
+  "turnIn": [
+   0.2,
+   0.55
+  ]
+ },
+ "landing": {
+  "_src": "cliff/rock drops: FWT Goguen 1:34-1:38 (air ~1 s, land into a crouch, hands forward, carving again ~0.6 s later), Eder 1:15-1:30, Kyle's refs B01/B03",
+  "hipAirMid": [
+   0.6,
+   0.8
+  ],
+  "hipPreLand": [
+   0.84,
+   1.0
+  ],
+  "handFwdAir": [
+   0.2,
+   0.5
+  ],
+  "handUpAir": [
+   -0.25,
+   0.15
+  ],
+  "landMin": [
+   0.42,
+   0.65
+  ],
+  "tToMin": [
+   0.12,
+   0.32
+  ],
+  "recover": [
+   0.35,
+   0.9
+  ],
+  "stuck": [
+   1,
+   1
+  ],
+  "_note": "hipAirMid tightened to 0.6-0.8 after the v91 side-by-side: the FWT drops show knees up and a compact body, the game stood tall at 0.78"
+ }
+}

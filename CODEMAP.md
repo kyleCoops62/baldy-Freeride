@@ -175,10 +175,10 @@ cloth: garments react to the physics
 - saved settings: baldy.cloth
 - functions: clothState, clothShader, clothStep, aimBone, setWQ, jointPos, segClosest, grabClear, driveMix, tailInit, tailPush, tailCone, tailStep, setSkiType
 
-## 36_state_feel.js (68 lines)
+## 36_state_feel.js (69 lines)
 state
 - state/config: MASS, FEEL_DEF, FEEL_UI, FEEL, S, RESTART, Y
-- functions: dragK, placeAt, restartRun, respawn, flash, crash, groundQuat
+- functions: dragK, placeAt, restartRun, respawn, flash, crash, bodyTiltNow, groundQuat
 
 ## 37_sim_pace.js (8 lines)
 37_sim_pace (v63, Kyle 11-27: "all the physics in the game including the skiing feel a little too fast ... more like a simulator").
@@ -186,7 +186,7 @@ state
 - saved settings: baldy.sim
 - functions: simF
 
-## 38_physics.js (244 lines)
+## 38_physics.js (246 lines)
 physics
 - functions: pickGrab, step, legsReach
 
@@ -208,7 +208,7 @@ trick depth: names, double corks, style judging, a pop that waits for the kicker
 - state/config: TS
 - functions: corkDouble, airTrick, trickStyle, trickStyleReset, popBuffered, railStance
 
-## 40_body_pose.js (148 lines)
+## 40_body_pose.js (149 lines)
 visuals per frame
 - state/config: SKID
 - functions: fluidBody, edgeRoll, skiDentMat, skiDent, carveLift, updateSkier, skiContact
