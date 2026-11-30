@@ -1,0 +1,42 @@
+// Deterministic junctions exercise the same route selection, signal state and graph rebuild as town traffic.
+import assert from 'node:assert/strict';
+
+export default function traffic(){
+  const {RD, TRAF, TRAFF, trafGraph, trafNext, trafSignal, trafSpawn} =
+    globalThis.__EV('({RD,TRAF,TRAFF,trafGraph,trafNext,trafSignal,trafSpawn})');
+  const road=(ax,az,bx,bz)=>({ax,az,bx,bz,hw:4,ha:0,hb:0});
+  RD.segs=[road(0,-100,0,0),road(0,0,100,0),road(0,0,-100,0)];
+  const car={si:0,dir:1,o:{visible:true},init:1};
+  TRAF.cars.push(car);
+  TRAF.occ.set('0,0',{c:car});
+  trafGraph();
+  assert.equal(TRAF.cars.includes(car),true);
+  assert.equal(car.init,false);
+  assert.equal(TRAF.occ.size,0);
+  for(const [sample,side] of [[0,1],[0.99,-1]]){
+    TRAF.R=()=>sample;
+    car.nx=trafNext(car);
+    car.signalExit=false;
+    trafSignal(car,0.1,TRAFF.signalLead+1);
+    assert.equal(car.signalSide,0);
+    trafSignal(car,0.1,1);
+    assert.equal(car.signalSide,side);
+    assert.equal(car.signalTime,0.1);
+    car.signalExit=true;
+    car.nx={cs:1,angle:0};
+    trafSignal(car,0.1,50);
+    assert.equal(car.signalSide,side);
+    car.signalExit=false;
+    trafSignal(car,0.1,50);
+    assert.equal(car.signalSide,0);
+  }
+  RD.segs.pop();
+  trafGraph();
+  car.nx=trafNext(car);
+  trafSignal(car,0.1,1);
+  assert.equal(car.signalSide,0,'ordinary road bends do not signal');
+  TRAF.cand=[0];
+  TRAF.cars.push({si:0,init:false});
+  assert.equal(trafSpawn(car),true,'inactive cars cannot reserve a road');
+  console.log('PASS traffic direction, lead distance, cancellation, bends and inactive cars');
+}
