@@ -2,6 +2,8 @@
 - Models (v83, tools review): every model in models/ lift/ park/ car/ (not the skinned rider) is meshopt-compressed with quantized positions/normals/uvs (tools/models/compress.mjs; check.mjs compares with originals: worst vertex move 1.8 mm, same vertex counts): 22.4 -> 12.6 MB. All loaders go through 24_lifts gltfMod() (MeshoptDecoder, quantized attributes turned back into floats). After a Blender re-export run: cd tools/models && npm install && node compress.mjs. Tests that read model files use GLTFLoader + MeshoptDecoder (towerclear) or the quantized node transform (lift_ride).
 - Docs (11-28, Kyle "apply what is applicable"): CLAUDE.md trimmed to what every session needs (layout, rules, pitfalls, Mac testing, security-review rule); the per-version notes moved to docs/HISTORY.md. Keep CLAUDE.md tight: put version notes in HISTORY.md and this file, not CLAUDE.md.
 
+Keyboard controls now swap an occupied key with the action’s previous key. Existing saved bindings load with the same rule. Closing Controls or resetting the layout cancels any pending key capture. Test with a carve/camera swap, then reset the defaults.
+
 ## Paste this to start (Kyle: copy everything in the box into a new chat with Claude)
 ```
 I'm Kyle, and I'm building a ski game called Baldy Freeride. The code is in my GitHub repo kyleCoops62/baldy-freeride.

@@ -2,10 +2,10 @@
 
 Each file in src/js is one system. Files are concatenated in name order into the single module inside baldy.html, so they share one scope: a file can use anything defined in an earlier file, and anything later only at run time (inside functions).
 
-## 09_keymap.js (27 lines)
+## 09_keymap.js (46 lines)
 KEY REMAPPING: every keyboard action can be moved to any key (menu → Controls)
 - state/config: KEYACTS, KMAP, KM_T
-- functions: kmTable, kmSave, kmPanel
+- functions: kmAssign, kmTable, kmSave, kmPanel
 
 ## 09b_gamepad.js (78 lines)
 GAMEPAD (v52, Kyle 11-27: "make it compatible with controller ASAP", Xbox pad)
