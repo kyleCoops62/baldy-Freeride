@@ -2,8 +2,8 @@
 import assert from 'node:assert/strict';
 
 export default function traffic(){
-  const {RD, TRAF, TRAFF, trafGraph, trafNext, trafSignal, trafSpawn} =
-    globalThis.__EV('({RD,TRAF,TRAFF,trafGraph,trafNext,trafSignal,trafSpawn})');
+  const {RD, TRAF, TRAFF, trafGraph, trafNext, trafSignal, trafStopDistance, trafSpawn} =
+    globalThis.__EV('({RD,TRAF,TRAFF,trafGraph,trafNext,trafSignal,trafStopDistance,trafSpawn})');
   const road=(ax,az,bx,bz)=>({ax,az,bx,bz,hw:4,ha:0,hb:0});
   RD.segs=[road(0,-100,0,0),road(0,0,100,0),road(0,0,-100,0)];
   const car={si:0,dir:1,route:[],o:{visible:true},init:1};
@@ -42,6 +42,15 @@ export default function traffic(){
   trafSignal(car,0.1,4);
   assert.equal(car.signalSide,-1,'signal through intermediate segments 14 m before the junction');
   assert.equal(car.route[1].si,4,'the cached route turns on the advertised side');
+  const leader={si:2,dir:1,init:1,x:0,z:-3};
+  assert.equal(trafStopDistance(leader,3),Infinity);
+  car.si=1;
+  car.nx={si:2,dir:1,cs:1};
+  car.route=[];
+  assert.equal(trafStopDistance(car,4),4,'start braking on the preceding segment, nine meters from the junction');
+  assert.equal(trafStopDistance(car,0),0,'hold five meters back');
+  leader.z=30;
+  assert.equal(trafStopDistance(car,0),Infinity,'resume once the intersection clears');
   TRAF.cand=[0];
   TRAF.cars.push({si:0,init:false});
   assert.equal(trafSpawn(car),true,'inactive cars cannot reserve a road');
