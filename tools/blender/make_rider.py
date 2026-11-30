@@ -1560,6 +1560,102 @@ def make_hood_up():
     print('hood up tris', bf.tris(ho)); return ho
 
 
+GLV_CUFF, GLV_WRIST = 0.575, 0.722      # v91 gauntlet: open cuff end and wrist (T-pose x)
+GLV_RINGS = [(0.778, 0.026, 0.046), (0.765, 0.040, 0.056), (0.750, 0.062, 0.067), (0.735, 0.068, 0.070), (0.70, 0.070, 0.072),
+             (0.65, 0.072, 0.074), (0.615, 0.075, 0.077), (0.592, 0.073, 0.075), (GLV_CUFF, 0.066, 0.068)]   # cinched shut on the sleeve at the cuff   # (x, half height, half width) round the forearm axis
+
+
+def tuck_sleeves(jk, gap=0.012):
+    """the sleeve end goes inside the gauntlet: from just inside the cuff to the hand, pull the sleeve in to the gauntlet's radius minus gap
+    (in the chest cam the sleeve's edge stood out past the gauntlet and its cuff showed as a hoop sticking out of the sleeve)"""
+    AY, AZ = 1.479, -0.058; xs = [r[0] for r in GLV_RINGS][::-1]; n = 0
+    def rad(x):
+        R = GLV_RINGS[::-1]
+        for (x0, a0, b0), (x1, a1, b1) in zip(R, R[1:]):
+            if x0 <= x <= x1: t = (x - x0) / (x1 - x0); return min(a0 + (a1 - a0) * t, b0 + (b1 - b0) * t)
+        return None
+    for v in jk.data.vertices:
+        ax = abs(v.co.x)
+        if ax < GLV_CUFF + 0.025 or v.co.y < 1.35: continue
+        R = rad(min(ax, 0.77)); d = V((0, v.co.y - AY, v.co.z - AZ)); r0 = d.length
+        if R is None or r0 < 1e-5: continue
+        k = sstep(GLV_CUFF + 0.025, GLV_CUFF + 0.06, ax); rt = min(r0, R - gap)
+        r = r0 + (rt - r0) * k
+        if r < r0: v.co.y, v.co.z = AY + d.y / r0 * r, AZ + d.z / r0 * r; n += 1
+    jk.data.update(); print('tuck_sleeves', jk.name, n)
+
+
+def make_gloves(b):
+    """v91 Blender gauntlet gloves (the game grew them off the skin before: thin, with the cuffs stretching into blades in the chest cam).
+    The body's hands and forearms are copied and grown out: insulated fingers (6 mm, the gaps between them filled a little), a padded back of
+    the hand, and a gauntlet cuff that flares over the jacket sleeve's end to GLV_CUFF, with a cinch strap, a leather palm and seams."""
+    import bmesh as _bm
+    from mathutils.kdtree import KDTree
+    g = b.copy(); g.data = b.data.copy(); bpy.context.scene.collection.objects.link(g); g.name = g.data.name = 'BFGloves'
+    g.modifiers.clear(); g.vertex_groups.clear()
+    for a_ in list(g.data.color_attributes): g.data.color_attributes.remove(a_)
+    g.data.materials.clear()
+    bm = _bm.new(); bm.from_mesh(g.data)
+    dead = [v for v in bm.verts if abs(v.co.x) < GLV_CUFF - 0.01 or v.co.y < 1.30]
+    _bm.ops.delete(bm, geom=dead, context='VERTS'); bm.to_mesh(g.data); bm.free()
+    # keep the hand (from just past the wrist): the gauntlet is its own clean tube, so its cuff edge is a smooth ring (grown off the
+    # body's forearm the cut edge followed the skin triangles and rolled into a sawtooth of flaps)
+    bm = _bm.new(); bm.from_mesh(g.data)
+    dead = [v for v in bm.verts if abs(v.co.x) < GLV_WRIST + 0.03]
+    _bm.ops.delete(bm, geom=dead, context='VERTS'); bm.normal_update()
+    for v in bm.verts:                  # insulation along the normal, more on the back of the hand
+        n = v.normal; back = max(0.0, n.y)
+        v.co += n * (0.0055 + 0.004 * back * sstep(0.84, 0.80, abs(v.co.x)))
+    bm.to_mesh(g.data); bm.free()
+    AY, AZ = 1.479, -0.058
+    # gauntlet rings (x, half height, half width): hugging the hand, then over the sleeve's end (which reaches 0.735 at 6.2 cm) to the cuff
+    GR = GLV_RINGS
+    tubes = []
+    for sx in (1, -1):
+        rings = []
+        for x, ry, rz in GR:
+            rings.append([V((x * sx, AY + ry * math.sin(2 * pi * k / 36) - 0.004 * (x > 0.76), AZ + rz * math.cos(2 * pi * k / 36))) for k in range(36)])
+        t = bf.loft(rings, None, cap0=False, cap1=False, name='gaunt')
+        for f in t.data.polygons:       # outward normals
+            c = f.center
+            if V((0, c.y - AY, c.z - AZ)).dot(f.normal) < 0: f.flip()
+        t.data.update(); tubes.append(t)
+        sub = t.modifiers.new('sd', 'SUBSURF'); sub.levels = 1; bf.apply_mods(t)
+    g = bf.join([g] + tubes, 'BFGloves'); g.data.name = 'BFGloves'
+    hem_roll(g, depth=0.012, inset=0.004)
+    bf.decimate_to(g, 7000); bf.box_uv(g)
+    for p_ in g.data.polygons: p_.use_smooth = True
+
+    def gtint(co, n, r):
+        ax = abs(co.x)
+        if r <= 1: return 0.45                                                     # cuff rim
+        if abs(ax - (GLV_CUFF + 0.035)) < 0.009: return 0.30                       # cinch strap
+        if abs(ax - (GLV_CUFF + 0.047)) < 0.003 and n.y > 0: return 0.55           # strap buckle edge
+        if ax > GLV_WRIST + 0.02 and n.y < -0.35: return 0.62                      # leather palm (palm faces down in the T-pose)
+        if ax > GLV_WRIST + 0.02 and abs(n.y) < 0.35 and ax < 0.84: return 0.78    # palm wrap round the sides
+        if abs(ax - (GLV_WRIST + 0.03)) < 0.003: return 0.70                       # wrist seam
+        return 1.0
+    paint(g, gtint)
+    g.data.materials.append(bf.mat('GlovesM', (0.05, 0.05, 0.06), 0.7))
+    print('gloves tris', bf.tris(g)); return g
+
+
+def copy_weights(g, body):
+    """skin a close-fitting piece (the gloves) with the weights of the nearest body vertices (inverse-distance mix of 4)"""
+    from mathutils.kdtree import KDTree
+    W = body_weights(body); kd = KDTree(len(body.data.vertices))
+    for v in body.data.vertices: kd.insert(v.co, v.index)
+    kd.balance()
+    for v in g.data.vertices:
+        near = kd.find_n(v.co, 4); ws = [1 / (d + 1e-3) for _, _, d in near]; t = sum(ws); w = {}
+        for (_, j, _), wi in zip(near, ws):
+            for k, x in W[j].items(): w[k] = w.get(k, 0) + x * wi / t
+        top = sorted(w.items(), key=lambda kv: -kv[1])[:4]; s_ = sum(x for _, x in top) or 1
+        for k, x in top:
+            if x / s_ > 1e-3: (g.vertex_groups.get(k) or g.vertex_groups.new(name=k)).add([v.index], x / s_, 'REPLACE')
+    print('copy_weights', g.name, len(g.data.vertices))
+
+
 def jacket_variant(style, b, pa, NF):
     """drape and finish one jacket style over the body and the widest pants (T-pose coordinates, before apose)"""
     global STYLE, JACKET_HEM, SLV_K
@@ -1569,6 +1665,7 @@ def jacket_variant(style, b, pa, NF):
     # the sleeves crumple into small facets in the T-pose drape; they show once the arms come down
     smooth_region(jk, b, lambda c: min(1.0, max(0.0, (abs(c.x) - 0.19) / 0.06)) * min(1.0, max(0.0, (c.y - 1.22) / 0.06)), 20)
     if os.environ.get('TUBE', '1') == '1': sleeve_tube(jk)   # v70: sleeves as loose tubes, not hugging the deltoid and biceps
+    tuck_sleeves(jk)
     # the torso above the tail crumples too, worst at the sides under the arms where the pack's hip webbing runs: a lighter pass
     smooth_region(jk, b, lambda c: min(1.0, max(0.0, (c.y - 1.02) / 0.06)) * min(1.0, max(0.0, (0.24 - abs(c.x)) / 0.04)) * min(1.0, max(0.0, (1.50 - c.y) / 0.05)), 8)
     # the drape hugs the sculpted body, so pecs, abs, shoulder blades and biceps showed through the jacket: let the fabric bridge them
@@ -1619,19 +1716,21 @@ def build(previews=True):
     JK = {st: jacket_variant(st, b, col, NF) for st in styles}; jk = JK['tall']
     bpy.data.objects.remove(col)
     hood = make_hood_up()
+    gl = make_gloves(b)
     ey = eyes(); gear = make_gear(b)
-    apose([b] + list(JK.values()))   # v70: bind in an A-pose (after the drape, cuts and paint, which all work in T-pose coordinates)
+    apose([b, gl] + list(JK.values()))   # v70: bind in an A-pose (after the drape, cuts and paint, which all work in T-pose coordinates)
     arm = build_rig(); skin_auto(b, arm); clamp_body_weights(b)
     add_hem_bones(arm)
     for j_ in JK.values(): separate(j_, pw, 0.03)   # the jacket tail sits a clear layer outside the pants, so skinning can't push the pants through it
     for p_ in PA.values(): garment_weights(p_, b, 'pants')
+    copy_weights(gl, b)
     for j_ in JK.values(): garment_weights(j_, b, 'jacket', under=pw)
     # at the back the tail hangs over the seat from the chains while the thigh bones swing the seat out: there the pants under it follow
     # the jacket right down to its hem, or the seat showed through as a dark patch above the hem when standing
     bk = lambda c: (lambda t: t * t * (3 - 2 * t))(min(1.0, max(0.0, -math.cos(math.atan2(c.x, c.z + 0.02)) / 0.6)))
     for p_ in PA.values(): follow_outer(p_, jk, lambda c: 0.90 - 0.08 * bk(c), lambda c: 0.98 - 0.10 * bk(c))
     pk = make_pack(jk)
-    for o in list(JK.values()) + list(PA.values()) + [pk]:
+    for o in list(JK.values()) + list(PA.values()) + [pk, gl]:
         o.parent = arm; md = o.modifiers.new('arm', 'ARMATURE'); md.object = arm
     # hood up: rigid on the head, its neck rows ease onto Neck and Spine2 so turning the head doesn't tear it off the collar
     hood.parent = arm; md = hood.modifiers.new('arm', 'ARMATURE'); md.object = arm
@@ -1644,7 +1743,7 @@ def build(previews=True):
         o.vertex_groups.new(name='Head').add(list(range(len(o.data.vertices))), 1.0, 'REPLACE'); o.parent = arm
         md = o.modifiers.new('arm', 'ARMATURE'); md.object = arm
     print('rigged', round(time.time() - t0, 1), 's')
-    export_rider([b, ey] + list(JK.values()) + list(PA.values()) + [pk, hood] + gear, arm, os.path.join(OUTDIR, 'bf_rider.json'))
+    export_rider([b, ey] + list(JK.values()) + list(PA.values()) + [pk, hood, gl] + gear, arm, os.path.join(OUTDIR, 'bf_rider.json'))
     if previews:
         studio()
         shot('rider_front', (0, 1.0, 0), (0.0, 1.1, 4.2), 45)

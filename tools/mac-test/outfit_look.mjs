@@ -34,5 +34,5 @@ for (let i = 0; i < list.length; i++) { const o = { ...base, ...list[i] }; const
 const fps = await page.evaluate(() => new Promise(res => { let n = 0; const t0 = performance.now(); const f = () => { if (++n < 180) requestAnimationFrame(f); else res(180000 / (performance.now() - t0)); }; requestAnimationFrame(f); }));
 console.log('fps(chest cam end)', fps.toFixed(1));
 const mem = await page.evaluate(() => { const r = __game.renderer || null; return performance.memory ? (performance.memory.usedJSHeapSize / 1e6).toFixed(0) + ' MB heap' : '?'; }); console.log('mem', mem);
-for (let k = 0; k < rows.length; k += 5) execSync(`ffmpeg -loglevel error -y ${rows.slice(k, k + 5).map(s => '-i ' + s).join(' ')} -filter_complex "vstack=${rows.slice(k, k + 5).length},scale=2400:-1" results/${tag}_sheet${k / 5}.jpg`);
+for (let k = 0; k < rows.length; k += 5) if (rows.slice(k, k + 5).length > 1) execSync(`ffmpeg -loglevel error -y ${rows.slice(k, k + 5).map(s => '-i ' + s).join(' ')} -filter_complex "vstack=${rows.slice(k, k + 5).length},scale=2400:-1" results/${tag}_sheet${k / 5}.jpg`);
 await browser.close();

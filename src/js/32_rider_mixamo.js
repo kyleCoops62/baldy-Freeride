@@ -140,7 +140,7 @@ function mixOutfit(){
 }
 function attachMix(R){
   const inst=MIX.SU.clone(MIX.scene); const bones={}; let body=null,hair=null; const meshes=[];
-  const drape={}; inst.traverse(o=>{if(o.isBone)bones[o.name]=o; if(o.isSkinnedMesh){meshes.push(o);if(o.name==='Body')body=o;if(o.name==='Hair')hair=o;if(o.name==='BFJacket')drape.jacket=o;if(o.name==='BFPants')drape.pants=o;if(o.name==='BFPack')drape.pack=o;if(/^BF(Jacket|Pants)(Shell|Anorak|Puffer|Slim|Baggy)$/.test(o.name))drape[o.name.slice(2)]=o;if(o.name==='BFHoodUp')drape.hoodUp=o;if(/^BF(Helmet|Goggles|LensCyl|LensSph)$/.test(o.name))drape[o.name]=o;} if(o.isMesh){o.castShadow=true;o.receiveShadow=true;o.frustumCulled=false;}});
+  const drape={}; inst.traverse(o=>{if(o.isBone)bones[o.name]=o; if(o.isSkinnedMesh){meshes.push(o);if(o.name==='Body')body=o;if(o.name==='Hair')hair=o;if(o.name==='BFJacket')drape.jacket=o;if(o.name==='BFPants')drape.pants=o;if(o.name==='BFPack')drape.pack=o;if(/^BF(Jacket|Pants)(Shell|Anorak|Puffer|Slim|Baggy)$/.test(o.name))drape[o.name.slice(2)]=o;if(o.name==='BFHoodUp')drape.hoodUp=o;if(o.name==='BFGloves')drape.gloves=o;if(/^BF(Helmet|Goggles|LensCyl|LensSph)$/.test(o.name))drape[o.name]=o;} if(o.isMesh){o.castShadow=true;o.receiveShadow=true;o.frustumCulled=false;}});
   inst.updateMatrixWorld(true);
   const bindWQ={},bindPos={}; for(const [k,b] of Object.entries(bones)){bindWQ[k]=b.getWorldQuaternion(new THREE.Quaternion());bindPos[k]=b.getWorldPosition(new THREE.Vector3());}
   const M={root:inst,b:bones,bindWQ,bindPos,body,hair,drape,WQ:{},P:{},shellMeshes:[],key:''};
@@ -199,6 +199,8 @@ function attachMix(R){
   for(const c of M.headGroup.children)if(c.material===MAT.fleece)c.visible=false; R.headParts=R.headParts.filter(m=>m.material!==MAT.fleece);
   for(const m of [M.mat.jacket,M.mat.jacketD,M.mat.puff,M.mat.pants])m.vertexColors=true;
   // v91: the draped pants are a single sheet: their inside renders too (dark fabric, not the snow behind) where a view looks past a hem into them
+  if(drape.gloves){M.mat.glovesD=MAT.gloves.clone(); M.mat.glovesD.vertexColors=true; M.mat.glovesD.side=THREE.DoubleSide; drape.gloves.material=M.mat.glovesD;} /* v91 Blender gauntlets (seams, leather palm, cinch strap) */
+  M.mat.jacketD.normalScale=new THREE.Vector2(CLOTH.weave,CLOTH.weave); /* v91: the weave at 0.35 read as orange-peel skin on the sleeve in the chest cam; a shell is smooth nylon */
   M.mat.pants.side=THREE.DoubleSide; /* not the jacket: the chest cam sits inside it */
   M.cloth=clothState(); clothShader(M.mat.jacket,M.cloth,0); clothShader(M.mat.jacketD,M.cloth,2); clothShader(M.mat.puff,M.cloth,0); clothShader(M.mat.pants,M.cloth,1);
   for(const [k,m] of Object.entries(drape))if(/^(jacket|Jacket)/.test(k))m.material=M.mat.jacketD; else if(/^(pants|Pants)/.test(k))m.material=M.mat.pants;
@@ -216,7 +218,7 @@ function dressMix(R){const M=R.mix; if(!M)return; const k=prefs.jstyle+'|'+prefs
   const add=(geo,mat,name)=>{const m=new THREE.SkinnedMesh(geo,mat);m.name=name;m.castShadow=true;m.receiveShadow=true;m.frustumCulled=false;M.body.parent.add(m);m.bind(M.body.skeleton,M.body.bindMatrix);M.shellMeshes.push(m);return m;};
   const vJ=drapeVar(M.drape,'jacket',prefs.jstyle), vP=drapeVar(M.drape,'pants',prefs.fit);
   for(const [k,m] of Object.entries(M.drape))if(/^(jacket|Jacket)/.test(k))m.visible=m===vJ; else if(/^(pants|Pants)/.test(k))m.visible=m===vP;
-  O.jacket.forEach(g=>add(g,prefs.jstyle==='puffer'?M.mat.puff:M.mat.jacket,'Jacket')); O.pants.forEach(g=>add(g,M.mat.pants,'Pants')); O.gloves.forEach(g=>add(g,M.mat.gloves,'Gloves')); (O.gaunt||[]).forEach(g=>{M.gloveTP=add(g,M.mat.gloves,'GlovesTP');}); if(M.gloveTP){M.gloveFP=M.shellMeshes.find(m=>m.name==='Gloves'); if(M.gloveFP)M.gloveFP.visible=false;} /* gloves with gauntlet cuffs; the chest cam swaps back to the plain gloves (34 head setter): close up the cuffs stretch into blades */ if(prefs.hat!=='hood'||true)O.mask.forEach(g=>add(g,M.mat.mask,'Mask'));
+  O.jacket.forEach(g=>add(g,prefs.jstyle==='puffer'?M.mat.puff:M.mat.jacket,'Jacket')); O.pants.forEach(g=>add(g,M.mat.pants,'Pants')); if(!M.drape.gloves){O.gloves.forEach(g=>add(g,M.mat.gloves,'Gloves')); (O.gaunt||[]).forEach(g=>{M.gloveTP=add(g,M.mat.gloves,'GlovesTP');});} if(M.gloveTP){M.gloveFP=M.shellMeshes.find(m=>m.name==='Gloves'); if(M.gloveFP)M.gloveFP.visible=false;} /* gloves with gauntlet cuffs; the chest cam swaps back to the plain gloves (34 head setter): close up the cuffs stretch into blades */ if(prefs.hat!=='hood'||true)O.mask.forEach(g=>add(g,M.mat.mask,'Mask'));
   // the body keeps only what shows; the face is split off so first-person view can hide it
   const g=MIX.src.body.geo.clone(); g.setIndex(new THREE.BufferAttribute(O.rest,1)); M.body.geometry=g;
   const hgeo=MIX.src.body.geo.clone(); hgeo.setIndex(new THREE.BufferAttribute(O.head,1)); M.face=add(hgeo,M.body.material,'Face');
