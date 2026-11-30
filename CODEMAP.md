@@ -352,6 +352,12 @@ TOWN TRAFFIC (valley life, v88): cars driving the real town roads (RD.segs from 
 - saved settings: baldy.traffic
 - functions: trafGraph, trafDirOf, trafNext, trafLoad, trafBuild, trafBeam, trafSpawn, trafCands, trafStep, trafUpdate
 
+## 58d_avalanche.js (81 lines)
+AVALANCHES (valley life, v90): rare, visual-only slides on steep open backcountry slopes you can see
+- state/config: AVAL_DEF, AVALF, AVAL
+- saved settings: baldy.aval
+- functions: avalFall, avalPick, avalStart, avalEmit, avalRumble, avalStep, avalParticles, avalUpdate
+
 ## 59_lift_ride.js (211 lines)
 RIDEABLE LIFTS: load a chair (or the gondola) at the bottom, ride it up in real time or skip, unload at the top
 - state/config: LIFT_DEF, LIFTF, LR, LSPOTS, LIFT_JK, LSEATX, LSEAT, LB, LIFT_GROUP, LIFT_GROUP6, LIFT_STATS
