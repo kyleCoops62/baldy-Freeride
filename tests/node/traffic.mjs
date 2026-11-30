@@ -6,7 +6,7 @@ export default function traffic(){
     globalThis.__EV('({RD,TRAF,TRAFF,trafGraph,trafNext,trafSignal,trafSpawn})');
   const road=(ax,az,bx,bz)=>({ax,az,bx,bz,hw:4,ha:0,hb:0});
   RD.segs=[road(0,-100,0,0),road(0,0,100,0),road(0,0,-100,0)];
-  const car={si:0,dir:1,o:{visible:true},init:1};
+  const car={si:0,dir:1,route:[],o:{visible:true},init:1};
   TRAF.cars.push(car);
   TRAF.occ.set('0,0',{c:car});
   trafGraph();
@@ -35,6 +35,13 @@ export default function traffic(){
   car.nx=trafNext(car);
   trafSignal(car,0.1,1);
   assert.equal(car.signalSide,0,'ordinary road bends do not signal');
+  RD.segs=[road(0,-15,0,-10),road(0,-10,0,-5),road(0,-5,0,0),road(0,0,100,0),road(0,0,-100,0)];
+  trafGraph();
+  car.route=[];
+  car.nx=trafNext(car);
+  trafSignal(car,0.1,4);
+  assert.equal(car.signalSide,-1,'signal through intermediate segments 14 m before the junction');
+  assert.equal(car.route[1].si,4,'the cached route turns on the advertised side');
   TRAF.cand=[0];
   TRAF.cars.push({si:0,init:false});
   assert.equal(trafSpawn(car),true,'inactive cars cannot reserve a road');

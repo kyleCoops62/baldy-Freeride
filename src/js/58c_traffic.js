@@ -40,9 +40,24 @@ function trafIndicators(model){
   }
   return model.indicators.clone();
 }
+// Road meshes split streets into segments at most five metres long. Keep the chosen route through
+// those splits so the lamp can start at the requested distance and the driver takes the advertised turn.
+function trafUpcomingAngle(c,distance){
+  let next=c.nx, i=0;
+  while(next&&distance<=TRAFF.signalLead){
+    if(Math.abs(next.angle||0)*180/Math.PI>=TRAFF.signalAngle)return next.angle;
+    if(next.cs<0||i>=64)break;
+    const g=RD.segs[next.si];
+    distance+=Math.hypot(g.bx-g.ax,g.bz-g.az);
+    if(distance>TRAFF.signalLead)break;
+    if(!c.route[i])c.route[i]=trafNext(next);
+    next=c.route[i++];
+  }
+  return 0;
+}
 function trafSignal(c,dt,distance){
-  const angle=c.nx&&c.nx.angle;
-  if(TRAFF.signalLead>0&&distance<=TRAFF.signalLead&&angle&&Math.abs(angle)*180/Math.PI>=TRAFF.signalAngle){
+  const angle=trafUpcomingAngle(c,distance);
+  if(TRAFF.signalLead>0&&angle){
     const side=Math.sign(angle);
     if(c.signalSide!==side)c.signalTime=0;
     c.signalSide=side;
@@ -61,7 +76,7 @@ function trafSpawn(c){ const C=TRAF.cand; if(!C.length)return false; const cam=c
   for(let k=0;k<30;k++){const si=C[Math.floor(TRAF.R()*C.length)], g=RD.segs[si], mx=(g.ax+g.bx)/2, mz=(g.az+g.bz)/2, d=Math.hypot(mx-cam.x,mz-cam.z);
     if(d<90&&TRAF.cars.length>2)continue; /* pop in out of the way, not under your nose */
     if(TRAF.cars.some(o=>o!==c&&o.init&&o.si===si))continue;
-    c.si=si; c.dir=TRAF.R()<0.5?1:-1; c.t=c.dir>0?0.1:0.9; c.v=TRAFF.speed*(0.6+0.3*TRAF.R()); c.vMul=0.85+0.3*TRAF.R(); c.nx=trafNext(c); c.signalTime=0; c.signalExit=false; c.signalSide=0; c.init=true; return true;}
+    c.si=si; c.dir=TRAF.R()<0.5?1:-1; c.t=c.dir>0?0.1:0.9; c.v=TRAFF.speed*(0.6+0.3*TRAF.R()); c.vMul=0.85+0.3*TRAF.R(); c.nx=trafNext(c); c.route=[]; c.signalTime=0; c.signalExit=false; c.signalSide=0; c.init=true; return true;}
   return false;}
 function trafCands(){ const cam=camera.position, G=RD.segs, r=TRAFF.near, out=[]; for(let i=0;i<G.length;i++){if(!TRAF.ok[i])continue; const g=G[i]; if(Math.abs(g.ax-cam.x)<r&&Math.abs(g.az-cam.z)<r&&Math.hypot(g.ax-cam.x,g.az-cam.z)<r)out.push(i);} TRAF.cand=out;}
 const _trQ=new THREE.Quaternion(), _trE=new THREE.Euler();
@@ -80,7 +95,7 @@ function trafStep(c,dt,others){ const G=RD.segs; let g=G[c.si]; if(!g)return fal
   c.v+=(vT-c.v)*Math.min(1,dt*(vT<c.v?2.5:0.8));
   trafSignal(c,dt,left);
   c.t+=c.dir*c.v*dt/L;
-  if(c.t>1||c.t<0){const over=(c.t>1?c.t-1:-c.t)*L, n=c.nx||trafNext(c); c.signalExit=!!(c.signalSide&&Math.sign(n.angle)===c.signalSide); c.si=n.si; c.dir=n.dir; g=G[c.si]; L=Math.hypot(g.bx-g.ax,g.bz-g.az)||1; c.t=c.dir>0?Math.min(1,over/L):Math.max(0,1-over/L); c.nx=trafNext(c);}
+  if(c.t>1||c.t<0){const over=(c.t>1?c.t-1:-c.t)*L, n=c.nx||trafNext(c); if(c.signalSide&&Math.sign(n.angle)===c.signalSide)c.signalExit=true; c.si=n.si; c.dir=n.dir; g=G[c.si]; L=Math.hypot(g.bx-g.ax,g.bz-g.az)||1; c.t=c.dir>0?Math.min(1,over/L):Math.max(0,1-over/L); c.nx=c.route.shift()||trafNext(c);}
   const dx=g.bx-g.ax, dz=g.bz-g.az, ux=c.dir*dx/L, uz=c.dir*dz/L, off=TRAFF.lane*g.hw; /* drive on the right */
   const tx=g.ax+dx*c.t-uz*off, tz=g.az+dz*c.t+ux*off, ty=g.ha+(g.hb-g.ha)*c.t, yawT=Math.atan2(ux,uz), pitchT=-Math.atan2((g.hb-g.ha)*c.dir,L);
   if(c.init===true){c.x=tx; c.z=tz; c.y=ty; c.yaw=yawT; c.pitch=pitchT; c.init=1;}
