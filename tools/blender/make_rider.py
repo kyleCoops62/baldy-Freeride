@@ -380,6 +380,15 @@ HEM_DIRS = ['F', 'FL', 'L', 'BL', 'B', 'BR', 'R', 'FR']     # jacket tail chains
 HEM_ANG = {d: i * pi / 4 for i, d in enumerate(HEM_DIRS)}   # angle from +z toward +x
 HEM_Y = (1.00, 0.875, 0.75)                                  # chain joints: root, middle, hem
 JACKET_HEM = 0.755
+# v90 outfit variants (every customizer style is a real Blender drape now, not a shell grown off the body):
+# jacket style -> (hem height, torso ease, sleeve ease); the game shows BFJacket<Style> for the picked style (tall = BFJacket)
+JSTY = {'tall': (0.755, 1.00, 1.00), 'shell': (0.800, 1.03, 1.02), 'anorak': (0.780, 1.05, 1.04), 'puffer': (0.820, 1.07, 1.12)}   # cut heights: the drape rides up ~4 cm
+STYLE = 'tall'
+SLV_K = 1.0                                                        # sleeve cap scale for the current style (puffer sleeves are fatter)
+# pant fit -> leg radius scale below the hips (regular = BFPants, slim = BFPantsSlim, baggy = BFPantsBaggy)
+PSTY = {'regular': 1.00, 'slim': 0.80, 'baggy': 1.12}
+JNAME = {'tall': 'BFJacket', 'shell': 'BFJacketShell', 'anorak': 'BFJacketAnorak', 'puffer': 'BFJacketPuffer'}
+PNAME = {'regular': 'BFPants', 'slim': 'BFPantsSlim', 'baggy': 'BFPantsBaggy'}
 
 
 def hem_point(d, y, r=None):
@@ -402,12 +411,14 @@ def cut(o, planes):
     bm.to_mesh(o.data); bm.free(); return o
 
 
-def jacket_volume():
+def jacket_volume(ease=1.0, sl=1.0):
     P = []
     T = [(0.700, 0.236, 0.182, -0.022), (0.800, 0.224, 0.172, -0.022), (0.900, 0.212, 0.162, -0.022), (1.000, 0.202, 0.154, -0.018),
          (1.080, 0.188, 0.144, -0.006), (1.180, 0.192, 0.148, 0.000), (1.300, 0.212, 0.158, -0.004), (1.400, 0.214, 0.150, -0.016),
          (1.460, 0.196, 0.128, -0.030), (1.505, 0.140, 0.104, -0.032), (1.530, 0.100, 0.092, -0.028)]
-    rings = [[V((q.x, y, q.z + zc)) for q in ring((0, y, 0), (0, 1, 0), rx, rz, 40, 2.25, hint=V((1, 0, 0)))] for y, rx, rz, zc in T]
+    # ease: roomier styles grow the torso below the chest (the shoulders and collar stay put so the pack straps and hood still fit)
+    ek = lambda y: 1.0 + (ease - 1.0) * min(1.0, max(0.0, (1.42 - y) / 0.25))
+    rings = [[V((q.x, y, q.z + zc)) for q in ring((0, y, 0), (0, 1, 0), rx * ek(y), rz * ek(y), 40, 2.25, hint=V((1, 0, 0)))] for y, rx, rz, zc in T]
     P.append(bf.loft(rings, None, name='jtorso'))
     # standing collar round the neck, a touch higher at the back
     P += limb([((0, 1.49, -0.030), 0.090, 0.092), ((0, 1.56, -0.024), 0.082, 0.084), ((0, 1.64, -0.020), 0.080, 0.082)], 'collar', n=32, hint=V((1, 0, 0)), caps=False)
@@ -416,8 +427,8 @@ def jacket_volume():
     P.append(ellipsoid((0, 1.465, -0.145), (0.105, 0.065, 0.050), V((0, 0, 1)), name='hood2'))
     for s in (1, -1):
         y, z = 1.479, -0.055
-        P += limb([((0.12 * s, y + 0.01, z), 0.105, 0.110), ((0.21 * s, y, z), 0.094, 0.094), ((0.34 * s, y - 0.006, z), 0.086, 0.084),
-                   ((0.48 * s, y - 0.008, z), 0.080, 0.080), ((0.60 * s, y - 0.006, z), 0.076, 0.076), ((0.735 * s, y - 0.004, z), 0.072, 0.072)],
+        P += limb([((0.12 * s, y + 0.01, z), 0.105, 0.110), ((0.21 * s, y, z), 0.094 * sl, 0.094 * sl), ((0.34 * s, y - 0.006, z), 0.086 * sl, 0.084 * sl),
+                   ((0.48 * s, y - 0.008, z), 0.080 * sl, 0.080 * sl), ((0.60 * s, y - 0.006, z), 0.076 * sl, 0.076 * sl), ((0.735 * s, y - 0.004, z), 0.072 * sl, 0.072 * sl)],
                   'sleeve', n=32, hint=V((0, 1, 0)))
         P.append(ellipsoid((0.19 * s, 1.475, -0.05), (0.10, 0.098, 0.10), name='shoulder'))
     o = volume(P, 'Jacket', 0.010 if not FAST else 0.013)
@@ -427,17 +438,22 @@ def jacket_volume():
 PANTS_TOP, PANTS_CUFF = 1.060, 0.200
 
 
-def pants_volume():
+def pants_volume(k=1.0):
     P = []
+    lk = lambda y: 1.0 + (k - 1.0) * min(1.0, max(0.0, (0.90 - y) / 0.14))   # fit scale fades in below the seat
     T = [(0.840, 0.150, 0.120, -0.030), (0.900, 0.188, 0.136, -0.028), (0.980, 0.192, 0.134, -0.022), (1.040, 0.172, 0.122, -0.012),
          (1.080, 0.160, 0.116, -0.008)]
     rings = [[V((q.x, y, q.z + zc)) for q in ring((0, y, 0), (0, 1, 0), rx, rz, 40, 2.3, hint=V((1, 0, 0)))] for y, rx, rz, zc in T]
     P.append(bf.loft(rings, None, name='ptorso'))
     for s in (1, -1):
         # elliptical legs (narrow across, deep front-to-back) so a gap stays between them; they flare and stack at the boots
-        P += limb([((0.096 * s, 0.940, -0.012), 0.100, 0.122), ((0.099 * s, 0.820, 0.000), 0.090, 0.114), ((0.100 * s, 0.680, 0.004), 0.084, 0.104),
-                   ((0.101 * s, 0.550, 0.002), 0.082, 0.098), ((0.103 * s, 0.420, -0.010), 0.086, 0.106), ((0.105 * s, 0.300, -0.006), 0.090, 0.112),
-                   ((0.107 * s, 0.200, -0.002), 0.095, 0.120), ((0.108 * s, 0.150, 0.000), 0.097, 0.124)], 'leg', n=36, hint=V((1, 0, 0)))
+        L = [((0.096, 0.940, -0.012), 0.100, 0.122), ((0.099, 0.820, 0.000), 0.090, 0.114), ((0.100, 0.680, 0.004), 0.084, 0.104),
+             ((0.101, 0.550, 0.002), 0.082, 0.098), ((0.103, 0.420, -0.010), 0.086, 0.106), ((0.105, 0.300, -0.006), 0.090, 0.112),
+             ((0.107, 0.200, -0.002), 0.095, 0.120), ((0.108, 0.150, 0.000), 0.097, 0.124)]
+        # legs keep their gap: a wider fit grows outward (x) and front-to-back, the inner edge stays where it was
+        sh = lambda d: d * 1.25 if d > 0 else d * 0.2   # a slim leg narrows about its own centre (pulled in, the legs fused into one tube)
+        L = [(((c[0] + sh(a * lk(c[1]) - a)) * s, c[1], c[2]), a * (1 + (lk(c[1]) - 1) * 0.6), b * lk(c[1])) for c, a, b in L]
+        P += limb(L, 'leg', n=36, hint=V((1, 0, 0)))
     o = volume(P, 'Pants', 0.010 if not FAST else 0.013)
     return cut(o, [((0, PANTS_TOP, 0), (0, 1, 0)), ((0, PANTS_CUFF, 0), (0, -1, 0))])
 
@@ -862,7 +878,7 @@ def sleeve_tube(o, x0=0.21, x1=0.27):
             # so the sleeves read as huge padded tubes. Cap it to a tapering sleeve (SLV_CAP at the shoulder -> at the cuff) and let the
             # fabric come in to it, never closer than SLV_MIN to the arm's axis (clear of the skin)
             s_ = min(1.0, max(0.0, (X0 + (i + 0.5) / NX * (X1 - X0) - 0.21) / 0.50))
-            cap = SLV_CAP[0] + (SLV_CAP[1] - SLV_CAP[0]) * s_; flo = SLV_MIN[0] + (SLV_MIN[1] - SLV_MIN[0]) * s_
+            cap = (SLV_CAP[0] + (SLV_CAP[1] - SLV_CAP[0]) * s_) * SLV_K; flo = SLV_MIN[0] + (SLV_MIN[1] - SLV_MIN[0]) * s_
             t = min(t, max(cap, flo)) if SLV_CAP[0] > 0 else t; t = max(t, flo)
             nr = r + (t - r) * w; v.co.y = 1.479 + nr * math.cos(ph); v.co.z = -0.055 + nr * math.sin(ph)
     me.update(); print('sleeve_tube', sum(1 for d in data if d), 'verts')
@@ -936,9 +952,18 @@ def cut_lines(o, cuts):
 
 def zip_cuts():
     """the jacket's centre zip and storm flap edge, the hand pocket zips and the chest pocket zips (the lines jacket_tint draws)"""
-    front = lambda c: c.z > 0.04 and JACKET_HEM + 0.05 < c.y < 1.58 and abs(c.x) < 0.04
+    zb = 1.30 if STYLE == 'anorak' else JACKET_HEM + 0.05            # the anorak is a pullover: a half zip from the chest up
+    front = lambda c: c.z > 0.04 and zb < c.y < 1.58 and abs(c.x) < 0.04
     cuts = [(V((x, 0, 0)), V((1, 0, 0)), front) for x in (-0.0175, -0.016, -0.0145, -0.005, -0.003, 0.003, 0.005, 0.0145, 0.016, 0.0175)]
+    if STYLE == 'anorak':   # kangaroo pocket: its top zip, sides and bottom seam
+        kp = lambda c: c.z > 0.03 and abs(c.x) < 0.17 and 0.97 < c.y < 1.23
+        cuts += [(V((0, y, 0)), V((0, 1, 0)), kp) for y in (0.998, 1.002, 1.198, 1.200, 1.204, 1.206)]
+        cuts += [(V((x, 0, 0)), V((1, 0, 0)), kp) for x in (-0.152, -0.148, 0.148, 0.152)]
+    if STYLE == 'puffer':   # quilting stitch lines across the torso (the baffles between them are pushed out in quilt())
+        qt = lambda c: abs(c.x) < 0.25 and JACKET_HEM + 0.02 < c.y < 1.42
+        cuts += [(V((0, y + d, 0)), V((0, 1, 0)), qt) for y in quilt_lines() for d in (-0.002, 0.002)]
     for s in (1, -1):
+        if STYLE in ('anorak', 'puffer'): break   # no hand or chest pocket zips on these
         hp = lambda c, s=s: c.z > 0.0 and 0.05 < c.x * s < 0.16 and abs(c.y - 0.93) < 0.03
         cuts += [(V((0, y, 0)), V((0, 1, 0)), hp) for y in (0.925, 0.927, 0.933, 0.935)]
         cp = lambda c, s=s: c.z > 0.0 and 0.06 < c.x * s < 0.11 and 1.26 < c.y < 1.42
@@ -1017,12 +1042,17 @@ def jacket_tint(co, n, r):
     if r == 0: return 0.52
     if r <= 2: return 0.70 if (co.y < JACKET_HEM + 0.05 or ax > 0.6 or co.y > 1.55) else 0.92   # hem band, cuffs, collar
     # the lines below sit on the edge loops cut_lines() adds (2 mm transitions), so they read as crisp print, not smears
+    if STYLE == 'puffer' and not arm and co.y < 1.42 and any(abs(co.y - y) < 0.0022 for y in quilt_lines()): return 0.62   # stitch lines
+    if STYLE == 'anorak' and not arm and co.z > 0.03:
+        if 1.198 < co.y < 1.206 and ax < 0.15: return 0.35                                            # kangaroo pocket zip
+        if (0.998 < co.y < 1.002 and ax < 0.15) or (0.148 < ax < 0.152 and 1.0 < co.y < 1.2): return 0.74   # pocket seams
+        if co.y < 1.30 and ax < 0.0165: return 1.0                                                     # no zip below the half zip
     if not arm and co.z > 0.04 and co.y < 1.58:
         if ax < 0.0035: return 0.28                                                                    # centre zip
         if ax < 0.0150: return 0.90                                                                    # storm flap
         if ax < 0.0165: return 0.62                                                                    # the flap's edge shadow
-    if not arm and co.z > 0.0 and 0.06 < ax < 0.15 and abs(co.y - 0.93) < 0.0035: return 0.45         # hand pocket zips
-    if not arm and co.z > 0.0 and abs(ax - 0.085) < 0.002 and 1.28 < co.y < 1.40: return 0.45          # chest pocket zips
+    if STYLE in ('tall', 'shell') and not arm and co.z > 0.0 and 0.06 < ax < 0.15 and abs(co.y - 0.93) < 0.0035: return 0.45         # hand pocket zips
+    if STYLE in ('tall', 'shell') and not arm and co.z > 0.0 and abs(ax - 0.085) < 0.002 and 1.28 < co.y < 1.40: return 0.45          # chest pocket zips
     if arm and abs(co.z + 0.055) < 0.0025 and co.y > 1.45: return 0.80                                # sleeve top seam (on cut_lines loops)
     if not arm and abs(co.y - 1.425) < 0.0025 and ax > 0.12: return 0.80                              # yoke seam (on cut_lines loops)
     if co.z < -0.08 and co.y > 1.44 and ax < 0.14: return 0.88                                       # hood shading
@@ -1473,15 +1503,68 @@ def shot(name, at, eye, lens=50):
     bpy.ops.render.render(write_still=True); print('preview', sc.render.filepath)
 
 
-def build(previews=True):
-    t0 = time.time()
-    bf.reset(7)
-    b = build_body(); retopo_body(b, 18000); bf.box_uv(b); paint_rgb(b, body_tint)
-    b.data.materials.append(bf.mat('Skin', (0.72, 0.52, 0.42), 0.55))
-    print('body', bf.tris(b), round(time.time() - t0, 1), 's')
-    jk = jacket_volume(); pa = pants_volume()
-    NF = 24 if FAST else 36
-    drape(pa, [b], lambda c: 1.0 if c.y > PANTS_TOP - 0.05 else 0.0, NF, shrink=0.04, bend=0.15)
+def quilt_lines():
+    """puffer stitch heights: every 9.5 cm from just above the hem to the chest"""
+    return [JACKET_HEM + 0.035 + 0.095 * i for i in range(8) if JACKET_HEM + 0.035 + 0.095 * i < 1.40]
+
+
+def quilt(o, amp=0.011):
+    """puffer baffles: push the fabric out between the stitch lines (torso: horizontal bands, sleeves: rings round the arm), in along them"""
+    me = o.data; me.update(); L = quilt_lines(); n = 0
+    for v in me.vertices:
+        c = v.co; ax = abs(c.x)
+        if ax > 0.24 and c.y > 1.30:                       # sleeve (T-pose): rings every 8.5 cm along the arm
+            u = (ax - 0.24) / 0.085; w = min(1.0, max(0.0, (0.70 - ax) / 0.04))
+        elif ax < 0.26 and JACKET_HEM + 0.01 < c.y < 1.42:   # torso: between the stitch lines
+            k = [y for y in L if y <= c.y]; lo = k[-1] if k else JACKET_HEM; hi = next((y for y in L if y > c.y), lo + 0.095)
+            u = (c.y - lo) / max(hi - lo, 1e-3); w = min(1.0, (c.y - JACKET_HEM) / 0.03, (1.42 - c.y) / 0.03)
+        else: continue
+        f = abs(math.sin(math.pi * (u % 1.0))) ** 0.55
+        c += v.normal * (amp * f - 0.002) * w; n += 1
+    me.update(); print('quilt', o.name, n, 'verts')
+
+
+def make_hood_up():
+    """v90 hood up: a roomy hood pulled over the helmet (how freeriders wear it in a storm), face opening round the goggles, a stiff peak,
+    the neck running down into the collar. Rides the head bone (its lowest rows ease onto the neck in the game's skinning)."""
+    G = 0.022; rows = []; NPH = 56
+    for j in range(0, 19):
+        t = j / 18
+        if t <= 0.72:   # over the helmet: its ellipsoid grown by G (a little looser at the back), crown to below the ears
+            th = math.radians(4 + 116 * t / 0.72)
+            rr = [_hel_pt(th, 2 * pi * i / NPH, G + 0.012 * max(0.0, -math.cos(2 * pi * i / NPH))) for i in range(NPH)]
+        else:           # the neck of the hood narrowing into the collar
+            u = (t - 0.72) / 0.28; y = 1.668 - 0.12 * u
+            rr = [V((math.sin(2 * pi * i / NPH) * (0.118 - 0.012 * u), y, -0.028 + math.cos(2 * pi * i / NPH) * (0.128 - 0.004 * u) - 0.02 * u)) for i in range(NPH)]
+        rows.append(rr)
+    bm = bmesh.new(); VV = [[bm.verts.new(p) for p in r] for r in rows]
+    for a, b2 in zip(VV, VV[1:]):
+        for i in range(NPH): k = (i + 1) % NPH; bm.faces.new((a[i], b2[i], b2[k], a[k]))
+    # face opening: an oval round the goggles and mouth
+    dead = [f for f in bm.faces if (lambda c: c.z > 0.02 and (c.x / 0.094) ** 2 + ((c.y - 1.700) / 0.100) ** 2 < 1.0)(f.calc_center_median())]
+    bmesh.ops.delete(bm, geom=dead, context='FACES')
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    ho = bf._new('BFHoodUp', bm, None)
+    for _ in range(2):
+        sd = ho.modifiers.new('sd', 'SUBSURF'); sd.levels = 1
+    so = ho.modifiers.new('so', 'SOLIDIFY'); so.thickness = 0.007; so.offset = -1.0; so.use_rim = True
+    bf.apply_mods(ho)
+    # peak: the opening's top edge stands out a little, the sides roll back
+    for v in ho.data.vertices:
+        c = v.co
+        if c.z > 0.05 and c.y > 1.74: c.z += 0.012 * min(1.0, (c.y - 1.74) / 0.04)
+    bf.decimate_to(ho, 3000); bf.box_uv(ho)
+    for p_ in ho.data.polygons: p_.use_smooth = True
+    paint(ho, lambda co, n, r: 0.70 if r <= 1 else (0.92 if abs(co.x) < 0.004 and co.z < 0 else 1.0))   # rim band, back seam
+    ho.data.materials.append(bf.mat('JacketM', (0.12, 0.30, 0.45), 0.8))
+    print('hood up tris', bf.tris(ho)); return ho
+
+
+def jacket_variant(style, b, pa, NF):
+    """drape and finish one jacket style over the body and the widest pants (T-pose coordinates, before apose)"""
+    global STYLE, JACKET_HEM, SLV_K
+    STYLE = style; JACKET_HEM, ease, sl = JSTY[style]; SLV_K = sl
+    jk = jacket_volume(ease, sl)
     drape(jk, [b, pa], lambda c: 1.0 if c.y > 1.43 and abs(c.x) < 0.32 else (0.5 if c.y > 1.40 and abs(c.x) < 0.30 else 0.0), NF, shrink=0.05, bend=0.12)
     # the sleeves crumple into small facets in the T-pose drape; they show once the arms come down
     smooth_region(jk, b, lambda c: min(1.0, max(0.0, (abs(c.x) - 0.19) / 0.06)) * min(1.0, max(0.0, (c.y - 1.22) / 0.06)), 20)
@@ -1490,35 +1573,78 @@ def build(previews=True):
     smooth_region(jk, b, lambda c: min(1.0, max(0.0, (c.y - 1.02) / 0.06)) * min(1.0, max(0.0, (0.24 - abs(c.x)) / 0.04)) * min(1.0, max(0.0, (1.50 - c.y) / 0.05)), 8)
     # the drape hugs the sculpted body, so pecs, abs, shoulder blades and biceps showed through the jacket: let the fabric bridge them
     fill_hollows(jk, lambda c: min(1.0, max(0.0, (c.y - 1.12) / 0.08)) * min(1.0, max(0.0, (1.58 - c.y) / 0.04)), int(os.environ.get("FH_IT", 250)))
-    tuck_under(pa, 0.80, 1.075, 0.016, body=b)   # the pants top is hidden under the jacket: pull it in (to 3 mm off the skin) so hips and seat can't push it through
-    refit_tail(jk, [b, pa])
-    if os.environ.get('LEVEL_HEM', '0') == '1': level_hem(pa)   # v84 experiment: levelled pant hems (decimation still ruffles them; off by default)
-    hem_roll(jk); hem_roll(pa)
-    for o, n in ((jk, 11000), (pa, 9000)):
-        bf.decimate_to(o, n); bf.box_uv(o)
-        for p in o.data.polygons: p.use_smooth = True
-    jk.name = jk.data.name = 'BFJacket'; pa.name = pa.data.name = 'BFPants'   # the names the game looks for
+    refit_tail(jk, [b, pa], y0=JACKET_HEM + 0.005)
+    if style == 'puffer': quilt(jk)
+    hem_roll(jk)
+    bf.decimate_to(jk, 11000 if style == 'tall' else 9500); bf.box_uv(jk)
+    for p_ in jk.data.polygons: p_.use_smooth = True
+    jk.name = jk.data.name = JNAME[style]
     cut_lines(jk, zip_cuts())   # the zips were blurry dark smears: 2 cm triangles can't hold a 1 cm line in vertex colour
-    paint(jk, jacket_tint); paint(pa, pants_tint)
-    jk.data.materials.append(bf.mat('JacketM', (0.12, 0.30, 0.45), 0.8)); pa.data.materials.append(bf.mat('PantsM', (0.18, 0.18, 0.2), 0.85))
+    paint(jk, jacket_tint)
+    jk.data.materials.append(bf.mat('JacketM', (0.12, 0.30, 0.45), 0.8))
+    STYLE, JACKET_HEM, SLV_K = 'tall', JSTY['tall'][0], 1.0
+    return jk
+
+
+def pants_drape(fit, b, NF):
+    pa = pants_volume(PSTY[fit])
+    drape(pa, [b], lambda c: 1.0 if c.y > PANTS_TOP - 0.05 else 0.0, NF, shrink=0.04, bend=0.15)
+    return pa
+
+
+def pants_finish(fit, pa, b):
+    tuck_under(pa, 0.89, 1.075, 0.016, body=b)   # v90: from above the shortest jacket's hem (puffer 0.86); the pants top is hidden under the jacket: pull it in (to 3 mm off the skin) so hips and seat can't push it through
+    if os.environ.get('LEVEL_HEM', '0') == '1': level_hem(pa)   # v84 experiment: levelled pant hems (decimation still ruffles them; off by default)
+    hem_roll(pa); bf.decimate_to(pa, 9000 if fit == 'regular' else 8000); bf.box_uv(pa)
+    for p_ in pa.data.polygons: p_.use_smooth = True
+    pa.name = pa.data.name = PNAME[fit]; paint(pa, pants_tint)
+    pa.data.materials.append(bf.mat('PantsM', (0.18, 0.18, 0.2), 0.85))
+    return pa
+
+
+def build(previews=True):
+    t0 = time.time()
+    bf.reset(7)
+    b = build_body(); retopo_body(b, 18000); bf.box_uv(b); paint_rgb(b, body_tint)
+    b.data.materials.append(bf.mat('Skin', (0.72, 0.52, 0.42), 0.55))
+    print('body', bf.tris(b), round(time.time() - t0, 1), 's')
+    NF = 24 if FAST else 36
+    fits = [f for f in ('regular', 'slim', 'baggy') if f in os.environ.get('FITS', 'regular,slim,baggy')]
+    styles = [x for x in ('tall', 'shell', 'anorak', 'puffer') if x in os.environ.get('STYLES', 'tall,shell,anorak,puffer')]
+    PA = {f: pants_drape(f, b, NF) for f in fits}; pa = PA['regular']; pw = PA.get('baggy', pa)   # the widest pants: every jacket clears them
+    # the jackets drape over a copy of the raw (untucked, undecimated) widest pants: over the finished ones (tucked top, rolled hems,
+    # 2 cm decimated triangles) the cloth caught and rode up to the waist at full resolution
+    col = pw.copy(); col.data = pw.data.copy(); bpy.context.scene.collection.objects.link(col)
+    for f in fits: pants_finish(f, PA[f], b)
+    JK = {st: jacket_variant(st, b, col, NF) for st in styles}; jk = JK['tall']
+    bpy.data.objects.remove(col)
+    hood = make_hood_up()
     ey = eyes(); gear = make_gear(b)
-    apose([b, jk])   # v70: bind in an A-pose (after the drape, cuts and paint, which all work in T-pose coordinates)
+    apose([b] + list(JK.values()))   # v70: bind in an A-pose (after the drape, cuts and paint, which all work in T-pose coordinates)
     arm = build_rig(); skin_auto(b, arm); clamp_body_weights(b)
     add_hem_bones(arm)
-    separate(jk, pa, 0.03)   # the jacket tail sits a clear layer outside the pants, so skinning can't push the pants through it
-    garment_weights(pa, b, 'pants'); garment_weights(jk, b, 'jacket', under=pa)
+    for j_ in JK.values(): separate(j_, pw, 0.03)   # the jacket tail sits a clear layer outside the pants, so skinning can't push the pants through it
+    for p_ in PA.values(): garment_weights(p_, b, 'pants')
+    for j_ in JK.values(): garment_weights(j_, b, 'jacket', under=pw)
     # at the back the tail hangs over the seat from the chains while the thigh bones swing the seat out: there the pants under it follow
     # the jacket right down to its hem, or the seat showed through as a dark patch above the hem when standing
     bk = lambda c: (lambda t: t * t * (3 - 2 * t))(min(1.0, max(0.0, -math.cos(math.atan2(c.x, c.z + 0.02)) / 0.6)))
-    follow_outer(pa, jk, lambda c: 0.90 - 0.08 * bk(c), lambda c: 0.98 - 0.10 * bk(c))
+    for p_ in PA.values(): follow_outer(p_, jk, lambda c: 0.90 - 0.08 * bk(c), lambda c: 0.98 - 0.10 * bk(c))
     pk = make_pack(jk)
-    for o in (jk, pa, pk):
+    for o in list(JK.values()) + list(PA.values()) + [pk]:
         o.parent = arm; md = o.modifiers.new('arm', 'ARMATURE'); md.object = arm
+    # hood up: rigid on the head, its neck rows ease onto Neck and Spine2 so turning the head doesn't tear it off the collar
+    hood.parent = arm; md = hood.modifiers.new('arm', 'ARMATURE'); md.object = arm
+    gH, gN, gS = (hood.vertex_groups.new(name=n) for n in ('Head', 'Neck', 'Spine2'))
+    for v in hood.data.vertices:
+        u = min(1.0, max(0.0, (1.64 - v.co.y) / 0.09))
+        gH.add([v.index], 1 - u, 'REPLACE')
+        if u > 0: gN.add([v.index], u * 0.7, 'REPLACE'); gS.add([v.index], u * 0.3, 'REPLACE')
     for o in [ey] + gear:   # eyes, helmet, goggles and lenses ride the head bone rigidly
         o.vertex_groups.new(name='Head').add(list(range(len(o.data.vertices))), 1.0, 'REPLACE'); o.parent = arm
         md = o.modifiers.new('arm', 'ARMATURE'); md.object = arm
     print('rigged', round(time.time() - t0, 1), 's')
-    export_rider([b, ey, jk, pa, pk] + gear, arm, os.path.join(OUTDIR, 'bf_rider.json'))
+    export_rider([b, ey] + list(JK.values()) + list(PA.values()) + [pk, hood] + gear, arm, os.path.join(OUTDIR, 'bf_rider.json'))
     if previews:
         studio()
         shot('rider_front', (0, 1.0, 0), (0.0, 1.1, 4.2), 45)
@@ -1532,4 +1658,4 @@ def build(previews=True):
 
 
 if __name__ == '__main__':
-    build()
+    build(previews=os.environ.get('NOPREV') != '1')
