@@ -51,7 +51,7 @@ const hb=MIX.headBox; console.log('     hipsY',MIX.hipsY.toFixed(3),'headY',MIX.
 ok(Math.abs(MIX.eye.y-1.73)<0.04&&Math.abs(MIX.eye.x)<0.01,'eye centre found for the goggles');
 ok(Math.abs((hb.max.x-hb.min.x)-0.172)<0.03,'head width close to the helmet\'s 0.172 m');
 ok(M.drape.jacket.visible&&(M.drape.PantsBaggy||M.drape.pants).visible,'default outfit (long jacket, baggy) uses the draped garments');
-{const n=['JacketShell','JacketAnorak','JacketPuffer','PantsSlim','PantsBaggy','hoodUp'].filter(k=>!M.drape[k]); ok(!n.length,'v90 rider has a draped variant for every jacket style and fit, and the hood up'+(n.length?' (missing '+n.join(',')+')':''));}
+{const n=['JacketShell','JacketAnorak','JacketPuffer','PantsSlim','PantsBaggy','hoodUp'].filter(k=>!M.drape[k]); ok(!n.length,'v91 rider has a draped variant for every jacket style and fit, and the hood up'+(n.length?' (missing '+n.join(',')+')':''));}
 const sw=M.drape.jacket.geometry.attributes.skinWeight; let bad=0; for(let i=0;i<sw.count;i++){const t=sw.getX(i)+sw.getY(i)+sw.getZ(i)+sw.getW(i); if(Math.abs(t-1)>0.02)bad++;} ok(bad===0,'jacket skin weights sum to 1 ('+bad+' off)');
 ok(!!M.drape.jacket.geometry.attributes.color,'jacket carries vertex colours (zip, cuffs, seams)');
 ok(!!M.drape.pack&&R.st.pack.on.length===1&&R.st.pack.on[0]===M.drape.pack,'the Blender pack replaces the built-in pack and flat straps');

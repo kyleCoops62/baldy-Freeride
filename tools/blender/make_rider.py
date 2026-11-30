@@ -380,7 +380,7 @@ HEM_DIRS = ['F', 'FL', 'L', 'BL', 'B', 'BR', 'R', 'FR']     # jacket tail chains
 HEM_ANG = {d: i * pi / 4 for i, d in enumerate(HEM_DIRS)}   # angle from +z toward +x
 HEM_Y = (1.00, 0.875, 0.75)                                  # chain joints: root, middle, hem
 JACKET_HEM = 0.755
-# v90 outfit variants (every customizer style is a real Blender drape now, not a shell grown off the body):
+# v91 outfit variants (every customizer style is a real Blender drape now, not a shell grown off the body):
 # jacket style -> (hem height, torso ease, sleeve ease); the game shows BFJacket<Style> for the picked style (tall = BFJacket)
 JSTY = {'tall': (0.755, 1.00, 1.00), 'shell': (0.800, 1.03, 1.02), 'anorak': (0.780, 1.05, 1.04), 'puffer': (0.820, 1.07, 1.12)}   # cut heights: the drape rides up ~4 cm
 STYLE = 'tall'
@@ -1525,7 +1525,7 @@ def quilt(o, amp=0.011):
 
 
 def make_hood_up():
-    """v90 hood up: a roomy hood pulled over the helmet (how freeriders wear it in a storm), face opening round the goggles, a stiff peak,
+    """v91 hood up: a roomy hood pulled over the helmet (how freeriders wear it in a storm), face opening round the goggles, a stiff peak,
     the neck running down into the collar. Rides the head bone (its lowest rows ease onto the neck in the game's skinning)."""
     G = 0.022; rows = []; NPH = 56
     for j in range(0, 19):

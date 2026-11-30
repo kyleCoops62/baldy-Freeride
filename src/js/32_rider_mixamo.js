@@ -198,15 +198,15 @@ function attachMix(R){
   // the old cylinder gaiter is replaced by the fitted mask
   for(const c of M.headGroup.children)if(c.material===MAT.fleece)c.visible=false; R.headParts=R.headParts.filter(m=>m.material!==MAT.fleece);
   for(const m of [M.mat.jacket,M.mat.jacketD,M.mat.puff,M.mat.pants])m.vertexColors=true;
-  // v90: the draped pants are a single sheet: their inside renders too (dark fabric, not the snow behind) where a view looks past a hem into them
+  // v91: the draped pants are a single sheet: their inside renders too (dark fabric, not the snow behind) where a view looks past a hem into them
   M.mat.pants.side=THREE.DoubleSide; /* not the jacket: the chest cam sits inside it */
   M.cloth=clothState(); clothShader(M.mat.jacket,M.cloth,0); clothShader(M.mat.jacketD,M.cloth,2); clothShader(M.mat.puff,M.cloth,0); clothShader(M.mat.pants,M.cloth,1);
   for(const [k,m] of Object.entries(drape))if(/^(jacket|Jacket)/.test(k))m.material=M.mat.jacketD; else if(/^(pants|Pants)/.test(k))m.material=M.mat.pants;
-  // v90: the Blender hood up (pulled over the helmet, goggles on top) replaces the procedural hood dome; the head setter hides it in the chest cam
+  // v91: the Blender hood up (pulled over the helmet, goggles on top) replaces the procedural hood dome; the head setter hides it in the chest cam
   if(drape.hoodUp){drape.hoodUp.material=M.mat.jacketD; for(const m of R.st.hat.hood)if(m.parent)m.parent.remove(m); R.headParts=R.headParts.filter(m=>!R.st.hat.hood.includes(m)); R.st.hat.hood=[drape.hoodUp]; R.headParts.push(drape.hoodUp); drape.hoodUp.visible=prefs.hat==='hood';}
   dressMix(R);
 }
-// the draped garment for a style / fit: BFJacket = tall, BFJacketShell/Anorak/Puffer, BFPants = regular, BFPantsSlim/Baggy (v90 model);
+// the draped garment for a style / fit: BFJacket = tall, BFJacketShell/Anorak/Puffer, BFPants = regular, BFPantsSlim/Baggy (v91 model);
 // a model without the variants drapes only the tall jacket and the regular pants (baggy uses them too), the rest grow shells
 function drapeVar(D,kind,id){if(kind==='jacket')return id==='tall'?D.jacket:D['Jacket'+id[0].toUpperCase()+id.slice(1)];
   if(id==='regular')return D.pants; const v=D['Pants'+id[0].toUpperCase()+id.slice(1)]; return v||(id==='baggy'&&!D.PantsSlim?D.pants:null);}
