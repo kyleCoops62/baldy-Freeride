@@ -1,0 +1,37 @@
+{
+  "task": "Western US resort pipeline, Phase 0 step 1 (background priority, behind the Baldy build)",
+  "repo": "kyleCoops62/baldy-freeride",
+  "owned_files": ["tools/resorts/**", "resorts/**"],
+  "off_limits": "Everything else, especially src/, baldy.html, CODEMAP.md, CLAUDE.md, GAME_PLAN.md (the main build owns them).",
+  "jobs": [
+    {
+      "id": "baldy-lift-lengths",
+      "model": "sonnet",
+      "files": ["resorts/baldy/published.json"],
+      "context": "published.json holds Bald Mountain's published stats, used only as a reference check by tools/resorts/verify_resort.py. Its 'lifts' object is empty.",
+      "steps": [
+        "For each lift name in lifts.json (repo root: Broadway, Lookout, Christmas, Challenger, Seattle Ridge, Cold Springs, Lookout Express, Frenchmans, Greyhawk, Mayday, Sunnyside, River Run, Roundhouse Gondola, Flying Squirrel, Carry Over, etc. - read the 'n' fields), look up its published slope length on liftblog.com (lift pages for Sun Valley / Bald Mountain) or skiresort.info.",
+        "Add 'lifts': {\"<exact name from lifts.json>\": <slope length in metres, 1 decimal>} and a sibling 'lift_sources': {\"<name>\": \"<url>\"}. Feet x 0.3048.",
+        "Note in 'lift_notes' any lift replaced in 2026 (Lookout Express, Christmas) and whether the number is for the new or old lift.",
+        "Never guess a number: leave a lift out and list it in 'lift_notes' if no source gives it."
+      ],
+      "pass_checks": ["python3 -c \"import json;d=json.load(open('resorts/baldy/published.json'));assert all(k in d['lift_sources'] for k in d['lifts']);print('ok',len(d['lifts']))\"", "python3 tools/resorts/verify_resort.py baldy (prints a summary; FLAG/FAIL lines are fine, report them)"],
+      "done": "published.json has every lift it could source, each with a URL; verify_resort.py output pasted in the job log."
+    },
+    {
+      "id": "west-list",
+      "model": "codex",
+      "files": ["tools/resorts/west_list.py", "resorts/west/checklist.json", "resorts/CHECKLIST.md"],
+      "context": "Build the list of every ski area in the western US from OpenSkiMap. The cloud can't reach openskimap.org; the Mac can.",
+      "steps": [
+        "Write tools/resorts/west_list.py (Python 3.9, stdlib only): download https://tiles.openskimap.org/geojson/ski_areas.geojson to resorts/west/cache/ (gitignored, skip if present), keep features with type 'skiArea' and location in US states WA, OR, CA, NV, ID, MT, WY, UT, CO, AZ, NM, AK (use properties.location.iso3166_2 or region fields; print what field you used).",
+        "For each write id (slug), name, state, status (operating/abandoned), activities, OpenSkiMap id, websites, centroid lat/lon, bbox of the geometry, and OpenSkiMap statistics (runs count by difficulty, lift count, min/max elevation, vertical) into resorts/west/checklist.json, sorted by state then name, pipeline_status 'not started' (Bald Mountain = 'runs').",
+        "Append a table to resorts/CHECKLIST.md below the existing Bald Mountain row: one row per operating downhill area (name, state, status 'not started', OpenSkiMap vertical). Keep the existing rows.",
+        "Print only: total features, western count, operating downhill count, count missing elevation stats."
+      ],
+      "pass_checks": ["python3 tools/resorts/west_list.py runs twice without error (second run uses the cache)", "operating downhill count between 120 and 260", "Sun Valley / Bald Mountain present in checklist.json"],
+      "done": "Script, checklist.json and CHECKLIST.md committed on the job branch; counts in the log."
+    }
+  ],
+  "review": "Opus reviews both jobs once at the end with hq.py review-task, then one PR to main."
+}

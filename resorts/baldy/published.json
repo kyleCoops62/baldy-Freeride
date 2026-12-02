@@ -1,0 +1,9 @@
+{
+  "name": "Bald Mountain (Sun Valley)",
+  "note": "Published resort stats, used only as a reference check. Feet converted at 0.3048.",
+  "source": "Sun Valley Resort mountain stats (sunvalley.com) as widely republished; check against the current trail map before shipping",
+  "top_m": 2788.9,
+  "base_m": 1752.6,
+  "vertical_m": 1036.3,
+  "lifts": {}
+}

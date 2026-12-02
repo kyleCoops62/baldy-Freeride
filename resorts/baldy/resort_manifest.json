@@ -1,0 +1,183 @@
+{
+ "resort": "baldy",
+ "name": "Bald Mountain (Sun Valley)",
+ "built": "2026-12-02",
+ "sources": {
+  "terrain": {
+   "name": "USGS 3DEP (via AWS terrain tiles), resampled to the game grid",
+   "resolution_m": 15,
+   "detail": "4 m lidar offset layer (detail.png)"
+  },
+  "runs": {
+   "name": "OpenStreetMap piste:type (ODbL)",
+   "count": 101
+  },
+  "lifts": {
+   "name": "OpenStreetMap aerialway (ODbL)",
+   "count": 11
+  },
+  "imagery": {
+   "name": "NAIP / Copernicus Sentinel-2",
+   "resolution_m": null
+  },
+  "published": "Sun Valley Resort mountain stats (sunvalley.com) as widely republished; check against the current trail map before shipping"
+ },
+ "checks": [
+  {
+   "check": "top_m",
+   "computed": 2788.3,
+   "published": 2788.9,
+   "err_pct": 0.02,
+   "status": "PASS",
+   "at": "lift Lookout end"
+  },
+  {
+   "check": "base_m",
+   "computed": 1755.4,
+   "published": 1752.6,
+   "err_pct": 0.16,
+   "status": "PASS",
+   "at": "run Lower River Run bot"
+  },
+  {
+   "check": "vertical_m",
+   "computed": 1032.9,
+   "published": 1036.3,
+   "err_pct": 0.33,
+   "status": "PASS",
+   "at": "top - base"
+  }
+ ],
+ "lifts": [
+  {
+   "name": "Broadway",
+   "type": "chair_lift",
+   "slope_len_m": 1736.0,
+   "horiz_len_m": 1611.3,
+   "rise_m": 480.9,
+   "published_m": null,
+   "status": "GAP",
+   "err_pct": null
+  },
+  {
+   "name": "Lookout",
+   "type": "chair_lift",
+   "slope_len_m": 622.1,
+   "horiz_len_m": 612.2,
+   "rise_m": 38.7,
+   "published_m": null,
+   "status": "GAP",
+   "err_pct": null
+  },
+  {
+   "name": "Christmas",
+   "type": "chair_lift",
+   "slope_len_m": 1285.3,
+   "horiz_len_m": 1207.6,
+   "rise_m": 413.0,
+   "published_m": null,
+   "status": "GAP",
+   "err_pct": null
+  },
+  {
+   "name": "Lookout Express",
+   "type": "chair_lift",
+   "slope_len_m": 2319.0,
+   "horiz_len_m": 2156.3,
+   "rise_m": 812.7,
+   "published_m": null,
+   "status": "GAP",
+   "err_pct": null
+  },
+  {
+   "name": "Roundhouse Gondola",
+   "type": "gondola",
+   "slope_len_m": 1979.0,
+   "horiz_len_m": 1878.2,
+   "rise_m": 586.7,
+   "published_m": null,
+   "status": "GAP",
+   "err_pct": null
+  },
+  {
+   "name": "Challenger",
+   "type": "chair_lift",
+   "slope_len_m": 2697.6,
+   "horiz_len_m": 2509.2,
+   "rise_m": 955.0,
+   "published_m": null,
+   "status": "GAP",
+   "err_pct": null
+  },
+  {
+   "name": "Frenchman's",
+   "type": "chair_lift",
+   "slope_len_m": 1232.2,
+   "horiz_len_m": 1140.0,
+   "rise_m": 456.1,
+   "published_m": null,
+   "status": "GAP",
+   "err_pct": null
+  },
+  {
+   "name": "River Run",
+   "type": "chair_lift",
+   "slope_len_m": 900.4,
+   "horiz_len_m": 873.2,
+   "rise_m": 181.7,
+   "published_m": null,
+   "status": "GAP",
+   "err_pct": null
+  },
+  {
+   "name": "Flying Squirrel",
+   "type": "chair_lift",
+   "slope_len_m": 1930.4,
+   "horiz_len_m": 1784.8,
+   "rise_m": 715.0,
+   "published_m": null,
+   "status": "GAP",
+   "err_pct": null
+  },
+  {
+   "name": "Seattle Ridge",
+   "type": "chair_lift",
+   "slope_len_m": 1221.8,
+   "horiz_len_m": 1152.2,
+   "rise_m": 397.5,
+   "published_m": null,
+   "status": "GAP",
+   "err_pct": null
+  },
+  {
+   "name": "Mayday",
+   "type": "chair_lift",
+   "slope_len_m": 1090.3,
+   "horiz_len_m": 972.5,
+   "rise_m": 489.0,
+   "published_m": null,
+   "status": "GAP",
+   "err_pct": null
+  }
+ ],
+ "gaps": [
+  "no published length for lift Broadway",
+  "no published length for lift Lookout",
+  "no published length for lift Christmas",
+  "no published length for lift Lookout Express",
+  "no published length for lift Roundhouse Gondola",
+  "no published length for lift Challenger",
+  "no published length for lift Frenchman's",
+  "no published length for lift River Run",
+  "no published length for lift Flying Squirrel",
+  "no published length for lift Seattle Ridge",
+  "no published length for lift Mayday"
+ ],
+ "confidence": {
+  "terrain": null,
+  "runs": null,
+  "lifts": null,
+  "buildings": null
+ },
+ "verdict": "PASS"
+}
