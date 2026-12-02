@@ -25,6 +25,7 @@ import metrics as M  # noqa: E402
 # measured key -> (targets.json scenario group, key). Carve-type keys go to the clip's own scenario.
 CARVE_KEYS = ['hipApex', 'hipCross', 'angulation', 'counter', 'handFwd', 'handUp', 'edgeChange', 'incl']
 LAND_KEYS = ['hipPreLand', 'landMin', 'tToMin', 'recover']
+MIN_USABLE = 0.10   # athlete clips with fewer usable riding frames don't set targets (run 1: FWT/Eder edits gave 2% and standing-tall poses)
 SCEN = {'carve': 'carve', 'pow': 'pow', 'freeride': 'carve', 'park': None}
 
 
@@ -100,6 +101,7 @@ def main():
     for cid, r in res.items():
         c = r['clip']
         if c['kind'] != 'athlete': continue
+        if r['summary']['usable'] < MIN_USABLE: continue  # broadcast/film edits: a few riding frames among interviews and aerials
         sc = SCEN.get(c['cat'])
         if sc:
             g = agg.setdefault(sc, {k: [] for k in CARVE_KEYS})
@@ -148,6 +150,7 @@ def main():
     (out / 'REPORT.md').write_text('\n'.join(L) + '\n')
     # pass checks
     ath = {k: r for k, r in res.items() if r['clip']['kind'] == 'athlete'}
+    print('  athlete clips setting targets: ' + ', '.join(k for k, r in ath.items() if r['summary']['usable'] >= MIN_USABLE))
     low = [f"{k} {r['summary']['posed']:.0%}" for k, r in ath.items() if r['summary']['posed'] < 0.6]
     n_turn = sum(r['summary']['turns'] for r in ath.values()); n_land = sum(r['summary']['compressions'] for r in ath.values())
     ang = (prop.get('carve') or {}).get('angulation')
