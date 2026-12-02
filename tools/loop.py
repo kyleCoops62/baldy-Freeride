@@ -19,7 +19,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / '.loop'
-TEST_SET = ['simpace', 'holdrot', 'staples', 'airspin', 'kicklanding', 'trickdepth', 'crash', 'skieject', 'coach', 'challenges', 'skitune']
+TEST_SET = ['simpace', 'holdrot', 'staples', 'airspin', 'kicklanding', 'trickdepth', 'crash', 'skieject', 'coach', 'challenges', 'skitune', 'traffic', 'airshape', 'fallhold']
 BALDY_SET = ['kicklanding']
 HANDOFF_DOCS = ['docs/HANDOFF.md', 'GAME_PLAN.md', 'docs/FEEL_LOOP.md']
 
@@ -76,11 +76,11 @@ def score(out):
     rc, txt = sh(['node', 'tools/feel/feel_score.mjs', str(out)], out / 'score.txt')
     res = {}
     for blk in re.split(r'\n(?===)', txt):
-        m = re.match(r'== (\w+)\.json\s+fps ([\d.]+) \(1% ([\d.]+)\)', blk.strip())
+        m = re.match(r'== (\w+)\.json\s+fps ([\d.]+) \(1% ([\d.]+)\)(?: drops (\S+))?', blk.strip())
         if not m: continue
         s = re.search(r'score (\d+)/(\d+)', blk)
         fails = re.findall(r'FAIL\s+(\S+)\s+(\S+)\s+target (\S+)', blk)
-        res[m.group(1)] = {'fps': float(m.group(2)), 'low1': float(m.group(3)), 'pass': int(s.group(1)), 'n': int(s.group(2)),
+        res[m.group(1)] = {'fps': float(m.group(2)), 'low1': float(m.group(3)), 'drops': m.group(4) or '-', 'pass': int(s.group(1)), 'n': int(s.group(2)),
                            'fails': [f'{k} {v} ({t})' for k, v, t in fails]}
     return res
 
@@ -120,11 +120,11 @@ def feel(args):
     (out / 'summary.json').write_text(json.dumps(res, indent=1))
     (OUT / 'feel' / 'last').unlink(missing_ok=True); (OUT / 'feel' / 'last').symlink_to(tag)
     print(f'feel {tag}{"  set " + fs_ if fs_ else ""}  (logs + sheets: {out})')
-    print(f"  {'scenario':14} {'before':>7} {'after':>7} {'fps':>5} {'1%':>5}  after FAILs")
+    print(f"  {'scenario':14} {'before':>7} {'after':>7} {'fps':>5} {'1%':>5} {'drop':>4}  after FAILs")
     ok = True
     for k, a in res['after'].items():
         b = (res.get('before') or {}).get(k)
-        print(f"  {k:14} {(str(b['pass']) + '/' + str(b['n'])) if b else '-':>7} {a['pass']}/{a['n']:<5} {a['fps']:>5} {a['low1']:>5}  {'; '.join(a['fails']) or '-'}")
+        print(f"  {k:14} {(str(b['pass']) + '/' + str(b['n'])) if b else '-':>7} {a['pass']}/{a['n']:<5} {a['fps']:>5} {a['low1']:>5} {a.get('drops', '-'):>4}  {'; '.join(a['fails']) or '-'}")
         ok &= a['fps'] >= 58
     if errs: print('  page errors:', *errs[:3], sep='\n    ')
     return ok

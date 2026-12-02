@@ -66,10 +66,34 @@ Root causes fixed:
 - Harness: 6 s per cliff (5 s cut the 3 m cliff's landing 0.15 s after touchdown), landings cut by a teleport aren't scored,
   the film sheets crop tight on the rider.
 
+## Iteration 3 (v93): before (v92, 257b2d0) → after, Ultra on the Air, `python3 tools/loop.py feel --before 257b2d0`
+| scenario | v92 | v93 | fps (1% low, dropped frames) |
+|---|---|---|---|
+| blue chase / film | 16/16, 16/16 | 15/16, 16/16 | 60 (56.7, 0) |
+| black carve chase / film | 16/16, 16/16 | 16/16, 16/16 | 60 / 58.5 (56.5, 0 / 3) |
+| deep powder chase / film | 15/16, 15/16 | 16/16, 16/16 | 60 (56.5, 0) |
+| cliffs 3/6/10 m chase / film | 23/24, 24/24 | 24/24, 24/24 | 60 (56.5, 0) |
+| steep 38° pivot turns (log only) | chest vs fall line 46-50° | 16° (ski swing 62-63°) | 60 (56.5, 0) |
+(blue chase 15/16 is plantsPerTurn 1.2 vs 0.7-1.1, run-to-run noise of the scripted rider seen before v93.)
+
+Root causes fixed:
+- 10 m cliff face-brush bottomed out at 0.4 s: half meter (tToMin took the exact lowest frame of a long flat bottom; now the first
+  frame within 2% of it) and half a slow last 10% of the crouch spring. FEEL.landShove 0.37 + FEEL.landSoft 40 (damps the spring
+  only past 90% crouch so it settles instead of creeping): tToMin 0.13-0.18 s on every cliff, landMin 0.51-0.56.
+- Steep jump/pivot turns: the shoulders followed the skis (counter capped at 14°), chest 46-50° off the fall line (FWT steeps: chest
+  stays down the hill, skis swing across). New fallHoldTw in 40_body_pose: past FEEL.fallHoldFrom 32° of pitch the chest holds the
+  fall line, full FEEL.fallHold 0.75 at +FEEL.fallHoldSpan 6°, capped FEEL.fallHoldMax 60°. Groomers/pow under 32° unchanged.
+  Deterministic check tests/node/fallhold.mjs (chest vs fall line 24-43° without, 5-11° with).
+- Pow hands 0.23 m: FEEL.powHands 0.06 adds reach forward by powder crouch: 0.26-0.28 m.
+- 1% low 54: rAF timestamp jitter (±2 ms) in 1-frame lows, not real hitches; 0 dropped frames (>25 ms) on 9 of 10 runs. The
+  meter now reports 2-frame 1% lows and dropped frames.
+- Old air-trick weak items checked by tests/node/airshape.mjs (M kicker): held backflip legs stay compact (≥0.5, lowest 0.65)
+  until the reach, rotation done at ~85% of air (no float-open); legacy landing-assist tuck 0.57 / open 0.99 shows on the body;
+  spin held to touchdown lands 720°/741° at ≤513°/s (realistic).
+
 ## Still weak (next iterations)
 - Turn-in ~0.45 s passes but sits at the slow end; pace is tied to Kyle's Sim pace setting, so check with him before speeding it up.
-- Pow hands 0.22-0.23 m in front of the chest (target 0.24-0.5) on the film run.
-- Black carve film run hits 27-29 m/s (scripted rider's wide turns let it run; same before v92).
-- 10 m cliff, chase run: when the rider brushes the cliff face the landing bottoms out at 0.4 s.
-- 1% low fps 54-55 on this run set (average 60).
-- No pole plant check against the footage beyond timing; no head/eye-line metric yet; carving spray and pow face shots aren't scored.
+- Steep scenario is log-only: the scripted rider can't ski the 38° chute cleanly (17 m/s, falls), so it's not a pass check yet.
+- Black carve film run hits 27 m/s (scripted rider's wide turns let it run).
+- Blue chase plantsPerTurn wobbles 1.0-1.2 between runs.
+- No head/eye-line metric yet; carving spray and pow face shots aren't scored.
