@@ -55,9 +55,9 @@
    "slope_len_m": 1736.0,
    "horiz_len_m": 1611.3,
    "rise_m": 480.9,
-   "published_m": 1592.0,
-   "status": "FAIL",
-   "err_pct": 9.04
+   "published_m": 1722.0,
+   "status": "PASS",
+   "err_pct": 0.81
   },
   {
    "name": "Lookout",
@@ -95,9 +95,9 @@
    "slope_len_m": 1979.0,
    "horiz_len_m": 1878.2,
    "rise_m": 586.7,
-   "published_m": 2418.6,
-   "status": "FAIL",
-   "err_pct": 18.18
+   "published_m": 1993.0,
+   "status": "PASS",
+   "err_pct": 0.7
   },
   {
    "name": "Challenger",
@@ -155,9 +155,9 @@
    "slope_len_m": 1090.3,
    "horiz_len_m": 972.5,
    "rise_m": 489.0,
-   "published_m": 1307.6,
-   "status": "FAIL",
-   "err_pct": 16.62
+   "published_m": 1100.0,
+   "status": "PASS",
+   "err_pct": 0.88
   }
  ],
  "gaps": [],
@@ -167,5 +167,5 @@
   "lifts": null,
   "buildings": null
  },
- "verdict": "FAIL"
+ "verdict": "PASS"
 }

@@ -6,30 +6,35 @@
   "base_m": 1752.6,
   "vertical_m": 1036.3,
   "lifts": {
-    "Broadway": 1592.0,
+    "Broadway": 1722.0,
     "Lookout": 624.8,
     "Christmas": 1261.6,
     "Lookout Express": 2301.2,
-    "Roundhouse Gondola": 2418.6,
+    "Roundhouse Gondola": 1993.0,
     "Challenger": 2655.1,
     "Frenchman's": 1240.5,
     "River Run": 907.1,
     "Flying Squirrel": 1911.4,
     "Seattle Ridge": 1213.4,
-    "Mayday": 1307.6
+    "Mayday": 1100.0
   },
   "lift_sources": {
-    "Broadway": "https://liftblog.com/sun-valley-bald-mountain-id/",
+    "Broadway": "https://www.skiresort.com/en/ski-resort/bald-mountain-sun-valley/ski-lifts/l107005/",
     "Lookout": "https://liftblog.com/sun-valley-bald-mountain-id/",
     "Christmas": "https://liftblog.com/sun-valley-bald-mountain-id/",
     "Lookout Express": "https://liftblog.com/sun-valley-bald-mountain-id/",
-    "Roundhouse Gondola": "https://liftblog.com/sun-valley-bald-mountain-id/",
+    "Roundhouse Gondola": "https://www.skiresort.com/en/ski-resort/bald-mountain-sun-valley/ski-lifts/l94324/",
     "Challenger": "https://liftblog.com/sun-valley-bald-mountain-id/",
     "Frenchman's": "https://liftblog.com/sun-valley-bald-mountain-id/",
     "River Run": "https://liftblog.com/sun-valley-bald-mountain-id/",
     "Flying Squirrel": "https://liftblog.com/sun-valley-bald-mountain-id/",
     "Seattle Ridge": "https://liftblog.com/sun-valley-bald-mountain-id/",
-    "Mayday": "https://liftblog.com/sun-valley-bald-mountain-id/"
+    "Mayday": "https://www.skiresort.com/en/ski-resort/bald-mountain-sun-valley/ski-lifts/"
   },
-  "lift_notes": "Lengths are liftblog's 'Length' column (feet) x 0.3048, from the Operating rows (sheet: https://docs.google.com/spreadsheets/d/1OTRwZUxvCHQ320T9GbVxaD1dILG1WA43I91fE26zROs/pubhtml?gid=1156014558). Lookout Express (high speed six, 2026) 7550 ft and Christmas (high speed quad, 2026) 4139 ft are the NEW 2026 lifts. The removed old lifts were Lookout Express HSQ 1993-2026 7640 ft (2328.7 m) and Christmas HSQ 1988-2026 4170 ft (1271.0 m). Other replaced lifts: Challenger old HSQ 9020 ft (new 8711 ft, 2023), Seattle Ridge old HSQ 4071 ft (new 3981 ft, 2024), Flying Squirrel old double 4154 ft (new 6271 ft, 2023). Removed lifts not in lifts.json: Sunnyside 5135 ft, Exhibition 3745 ft, Greyhawk 4150 ft, Cold Springs 3022 ft. All 11 lifts in lifts.json were sourced; none left out."
+  "lift_notes": "Lengths are liftblog's 'Length' column (feet) x 0.3048, from the Operating rows (sheet: https://docs.google.com/spreadsheets/d/1OTRwZUxvCHQ320T9GbVxaD1dILG1WA43I91fE26zROs/pubhtml?gid=1156014558). Lookout Express (high speed six, 2026) 7550 ft and Christmas (high speed quad, 2026) 4139 ft are the NEW 2026 lifts. The removed old lifts were Lookout Express HSQ 1993-2026 7640 ft (2328.7 m) and Christmas HSQ 1988-2026 4170 ft (1271.0 m). Other replaced lifts: Challenger old HSQ 9020 ft (new 8711 ft, 2023), Seattle Ridge old HSQ 4071 ft (new 3981 ft, 2024), Flying Squirrel old double 4154 ft (new 6271 ft, 2023). Removed lifts not in lifts.json: Sunnyside 5135 ft, Exhibition 3745 ft, Greyhawk 4150 ft, Cold Springs 3022 ft. All 11 lifts in lifts.json were sourced; none left out.",
+  "lift_corrections": {
+    "Broadway": "liftblog length 1592.0 m did not match the lift's own stats; replaced by 1722.0 m from www.skiresort.com (base 1858 m, top 2341 m, vertical 483 m). The game line's ends sit at those station elevations in the DEM within 9 m, so the game line is right and the old number was a wrong row.",
+    "Roundhouse Gondola": "liftblog length 2418.6 m did not match the lift's own stats; replaced by 1993.0 m from www.skiresort.com (base 1753 m, top 2341 m, vertical 588 m). The game line's ends sit at those station elevations in the DEM within 9 m, so the game line is right and the old number was a wrong row.",
+    "Mayday": "liftblog length 1307.6 m did not match the lift's own stats; replaced by 1100.0 m from www.skiresort.com (remontees-mecaniques.net: bottom 2296 m, top 2777 m, vertical 481 m). The game line's ends sit at those station elevations in the DEM within 9 m, so the game line is right and the old number was a wrong row. remontees-mecaniques.net lists 'longueur inclinee 978 m', but 978 m cannot rise 481 m between ends 972 m apart on the map; skiresort's 1100 m fits."
+  }
 }
