@@ -21,6 +21,7 @@ Frames are smoothed (centred 5-frame median) and only used where the leg/torso j
 import argparse, json, sys
 from pathlib import Path
 import numpy as np
+import cv2
 
 STAND_K = 0.94
 GAME_LEG = 0.79 / STAND_K   # default rider straight leg (targets.json: standing 0.79 m = 0.94 x leg)
@@ -50,7 +51,7 @@ def medfilt(x, k=5):
 
 def segments(d):
     """Runs of usable frames, split at scene cuts and gaps > 0.25 s."""
-    ok = d['ok'] & (d['vis'][:, CORE].astype(float).min(1) >= 0.5)
+    ok = d['ok'] & (d['vis'][:, CORE].astype(float).min(1) >= 0.3)
     t = d['t']; segs = []; s = None
     for i in range(len(t)):
         brk = d['cut'][i] or (s is not None and i > 0 and t[i] - t[i - 1] > 0.25)
@@ -168,7 +169,29 @@ def med(x):
     return float(np.median(x)) if len(x) else None
 
 
-def analyse(npz, slow=1.0):
+def snow_under_feet(cap, vf, t, box):
+    """Fraction of snow-like pixels (bright, low saturation) in a strip just under the rider's feet."""
+    cap.set(cv2.CAP_PROP_POS_FRAMES, int(round(t * vf))); ok, fr = cap.read()
+    if not ok or np.isnan(box).any(): return np.nan
+    H, W = fr.shape[:2]; w = box[2] - box[0]; h = box[3] - box[1]
+    x0, x1 = int(max(0, box[0] - 0.3 * w)), int(min(W, box[2] + 0.3 * w)); y0, y1 = int(max(0, box[3] - 0.1 * h)), int(min(H, box[3] + 0.2 * h))
+    if x1 - x0 < 4 or y1 - y0 < 4: return np.nan
+    hsv = cv2.cvtColor(fr[y0:y1, x0:x1], cv2.COLOR_BGR2HSV)
+    return float(((hsv[..., 2] > 140) & (hsv[..., 1] < 70)).mean())
+
+
+def riding(d, fm, a, b, cap, vf):
+    """Is this a segment of someone skiing (not an interview, start gate, finish area or leader's chair)?
+    Skiers bend their knees (median flex >= 15 deg) and stand on snow (>= 35% snow pixels under the feet, 5 samples)."""
+    knee = np.nanmedian(fm['knee'][a:b])
+    if not knee >= 15: return False, f'knee {knee:.0f}'
+    if cap is None: return True, 'no video'
+    idx = np.linspace(a, b - 1, 5).astype(int)
+    sn = np.nanmedian([snow_under_feet(cap, vf, d['t'][i], d['box'][i]) for i in idx])
+    return bool(sn >= 0.35), f'snow {sn:.2f}'
+
+
+def analyse(npz, slow=1.0, cat='carve', video=None):
     """slow = slow-motion factor of the footage (timings are divided by it; 0 = unknown, timings dropped)."""
     d = dict(np.load(npz, allow_pickle=True))
     segs, ok = segments(d)
@@ -178,6 +201,13 @@ def analyse(npz, slow=1.0):
     leg_ref = np.nanpercentile(fm['leg'][ok], 90) if ok.any() else np.nan
     stand = STAND_K * leg_ref; scale = GAME_LEG / leg_ref
     turns, flipl, comps, spin, frames = [], [], [], [], []
+    src = video or str(d['src']); cap = cv2.VideoCapture(src) if Path(src).exists() else None
+    vf = (cap.get(cv2.CAP_PROP_FPS) or 30) if cap is not None else 30
+    kept, dropped = [], []
+    for a, b in segs:
+        r, why = riding(d, fm, a, b, cap, vf)
+        (kept if r else dropped).append((a, b, why))
+    segs = [(a, b) for a, b, _ in kept]
     for a, b in segs:
         tt = t[a:b]
         m = {k: medfilt(v[a:b]) for k, v in fm.items()}
@@ -190,14 +220,14 @@ def analyse(npz, slow=1.0):
         for j in apex: turns.append(dict(t=float(tt[j]), **at(j), pose=body_pose(w3[a + j], scale)))
         for f in flips:
             flipl.append(dict(t=float(tt[f['x']]), edgeChange=f['edgeChange'] / slow_ if slow else None, half=f['half'] / slow_ if slow else None, hipCross=float(hip[f['x']])))
-        cs = compressions(tt, hip)
+        cs = compressions(tt, hip) if cat in ('freeride', 'park') else []  # carving/pow hip drops are turns, not landings
         for c in cs: c['pose'] = body_pose(w3[a + int(np.argmin(np.abs(tt - c['t'])))], scale)
         comps += [dict(c, tToMin=c['tToMin'] / slow, recover=(c['recover'] / slow) if c['recover'] else None) for c in cs] if slow else [dict(c, tToMin=None, recover=None) for c in cs]
         spin += [dict(x, rate=x['rate'] / slow) for x in spins(tt, m['yaw'])] if slow else []
         frames += [dict(hip=float(h), knee=float(k), angul=float(abs(g)), counter=float(abs(c))) for h, k, g, c in zip(hip, m['knee'], m['angul'], m['counter'])]
     tot = len(t)
     summary = dict(frames=tot, posed=float(d['ok'].mean()) if tot else 0, usable=float(sum(b - a for a, b in segs) / max(tot, 1)),
-                   segments=len(segs), legRef=float(leg_ref), turns=len(turns), flips=len(flipl), compressions=len(comps), spins=len(spin),
+                   segments=len(segs), notRiding=len(dropped), legRef=float(leg_ref), turns=len(turns), flips=len(flipl), compressions=len(comps), spins=len(spin),
                    carve={**{k: med(x[k] for x in turns) for k in ('hipApex', 'angulation', 'counter', 'hipCounter', 'incl2d', 'knee', 'handFwd', 'handUp')},
                           **{k: med(x[k] for x in flipl) for k in ('edgeChange', 'half', 'hipCross')}},
                    landing={k: med(x[k] for x in comps) for k in ('hipPreLand', 'landMin', 'tToMin', 'recover')},

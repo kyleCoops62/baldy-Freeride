@@ -91,7 +91,7 @@ def main():
     for c in have:
         npz = out / 'pose' / f"{c['id']}.npz"
         if not npz.exists(): continue
-        r = M.analyse(npz, c.get('slow', 1)); r['clip'] = c
+        r = M.analyse(npz, c.get('slow', 1), c.get('cat', 'carve'), str(root / c['path'])); r['clip'] = c
         (out / 'metrics').mkdir(exist_ok=True); (out / 'metrics' / f"{c['id']}.json").write_text(json.dumps(r, indent=1))
         res[c['id']] = r
     # aggregate athlete events per scenario
@@ -128,11 +128,11 @@ def main():
     (out / 'poses.json').write_text(json.dumps({'_about': 'Key poses for the rider rig: joints in a ski-aligned frame (x = rider left, y = leg axis up, z = along the skis), origin between the ankles, game-rider metres. Feed to 31_rider_pose as IK targets / pose blend references.', **lib}, indent=1))
     # report
     L = ['# Mocap report', '', f'{len(res)} clips captured in {(time.time() - t0) / 60:.0f} min. Targets compared: {tsrc or "none found"}.', '',
-         '| clip | kind | cat | frames | posed | usable | turns | edge ch. | compr. | spins | hipApex | angul. | counter | landMin |', '|' + '---|' * 14]
+         '| clip | kind | cat | frames | posed | usable | not riding | turns | edge ch. | compr. | spins | hipApex | angul. | counter | landMin |', '|' + '---|' * 15]
     f2 = lambda v: '' if v is None else f'{v:.2f}'
     for cid, r in res.items():
         s = r['summary']; c = r['clip']
-        L.append(f"| {cid} | {c['kind']} | {c['cat']} | {s['frames']} | {s['posed']:.0%} | {s['usable']:.0%} | {s['turns']} | {s['flips']} | {s['compressions']} | {s['spins']} | "
+        L.append(f"| {cid} | {c['kind']} | {c['cat']} | {s['frames']} | {s['posed']:.0%} | {s['usable']:.0%} | {s['notRiding']} | {s['turns']} | {s['flips']} | {s['compressions']} | {s['spins']} | "
                  f"{f2(s['carve'].get('hipApex'))} | {f2(s['carve'].get('angulation'))} | {f2(s['carve'].get('counter'))} | {f2(s['landing'].get('landMin'))} |")
     L += ['', '## Real athletes vs current targets.json', '', '| scenario | key | measured p25-p75 (n) | target | overlap |', '|---|---|---|---|---|']
     differs = []
