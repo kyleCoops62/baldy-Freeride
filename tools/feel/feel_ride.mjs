@@ -8,13 +8,18 @@
 import { chromium } from 'playwright-core'; import fs from 'fs'; import path from 'path';
 const [root, out, scArg = 'carve,pow,drop', camArg = 'chase,film'] = process.argv.slice(2); fs.mkdirSync(out, { recursive: true });
 const SCEN = scArg.split(','), CAMS = camArg.split(',');
-const browser = await chromium.launch({ channel: 'chrome', headless: false, args: ['--window-size=1300,820', '--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--disable-backgrounding-occluded-windows'] });
+// CLOUD=1: bundled Chromium + SwiftShader (no GPU: pose/physics numbers are real, fps is not), three routed from THREE_DIR (npm pack three@0.160.0, default ../rt/npm/package), Q sets the quality tier (default ultra)
+const CLOUD = !!process.env.CLOUD, THREE_DIR = process.env.THREE_DIR || path.resolve(root, '../rt/npm/package');
+const browser = await chromium.launch(CLOUD ? { args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--disable-background-timer-throttling', '--disable-renderer-backgrounding'] } : { channel: 'chrome', headless: false, args: ['--window-size=1300,820', '--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--disable-backgrounding-occluded-windows'] });
 const CSP = "default-src http://game.local; script-src http://game.local 'unsafe-inline' 'unsafe-eval' blob: https://cdnjs.cloudflare.com https://cdn.jsdelivr.net/npm/ https://unpkg.com; style-src http://game.local 'unsafe-inline' https://fonts.googleapis.com; img-src http://game.local data: blob:; font-src http://game.local data: blob: https://fonts.gstatic.com; media-src http://game.local data: blob:; connect-src http://game.local blob: https://fonts.googleapis.com https://fonts.gstatic.com; worker-src http://game.local blob:; object-src 'none'";
 const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp' };
 const ctx = await browser.newContext({ viewport: { width: 1280, height: 720 }, deviceScaleFactor: 1 });
 await ctx.route('http://game.local/**', r => { const f = path.join(root, decodeURIComponent(new URL(r.request().url()).pathname)); if (!fs.existsSync(f) || fs.statSync(f).isDirectory()) return r.fulfill({ status: 404, body: '' }); r.fulfill({ status: 200, body: fs.readFileSync(f), headers: { 'content-type': MIME[path.extname(f)] || 'application/octet-stream', 'content-security-policy': CSP } }); });
+if (CLOUD) { await ctx.route('**/three@0.160.0/build/three.module.js', r => r.fulfill({ path: path.join(THREE_DIR, 'build/three.module.js'), contentType: 'text/javascript' }));
+  await ctx.route('**/three@0.160.0/examples/jsm/**', r => r.fulfill({ path: path.join(THREE_DIR, 'examples/jsm', r.request().url().split('/examples/jsm/')[1]), contentType: 'text/javascript' }));
+  await ctx.route('**/fonts.g*.com/**', r => r.fulfill({ body: '', contentType: 'text/css' })); }
 const page = await ctx.newPage(); page.on('pageerror', e => console.log('pageerror', e.message));
-await page.goto('http://game.local/baldy.html'); await page.evaluate(() => { localStorage.setItem('baldy.q', 'ultra'); localStorage.setItem('baldy.map', 'test'); }); await page.reload();
+await page.goto('http://game.local/baldy.html'); await page.evaluate(q => { localStorage.setItem('baldy.q', q); localStorage.setItem('baldy.map', 'test'); }, process.env.Q || 'ultra'); await page.reload();
 await page.waitForFunction(() => window.__game && !document.getElementById('b-start').disabled, null, { timeout: 300000 });
 await page.addStyleTag({ content: 'body > *:not(canvas) { visibility: hidden !important; }' }); // clean frames: no HUD, coach tips or menus
 await page.evaluate(() => window.__game.start('summit')); await page.waitForTimeout(2500);
