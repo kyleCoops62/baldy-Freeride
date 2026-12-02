@@ -63,7 +63,9 @@ await page.evaluate(() => {
   window.__turner = (amp, fall) => { let side = 1; return (t, dt, hold) => { if (t < 0.6) return hold([]); const hd = Math.atan2(S.vel.x, S.vel.z) - fall; const a = Math.atan2(Math.sin(hd), Math.cos(hd)) * 57.3; if (side > 0 && a > amp) side = -1; else if (side < 0 && a < -amp) side = 1; hold(S.ground ? [side > 0 ? 'KeyA' : 'KeyD'] : []); }; };
   window.__straight = () => (t, dt, hold) => hold([]);
   // cliffs: drop each test cliff (3, 6, 10 m; edges at z -430/-330/-230 on the cliffs lane) from 12 m back on its top at 12 m/s, 5 s apiece
-  window.__cliffs = () => { const x = S.pos.x; let k = -1; return (t, dt, hold) => { const i = Math.floor(t / 5); if (i !== k && i < 3) { k = i; const z = [-430, -330, -230][i] - 12; G.placeAt(x, z); S.pos.y = G.H(x, z); S.psi = 0; S.vel.set(0, 0, 12); S.ground = true; S.crashed = 0; } hold([]); }; };
+  window.__cliffs = () => { const x = S.pos.x; let k = -1; return (t, dt, hold) => { const i = Math.floor(t / 6); /* v92: 6 s per cliff (5 s cut the 6 m cliff's landing 0.15 s after touchdown) */ if (i !== k && i < 3) { k = i; const z = [-430, -330, -230][i] - 12; G.placeAt(x, z); S.pos.y = G.H(x, z); S.psi = 0; S.vel.set(0, 0, 12); S.ground = true; S.crashed = 0; } hold([]); }; };
+  // the rider's leg length (hip joint -> knee -> ankle, straight): a fixed yardstick for 'standing height', so a run that never stands up (deep powder) is not scored against its own crouch
+  window.__leg = () => { const a = ['LeftUpLeg', 'LeftLeg', 'LeftFoot'].map(k => bones[k] && wp(bones[k])); return a.every(Boolean) ? +(a[0].distanceTo(a[1]) + a[1].distanceTo(a[2])).toFixed(4) : null; };
   window.__hold = false;
 });
 console.log('bones', JSON.stringify(await page.evaluate(() => window.__boneNames.slice(0, 80))));
@@ -82,7 +84,7 @@ const SC = {
   blue: { key: 'Digit4', ctl: 'window.__turner(45, 0)', sec: 14 },
   pow: { key: 'Digit7', ctl: 'window.__turner(40, 0)', sec: 14 }, // deep powder 26°
   drop: { key: 'Digit9', ctl: 'window.__straight()', sec: 22 }, // straight down the whole lane (course geometry, knuckles and all)
-  cliffs: { key: 'Digit9', ctl: 'window.__cliffs()', sec: 15 }, // each cliff from a known start: the landing scorecard // cliffs 34°: 3, 6, 10 m
+  cliffs: { key: 'Digit9', ctl: 'window.__cliffs()', sec: 18 }, // each cliff from a known start: the landing scorecard // cliffs 34°: 3, 6, 10 m
 };
 for (const name of SCEN) {
   const sc = SC[name]; if (!sc) continue;
@@ -95,7 +97,8 @@ for (const name of SCEN) {
     const fps = await fpsStop();
     const rec = await page.evaluate(() => { const F = window.__F; F.on = false; F.ctl = null; return F.rec; });
     await page.evaluate(() => { for (const c of ['KeyA', 'KeyD', 'Space']) dispatchEvent(new KeyboardEvent('keyup', { code: c })); });
-    fs.writeFileSync(path.join(out, `${name}_${cam}.json`), JSON.stringify({ name, cam, fps, shots, rec }));
+    const leg = await page.evaluate(() => window.__leg());
+    fs.writeFileSync(path.join(out, `${name}_${cam}.json`), JSON.stringify({ name, cam, fps, shots, leg, rec }));
     console.log(name, cam, 'frames', rec.length, 'fps', JSON.stringify(fps));
   }
 }

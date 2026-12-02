@@ -1,4 +1,4 @@
-# Freeride feel loop (v91)
+# Freeride feel loop (v91, v92)
 
 Kyle 11-29: "create a feedback loop for the physics until it looks like real freeride athletes".
 A repeatable measure → compare → fix loop for rider physics and animation, run on the Mac in real Chrome on Ultra.
@@ -42,9 +42,34 @@ Root causes fixed:
 - Powder carved like a groomer (59° edge, 2.2 g, 20.6 m/s): FEEL.powTilt/powGrip/powSmear/powDrag/powCrouch: 38° edge, 1.5 g, 13.5 m/s, lower stance.
 - Drops: stood tall with arms spread mid-air, legs not reaching for the snow: FEEL.airTuck/airArms/landReach/reachC; landing legs soak up the knoll below (FEEL.landStick).
 
+## Iteration 2 (v92): before (v91, branch HEAD) → after, Ultra on the Air, `python3 tools/loop.py feel --before HEAD`
+| scenario | v91 | v92 | fps (1% low) |
+|---|---|---|---|
+| blue chase / film | 14/16, 14/16 | 16/16, 16/16 | 60 (54) |
+| black carve chase / film | 16/16, 15/16 | 16/16, 15/16 | 60 (54) |
+| deep powder chase / film | 16/16, 15/16 | 16/16, 15/16 | 60 (54) |
+| cliffs 3/6/10 m chase / film | 20/24, 22/24 | 23/24, 24/24 | 60 (54) |
+(v91 scores re-measured with the v92 meter, so the columns compare like for like.)
+
+Root causes fixed:
+- Counter-rotation 40-44° on the blue: the shoulder twist was linear in the turn's yaw rate x3.2 (loose), so tight turns wrung the
+  shoulders round. 40 counterTw now saturates softly (tanh) at FEEL.counterMax 14° of twist (FEEL.counter scales the build-up):
+  measured 21-29° on blue/black/powder (real 8-35). Turn-in untouched (Sim pace).
+- Short airs landed with the legs still tucked (hips 0.80 of standing in the last 0.25 s of a 0.5 s drop): the reach target only
+  started 0.1 s out and the legs followed it on the slow body spring. Now the reach starts FEEL.reachLead 0.25 s out and the legs push
+  out FEEL.reachK 2.5x faster than the body spring (muscle, not a passive spring), to FEEL.reachC 0.2 (soft, not locked): 0.88-0.89
+  on the 3 m drop, 0.97-0.98 on the big ones (were up to 1.08 = straight legs). Saved reachC 0 migrates (baldy.feelReach2).
+- Landings bottomed out late (0.37-0.42 s): FEEL.landShove 0.42 (was a fixed 0.32): 0.15-0.30 s.
+- Powder hips "0.78": a meter bug. Each run was scored against its own tallest frame; deep powder never stands up, cliffs lock the
+  legs straight, so every scenario had its own yardstick. feel_ride now logs the leg length and feel_score uses one fixed
+  standing height (targets.json standK 0.94 x leg = 0.79 m): powder hips read 0.70 (real 0.58-0.76), with no pose change.
+- Harness: 6 s per cliff (5 s cut the 3 m cliff's landing 0.15 s after touchdown), landings cut by a teleport aren't scored,
+  the film sheets crop tight on the rider.
+
 ## Still weak (next iterations)
 - Turn-in ~0.45 s passes but sits at the slow end; pace is tied to Kyle's Sim pace setting, so check with him before speeding it up.
-- Counter-rotation reads 44° on the blue (real 8-35°).
-- Short airs (0.5 s) can't fully extend the legs before touchdown (hips 0.75 of standing).
-- Pow hips sit at 0.78 of standing (real 0.58-0.76) even with powCrouch.
+- Pow hands 0.22-0.23 m in front of the chest (target 0.24-0.5) on the film run.
+- Black carve film run hits 27-29 m/s (scripted rider's wide turns let it run; same before v92).
+- 10 m cliff, chase run: when the rider brushes the cliff face the landing bottoms out at 0.4 s.
+- 1% low fps 54-55 on this run set (average 60).
 - No pole plant check against the footage beyond timing; no head/eye-line metric yet; carving spray and pow face shots aren't scored.
