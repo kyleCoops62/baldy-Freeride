@@ -1,0 +1,72 @@
+{
+ "src": "/Users/kristinadinerman/Baldy-Freeride/reference-videos/athletes/p1c3WG7a9Yc.mp4",
+ "fps": 25.0,
+ "slow": 1,
+ "summary": {
+  "frames": 4058,
+  "posed": 0.5022178413011336,
+  "usable": 0.02094627895515032,
+  "segments": 3,
+  "legRef": 0.787000606223552,
+  "turns": 0,
+  "flips": 0,
+  "compressions": 0,
+  "spins": 0,
+  "carve": {
+   "hipApex": null,
+   "angulation": null,
+   "counter": null,
+   "hipCounter": null,
+   "incl2d": null,
+   "knee": null,
+   "handFwd": null,
+   "handUp": null,
+   "edgeChange": null,
+   "half": null,
+   "hipCross": null
+  },
+  "landing": {
+   "hipPreLand": null,
+   "landMin": null,
+   "tToMin": null,
+   "recover": null
+  },
+  "spin": {
+   "rate": null,
+   "deg": null
+  },
+  "body": {
+   "hip": {
+    "p10": 0.942997510014904,
+    "p50": 0.9669915664034152,
+    "p90": 0.9847634639644753
+   },
+   "knee": {
+    "p10": 37.5229431406775,
+    "p50": 42.45785967936018,
+    "p90": 49.40301362399007
+   },
+   "angul": {
+    "p10": 0.16230336752674462,
+    "p50": 0.5553770112394202,
+    "p90": 2.1013951504458297
+   },
+   "counter": {
+    "p10": 11.441138239604241,
+    "p50": 22.997558582702837,
+    "p90": 35.856493349696166
+   }
+  }
+ },
+ "turns": [],
+ "flips": [],
+ "compressions": [],
+ "spins": [],
+ "clip": {
+  "id": "ath_richards_verbier26",
+  "path": "reference-videos/athletes/p1c3WG7a9Yc.mp4",
+  "kind": "athlete",
+  "cat": "freeride",
+  "slow": 1
+ }
+}

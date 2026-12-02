@@ -1,0 +1,51 @@
+{
+ "src": "/Users/kristinadinerman/Baldy-Freeride/reference-videos/clips/B01_rail-hop-spin-landing-carve.mp4",
+ "fps": 59.94005994005994,
+ "slow": 1,
+ "summary": {
+  "frames": 480,
+  "posed": 0.6208333333333333,
+  "usable": 0.0,
+  "segments": 0,
+  "legRef": 0.748861380156578,
+  "turns": 0,
+  "flips": 0,
+  "compressions": 0,
+  "spins": 0,
+  "carve": {
+   "hipApex": null,
+   "angulation": null,
+   "counter": null,
+   "hipCounter": null,
+   "incl2d": null,
+   "knee": null,
+   "handFwd": null,
+   "handUp": null,
+   "edgeChange": null,
+   "half": null,
+   "hipCross": null
+  },
+  "landing": {
+   "hipPreLand": null,
+   "landMin": null,
+   "tToMin": null,
+   "recover": null
+  },
+  "spin": {
+   "rate": null,
+   "deg": null
+  },
+  "body": {}
+ },
+ "turns": [],
+ "flips": [],
+ "compressions": [],
+ "spins": [],
+ "clip": {
+  "id": "game_B01_rail_spin_carve",
+  "path": "reference-videos/clips/B01_rail-hop-spin-landing-carve.mp4",
+  "kind": "game",
+  "cat": "park",
+  "slow": 1
+ }
+}
