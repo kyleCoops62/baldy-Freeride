@@ -47,6 +47,9 @@ class Rider:
         w = MODELS / det
         self.m = YOLO(str(w))  # known asset names download straight into .models
         self.id = None; self.last = None
+        try:
+            import torch; self.dev = 'mps' if torch.backends.mps.is_available() else ('0' if torch.cuda.is_available() else 'cpu')
+        except Exception: self.dev = 'cpu'
 
     def reset(self):
         self.id = None; self.last = None
@@ -54,7 +57,7 @@ class Rider:
         except Exception: pass
 
     def find(self, frame):
-        r = self.m.track(frame, persist=True, classes=[0], conf=0.12, verbose=False, tracker='bytetrack.yaml')[0]
+        r = self.m.track(frame, persist=True, classes=[0], conf=0.12, verbose=False, tracker='bytetrack.yaml', device=self.dev)[0]
         if r.boxes is None or len(r.boxes) == 0: return None
         b = r.boxes.xyxy.cpu().numpy(); c = r.boxes.conf.cpu().numpy()
         ids = r.boxes.id.cpu().numpy().astype(int) if r.boxes.id is not None else np.full(len(b), -1)
