@@ -45,7 +45,7 @@ class Rider:
         from ultralytics import YOLO
         MODELS.mkdir(exist_ok=True)
         w = MODELS / det
-        self.m = YOLO(str(w) if w.exists() else det)
+        self.m = YOLO(str(w))  # known asset names download straight into .models
         self.id = None; self.last = None
 
     def reset(self):

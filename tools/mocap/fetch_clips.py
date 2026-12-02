@@ -42,7 +42,7 @@ class Det:
     def __init__(self):
         from ultralytics import YOLO
         w = MODELS / 'yolo11m.pt'
-        self.m = YOLO(str(w) if w.exists() else 'yolo11m.pt')
+        self.m = YOLO(str(w))
 
     def scan(self, path, fps=2.0):
         """Per sample: (t, n_people_big, biggest box height fraction)."""
