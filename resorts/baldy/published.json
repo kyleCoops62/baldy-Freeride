@@ -5,5 +5,31 @@
   "top_m": 2788.9,
   "base_m": 1752.6,
   "vertical_m": 1036.3,
-  "lifts": {}
+  "lifts": {
+    "Broadway": 1592.0,
+    "Lookout": 624.8,
+    "Christmas": 1261.6,
+    "Lookout Express": 2301.2,
+    "Roundhouse Gondola": 2418.6,
+    "Challenger": 2655.1,
+    "Frenchman's": 1240.5,
+    "River Run": 907.1,
+    "Flying Squirrel": 1911.4,
+    "Seattle Ridge": 1213.4,
+    "Mayday": 1307.6
+  },
+  "lift_sources": {
+    "Broadway": "https://liftblog.com/sun-valley-bald-mountain-id/",
+    "Lookout": "https://liftblog.com/sun-valley-bald-mountain-id/",
+    "Christmas": "https://liftblog.com/sun-valley-bald-mountain-id/",
+    "Lookout Express": "https://liftblog.com/sun-valley-bald-mountain-id/",
+    "Roundhouse Gondola": "https://liftblog.com/sun-valley-bald-mountain-id/",
+    "Challenger": "https://liftblog.com/sun-valley-bald-mountain-id/",
+    "Frenchman's": "https://liftblog.com/sun-valley-bald-mountain-id/",
+    "River Run": "https://liftblog.com/sun-valley-bald-mountain-id/",
+    "Flying Squirrel": "https://liftblog.com/sun-valley-bald-mountain-id/",
+    "Seattle Ridge": "https://liftblog.com/sun-valley-bald-mountain-id/",
+    "Mayday": "https://liftblog.com/sun-valley-bald-mountain-id/"
+  },
+  "lift_notes": "Lengths are liftblog's 'Length' column (feet) x 0.3048, from the Operating rows (sheet: https://docs.google.com/spreadsheets/d/1OTRwZUxvCHQ320T9GbVxaD1dILG1WA43I91fE26zROs/pubhtml?gid=1156014558). Lookout Express (high speed six, 2026) 7550 ft and Christmas (high speed quad, 2026) 4139 ft are the NEW 2026 lifts. The removed old lifts were Lookout Express HSQ 1993-2026 7640 ft (2328.7 m) and Christmas HSQ 1988-2026 4170 ft (1271.0 m). Other replaced lifts: Challenger old HSQ 9020 ft (new 8711 ft, 2023), Seattle Ridge old HSQ 4071 ft (new 3981 ft, 2024), Flying Squirrel old double 4154 ft (new 6271 ft, 2023). Removed lifts not in lifts.json: Sunnyside 5135 ft, Exhibition 3745 ft, Greyhawk 4150 ft, Cold Springs 3022 ft. All 11 lifts in lifts.json were sourced; none left out."
 }
