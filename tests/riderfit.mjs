@@ -23,6 +23,7 @@ const __load=async u=>{const {GLTFLoader}=await import('three/addons/loaders/GLT
 ${store}
 ${rd('37_sim_pace.js')}
 function vnoise(){return 0.5;} function GROOM(){return 1;} /* v82: 40b glide life reads the snow */
+function normalAt(x,z,o){return (o||new THREE.Vector3()).set(0,1,0);} /* v93: 40 fallHoldTw reads the slope (flat here) */
 ${rd('40b_glide_life.js')}
 async function gltfMod(){const {GLTFLoader}=await import('three/addons/loaders/GLTFLoader.js'); return {GLTFLoader};} /* v83: 24_lifts' shared loader (the rider isn't compressed) */
 let camMode=0; const CAM={arms:1};
