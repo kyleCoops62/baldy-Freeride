@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Verify a resort's built data against its published stats and write resort_manifest.json.
 
-Usage: python3 tools/resorts/verify_resort.py baldy
+Usage: python3 tools/resorts/verify_resort.py id-sun-valley-bald-mountain   (LIDAR=<id> measures on the 1 m terrain_3dep.py mosaic)
 Prints a pass/fail summary only. Exit code 1 if any check FAILs (>5%), 0 otherwise.
 Rules (Kyle 11-27 + review): within 2% = PASS, 2-5% = FLAG (review), over 5% = FAIL (not shipped).
 Elevations are sampled from the DEM the game ships (baldy.png: (R*256+G)/10 m, USGS 3DEP).
@@ -39,9 +39,33 @@ def grade(got, want):
     e = abs(got - want) / abs(want) * 100
     return ('PASS' if e <= 2 else 'FLAG' if e <= 5 else 'FAIL'), round(e, 2)
 
+def game_to_ll(x, z):
+    W, H = DEM['w'], DEM['h']
+    return (DEM['lon0'] + (x + W / 2) / W * (DEM['lon1'] - DEM['lon0']),
+            DEM['lat1'] - (z + H / 2) / H * (DEM['lat1'] - DEM['lat0']))
+
+def lidar(cid):
+    """Sampler on the 1 m 3DEP mosaic from terrain_3dep.py, in game x/z. Returns (h, to_xy) where to_xy maps
+    lon/lat to the UTM plane so lengths are measured there."""
+    from pyproj import Transformer
+    m = json.load(open(os.path.join(ROOT, 'resorts', cid, 'terrain', 'terrain.json')))
+    a = np.load(os.path.join(ROOT, 'resorts', 'cache', cid + '_1m.npy'))
+    tr = Transformer.from_crs(4326, int(m['crs'].split(':')[1].split()[0]), always_xy=True)
+    def h_en(e, n):
+        fx, fy = e - m['origin_e'] - 0.5, m['origin_n'] - n - 0.5
+        i, j = int(fx), int(fy); tx, ty = fx - i, fy - j
+        return float(a[j, i] * (1 - tx) * (1 - ty) + a[j, i + 1] * tx * (1 - ty) + a[j + 1, i] * (1 - tx) * ty + a[j + 1, i + 1] * tx * ty)
+    def h(x, z):
+        return h_en(*tr.transform(*game_to_ll(x, z)))
+    return h, h_en, tr, m
+
 def main(rid):
     pub = json.load(open(os.path.join(ROOT, 'resorts', rid, 'published.json')))
-    h = sampler(load_dem())
+    cid = os.environ.get('LIDAR')   # checklist id with a terrain_3dep.py mosaic: measure on the 1 m lidar
+    if cid:
+        h, h_en, tr, tmeta = lidar(cid)
+    else:
+        h = sampler(load_dem()); tmeta = None
     lines = json.load(open(os.path.join(ROOT, 'lines.json')))
     lifts = json.load(open(os.path.join(ROOT, 'lifts.json')))
     pts = []  # (elev, label)
@@ -50,15 +74,21 @@ def main(rid):
             pts.append((h(*r[k]), f"run {r['n']} {k}"))
     lift_rows = []
     for L in lifts:
-        xz = [lonlat(p[1], p[0]) for p in L['p']]
-        ys = [h(x, y) for x, y in xz]
+        if tmeta:
+            xz = [tr.transform(p[0], p[1]) for p in L['p']]
+            ys = [h_en(x, y) for x, y in xz]
+        else:
+            xz = [lonlat(p[1], p[0]) for p in L['p']]
+            ys = [h(x, y) for x, y in xz]
         horiz = sum(math.dist(xz[i], xz[i + 1]) for i in range(len(xz) - 1))
         slope = sum(math.hypot(math.dist(xz[i], xz[i + 1]), ys[i + 1] - ys[i]) for i in range(len(xz) - 1))
         lo, hi = min(ys[0], ys[-1]), max(ys[0], ys[-1])
+        # graded on the path over the ground along the OSM line (the rope rides towers over it); chord kept for reference
+        chord = math.hypot(horiz, hi - lo)
         pts += [(ys[0], f"lift {L['n']} end"), (ys[-1], f"lift {L['n']} end")]
         want = pub['lifts'].get(L['n'])
         st, err = grade(slope, want)
-        lift_rows.append(dict(name=L['n'], type=L['c'], slope_len_m=round(slope, 1), horiz_len_m=round(horiz, 1),
+        lift_rows.append(dict(name=L['n'], type=L['c'], rope_len_m=round(chord, 1), ground_len_m=round(slope, 1), horiz_len_m=round(horiz, 1),
                               rise_m=round(hi - lo, 1), published_m=want, status=st, err_pct=err))
     top = max(pts); base = min(pts)
     checks = []
@@ -70,7 +100,9 @@ def main(rid):
     man = dict(
         resort=rid, name=pub['name'], built=datetime.date.today().isoformat(),
         sources=dict(
-            terrain=dict(name='USGS 3DEP (via AWS terrain tiles), resampled to the game grid', resolution_m=15, detail='4 m lidar offset layer (detail.png)'),
+            terrain=(dict(name='USGS 3DEP 1 m lidar DEM (terrain_3dep.py)', resolution_m=1, projects=[(u['project'], u['year']) for u in tmeta['sources']],
+                          coverage_1m_pct=tmeta['coverage_1m_pct'], gaps=tmeta['gaps']) if tmeta else
+                     dict(name='USGS 3DEP (via AWS terrain tiles), resampled to the game grid', resolution_m=15, detail='4 m lidar offset layer (detail.png)')),
             runs=dict(name='OpenStreetMap piste:type (ODbL)', count=len(lines['runs'])),
             lifts=dict(name='OpenStreetMap aerialway (ODbL)', count=len(lifts)),
             imagery=dict(name='NAIP / Copernicus Sentinel-2', resolution_m=None),
@@ -78,7 +110,7 @@ def main(rid):
         checks=checks, lifts=lift_rows, gaps=gaps,
         confidence=dict(terrain=None, runs=None, lifts=None, buildings=None),
         verdict='FAIL' if 'FAIL' in allst else 'FLAG' if 'FLAG' in allst else 'PASS')
-    out = os.path.join(ROOT, 'resorts', rid, 'resort_manifest.json')
+    out = os.path.join(ROOT, 'resorts', rid, 'resort_manifest_1m.json' if tmeta else 'resort_manifest.json')
     json.dump(man, open(out, 'w'), indent=1)
     for c in checks:
         print(f"{c['status']:4} {c['check']:11} computed {c['computed']:8} published {c['published']}  err {c['err_pct']}%  ({c['at']})")
@@ -87,4 +119,4 @@ def main(rid):
     return 1 if man['verdict'] == 'FAIL' else 0
 
 if __name__ == '__main__':
-    sys.exit(main(sys.argv[1] if len(sys.argv) > 1 else 'baldy'))
+    sys.exit(main(sys.argv[1] if len(sys.argv) > 1 else "id-sun-valley-bald-mountain"))

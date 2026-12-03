@@ -12,3 +12,5 @@ tools/lint/node_modules/
 tools/models/node_modules/
 exports/
 resorts/*/cache/
+resorts/cache/
+resorts/*/terrain/L*/

@@ -1,0 +1,198 @@
+{
+ "resort": "id-sun-valley-bald-mountain",
+ "name": "Bald Mountain (Sun Valley)",
+ "built": "2026-12-03",
+ "sources": {
+  "terrain": {
+   "name": "USGS 3DEP 1 m lidar DEM (terrain_3dep.py)",
+   "resolution_m": 1,
+   "projects": [
+    [
+     "ID_SouthernGaps_D23",
+     2023
+    ],
+    [
+     "ID_SouthernID_2018_D19",
+     2018
+    ]
+   ],
+   "coverage_1m_pct": 100.0,
+   "gaps": {
+    "pixels_without_1m": 0,
+    "filled_from_3dep_13as": 0,
+    "still_empty": 0,
+    "fill_files": []
+   }
+  },
+  "runs": {
+   "name": "OpenStreetMap piste:type (ODbL)",
+   "count": 101
+  },
+  "lifts": {
+   "name": "OpenStreetMap aerialway (ODbL)",
+   "count": 11
+  },
+  "imagery": {
+   "name": "NAIP / Copernicus Sentinel-2",
+   "resolution_m": null
+  },
+  "published": "Sun Valley Resort mountain stats (sunvalley.com) as widely republished; check against the current trail map before shipping"
+ },
+ "checks": [
+  {
+   "check": "top_m",
+   "computed": 2789.8,
+   "published": 2788.9,
+   "err_pct": 0.03,
+   "status": "PASS",
+   "at": "lift Lookout end"
+  },
+  {
+   "check": "base_m",
+   "computed": 1755.4,
+   "published": 1752.6,
+   "err_pct": 0.16,
+   "status": "PASS",
+   "at": "run Lower River Run bot"
+  },
+  {
+   "check": "vertical_m",
+   "computed": 1034.4,
+   "published": 1036.3,
+   "err_pct": 0.18,
+   "status": "PASS",
+   "at": "top - base"
+  }
+ ],
+ "lifts": [
+  {
+   "name": "Broadway",
+   "type": "chair_lift",
+   "rope_len_m": 1682.1,
+   "ground_len_m": 1737.5,
+   "horiz_len_m": 1611.4,
+   "rise_m": 482.8,
+   "published_m": 1722.0,
+   "status": "PASS",
+   "err_pct": 0.9
+  },
+  {
+   "name": "Lookout",
+   "type": "chair_lift",
+   "rope_len_m": 612.8,
+   "ground_len_m": 621.6,
+   "horiz_len_m": 611.5,
+   "rise_m": 40.8,
+   "published_m": 624.8,
+   "status": "PASS",
+   "err_pct": 0.52
+  },
+  {
+   "name": "Christmas",
+   "type": "chair_lift",
+   "rope_len_m": 1278.3,
+   "ground_len_m": 1287.7,
+   "horiz_len_m": 1209.6,
+   "rise_m": 413.3,
+   "published_m": 1261.6,
+   "status": "FLAG",
+   "err_pct": 2.07
+  },
+  {
+   "name": "Lookout Express",
+   "type": "chair_lift",
+   "rope_len_m": 2306.4,
+   "ground_len_m": 2321.7,
+   "horiz_len_m": 2158.3,
+   "rise_m": 813.3,
+   "published_m": 2301.2,
+   "status": "PASS",
+   "err_pct": 0.89
+  },
+  {
+   "name": "Roundhouse Gondola",
+   "type": "gondola",
+   "rope_len_m": 1969.3,
+   "ground_len_m": 1981.1,
+   "horiz_len_m": 1879.8,
+   "rise_m": 587.2,
+   "published_m": 1993.0,
+   "status": "PASS",
+   "err_pct": 0.6
+  },
+  {
+   "name": "Challenger",
+   "type": "chair_lift",
+   "rope_len_m": 2680.2,
+   "ground_len_m": 2693.8,
+   "horiz_len_m": 2503.8,
+   "rise_m": 956.5,
+   "published_m": 2655.1,
+   "status": "PASS",
+   "err_pct": 1.46
+  },
+  {
+   "name": "Frenchman's",
+   "type": "chair_lift",
+   "rope_len_m": 1228.2,
+   "ground_len_m": 1232.7,
+   "horiz_len_m": 1139.3,
+   "rise_m": 458.9,
+   "published_m": 1240.5,
+   "status": "PASS",
+   "err_pct": 0.63
+  },
+  {
+   "name": "River Run",
+   "type": "chair_lift",
+   "rope_len_m": 893.7,
+   "ground_len_m": 901.9,
+   "horiz_len_m": 874.5,
+   "rise_m": 184.2,
+   "published_m": 907.1,
+   "status": "PASS",
+   "err_pct": 0.57
+  },
+  {
+   "name": "Flying Squirrel",
+   "type": "chair_lift",
+   "rope_len_m": 1919.9,
+   "ground_len_m": 1928.2,
+   "horiz_len_m": 1780.9,
+   "rise_m": 717.1,
+   "published_m": 1911.4,
+   "status": "PASS",
+   "err_pct": 0.88
+  },
+  {
+   "name": "Seattle Ridge",
+   "type": "chair_lift",
+   "rope_len_m": 1217.2,
+   "ground_len_m": 1220.2,
+   "horiz_len_m": 1150.1,
+   "rise_m": 398.6,
+   "published_m": 1213.4,
+   "status": "PASS",
+   "err_pct": 0.56
+  },
+  {
+   "name": "Mayday",
+   "type": "chair_lift",
+   "rope_len_m": 1090.9,
+   "ground_len_m": 1092.7,
+   "horiz_len_m": 974.2,
+   "rise_m": 490.9,
+   "published_m": 1100.0,
+   "status": "PASS",
+   "err_pct": 0.66
+  }
+ ],
+ "gaps": [],
+ "confidence": {
+  "terrain": null,
+  "runs": null,
+  "lifts": null,
+  "buildings": null
+ },
+ "verdict": "FLAG"
+}
