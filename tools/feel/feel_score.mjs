@@ -10,7 +10,7 @@ const med = a => { const b = a.filter(Number.isFinite).sort((x, y) => x - y); re
 const r1 = x => Number.isFinite(x) ? Math.round(x * 100) / 100 : null;
 const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 
-function turns(rec) {
+function turns(rec, SH) {
   const R = rec.filter(r => r.g && !r.cr && r.t > 1.2); if (R.length < 30) return null;
   // edge changes = ski edge sign flips (with hysteresis so chatter at flat skis doesn't count)
   const flips = []; let sg = 0; for (const r of R) { const s = r.edge > 6 ? 1 : r.edge < -6 ? -1 : 0; if (s && s !== sg) { if (sg) flips.push(r.t); sg = s; } }
@@ -25,20 +25,22 @@ function turns(rec) {
   // turn-in: from an edge flip until the new turn's yaw rate reaches 70% of its peak (how fast the new arc bites)
   const tin = []; for (let i = 0; i < flips.length; i++) { const nx = flips[i + 1] ?? Infinity, seg = R.filter(r => r.t >= flips[i] && r.t < nx); if (seg.length < 5 || nx === Infinity) continue; const pk = Math.max(...seg.map(r => Math.abs(r.yr))); const hit = seg.find(r => Math.abs(r.yr) >= 0.7 * pk && Math.sign(r.yr) === Math.sign(seg.at(-1).yr)); if (hit) tin.push(hit.t - flips[i]); }
   // hips rise through the crossover and sink into the arc: hip height at apex vs at the flip
-  const standH = Math.max(...R.map(r => r.hipH)); const hipX = flips.map(t => { const r = R.find(q => q.t >= t); return r ? r.hipH : NaN; });
+  const standH = SH || Math.max(...R.map(r => r.hipH)); const hipX = flips.map(t => { const r = R.find(q => q.t >= t); return r ? r.hipH : NaN; });
   // pole plant: plant start relative to the next edge flip (negative = before the flip, as real skiers do)
   const plants = []; for (let i = 1; i < R.length; i++) if (R[i].pole >= 0 && R[i - 1].pole < 0) plants.push(R[i].t); const plantLead = plants.map(t => { const f = flips.find(x => x > t - 0.6); return f !== undefined ? t - f : NaN; });
   return { n: ap.length, halfTurn: med(half), turnIn: med(tin), edgeChange: med(ect), speed: med(ap.map(a => a.sp)), radius: med(ap.map(a => a.R)), latG: med(ap.map(a => a.latG)), edge: med(ap.map(a => a.edge)), incl: med(ap.map(a => a.incl)), angulation: med(ap.map(a => a.ang)), counter: med(ap.map(a => a.counter)),
     hipApex: med(ap.map(a => a.hipH)) / standH, hipCross: med(hipX) / standH, handFwd: med(ap.map(a => a.hand)), handUp: med(ap.map(a => a.handUp)), plantsPerTurn: plants.length / Math.max(1, flips.length), plantLead: med(plantLead), standH };
 }
-function airs(rec) {
-  const out = []; let i = 0; const standH = Math.max(...rec.filter(r => r.g).map(r => r.hipH));
+function airs(rec, SH) {
+  const out = []; let i = 0; const standH = SH || Math.max(...rec.filter(r => r.g).map(r => r.hipH));
   while (i < rec.length) { if (rec[i].g) { i++; continue; } const a = i; while (i < rec.length && !rec[i].g) i++; const b = i; if (b >= rec.length) break; const air = rec[b].t - rec[a].t; if (air < 0.35) continue;
+    if (rec.slice(Math.max(1, a - 2), b + 1).some((r, j) => Math.hypot(r.x - rec[Math.max(0, a - 2) + j].x, r.z - rec[Math.max(0, a - 2) + j].z) > 3)) continue; /* v92: the harness teleported the rider into or during this air (next cliff): not a real drop */
     const seg = rec.slice(a, b), y0 = rec[a].y, yl = rec[b].y, drop = y0 - yl; const vyL = rec[b - 1].vy; const midA = seg[Math.floor(seg.length * 0.5)];
     const k2 = rec.findIndex((r, j) => j > b && !r.g), k3 = k2 < 0 ? -1 : rec.findIndex((r, j) => j > k2 && r.g);
     const hopT = k2 < 0 ? 9 : rec[k2].t - rec[b].t, hopLen = k2 < 0 ? 0 : (k3 < 0 ? 9 : rec[k3].t - rec[k2].t);
     const bounce = hopT < 0.5 && hopLen < 0.35 ? 1 : 0; /* a short hop right after touchdown = bounced off the landing (a real next cliff is a long air, not a bounce) */
-    const tEnd = bounce ? rec[b].t + 1.5 : Math.min(rec[b].t + 1.5, hopT < 9 ? rec[k2].t : 1e9);
+    const tp = rec.find((r, j) => j > b && Math.hypot(r.x - rec[j - 1].x, r.z - rec[j - 1].z) > 3); /* v92: the harness teleported the rider (next cliff) */
+    const tEnd = Math.min(bounce ? rec[b].t + 1.5 : Math.min(rec[b].t + 1.5, hopT < 9 ? rec[k2].t : 1e9), tp ? tp.t : 1e9);
     const after = rec.filter(r => r.t >= rec[b].t && r.t < tEnd); const low = after.reduce((m, r) => r.hipH < m.hipH ? r : m, after[0] || rec[b]);
     const rec90 = after.find(r => r.t > low.t && r.hipH > 0.9 * standH); const cut = tEnd < rec[b].t + 1.5 && !rec90; /* rode off the next drop before standing up */
     const pre = seg.filter(r => r.t > rec[b].t - 0.25); // the last 0.25 s before touchdown: legs reaching for the snow
@@ -51,7 +53,8 @@ const check = (v, t) => { if (!t || v === null || !Number.isFinite(v)) return ' 
 const report = {};
 for (const f of list) {
   const D = JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8')); const key = D.name, tg = T[key] || {};
-  const tu = turns(D.rec), ai = airs(D.rec); report[f] = { fps: D.fps, turns: tu, airs: ai };
+  const SH = D.leg ? (T.standK || 0.94) * D.leg : 0; /* v92: one fixed yardstick (the rider's relaxed standing height from the leg length), not each run's tallest frame: a powder run that never stands up was being scored against its own crouch */
+  const tu = turns(D.rec, SH), ai = airs(D.rec, SH); report[f] = { fps: D.fps, turns: tu, airs: ai };
   if (asJson) continue;
   console.log(`\n== ${f}  fps ${D.fps.fps} (1% ${D.fps.low1})  ${tg._src ? '[' + tg._src + ']' : ''}`);
   let pass = 0, n = 0;

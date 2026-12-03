@@ -8,13 +8,18 @@
 import { chromium } from 'playwright-core'; import fs from 'fs'; import path from 'path';
 const [root, out, scArg = 'carve,pow,drop', camArg = 'chase,film'] = process.argv.slice(2); fs.mkdirSync(out, { recursive: true });
 const SCEN = scArg.split(','), CAMS = camArg.split(',');
-const browser = await chromium.launch({ channel: 'chrome', headless: false, args: ['--window-size=1300,820', '--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--disable-backgrounding-occluded-windows'] });
+// CLOUD=1: bundled Chromium + SwiftShader (no GPU: pose/physics numbers are real, fps is not), three routed from THREE_DIR (npm pack three@0.160.0, default ../rt/npm/package), Q sets the quality tier (default ultra)
+const CLOUD = !!process.env.CLOUD, THREE_DIR = process.env.THREE_DIR || path.resolve(root, '../rt/npm/package');
+const browser = await chromium.launch(CLOUD ? { args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--disable-background-timer-throttling', '--disable-renderer-backgrounding'] } : { channel: 'chrome', headless: false, args: ['--window-size=1300,820', '--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--disable-backgrounding-occluded-windows'] });
 const CSP = "default-src http://game.local; script-src http://game.local 'unsafe-inline' 'unsafe-eval' blob: https://cdnjs.cloudflare.com https://cdn.jsdelivr.net/npm/ https://unpkg.com; style-src http://game.local 'unsafe-inline' https://fonts.googleapis.com; img-src http://game.local data: blob:; font-src http://game.local data: blob: https://fonts.gstatic.com; media-src http://game.local data: blob:; connect-src http://game.local blob: https://fonts.googleapis.com https://fonts.gstatic.com; worker-src http://game.local blob:; object-src 'none'";
 const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp' };
 const ctx = await browser.newContext({ viewport: { width: 1280, height: 720 }, deviceScaleFactor: 1 });
 await ctx.route('http://game.local/**', r => { const f = path.join(root, decodeURIComponent(new URL(r.request().url()).pathname)); if (!fs.existsSync(f) || fs.statSync(f).isDirectory()) return r.fulfill({ status: 404, body: '' }); r.fulfill({ status: 200, body: fs.readFileSync(f), headers: { 'content-type': MIME[path.extname(f)] || 'application/octet-stream', 'content-security-policy': CSP } }); });
+if (CLOUD) { await ctx.route('**/three@0.160.0/build/three.module.js', r => r.fulfill({ path: path.join(THREE_DIR, 'build/three.module.js'), contentType: 'text/javascript' }));
+  await ctx.route('**/three@0.160.0/examples/jsm/**', r => r.fulfill({ path: path.join(THREE_DIR, 'examples/jsm', r.request().url().split('/examples/jsm/')[1]), contentType: 'text/javascript' }));
+  await ctx.route('**/fonts.g*.com/**', r => r.fulfill({ body: '', contentType: 'text/css' })); }
 const page = await ctx.newPage(); page.on('pageerror', e => console.log('pageerror', e.message));
-await page.goto('http://game.local/baldy.html'); await page.evaluate(() => { localStorage.setItem('baldy.q', 'ultra'); localStorage.setItem('baldy.map', 'test'); }); await page.reload();
+await page.goto('http://game.local/baldy.html'); await page.evaluate(q => { localStorage.setItem('baldy.q', q); localStorage.setItem('baldy.map', 'test'); }, process.env.Q || 'ultra'); await page.reload();
 await page.waitForFunction(() => window.__game && !document.getElementById('b-start').disabled, null, { timeout: 300000 });
 await page.addStyleTag({ content: 'body > *:not(canvas) { visibility: hidden !important; }' }); // clean frames: no HUD, coach tips or menus
 await page.evaluate(() => window.__game.start('summit')); await page.waitForTimeout(2500);
@@ -58,7 +63,9 @@ await page.evaluate(() => {
   window.__turner = (amp, fall) => { let side = 1; return (t, dt, hold) => { if (t < 0.6) return hold([]); const hd = Math.atan2(S.vel.x, S.vel.z) - fall; const a = Math.atan2(Math.sin(hd), Math.cos(hd)) * 57.3; if (side > 0 && a > amp) side = -1; else if (side < 0 && a < -amp) side = 1; hold(S.ground ? [side > 0 ? 'KeyA' : 'KeyD'] : []); }; };
   window.__straight = () => (t, dt, hold) => hold([]);
   // cliffs: drop each test cliff (3, 6, 10 m; edges at z -430/-330/-230 on the cliffs lane) from 12 m back on its top at 12 m/s, 5 s apiece
-  window.__cliffs = () => { const x = S.pos.x; let k = -1; return (t, dt, hold) => { const i = Math.floor(t / 5); if (i !== k && i < 3) { k = i; const z = [-430, -330, -230][i] - 12; G.placeAt(x, z); S.pos.y = G.H(x, z); S.psi = 0; S.vel.set(0, 0, 12); S.ground = true; S.crashed = 0; } hold([]); }; };
+  window.__cliffs = () => { const x = S.pos.x; let k = -1; return (t, dt, hold) => { const i = Math.floor(t / 6); /* v92: 6 s per cliff (5 s cut the 6 m cliff's landing 0.15 s after touchdown) */ if (i !== k && i < 3) { k = i; const z = [-430, -330, -230][i] - 12; G.placeAt(x, z); S.pos.y = G.H(x, z); S.psi = 0; S.vel.set(0, 0, 12); S.ground = true; S.crashed = 0; } hold([]); }; };
+  // the rider's leg length (hip joint -> knee -> ankle, straight): a fixed yardstick for 'standing height', so a run that never stands up (deep powder) is not scored against its own crouch
+  window.__leg = () => { const a = ['LeftUpLeg', 'LeftLeg', 'LeftFoot'].map(k => bones[k] && wp(bones[k])); return a.every(Boolean) ? +(a[0].distanceTo(a[1]) + a[1].distanceTo(a[2])).toFixed(4) : null; };
   window.__hold = false;
 });
 console.log('bones', JSON.stringify(await page.evaluate(() => window.__boneNames.slice(0, 80))));
@@ -77,7 +84,7 @@ const SC = {
   blue: { key: 'Digit4', ctl: 'window.__turner(45, 0)', sec: 14 },
   pow: { key: 'Digit7', ctl: 'window.__turner(40, 0)', sec: 14 }, // deep powder 26°
   drop: { key: 'Digit9', ctl: 'window.__straight()', sec: 22 }, // straight down the whole lane (course geometry, knuckles and all)
-  cliffs: { key: 'Digit9', ctl: 'window.__cliffs()', sec: 15 }, // each cliff from a known start: the landing scorecard // cliffs 34°: 3, 6, 10 m
+  cliffs: { key: 'Digit9', ctl: 'window.__cliffs()', sec: 18 }, // each cliff from a known start: the landing scorecard // cliffs 34°: 3, 6, 10 m
 };
 for (const name of SCEN) {
   const sc = SC[name]; if (!sc) continue;
@@ -90,7 +97,8 @@ for (const name of SCEN) {
     const fps = await fpsStop();
     const rec = await page.evaluate(() => { const F = window.__F; F.on = false; F.ctl = null; return F.rec; });
     await page.evaluate(() => { for (const c of ['KeyA', 'KeyD', 'Space']) dispatchEvent(new KeyboardEvent('keyup', { code: c })); });
-    fs.writeFileSync(path.join(out, `${name}_${cam}.json`), JSON.stringify({ name, cam, fps, shots, rec }));
+    const leg = await page.evaluate(() => window.__leg());
+    fs.writeFileSync(path.join(out, `${name}_${cam}.json`), JSON.stringify({ name, cam, fps, shots, leg, rec }));
     console.log(name, cam, 'frames', rec.length, 'fps', JSON.stringify(fps));
   }
 }

@@ -1,5 +1,7 @@
 {
  "_about": "Real-athlete targets for the freeride feel loop (tools/feel). Ranges = [min, max]. Units: s, m/s, m, deg, g; hip* = hips-above-feet along the slope normal / the rider's own standing height; hand* = metres from the chest (Spine2) along travel (Fwd) and the slope normal (Up, - = below the chest). Sources: frame reads of the athlete footage listed in docs/FEEL_LOOP.md (FWT Verbier winning runs 2024/2026, Markus Eder 'The Ultimate Run', Ted Ligety GS slow motion, slow-motion powder clips) at 8 fps (+-0.1 s), and published ski biomechanics for angles (GS/freeski carving: edge 50-70 deg, inclination 40-55 deg, angulation 10-25 deg, counter-rotation 10-35 deg). Feel beats realism (Kyle's top rule): a range may be widened on purpose; say so in _note. halfTurn depends on how wide the scripted rider swings its turns, so it is logged but not scored; turnIn (edge flip to 70% of the new turn's peak yaw rate) scores how fast a new arc bites.",
+ "standK": 0.94,
+ "_standK": "v92: 'standing height' = standK x the rider's straight leg length (hip joint to ankle, logged by feel_ride as leg). 0.94 = the tallest relaxed stance on the blue groomer (0.79 m on the default rider). Before v92 each run used its own tallest frame, so deep powder (never stands up) and cliffs (legs locked straight at landing, 1.02) were scored on different yardsticks.",
  "carve": {
   "_src": "black groomer 30 deg, big round freeride carves (Ligety slow-mo for angles, Eder 2:55 + FWT run-outs for rhythm)",
   "edgeChange": [
