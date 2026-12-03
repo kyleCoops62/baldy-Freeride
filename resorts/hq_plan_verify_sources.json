@@ -1,0 +1,30 @@
+{
+  "task": "Evidence for lidar sources: world list + US portals the cloud can't reach (background priority)",
+  "repo": "kyleCoops62/baldy-freeride, branch claude/project-thread-zhq8qn (HQ project baldy-resorts)",
+  "owned_files": ["resorts/sources/evidence_world.json", "resorts/sources/evidence_us.json"],
+  "off_limits": "Everything else. Do NOT edit us_gaps.json or world.json (Claude marks verified there after reviewing your evidence).",
+  "rule": "Kyle 12-03: most accurate lidar possible; Claude verifies each source. Your job is evidence, not verdicts: quote the source's own pages. Never invent a quote, URL, number or date. If a page can't be opened, say so.",
+  "evidence_schema": {"area": "same 'area' as the record", "source": "same 'source'", "license_url": "page that states the license", "license_quote": "exact sentence(s) from that page naming the license/terms", "resolution_url": "page stating the DEM cell size or point density", "resolution_quote": "exact text", "date_quote": "exact text giving survey/acquisition dates", "coverage_url": "index map / footprint / tile list page", "coverage_note": "does the footprint include the ski area? how you saw it", "download_ok": "true if a real download (file, tile list or API) was reached, with the URL in 'download_url'", "download_url": "", "game_use_ok": "true/false/unclear + quote if the license restricts commercial or redistribution use", "problems": ""},
+  "jobs": [
+    {
+      "id": "evidence-world",
+      "model": "gemini (agy, Gemini 4 Neon) with web search",
+      "files": ["resorts/sources/evidence_world.json"],
+      "input": "resorts/sources/world.json (54 records). Start with the high-detail ones (Switzerland, France, Austria states, Italy regions, Slovenia, Norway, Sweden, Finland, Bavaria, New Zealand, Canada BC, Japan), then the rest.",
+      "steps": ["For each record open its license, resolution, date and coverage pages and fill one evidence_schema object with exact quotes.", "Where world.json's link_check says a page moved, find the current page.", "Write resorts/sources/evidence_world.json (array)."],
+      "pass_checks": ["python3 -c \"import json;d=json.load(open('resorts/sources/evidence_world.json'));assert len(d)>=50;assert all(e['license_quote'] or e['problems'] for e in d);print('ok',len(d))\""],
+      "done": "One evidence object per world.json record."
+    },
+    {
+      "id": "evidence-us-portals",
+      "model": "gemini (agy, Gemini 4 Neon) with web search",
+      "files": ["resorts/sources/evidence_us.json"],
+      "input": "resorts/sources/us_gaps.json records whose verify.status is CHECK, FAIL or PART: Eaglecrest, Homer, Mount Eyak (Alaska DGGS doi.org/10.14509/...), Northern Warfare Training Center, Skeetawk (Mat-Su 2019), Cottonwood Butte, Red Lodge (Montana State Library ftpgeoinfo.msl.mt.gov), Hoodoo, Willamette Pass, Hurricane Ridge (Olympic NP: does any survey cover the park interior?). Each ski area's bbox is in resorts/west/checklist.json.",
+      "steps": ["For each, open the DGGS/MSL/DOGAMI/WA DNR pages and fill evidence_schema with exact quotes, including whether the footprint covers the ski area bbox.", "For Hoodoo, Willamette Pass and Hurricane Ridge also look for any other lidar that does cover them (DOGAMI viewer project list, WA DNR lidar portal project list).", "Write resorts/sources/evidence_us.json (array)."],
+      "pass_checks": ["python3 -c \"import json;d=json.load(open('resorts/sources/evidence_us.json'));assert len(d)>=10;print('ok',len(d))\""],
+      "done": "One evidence object per area listed."
+    }
+  ],
+  "review": "Claude reviews the evidence once, marks verified in us_gaps.json/world.json. Merge into claude/project-thread-zhq8qn, push, no PR.",
+  "hq_notes": "Research jobs need a 120 min limit (45 min killed the wrapper last time while agy kept running)."
+}
