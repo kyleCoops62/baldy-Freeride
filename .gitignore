@@ -14,3 +14,4 @@ exports/
 resorts/*/cache/
 resorts/cache/
 resorts/*/terrain/L*/
+__pycache__/
