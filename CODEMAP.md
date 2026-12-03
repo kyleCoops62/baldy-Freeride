@@ -127,7 +127,7 @@ lifts (OpenStreetMap aerialway lines via Overture Maps)
 - state/config: STEEL, LIFTR, TERMH, LIFT_CLEAR, LIFT_BAR, TERM, LIFT_SWING
 - functions: nearLiftBox, mergeColored, towerGeo, terminalGeo, chairGeo, cabinGeo, lowSki, seatedGeo, seatedGeoLo, liftSpanLow, liftTowersClear, liftRopeY, buildLifts, gltfMod, gltfParts, instParts, liftBarEase, liftBarM, termModels, liftSeen, liftTowersCull, updateTerms, liftModels, liftSwing, liftArcPose, liftDet, liftHx, updateLifts
 
-## 25_towns.js (671 lines)
+## 25_towns.js (672 lines)
 TOWNS: Ketchum, Sun Valley Village, Hailey, Bellevue (OpenStreetMap streets + buildings, streamed with distance LOD)
 - state/config: TOWNS, MAINROADS, TT, WIN_HS, KIT, KIT_USE, RD, TOWN_DEF, TOWN, WALLMAT, WL, RES_T, COM_T, TCORE, LANDMARK, STN, TDC, BERM
 - functions: roadNear, townStarts, townCar, ttKey, ttDrop, ttN, ttC, winRects, townKitLoad, townKitPool, townKitPut, townKitUpdate, townsInit, rdBuild, rdAt, saveTown, townRebuild, townRebuildNow, townPlanIdle, townLive, townCore, wallLook, wallArray, wallArrayLoad, townMats, ttFlip, stationFrames, stationClear, bGround, ttHull, bOBB, roofPlan, detailPlan, townDetail, ttRun, townGeo, ttRoadMask, ttMask, ttOnRoad, roadGeo, riverGeo, ttCommit, ttBuild, ttStep, ttFree, updateTowns, roadMask, nearBuilding, worldForce
@@ -175,7 +175,7 @@ cloth: garments react to the physics
 - saved settings: baldy.cloth
 - functions: clothState, clothShader, clothStep, aimBone, setWQ, jointPos, segClosest, grabClear, driveMix, tailInit, tailPush, tailCone, tailStep, setSkiType
 
-## 36_state_feel.js (68 lines)
+## 36_state_feel.js (69 lines)
 state
 - state/config: MASS, FEEL_DEF, FEEL_UI, FEEL, S, RESTART, Y
 - functions: dragK, placeAt, restartRun, respawn, flash, crash, groundQuat
@@ -186,7 +186,7 @@ state
 - saved settings: baldy.sim
 - functions: simF
 
-## 38_physics.js (244 lines)
+## 38_physics.js (246 lines)
 physics
 - functions: pickGrab, step, legsReach
 
@@ -208,10 +208,10 @@ trick depth: names, double corks, style judging, a pop that waits for the kicker
 - state/config: TS
 - functions: corkDouble, airTrick, trickStyle, trickStyleReset, popBuffered, railStance
 
-## 40_body_pose.js (148 lines)
+## 40_body_pose.js (154 lines)
 visuals per frame
 - state/config: SKID
-- functions: fluidBody, edgeRoll, skiDentMat, skiDent, carveLift, updateSkier, skiContact
+- functions: counterTw, fluidBody, bodyTiltNow, edgeRoll, skiDentMat, skiDent, carveLift, updateSkier, skiContact
 
 ## 40b_glide_life.js (22 lines)
 GLIDE LIFE (v82, Kyle 11-28: "he looks a little static when just going straight"): on a straight run the body keeps riding the snow
@@ -346,11 +346,17 @@ life on the hill (v38, audit item 10): ravens soaring over the ridges, little bi
 - saved settings: baldy.wild
 - functions: wildGeoFrom, birdBodyGeo, birdWingGeo, deerBodyGeo, deerHeadGeo, walkTopGeo, walkHeadGeo, walkLegGeo, wildMeshes, wildRavenNest, wildRavens, wildRavenStep, wildFlush, wildSongStep, wildFlushCheck, wildRunDist, wildHerdSpot, wildHerd, wildHerds, wildDeerStep, wildTownSegs, wildWalkers, wildWalkStep, wildDraw, wildCaw, wildFlutter, wildSound, wildUpdate
 
-## 58c_traffic.js (84 lines)
+## 58c_traffic.js (201 lines)
 TOWN TRAFFIC (valley life, v88): cars driving the real town roads (RD.segs from 25_towns), on the right, turning at junctions
 - state/config: TRAF_DEF, TRAFF, TRAF, TRAF_COLS
 - saved settings: baldy.traffic
-- functions: trafGraph, trafDirOf, trafNext, trafLoad, trafBuild, trafBeam, trafSpawn, trafCands, trafStep, trafUpdate
+- functions: trafGraph, trafDirOf, trafNext, trafLoad, trafIndicators, trafUpcomingAngle, trafSignal, trafBuild, trafBeam, trafSpawn, trafCands, trafStopDistance, trafStep, trafParkingSpot, trafParkedUpdate, trafUpdate
+
+## 58d_avalanche.js (81 lines)
+AVALANCHES (valley life, v90): rare, visual-only slides on steep open backcountry slopes you can see
+- state/config: AVAL_DEF, AVALF, AVAL
+- saved settings: baldy.aval
+- functions: avalFall, avalPick, avalStart, avalEmit, avalRumble, avalStep, avalParticles, avalUpdate
 
 ## 59_lift_ride.js (211 lines)
 RIDEABLE LIFTS: load a chair (or the gondola) at the bottom, ride it up in real time or skip, unload at the top
