@@ -24,7 +24,7 @@ function poseRider(R,c,fore,lean,t=0,grab=null,B=null){
   // lower body: the hips also slide toward the inside of the turn over the feet (legs inclined more than the chest)
   const P=_v1.set(lean*(0.05+0.07*ang+0.06*hd)+Lz*0.07*(hx-lean)+Lz*0.035*hx-lb*lean*0.08,0.98-0.42*c,-0.07-0.14*c*hb+fore*0.08+ak);
   const hdr=B&&B.hdr>0.01?B.hdr:0, pst=B&&B.pst>0.01?B.pst:0; // superpipe hand drag + pipe stance (63_superpipe_ride)
-  const pitch=0.22+c*0.62*hb+fore*0.28+sw*0.5+0.12*hdr+(B&&B.atp||0)+0.2*gF, roll=(B&&B.atr||0)-rl*0.2+rl*0.32*ang+sw*0.4+Lz*(0.12*(hx-chL)+0.2*rl)-(hdr?B.hdS*0.5*hdr:0);
+  const pitch=0.22+c*0.62*hb+fore*0.28+sw*0.5+0.12*hdr+(B&&B.atp||0)+0.2*gF, roll=(B&&B.atr||0)-rl*0.2-rl*0.32*ang /* v91 feel loop: was +rl*0.32*ang, which banked the chest INTO the turn on the drawn rider (measured angulation -8°, -18° at angul 2) */+sw*0.4+Lz*(0.12*(hx-chL)+0.2*rl)-(hdr?B.hdS*0.5*hdr:0);
   _q.setFromEuler(_e.set(0.22+c*0.5*hb+fore*0.2,0,-lean*(0.2+0.08*ld+0.06*hd))); // pelvis tips with the legs: inside hip low, outside leg long
   R.pelvis.position.copy(P); R.pelvis.quaternion.copy(_q);
   const _qp=_q.clone();
@@ -33,7 +33,7 @@ function poseRider(R,c,fore,lean,t=0,grab=null,B=null){
   R.torso.position.copy(P); R.torso.quaternion.copy(_q);
   // both skis on the snow (Kyle 11-26: "skis physically on top of the snow"): the body tips on edge about the middle of the stance,
   // so the inside foot rises and that leg folds more while the outside leg stays long (they were rigid, burying the inside ski)
-  const walking=R.walk&&R.walk.amp>0.005, th=B&&!walking&&typeof FEEL!=='undefined'?Math.max(-1.1,Math.min(1.1,(B.vlean??lean)))*MAXEDGE*0.75*FEEL.footLevel:0;
+  const walking=R.walk&&R.walk.amp>0.005, th=B&&!walking&&typeof FEEL!=='undefined'?Math.max(-1.1,Math.min(1.1,(B.vlean??lean)))*MAXEDGE*(B.bt??0.75)*FEEL.footLevel:0;
   // each ski then rolls about its own long axis by B.skiRoll (knees and ankles tipping it further on edge, ahead of the body through edge changes,
   // 40_body_pose); the ski, its binding (was left behind by the leveling) and the boot move as one, and the ankle follows the boot
   if(!walking){const sr=B&&B.skiRoll?B.skiRoll:0, cr=Math.cos(sr), sn=Math.sin(sr); _qr.setFromAxisAngle(_zax,sr);
@@ -57,7 +57,7 @@ function poseRider(R,c,fore,lean,t=0,grab=null,B=null){
   // arms: hands forward and wide, elbows soft, poles trailing behind
   for(const A of R.arms){const sx=A.sx;
     A.sh.set(sx*0.2,0.5,-0.01).applyQuaternion(_q).add(P);
-    A.wr.set(sx*(0.3+0.04*c),0.17+Math.sin(t*2+sx)*0.01,0.3+0.06*c);
+    A.wr.set(sx*(0.3+0.04*c),0.17+Math.sin(t*2+sx)*0.01-(R.walk&&R.walk.amp>0.005||typeof FEEL==='undefined'?0:(FEEL.handsDrop||0)*(1-(B?B.air||0:0))-(FEEL.handsUpAir||0)*(B?B.air||0:0)), /* in the air the hands come up to the chest, out front (drops: ready to absorb) */0.3+0.06*c+(R.walk&&R.walk.amp>0.005||typeof FEEL==='undefined'?0:FEEL.handsFwd||0)); /* v91 feel loop: athletes carry the hands ~0.3 m in front of the chest (was ~0.15) */
     if(R.walk&&R.walk.amp>0.005){const w=R.walk, ph=w.ph+(sx<0?Math.PI:0); A.wr.z+=-Math.cos(ph)*w.amp*0.9*BOOTF.arms-0.1; A.wr.y-=0.05+0.04*Math.abs(Math.sin(ph))*BOOTF.arms; A.wr.x-=sx*0.06;} // arms swing opposite the legs
     if(B){const ar=B.ar; A.wr.x+=sx*0.22*ar; A.wr.y+=0.2*ar+sx*lean*0.06; A.wr.z-=0.12*ar;
       if(Lz>0&&B.pole<0){const ins=-Math.sign(lean)===Math.sign(sx)?Math.min(1,Math.abs(lean)/0.5):0, lag=chL-hx; // hands trail the chest's lag; the inside hand rides forward, ready to plant

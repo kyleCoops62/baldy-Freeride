@@ -621,6 +621,7 @@ function riverGeo(list,lod){ const P=[],N=[],U=[],C=[], IP=[],IN=[],IC=[], ice=n
 // a tile build is a generator: buildings, road mask, roads, rivers, one small step at a time, so it spreads over frames
 function* ttJob(t,lod){ const gm=yield* townGeoG(t.bld,lod), ms=[...gm];  const mask=lod===0&&t.roads.length?(yield* ttRoadMaskG(t)):null;
   const dr=mask?(yield* ttDrivesG(t,mask)):[];
+  if(dr.length)ms.parking=dr.map(trafParkingSpot).filter(Boolean);
   ms.push(...(yield* roadGeoG(dr.length?t.roads.concat(dr):t.roads,lod,mask)), ...riverGeo(t.rivers,lod)); ms.kw=gm.kw; ms.kitV=KIT.parts?1:0; return ms;}
 // plowed driveways (near only): from each garage door straight out to the street it faces (1 m tile mask), drawn as one-lane plowed
 // ribbons with their own snowbanks; stamped into the tile mask so the street's bank leaves the driveway mouth open. None if another

@@ -3502,6 +3502,7 @@ function riverGeo(list,lod){ const P=[],N=[],U=[],C=[], IP=[],IN=[],IC=[], ice=n
 // a tile build is a generator: buildings, road mask, roads, rivers, one small step at a time, so it spreads over frames
 function* ttJob(t,lod){ const gm=yield* townGeoG(t.bld,lod), ms=[...gm];  const mask=lod===0&&t.roads.length?(yield* ttRoadMaskG(t)):null;
   const dr=mask?(yield* ttDrivesG(t,mask)):[];
+  if(dr.length)ms.parking=dr.map(trafParkingSpot).filter(Boolean);
   ms.push(...(yield* roadGeoG(dr.length?t.roads.concat(dr):t.roads,lod,mask)), ...riverGeo(t.rivers,lod)); ms.kw=gm.kw; ms.kitV=KIT.parts?1:0; return ms;}
 // plowed driveways (near only): from each garage door straight out to the street it faces (1 m tile mask), drawn as one-lane plowed
 // ribbons with their own snowbanks; stamped into the tile mask so the street's bank leaves the driveway mouth open. None if another
@@ -3646,7 +3647,7 @@ function skateStep(dt,fw,tr,sprint){ const F=SKATE_F, f0=Math.sin(S.psi), f1=Mat
   S.fore=0.6+0.3*Math.min(1,sp/5); S.lean=0; S.crouch=skatePose(sp,dt);
   if(SKATE.blades)for(const B of SKATE.blades){B.L.foot.updateWorldMatrix(true,false); B.g.position.setFromMatrixPosition(B.L.foot.matrixWorld); B.g.quaternion.setFromRotationMatrix(B.L.foot.matrixWorld); B.g.position.y=Math.max(B.g.position.y-0.02,RINK.ice+0.03);}}
 // REAL LODGES (11-29, Kyle's 1:1 pipeline): River Run Lodge, Seattle Ridge Lodge, the Roundhouse, Tamarack and Kentwood Lodges (Ketchum) and
-// Mountain Valley Lodge (Hailey), the Sun Valley Lodge as Blender models measured on the
+// Mountain Valley Lodge (Hailey), the Sun Valley Lodge, the Limelight Hotel (Ketchum) as Blender models measured on the
 // 2025 NAIP aerial (tools/blender/make_*.py, tools/blender/lodge_kit.py). Each sits at its real origin (lon/lat), seated on the terrain;
 // the OpenStreetMap stand-in under it is dropped (townsInit). fp = wall outline in metres from the origin (x east, z south), written by
 // tools/blender/lodges_to_game.py: trees keep out of it and the rider stops at the walls (nearBuilding). Models load in 50j_real_lodges.
@@ -3664,7 +3665,9 @@ const REAL_LODGES=[
   {n:'Mountain Valley Lodge',f:'mountain_valley_lodge',lon:-114.320383,lat:43.528025,
    fp:[[-23.24,0.38],[-8.07,28.54],[14.13,16.59],[16.65,21.26],[30.79,13.65],[5.56,-33.22],[-8.58,-25.6],[-1.03,-11.58]]},
   {n:'Sun Valley Lodge',f:'sun_valley_lodge',lon:-114.354420,lat:43.694849,osm:'Sun Valley Resort',
-   fp:[[-61.21,-7.98],[-29.69,6.97],[-46.43,33.71],[-32.8,39.21],[-12.85,11.98],[36.57,11.98],[64.44,31.22],[72.98,21.81],[49.81,-0.93],[63.47,-26.94],[50.58,-33.25],[36.19,-4.83],[15.93,-4.83],[15.93,-25.79],[-3.61,-25.79],[-3.61,-4.83],[-10.22,-4.83],[-50.27,-26.95],[-50.27,-32.13],[-57.48,-39.34],[-68.0,-37.99],[-73.23,-24.23],[-68.06,-12.65],[-58.73,-12.65]]}];
+   fp:[[-61.21,-7.98],[-29.69,6.97],[-46.43,33.71],[-32.8,39.21],[-12.85,11.98],[36.57,11.98],[64.44,31.22],[72.98,21.81],[49.81,-0.93],[63.47,-26.94],[50.58,-33.25],[36.19,-4.83],[15.93,-4.83],[15.93,-25.79],[-3.61,-25.79],[-3.61,-4.83],[-10.22,-4.83],[-50.27,-26.95],[-50.27,-32.13],[-57.48,-39.34],[-68.0,-37.99],[-73.23,-24.23],[-68.06,-12.65],[-58.73,-12.65]]},
+  {n:'Limelight Hotel',f:'limelight_hotel',lon:-114.362787,lat:43.678976,
+   fp:[[-47.21,-1.17],[-30.04,16.0],[-3.51,-10.53],[12.09,5.07],[3.9,13.26],[19.51,28.87],[47.21,1.17],[-1.17,-47.21]]}];
 for(const L of REAL_LODGES){ const [x,z]=lonlat(L.lat,L.lon); L.x=x; L.z=z; L.p=L.fp.map(q=>[x+q[0],z+q[1]]);
   L.box=[Math.min(...L.p.map(q=>q[0])),Math.min(...L.p.map(q=>q[1])),Math.max(...L.p.map(q=>q[0])),Math.max(...L.p.map(q=>q[1]))];
   L.rec=[x,0,z,1,'building']; L.r=Math.max(...L.fp.map(q=>Math.hypot(q[0],q[1])));}
@@ -3955,7 +3958,7 @@ function poseRider(R,c,fore,lean,t=0,grab=null,B=null){
   // lower body: the hips also slide toward the inside of the turn over the feet (legs inclined more than the chest)
   const P=_v1.set(lean*(0.05+0.07*ang+0.06*hd)+Lz*0.07*(hx-lean)+Lz*0.035*hx-lb*lean*0.08,0.98-0.42*c,-0.07-0.14*c*hb+fore*0.08+ak);
   const hdr=B&&B.hdr>0.01?B.hdr:0, pst=B&&B.pst>0.01?B.pst:0; // superpipe hand drag + pipe stance (63_superpipe_ride)
-  const pitch=0.22+c*0.62*hb+fore*0.28+sw*0.5+0.12*hdr+(B&&B.atp||0)+0.2*gF, roll=(B&&B.atr||0)-rl*0.2+rl*0.32*ang+sw*0.4+Lz*(0.12*(hx-chL)+0.2*rl)-(hdr?B.hdS*0.5*hdr:0);
+  const pitch=0.22+c*0.62*hb+fore*0.28+sw*0.5+0.12*hdr+(B&&B.atp||0)+0.2*gF, roll=(B&&B.atr||0)-rl*0.2-rl*0.32*ang /* v91 feel loop: was +rl*0.32*ang, which banked the chest INTO the turn on the drawn rider (measured angulation -8°, -18° at angul 2) */+sw*0.4+Lz*(0.12*(hx-chL)+0.2*rl)-(hdr?B.hdS*0.5*hdr:0);
   _q.setFromEuler(_e.set(0.22+c*0.5*hb+fore*0.2,0,-lean*(0.2+0.08*ld+0.06*hd))); // pelvis tips with the legs: inside hip low, outside leg long
   R.pelvis.position.copy(P); R.pelvis.quaternion.copy(_q);
   const _qp=_q.clone();
@@ -3964,7 +3967,7 @@ function poseRider(R,c,fore,lean,t=0,grab=null,B=null){
   R.torso.position.copy(P); R.torso.quaternion.copy(_q);
   // both skis on the snow (Kyle 11-26: "skis physically on top of the snow"): the body tips on edge about the middle of the stance,
   // so the inside foot rises and that leg folds more while the outside leg stays long (they were rigid, burying the inside ski)
-  const walking=R.walk&&R.walk.amp>0.005, th=B&&!walking&&typeof FEEL!=='undefined'?Math.max(-1.1,Math.min(1.1,(B.vlean??lean)))*MAXEDGE*0.75*FEEL.footLevel:0;
+  const walking=R.walk&&R.walk.amp>0.005, th=B&&!walking&&typeof FEEL!=='undefined'?Math.max(-1.1,Math.min(1.1,(B.vlean??lean)))*MAXEDGE*(B.bt??0.75)*FEEL.footLevel:0;
   // each ski then rolls about its own long axis by B.skiRoll (knees and ankles tipping it further on edge, ahead of the body through edge changes,
   // 40_body_pose); the ski, its binding (was left behind by the leveling) and the boot move as one, and the ankle follows the boot
   if(!walking){const sr=B&&B.skiRoll?B.skiRoll:0, cr=Math.cos(sr), sn=Math.sin(sr); _qr.setFromAxisAngle(_zax,sr);
@@ -3988,7 +3991,7 @@ function poseRider(R,c,fore,lean,t=0,grab=null,B=null){
   // arms: hands forward and wide, elbows soft, poles trailing behind
   for(const A of R.arms){const sx=A.sx;
     A.sh.set(sx*0.2,0.5,-0.01).applyQuaternion(_q).add(P);
-    A.wr.set(sx*(0.3+0.04*c),0.17+Math.sin(t*2+sx)*0.01,0.3+0.06*c);
+    A.wr.set(sx*(0.3+0.04*c),0.17+Math.sin(t*2+sx)*0.01-(R.walk&&R.walk.amp>0.005||typeof FEEL==='undefined'?0:(FEEL.handsDrop||0)*(1-(B?B.air||0:0))-(FEEL.handsUpAir||0)*(B?B.air||0:0)), /* in the air the hands come up to the chest, out front (drops: ready to absorb) */0.3+0.06*c+(R.walk&&R.walk.amp>0.005||typeof FEEL==='undefined'?0:FEEL.handsFwd||0)); /* v91 feel loop: athletes carry the hands ~0.3 m in front of the chest (was ~0.15) */
     if(R.walk&&R.walk.amp>0.005){const w=R.walk, ph=w.ph+(sx<0?Math.PI:0); A.wr.z+=-Math.cos(ph)*w.amp*0.9*BOOTF.arms-0.1; A.wr.y-=0.05+0.04*Math.abs(Math.sin(ph))*BOOTF.arms; A.wr.x-=sx*0.06;} // arms swing opposite the legs
     if(B){const ar=B.ar; A.wr.x+=sx*0.22*ar; A.wr.y+=0.2*ar+sx*lean*0.06; A.wr.z-=0.12*ar;
       if(Lz>0&&B.pole<0){const ins=-Math.sign(lean)===Math.sign(sx)?Math.min(1,Math.abs(lean)/0.5):0, lag=chL-hx; // hands trail the chest's lag; the inside hand rides forward, ready to plant
@@ -4522,7 +4525,7 @@ function dragK(){const alt=S.pos.y+BASE, rho=1.225*Math.exp(-alt/8500);
   return 0.5*rho*cda/MASS;}
 let g=9.81*WORLD.gravity; const MAXEDGE=THREE.MathUtils.degToRad(62);
 // every value that shapes how the skiing feels lives here; the tuning panel (` key) edits it live
-const FEEL_DEF={shiftyHold:0.38,shiftyDeg:80,shiftyOutK:260,shiftyAcc:2.6,crashReplay:1,crashReplaySpeed:0.5,carveOff:1.3,holdRot:1,spinAcc:9,spinTop:9,flipAcc:7,flipTop:7,restartK:0.45,restartT:0.35,stallK:7,shiftyMax:100,shiftyK:45,spawnSpeed:6,staples:1,charge3:1.1,charge7:1.6,chargeBig:1.5,chargeFlip:1.45,hold7:0.55,holdBig:1.25,flipHoldBig:1.0,airAddT:0.95, spotLead:0.2, settle:9,spinMax:300,flipMax:230,tuckSpin:0.18,tuckFlip:0.36,airOver:1.0,bodyTime:0.3,openUp:0.2,skiSpinK:0.35,hipBend:0.65,lowerBody:1,skiAngul:0.8,edgeLead:0.6,carveDepth:1.5,carveGroove:1,grooveLip:1,landAlign:11,corkTilt:32,footLevel:1,leanOutTol:1.5,powForgive:0.45,powDive:0.6,airSpinRate:9,airSpinCap:6.5,airFlipRate:9,airFlipCap:6,popHoldMax:8,leanInTol:1.9,rpBack:10,crashSlow:0.3,crashSlowLen:1.2,revTime:0.7,nbTilt:0.32,nbBend:0.12,carveLoad:1,hipDrop:0.6,legDrive:0.75,ankleFlex:1,pressTilt:0.22,pressPts:250,switchSteer:1,bodyFoot:1.4,airFollow:1,legReach:1,loose:1,foot:0.9,hopAir:0.3,lipPop:0.35,turn:1,leanEase:10,wipeTol:1,wipeTime:0.5,spin:1,airCtl:1,flip:1,pop:1,landClean:24,landCrash:50,pump:1,absorb:1,assist:0.3,bodyK:44,bodyD:0.52,inSmooth:1,drift:1.3,angul:1,camLag:1,slowmo:0.48,poleF:1,carveFlow:6,slowLen:4,slowRecharge:30,plant:1,plantTime:0.55,camFollowY:10,bite:1,powSink:0.45,powSpray:1,landSquash:1,squashTime:0.12,squashRise:0.15,squashDepth:0.45,edgeSnap:1.45,landSpray:1,carveSpray:1,legsTerrain:1,flipSpread:1,straighten:0.3,camAirUp:1.6,camAirIn:0.45,spinBase:6,headSteady:1,sprayAmt:1,camBack:5.8,camUp:2.2,landBurst:1,railBal:1,railFric:1,railCatch:1};
+const FEEL_DEF={shiftyHold:0.38,shiftyDeg:80,shiftyOutK:260,shiftyAcc:2.6,crashReplay:1,crashReplaySpeed:0.5,carveOff:1.3,holdRot:1,spinAcc:9,spinTop:9,flipAcc:7,flipTop:7,restartK:0.45,restartT:0.35,stallK:7,shiftyMax:100,shiftyK:45,spawnSpeed:6,staples:1,charge3:1.1,charge7:1.6,chargeBig:1.5,chargeFlip:1.45,hold7:0.55,holdBig:1.25,flipHoldBig:1.0,airAddT:0.95, spotLead:0.2, settle:9,spinMax:300,flipMax:230,tuckSpin:0.18,tuckFlip:0.36,airOver:1.0,bodyTime:0.3,openUp:0.2,skiSpinK:0.35,hipBend:0.65,lowerBody:1,skiAngul:0.8,edgeLead:0.6,carveDepth:1.5,carveGroove:1,grooveLip:1,landAlign:11,corkTilt:32,footLevel:1,leanOutTol:1.5,powForgive:0.45,powDive:0.6,airSpinRate:9,airSpinCap:6.5,airFlipRate:9,airFlipCap:6,popHoldMax:8,leanInTol:1.9,rpBack:10,crashSlow:0.3,crashSlowLen:1.2,revTime:0.7,nbTilt:0.32,nbBend:0.12,carveLoad:1,hipDrop:0.6,legDrive:0.75,ankleFlex:1,pressTilt:0.22,pressPts:250,switchSteer:1,bodyFoot:1.4,airFollow:1,legReach:1,loose:1,foot:0.9,hopAir:0.3,lipPop:0.35,turn:1,leanEase:10,wipeTol:1,wipeTime:0.5,spin:1,airCtl:1,flip:1,pop:1,landClean:24,landCrash:50,pump:1,absorb:1,assist:0.3,bodyK:44,bodyD:0.52,inSmooth:1,drift:1.3,angul:1,handsFwd:0.12,bodyTilt:0.9,powTilt:0.35,powGrip:0.85,powSmear:0.4,powDrag:0.012,powCrouch:0.35,counter:1,counterMax:14,reachLead:0.25,reachK:2.5,landShove:0.42,landReach:0.8,airTuck:0.55,airArms:0.35,landStick:1,reachC:0.2,handsDrop:0.06,handsUpAir:0.17,camLag:1,slowmo:0.48,poleF:1,carveFlow:6,slowLen:4,slowRecharge:30,plant:1,plantTime:0.55,camFollowY:10,bite:1,powSink:0.45,powSpray:1,landSquash:1,squashTime:0.12,squashRise:0.15,squashDepth:0.45,edgeSnap:1.45,landSpray:1,carveSpray:1,legsTerrain:1,flipSpread:1,straighten:0.3,camAirUp:1.6,camAirIn:0.45,spinBase:6,headSteady:1,sprayAmt:1,camBack:5.8,camUp:2.2,landBurst:1,railBal:1,railFric:1,railCatch:1};
 const FEEL_UI=[['crashReplay','Crash replay after a wipeout (0 never · 1 big crashes · 2 every crash; any key skips)',0,2,1],['crashReplaySpeed','Crash replay speed (x)',0.1,1,0.05],['carveOff','Carve off a jump: how far a spin tips off axis from the edge you leave on (0 off)',0,2,0.05],['holdRot','Hold to rotate (v66): spins and flips speed up while you hold and stall when you let go; no snapping to a 360 or a cork (0 = old freeride staples)',0,1,1],
   ['spinAcc','Hold to rotate: how fast a held spin speeds up (rad/s²)',2,20,0.5],['spinTop','Hold to rotate: top spin speed (rad/s; 9 ≈ 515°/s)',3,14,0.5],
   ['flipAcc','Hold to rotate: how fast a held flip speeds up (rad/s²)',2,16,0.5],['flipTop','Hold to rotate: top flip speed (rad/s)',3,12,0.5],
@@ -4532,12 +4535,13 @@ const FEEL_UI=[['crashReplay','Crash replay after a wipeout (0 never · 1 big cr
   ['spin','Spin rate',0.5,2,0.05],['airCtl','Air control',0,2,0.05],['flip','Flip rate',0.5,2,0.05],['pop','Pop',0.5,2,0.05],
   ['landClean','Clean landing (°)',10,50,1],['landCrash','Crash landing (°)',40,85,1],['pump','Pumping',0,2,0.05],['absorb','Roller absorb',0,2,0.05],
   ['assist','Spin landing assist',0,1,0.05],['bodyK','Body stiffness',15,160,1],['bodyD','Body damping',0.2,1.4,0.05],['inSmooth','Input smoothing',0,2,0.05],
-  ['landAlign','Landing: how fast the body squares up to the snow (higher = snappier)',4,30,1],['corkTilt','Corks: how far the spin axis leans over mid-air (°; spin + S = cork, spin + W = bio)',0,75,1],['footLevel','Carving: inside leg folds so both skis stay on the snow (0 = rigid legs)',0,1.5,0.05],['leanOutTol','Forgiveness for not leaning enough for a turn (higher = harder to high-side)',1,3,0.05],['powForgive','Powder forgives messy landings (extra angle you can land off by in deep snow)',0,1.5,0.05],['powDive','Powder: how easily your tips dive if you drive your shins slow',0,2,0.05],['airSpinRate','Spin started in the air: how fast it winds up',1,20,0.5],['airSpinCap','Spin started in the air: top rate',1,12,0.5],['airFlipRate','Flip started in the air: how fast it winds up',1,20,0.5],['airFlipCap','Flip started in the air: top rate',1,12,0.5],['popHoldMax','Pop still fires after holding Space this long (s)',1,20,0.5],['leanInTol','Forgiveness for leaning into a turn too far (higher = harder to fall inside)',1,3,0.05],['rpBack','Replay (Y) starts this many seconds back',3,60,1],['crashSlow','Crash slow-mo speed (1 = off)',0.1,1,0.05],['crashSlowLen','Crash slow-mo length (s)',0.2,3,0.1],['revTime','Butter 180 (Q): time to come round (s)',0.25,1.2,0.05],['nbTilt','Butter 180: how far up onto the tips (rad)',0,0.5,0.01],['nbBend','Butter 180: how much the skis bend',0,0.25,0.01],['carveLoad','Carve grip from your weight on the edge (1 = real, 0 = old tail-sliding carves)',0,1.5,0.05],['hipDrop','Hips drop toward the snow in fast carves',0,2,0.05],['legDrive','Legs work through turns (knees into the hill, flex and extend)',0,2,0.05],['ankleFlex','Ankles flex: shins press forward into the boots as you sink and load',0,2,0.05],['hipBend','Hips fold forward as you sink (1 = old, lower = taller chest, more bend in the ankles)',0.4,1.2,0.02],['lowerBody','Lower body works the turn: hips and knees drive inside, legs flex and extend edge to edge (0 = old)',0,2,0.05],['skiAngul','Skis tip further on edge than the body leans (knees and ankles angulate; 0 = skis match the body)',0,1.5,0.05],['edgeLead','Edge changes: skis roll onto the new edges ahead of the body (0 = skis and body together)',0,1.5,0.05],['carveDepth','Carving: how deep the edge cuts into the snow (cm)',0,6,0.1],['carveGroove','Carving: how deep the trench behind the skis is cut, x the edge depth (0 = old thin line)',0,2,0.05],['grooveLip','Carving: ridge of snow the edge pushes up beside the trench (0 = none)',0,2.5,0.05],['pressTilt','Rail/box press: how far you tip over the pressed ski end (rad)',0,0.5,0.01],['pressPts','Rail/box press bonus points',0,1000,10],['switchSteer','Riding switch: A/D turn where you are going (1) or to your own left/right (0)',0,1,1],['loose','Loose body linking turns (0 = old stiff, 2 = very loose)',0,2,0.05],['bodyFoot','Body follows the snow shape (m, lower = tighter to ramps and bumps)',0.4,4,0.1],['airFollow','In the air, skis go from the lip angle to the landing slope (0 = stay at lip angle)',0,1.5,0.05],['legReach','Legs soak up crests and rollers (0 = launch off every crest)',0,3,0.05],['foot','Ski footprint: how much of the snow the skis feel (m, lower = sharper lips and bumps)',0.4,3,0.05],['lipPop','Pop off a kicker lip (the ramp already throws you)',0,1.5,0.05],['hopAir','Small hops under this many seconds ride out like the snow (s)',0,0.6,0.02],['drift','End-of-turn drift',0,2,0.05],['angul','Angulation',0,2,0.05],['camLag','Camera lag',0,2,0.05],['slowmo','Slow-time speed',0.3,0.9,0.05],['poleF','Pole push strength',0.5,2.5,0.05],['camFollowY','Camera follows bumps (higher = more connected)',2,20,0.5],['bite','Skis bite into the snow',0,2,0.05],['powSink','How deep you ride in powder',0.1,1.2,0.05],['powSpray','Powder spray to the sides',0,2.5,0.05],['carveFlow','Carve snap (lower = more flowing)',3,25,0.5],['slowLen','Slow time lasts (s)',1,12,0.5],['slowRecharge','Slow time refill (s)',5,90,1],['plant','Turn pole plants',0,1.5,0.05],['plantTime','Pole plant length (s)',0.3,1.2,0.05],['landSquash','Landing knee squash',0,2,0.05],['squashTime','Landing squash hold (s)',0.02,0.6,0.02],['squashRise','Landing: time to stand back up (s)',0.05,0.8,0.01],['squashDepth','Landing squash depth',0.1,1,0.05],['edgeSnap','Edge-to-edge quickness',1,2,0.05],['landSpray','Landing spray burst',0,2.5,0.05],['carveSpray','Carving spray plume',0,2.5,0.05],['legsTerrain','Legs soak up bumps and rollers',0,2,0.05],['flipSpread','Big airs: flips spread over the air',0,1.5,0.05],['straighten','Sketchy landing: time to swing skis straight (s)',0.05,1,0.05],['camAirUp','Camera rises in the air (m)',0,4,0.1],['camAirIn','Camera pulls in on big airs',0,0.7,0.05],['spinBase','Wind-up spin speed',3,10,0.1],['headSteady','Head stays steady on your line',0,1.5,0.05],['sprayAmt','Snow spray amount (all)',0,3,0.05],['camBack','Camera distance behind (m)',2,14,0.1],['camUp','Camera height (m)',0.8,6,0.1],['landBurst','Powder landing explosion',0,3,0.05],['railBal','Rail balance room',0.4,3,0.05],['railFric','Rail and box friction',0,3,0.05],['railCatch','How easily you lock onto rails',0.3,3,0.05]];
+  ['landAlign','Landing: how fast the body squares up to the snow (higher = snappier)',4,30,1],['corkTilt','Corks: how far the spin axis leans over mid-air (°; spin + S = cork, spin + W = bio)',0,75,1],['footLevel','Carving: inside leg folds so both skis stay on the snow (0 = rigid legs)',0,1.5,0.05],['leanOutTol','Forgiveness for not leaning enough for a turn (higher = harder to high-side)',1,3,0.05],['powForgive','Powder forgives messy landings (extra angle you can land off by in deep snow)',0,1.5,0.05],['powDive','Powder: how easily your tips dive if you drive your shins slow',0,2,0.05],['airSpinRate','Spin started in the air: how fast it winds up',1,20,0.5],['airSpinCap','Spin started in the air: top rate',1,12,0.5],['airFlipRate','Flip started in the air: how fast it winds up',1,20,0.5],['airFlipCap','Flip started in the air: top rate',1,12,0.5],['popHoldMax','Pop still fires after holding Space this long (s)',1,20,0.5],['leanInTol','Forgiveness for leaning into a turn too far (higher = harder to fall inside)',1,3,0.05],['rpBack','Replay (Y) starts this many seconds back',3,60,1],['crashSlow','Crash slow-mo speed (1 = off)',0.1,1,0.05],['crashSlowLen','Crash slow-mo length (s)',0.2,3,0.1],['revTime','Butter 180 (Q): time to come round (s)',0.25,1.2,0.05],['nbTilt','Butter 180: how far up onto the tips (rad)',0,0.5,0.01],['nbBend','Butter 180: how much the skis bend',0,0.25,0.01],['carveLoad','Carve grip from your weight on the edge (1 = real, 0 = old tail-sliding carves)',0,1.5,0.05],['hipDrop','Hips drop toward the snow in fast carves',0,2,0.05],['legDrive','Legs work through turns (knees into the hill, flex and extend)',0,2,0.05],['ankleFlex','Ankles flex: shins press forward into the boots as you sink and load',0,2,0.05],['hipBend','Hips fold forward as you sink (1 = old, lower = taller chest, more bend in the ankles)',0.4,1.2,0.02],['lowerBody','Lower body works the turn: hips and knees drive inside, legs flex and extend edge to edge (0 = old)',0,2,0.05],['skiAngul','Skis tip further on edge than the body leans (knees and ankles angulate; 0 = skis match the body)',0,1.5,0.05],['edgeLead','Edge changes: skis roll onto the new edges ahead of the body (0 = skis and body together)',0,1.5,0.05],['carveDepth','Carving: how deep the edge cuts into the snow (cm)',0,6,0.1],['carveGroove','Carving: how deep the trench behind the skis is cut, x the edge depth (0 = old thin line)',0,2,0.05],['grooveLip','Carving: ridge of snow the edge pushes up beside the trench (0 = none)',0,2.5,0.05],['pressTilt','Rail/box press: how far you tip over the pressed ski end (rad)',0,0.5,0.01],['pressPts','Rail/box press bonus points',0,1000,10],['switchSteer','Riding switch: A/D turn where you are going (1) or to your own left/right (0)',0,1,1],['loose','Loose body linking turns (0 = old stiff, 2 = very loose)',0,2,0.05],['bodyFoot','Body follows the snow shape (m, lower = tighter to ramps and bumps)',0.4,4,0.1],['airFollow','In the air, skis go from the lip angle to the landing slope (0 = stay at lip angle)',0,1.5,0.05],['legReach','Legs soak up crests and rollers (0 = launch off every crest)',0,3,0.05],['foot','Ski footprint: how much of the snow the skis feel (m, lower = sharper lips and bumps)',0.4,3,0.05],['lipPop','Pop off a kicker lip (the ramp already throws you)',0,1.5,0.05],['hopAir','Small hops under this many seconds ride out like the snow (s)',0,0.6,0.02],['drift','End-of-turn drift',0,2,0.05],['angul','Angulation: the chest stays more upright than the legs in a carve (v91 feel loop: real carvers 8-26°)',0,2,0.05],['powTilt','Powder: how much less the body and skis tip in deep snow (the ski base, not the edge, turns you)',0,0.7,0.01],['powGrip','Powder: sideways hold of the snow wall (x)',0.4,1.3,0.01],['powSmear','Powder: smeared, speed-bleeding turns instead of locked carves (0 = carve like a groomer)',0,1,0.01],['powDrag','Powder: speed drag of the snow pushed aside (per s)',0,0.1,0.005],['landStick','Landing: legs still absorbing a drop keep you on the snow over the knoll below (0 = bounce off)',0,1.5,0.05],['airTuck','Air: how compact you ride through a drop (knees up; 0.38 = tall)',0.2,0.9,0.01],['airArms','Air: how far the arms float up and out (athletes keep them forward, not spread)',0,1,0.01],['landReach','Landing: how early the legs reach for the snow before touchdown (s)',0.2,1,0.01],['reachC','Landing: how far the legs extend at touchdown (0 = straight, 0.4 = still tucked)',0,0.5,0.01],['reachLead','Landing: how far ahead of touchdown the legs are already out (s)',0,0.5,0.01],['reachK','Landing: how hard the legs push out to meet the snow (1 = body spring speed)',1,4,0.1],['landShove','Landing: how fast the snow drives the hips down on touchdown (athletes bottom out in 0.12-0.32 s)',0.1,0.8,0.01],['powCrouch','Powder: how much lower you ride in deep snow (hips down, knees bent)',0,0.5,0.01],['counter','Carving: how quickly the shoulders turn against the skis as a turn tightens',0,2,0.05],['counterMax','Carving: most the shoulders turn against the skis (°; athletes 10-35)',0,45,1],['bodyTilt','Carving: how far the body tips into the turn (x the edge angle; real carvers lean 40-55° at 1.5-2 g)',0.5,1.1,0.01],['handsUpAir','Hands up in the air (m; athletes carry them at chest height through a drop)',-0.1,0.3,0.01],['handsDrop','Hands below the chest while riding (m)',-0.1,0.3,0.01],['handsFwd','Hands forward of the chest while riding (m; athletes ride with hands out in front, ready to plant)',-0.1,0.35,0.01],['camLag','Camera lag',0,2,0.05],['slowmo','Slow-time speed',0.3,0.9,0.05],['poleF','Pole push strength',0.5,2.5,0.05],['camFollowY','Camera follows bumps (higher = more connected)',2,20,0.5],['bite','Skis bite into the snow',0,2,0.05],['powSink','How deep you ride in powder',0.1,1.2,0.05],['powSpray','Powder spray to the sides',0,2.5,0.05],['carveFlow','Carve snap (lower = more flowing)',3,25,0.5],['slowLen','Slow time lasts (s)',1,12,0.5],['slowRecharge','Slow time refill (s)',5,90,1],['plant','Turn pole plants',0,1.5,0.05],['plantTime','Pole plant length (s)',0.3,1.2,0.05],['landSquash','Landing knee squash',0,2,0.05],['squashTime','Landing squash hold (s)',0.02,0.6,0.02],['squashRise','Landing: time to stand back up (s)',0.05,0.8,0.01],['squashDepth','Landing squash depth',0.1,1,0.05],['edgeSnap','Edge-to-edge quickness',1,2,0.05],['landSpray','Landing spray burst',0,2.5,0.05],['carveSpray','Carving spray plume',0,2.5,0.05],['legsTerrain','Legs soak up bumps and rollers',0,2,0.05],['flipSpread','Big airs: flips spread over the air',0,1.5,0.05],['straighten','Sketchy landing: time to swing skis straight (s)',0.05,1,0.05],['camAirUp','Camera rises in the air (m)',0,4,0.1],['camAirIn','Camera pulls in on big airs',0,0.7,0.05],['spinBase','Wind-up spin speed',3,10,0.1],['headSteady','Head stays steady on your line',0,1.5,0.05],['sprayAmt','Snow spray amount (all)',0,3,0.05],['camBack','Camera distance behind (m)',2,14,0.1],['camUp','Camera height (m)',0.8,6,0.1],['landBurst','Powder landing explosion',0,3,0.05],['railBal','Rail balance room',0.4,3,0.05],['railFric','Rail and box friction',0,3,0.05],['railCatch','How easily you lock onto rails',0.3,3,0.05]];
 const FEEL=Object.assign({},FEEL_DEF); try{Object.assign(FEEL,JSON.parse(localStorage.getItem('baldy.feel')||'{}'));}catch(e){}
 // v49 (Kyle 11-27 "make it harder to do tricks and harder to go for crazy spins"): saved settings still on the old defaults move to the new ones once
 try{if(!localStorage.getItem('baldy.feelHard')){const M={spinMax:[380,300],flipMax:[270,230],airOver:[1.12,1.0],tuckSpin:[0.24,0.18],assist:[0.45,0.3],landClean:[30,24],landCrash:[60,50]}; for(const k in M)if(FEEL[k]===M[k][0])FEEL[k]=M[k][1]; localStorage.setItem('baldy.feelHard','1'); localStorage.setItem('baldy.feel',JSON.stringify(FEEL));}}catch(e){}
 // v77 (Kyle 11-28 "steezier corks"): a single cork peaks near 64° off axis (was 80°+, close to upside down); saved old default moves too
 try{if(!localStorage.getItem('baldy.feelSteez')){if(FEEL.corkTilt===40)FEEL.corkTilt=32; localStorage.setItem('baldy.feelSteez','1'); localStorage.setItem('baldy.feel',JSON.stringify(FEEL));}}catch(e){}
+try{if(!localStorage.getItem('baldy.feelReach2')){if(FEEL.reachC===0)FEEL.reachC=0.2; localStorage.setItem('baldy.feelReach2','1'); localStorage.setItem('baldy.feel',JSON.stringify(FEEL));}}catch(e){} /* v92: legs reach out softly (0.2), not locked straight, before touchdown */
 try{if(!localStorage.getItem('baldy.feelShifty2')){if(FEEL.shiftyMax===75)FEEL.shiftyMax=100; if(FEEL.shiftyHold===0.14)FEEL.shiftyHold=0.38; localStorage.setItem('baldy.feelShifty2','1'); localStorage.setItem('baldy.feel',JSON.stringify(FEEL));}}catch(e){} /* v78: shifty out to 80° on a tap */
 if(FEEL.camBack===6.5&&FEEL.camUp===2.4){FEEL.camBack=FEEL_DEF.camBack; FEEL.camUp=FEEL_DEF.camUp;} /* v63 Kyle: chase cam a tiny bit closer */ if(FEEL.lipPop===0.55)FEEL.lipPop=FEEL_DEF.lipPop; if(FEEL.squashTime===0.28)FEEL.squashTime=FEEL_DEF.squashTime; if(FEEL.assist===0.6)FEEL.assist=FEEL_DEF.assist; if(FEEL.leanEase===7)FEEL.leanEase=FEEL_DEF.leanEase; if(FEEL.spinBase===6.6)FEEL.spinBase=FEEL_DEF.spinBase; if(FEEL.bodyK===55)FEEL.bodyK=FEEL_DEF.bodyK; if(FEEL.bodyD===0.6)FEEL.bodyD=FEEL_DEF.bodyD; // v19: looser, more fluid body if(FEEL.slowmo===0.6)FEEL.slowmo=FEEL_DEF.slowmo; if(FEEL.carveFlow===8)FEEL.carveFlow=FEEL_DEF.carveFlow; if(FEEL.drift===1)FEEL.drift=FEEL_DEF.drift; // v10 defaults: slower slow-time, more drift
 const S={slowE:1,slowLock:0,wind:0,leanV:0,foreV:0,poleT:0,poleOn:false,revT:0,revDir:1,sinceLand:9,tLand:0,tLandK:0,assistQ:0,fluid:null,overT:0,wobT:0,airAdd:0,airAddF:0,sink:0,powder:0,crust:0,diveT:0,score:0,combo:0,comboT:99,spinV:0,flipV:0,yawRate:0,grab:null,airGrab:null,grabT:0,grabAmt:0,butterRot:0,surface:'',pos:new THREE.Vector3(),vel:new THREE.Vector3(),psi:0,ground:true,lean:0,fore:0,crouch:0,
@@ -4577,7 +4581,7 @@ function groundQuat(out,leanV){
   normalAt(S.pos.x,S.pos.z,n,rampFoot(S.pos.x,S.pos.z,FEEL.bodyFoot)); // body lies along the snow under the skis (was a 6 m average: flat on kicker ramps)
   out.setFromUnitVectors(Y,n);
   qa.setFromAxisAngle(Y,S.psi); out.multiply(qa);
-  qb.setFromAxisAngle(Zv,THREE.MathUtils.clamp(leanV??(S.lean+(S.leanV||0)*0.06),-1.1,1.1)*MAXEDGE*0.75); out.multiply(qb);
+  qb.setFromAxisAngle(Zv,THREE.MathUtils.clamp(leanV??(S.lean+(S.leanV||0)*0.06),-1.1,1.1)*MAXEDGE*bodyTiltNow()); out.multiply(qb); /* v91 FEEL.bodyTilt: how far the drawn body tips into a carve per unit of edge */
   if(Math.abs(S.butterRot)>0.05){qb.setFromAxisAngle(Xv,S.fore>0?0.28:-0.28);out.multiply(qb);}
   return out;
 }
@@ -4680,6 +4684,7 @@ function step(dt){
       if(ph>0.24&&ph<0.66){const eff=Math.max(0,1-Math.max(0,vf)/13)*(S.sink>0.2?0.8:1); const pa=(S.fore<-0.5?7:11)*FEEL.poleF*eff*Math.sin((ph-0.24)/0.42*Math.PI);
         S.vel.addScaledVector(f,pa*dt*(vf<-0.5?-1:1));}}
     let kc=smooth01(0.08,0.3,ae)*(1-0.35*deep*floaty)*(butter?0:1);
+    const powK=Math.min(1,pd/0.3); kc*=1-(FEEL.powSmear||0)*powK; /* v91 feel loop: in deep snow the skis smear an arc through the snow instead of locking into a clean carve, so turns bleed speed like real pow turns */
     // carve radius: the sidecut sets the tightest arc (R·cos edge, tighter as the ski bends under load);
     // at speed the arc is the one your lean angle can balance (v²/(g·tan edge)), so lean + speed set the radius
     const coil=input.crouch&&S.ground?0.35:1; // winding up for a spin takes some of the lean off the skis
@@ -4699,7 +4704,7 @@ function step(dt){
     if(butter){S.butterRot+=steer*dt;S.butterNose=S.fore>0;} else if(Math.abs(S.butterRot)>0.01){endButter();}
     // edge grip resists sideways sliding; it needs edge angle and some speed to bite
     let vs=S.vel.dot(s);
-    const surfGrip=groomed>0.5?1.12:pd>0.12?0.95+0.25*Math.min(1,S.sink/0.3):(1-0.15*deep)*(1-0.3*crustK); // a buried ski has a wall of snow to push on; crust is slick
+    const surfGrip=groomed>0.5?1.12:pd>0.12?(0.95+0.25*Math.min(1,S.sink/0.3))*(FEEL.powGrip??1):(1-0.15*deep)*(1-0.3*crustK); // a buried ski has a wall of snow to push on; crust is slick
     // traversing: on a side hill you naturally roll your skis onto their uphill edges (knees and ankles into the hill),
     // so the skis hold unless you deliberately flatten them or lean down the hill
     const gl=-s.y, cross=Math.asin(Math.min(1,Math.abs(gl)));
@@ -4721,6 +4726,7 @@ function step(dt){
     if(S.sink>0.01){const pr=S.sink*(1.3+0.2*speed)/Math.pow(floatK,1.5)*(1+0.5*Math.max(0,S.fore));S.vel.addScaledVector(S.vel,-Math.min(1,pr*dt/Math.max(speed,0.5)));}
     if(Math.abs(vf)>0.05) S.vel.addScaledVector(f,-Math.sign(vf)*Math.min(Math.abs(vf),muLong*N0*dt));
     S.vel.addScaledVector(S.vel,-(dragK()*speed+deep*0.05*floaty)*dt);
+    if(pd>0.12&&S.ground)S.vel.addScaledVector(S.vel,-(FEEL.powDrag||0)*Math.min(1,pd/0.4)*speed*(0.4+0.6*Math.min(1,Math.abs(S.lean)))*dt); /* v91: the snow pushed aside grows with speed, most through a turn (deep pow riders sit at 10-17 m/s) */
     pipePump(PZ,f,dt); pipeDragSlow(dt);
     {const vc=parkCheck(S.pos.x,S.pos.z); if(vc>0&&speed>vc){const sp=S.vel.length(); if(sp>0.1)S.vel.multiplyScalar(Math.max(vc,sp-Math.min(sp-vc,12*dt))/sp);}} // brushed speed-check run-in before each kicker
     const vn=S.vel.dot(n); S.vel.addScaledVector(n,-vn);
@@ -4765,8 +4771,8 @@ function step(dt){
       // pumping: extend through a dip, suck your legs up over a crest, and the terrain pushes you forward
       const curv=Math.min(2.5,Math.abs(d2)*sp*sp), extending=!input.crouch&&S.crouch>0.05;
       if((d2>0&&extending)||(d2<0&&input.crouch))S.vel.addScaledVector(f,curv*0.35*FEEL.pump*dt);
-      // absorbing: crouching over a roller keeps you on the snow instead of launching
-            if(-d2*sp*sp>g*(1+d1*d1)*(1+0.9*S.crouch*FEEL.absorb)&&!legsReach(h0)){S.pos.y=h0+0.02;takeoff('lip');return;}
+      // absorbing: crouching over a roller keeps you on the snow instead of launching; v91: so do legs still soaking up a landing (athletes stick drops, no bounce off the knoll below)
+            if(-d2*sp*sp>g*(1+d1*d1)*(1+0.9*Math.max(S.crouch,(S.squash||0)*(FEEL.landStick??1))*FEEL.absorb)&&!legsReach(h0)){S.pos.y=h0+0.02;takeoff('lip');return;}
     }
     if(sp<=6)S.curvG=0;
     S.pos.y=H(S.pos.x,S.pos.z);
@@ -5073,6 +5079,9 @@ function railStance(deg,box,pressed){const kind=box?'Box ':'';
 // ---------- visuals per frame ----------
 const qSk=new THREE.Quaternion();
 // the body is a set of spring-dampers chasing what the physics wants: knees and hips lag, absorb and overshoot a touch
+/* v92 feel loop: counter-rotation (shoulders vs skis) grows with the turn's yaw rate but saturates softly at FEEL.counterMax (deg, athletes 10-35),
+   so tight blue-run turns no longer wring the shoulders 45° round; FEEL.counter scales the build-up */
+function counterTw(L){const m=(FEEL.counterMax??14)/57.3, raw=-(S.yawRate||0)*0.16*(1+2.2*L)*(FEEL.counter??1); return m>0?m*Math.tanh(raw/m):0;}
 function fluidBody(dt){
   let B=S.fluid; if(!B){B=S.fluid={c:0.3,cv:0,fore:0,fv:0,lean:0,lv:0,tw:0,twv:0,sw:0,swv:0,ar:0,arv:0,vy:0,air:0,pole:-1,wob:0,ang:0};}
   dt=Math.min(dt,1/30); const k=FEEL.bodyK*simF('body'), d=2*FEEL.bodyD*Math.sqrt(k);
@@ -5085,10 +5094,11 @@ function fluidBody(dt){
   if(S.ground&&!S.crashed){B.curv=(B.curv||0)+((S.curvG||0)-(B.curv||0))*Math.min(1,dt*10); cT+=THREE.MathUtils.clamp(B.curv*0.32*FEEL.legsTerrain,-0.22,0.4);} // a compression pushes you down, a roller lets your legs extend
   if(S.squash>0){S.squashT+=dt; const T=FEEL.squashTime, e=S.squashT<T?1:Math.max(0,1-(S.squashT-T)/FEEL.squashRise); cT=Math.max(cT,0.15+FEEL.squashDepth*S.squash*e); B.sqE=S.squash*e; if(e<=0)S.squash=0;} else B.sqE=0;
   const atk=typeof airBody==='function'?airBody(B,dt):0; // trick body: tuck, head lead, arm wrap, spotting, opening up (53_air_tricks)
-  if(!S.ground&&!S.crashed&&!S.rail){const tl=S.tLand||1; cT=Math.max(cT,0.38+0.25*Math.min(1,Math.abs(S.spinR||0)/6)+atk); if(tl<0.45)cT=Math.min(cT,0.18+0.9*Math.max(0,tl-0.05));} // legs extend to meet the snow
+  let reach=0; /* v92: in the last moments of an air the legs actively push out to meet the snow (muscle, not the passive body spring) */
+  if(!S.ground&&!S.crashed&&!S.rail){const tl=S.tLand||1; cT=Math.max(cT,(FEEL.airTuck??0.38)+0.25*Math.min(1,Math.abs(S.spinR||0)/6)+atk); const rT=FEEL.landReach??0.45; if(tl<rT){cT=Math.min(cT,(FEEL.reachC??0.18)+0.9*Math.max(0,tl-(FEEL.reachLead??0.25))); reach=1;}} /* v91 feel loop: athletes extend the legs to meet the snow (hips ~0.9 of standing at touchdown), then absorb */ // legs extend to meet the snow
   // the ground moving up under you pushes your hips down into a squat (terrain absorption)
   const vy=S.vel.y, ay=THREE.MathUtils.clamp((vy-B.vy)/Math.max(dt,1e-3),-30,30); B.vy=vy; B.ayF=(B.ayF||0)+(ay-(B.ayF||0))*Math.min(1,dt*8); 
-  if(S.landImp){B.cv+=Math.min(S.landImp,18)*0.32+(S.squash||0)*5.5; S.landImp=0;} // the snow shoves your hips down fast, then the legs push back up
+  if(S.landImp){B.cv+=Math.min(S.landImp,18)*(FEEL.landShove??0.42)+(S.squash||0)*5.5; S.landImp=0;} // the snow shoves your hips down fast, then the legs push back up
   if(S.popImp){B.cv-=2.4; S.popImp=0;}
   // loose linked turns (Kyle 11-25): read how fast you roll from edge to edge; through the cross-over the legs extend
   // (unweight) and they flex again as the new turn loads, instead of holding one stiff crouch
@@ -5101,20 +5111,21 @@ function fluidBody(dt){
   // lower body (Kyle 11-26: "the upper body movement is good but we need more lower body movement"): the legs extend further through each
   // crossover and flex deeper as the new edges load, so the hips rise and sink under a quiet upper body
   {const lb=FEEL.lowerBody||0, e=S.ground&&!S.crashed&&!S.rail?Math.min(1,Math.max(0,(Math.abs(S.lean)-0.15)/0.6)):0; cT+=lb*(0.015*e*Math.min(1,speed/12)-0.14*B.xo);}
+  {const pk=S.ground&&!S.crashed&&!S.rail?Math.min(1,(S.powder||0)/0.3):0; B.pc=(B.pc||0)+(pk-(B.pc||0))*Math.min(1,dt*3); cT+=(FEEL.powCrouch||0)*B.pc*(0.6+0.4*Math.min(1,Math.abs(S.lean)/0.6));} /* v91 feel loop: deep snow riders sit lower, deepest through the turn */
   pipeBody(B,dt); cT+=0.12*(B.pst||0)+0.3*(B.hdr||0); glideLife(B,dt,speed); cT+=B.gC||0; /* straight-run life (40b) */ // superpipe stance + hand drag (63_superpipe_ride)
-  [B.c,B.cv]=spr(B.c,B.cv,cT); B.c=THREE.MathUtils.clamp(B.c,-0.12,1.15);
+  {const rk=reach&&cT<B.c?(FEEL.reachK??2.5):1; [B.c,B.cv]=spr(B.c,B.cv,cT,k*rk,d*Math.sqrt(rk));} B.c=THREE.MathUtils.clamp(B.c,-0.12,1.15);
   [B.fore,B.fv]=spr(B.fore,B.fv,(S.nb||0)*(S.revTail?-0.6:0.8)+S.fore*(S.ground&&!S.rail&&!S.crashed&&!(Math.abs(S.butterRot||0)>0.01)?1-(FEEL.slowStance||0)*0.65*Math.max(0,1-speed/10):1)+(S.rail?S.railLean||0:0)+(S.ground?0:-0.1)+(S.poleT>0?0.35:0)+0.45*(B.sqE||0)+(B.gF||0),k*0.8); // absorbing a landing you fold forward over your boots, not sit back
   const L=S.ground?FEEL.loose:0, Lk=1/(1+0.8*L), Ld=d*(1-0.3*Math.min(1,L)); // looseness: softer, lazier upper-body springs that overshoot a touch when you link turns
   [B.lean,B.lv]=spr(B.lean,B.lv,S.lean+(B.gL||0),k*1.3);
   // edges (Kyle 11-26: "fluid edge changes"): the skis roll on their own quicker, critically damped spring, so the knees and ankles tip them onto
   // the new edges a touch ahead of the body and further than the body leans (angulation). B.skiRoll = extra roll about each ski's long axis (rad).
-  {const on=S.ground&&!S.crashed&&!S.rail&&!(typeof BOOT!=='undefined'&&BOOT.on); edgeRoll(B,on,S.lean,S.leanV||0,on?S.visLean??S.lean:0,on&&S.sinceLand<0.05,dt);}
+  {const on=S.ground&&!S.crashed&&!S.rail&&!(typeof BOOT!=='undefined'&&BOOT.on); B.bt=bodyTiltNow(); B.skiK=1-(FEEL.powTilt||0)*Math.min(1,(S.powder||0)/0.3); edgeRoll(B,on,S.lean,S.leanV||0,on?S.visLean??S.lean:0,on&&S.sinceLand<0.05,dt,B.bt);}
   // hips swing across under you on a softer, less damped spring (a touch of overshoot), the chest follows them late,
   // and the hands ride that lag instead of being bolted to the shoulders
   B.hx=B.hx??S.lean; B.hxv=B.hxv||0; B.ch=B.ch??S.lean; B.chv=B.chv||0;
   {const kh=k*1.0, kc=k*0.5; [B.hx,B.hxv]=spr(B.hx,B.hxv,S.lean,kh,2*0.6*Math.sqrt(kh)); [B.ch,B.chv]=spr(B.ch,B.chv,B.hx,kc,2*0.85*Math.sqrt(kc));} B.Lz=Lz; // hips ~10% overshoot, chest critically-ish damped and late
   // upper body: counter-rotates against the turn so the shoulders face down the hill; in the air the shoulders lead the spin
-  let twT=S.ground?THREE.MathUtils.clamp(-(S.yawRate||0)*0.16*(1+2.2*L),-0.55-0.25*L,0.55+0.25*L):THREE.MathUtils.clamp((S.spinR||0)*0.07,-0.6,0.6)*(S.tLand<0.35?0.2:1)*(1-(B.tk||0))*(1-(B.shW||0))+(B.twA||0); if(S.ground)twT+=(B.coil||0)-(S.chkOff||0)*0.85; /* speed check: the hips turn the skis, the shoulders keep facing where you go */ // tricks: the shoulders lead the spin; winding up they coil against it
+  let twT=S.ground?counterTw(L):THREE.MathUtils.clamp((S.spinR||0)*0.07,-0.6,0.6)*(S.tLand<0.35?0.2:1)*(1-(B.tk||0))*(1-(B.shW||0))+(B.twA||0); if(S.ground)twT+=(B.coil||0)-(S.chkOff||0)*0.85; /* speed check: the hips turn the skis, the shoulders keep facing where you go */ // tricks: the shoulders lead the spin; winding up they coil against it
   // riding switch: shoulders open toward where you are going and the head looks over that shoulder (the side you were already turned to)
   {const on=S.swRide&&S.ground&&!S.crashed&&speed>2?1:0; if(on&&!B.swOn)B.swSide=Math.sign(B.tw||S.lean||1)||1; B.swOn=on; B.swl=(B.swl||0)+(on-(B.swl||0))*Math.min(1,dt*(on?4:6));}
   [B.tw,B.twv]=spr(B.tw,B.twv,twT+(B.swSide||1)*0.85*(B.swl||0),k*0.7*Lk,Ld);
@@ -5122,7 +5133,7 @@ function fluidBody(dt){
   const swT=S.ground?-(S.yawRate||0)*speed*0.004*(1+2.2*L):(S.flipR||0)*0.05;
   [B.sw,B.swv]=spr(B.sw,B.swv,THREE.MathUtils.clamp(swT,-0.35-0.1*L,0.35+0.1*L),k*0.6*Lk,d*0.6*(1-0.3*Math.min(1,L)));
   // arms float up and out in the air, and out to the sides to catch your balance on a sketchy landing
-  const arT=B.air*0.7*(1-0.8*(B.tk||0))+(S.wobT>0?0.8:0)+Math.min(0.4,S.overT*0.6)+L*0.22*Math.min(1,Math.abs(S.yawRate||0)/1.5); // arms ride out a little through each turn
+  const arT=B.air*(FEEL.airArms??0.7)*(1-0.8*(B.tk||0))+(S.wobT>0?0.8:0)+Math.min(0.4,S.overT*0.6)+L*0.22*Math.min(1,Math.abs(S.yawRate||0)/1.5); // arms ride out a little through each turn
   [B.ar,B.arv]=spr(B.ar,B.arv,arT,k*0.5*Lk,d*(1-0.25*Math.min(1,L)));
   B.wob=S.wobT>0?S.wobT:0; B.ang=FEEL.angul; B.L=L; B.pole=S.poleT>0?1-S.poleT/0.85:-1; B.t=performance.now()/1000;
   // turn pole plant: the new inside hand taps the snow as you roll onto the new edges
@@ -5134,10 +5145,11 @@ function fluidBody(dt){
 // ski edge roll (shared by you, replays record it, and the NPC riders in 58_npc): B.er = edge spring that anticipates the lean (FEEL.edgeLead) on
 // its own quicker critically damped spring; B.skiRoll = how much further than the body each ski rolls about its own long axis (rad), so the skis
 // reach 0.75+0.25*skiAngul of the edge while the body tilts 0.75 of it. lean, leanV = edge input (lean units) and its rate, vl = body visual lean.
-function edgeRoll(B,on,lean,leanV,vl,snap,dt){const EL=FEEL.edgeLead||0, SA=FEEL.skiAngul||0, kr=420-240*Math.min(1,FEEL.loose||0), kE=kr*(1+0.4*EL);
+function bodyTiltNow(){return (FEEL.bodyTilt??0.75)*(1-(FEEL.powTilt||0)*Math.min(1,(S.powder||0)/0.3)*(S.ground?1:0));} // v91: drawn body tilt per lean unit, less in deep powder
+function edgeRoll(B,on,lean,leanV,vl,snap,dt,bt=0.75){ /* bt = body tilt per lean unit (x MAXEDGE): the player's FEEL.bodyTilt, NPCs 0.75 */const EL=FEEL.edgeLead||0, SA=FEEL.skiAngul||0, kr=420-240*Math.min(1,FEEL.loose||0), kE=kr*(1+0.4*EL);
   const tgt=THREE.MathUtils.clamp(on?lean+leanV*(0.06+0.1*EL):0,-1.1,1.1); if(B.er===undefined||snap){B.er=tgt;B.erv=0;} /* leads by anticipating the lean, not by a stiffer (snappier) spring */
   const h=Math.min(dt,1/30); B.erv+=(kE*(tgt-B.er)-2*Math.sqrt(kE)*B.erv)*h; B.er+=B.erv*h;
-  const v=on?THREE.MathUtils.clamp(vl,-1.1,1.1):0, want=THREE.MathUtils.clamp(B.er,-1.1,1.1)*(0.75+0.25*SA)-v*0.75;
+  const v=on?THREE.MathUtils.clamp(vl,-1.1,1.1):0, want=THREE.MathUtils.clamp(B.er,-1.1,1.1)*Math.max(bt,(0.75+0.25*SA)*(B.skiK??1))-v*bt; /* v91: skis reach the larger of the body tilt and 0.75+0.25*skiAngul of the edge */
   B.skiRoll=EL<=0&&SA<=0?0:on?THREE.MathUtils.clamp(want*MAXEDGE,-0.45,0.45):(B.skiRoll||0)*Math.max(0,1-dt*12); return B.skiRoll;}
 // tipped on edge each ski turns about its centre line (both centres ride the snow plane, 31_rider_pose), so the low edge would dig in by
 // half the ski width x sin(edge). Lift by exactly that, then let the edge cut in by FEEL.carveDepth (cm) once it is really carving
@@ -6741,20 +6753,20 @@ system('wildlife',{step:11,name:'Wildlife and townspeople',status:'live: ravens,
 // ---------- TOWN TRAFFIC (valley life, v88): cars driving the real town roads (RD.segs from 25_towns), on the right, turning at junctions ----------
 // Each car follows the road graph (segment ends that meet = a junction), slows for turns, keeps a gap to the car ahead, and stops for you
 // (on foot, on skis or in your own car). Cars are the Blender wagon (models/car_wagon) in different paints; only spawned on roads near the camera.
-const TRAF_DEF={count:18,near:450,speed:11,gap:8,lane:0.5,minW:5,turnSlow:0.55,draw:420,yield:12,beams:1};
+const TRAF_DEF={count:18,parked:8,near:450,speed:11,gap:8,lane:0.5,minW:5,turnSlow:0.55,draw:420,yield:12,beams:1,signalLead:20,signalAngle:30,signalPeriod:0.8};
 const TRAFF=sysStore('baldy.traffic',TRAF_DEF);
-const TRAF={occ:new Map(),beam:null,cars:[],nodes:null,ok:null,nS:-1,cand:[],R:rng(4471),hi:null,lo:null,mats:{},reT:0,loading:false};
+const TRAF={occ:new Map(),beam:null,parked:[],cars:[],nodes:null,ok:null,nS:-1,cand:[],R:rng(4471),hi:null,lo:null,mats:{},reT:0,loading:false};
 const TRAF_COLS=[0xdedcd6,0x1c1e21,0x7d1a1a,0x264766,0x56634a,0x9aa0a6,0x6b5638,0xe0d3b2,0x22402e,0xb8b2a4];
 const _trK=(x,z)=>Math.round(x*2)+','+Math.round(z*2);
 // junction graph: every end of a drivable segment, keyed by its position (OSM roads share their junction nodes)
 function trafGraph(){ const G=RD.segs; if(TRAF.nS===G.length&&TRAF.nodes)return TRAF.nodes; TRAF.nS=G.length;
-  for(const c of TRAF.cars)c.o.visible=false; TRAF.cars.length=0; const N=new Map(); TRAF.ok=G.map(g=>g.hw*2>=TRAFF.minW);
+  for(const c of TRAF.cars){c.o.visible=false; c.init=false;} TRAF.occ.clear(); TRAF.reT=0; const N=new Map(); TRAF.ok=G.map(g=>g.hw*2>=TRAFF.minW);
   G.forEach((g,i)=>{ if(!TRAF.ok[i])return; for(const [e,x,z] of [[0,g.ax,g.az],[1,g.bx,g.bz]]){const k=_trK(x,z); (N.get(k)||N.set(k,[]).get(k)).push(i*2+e);} });
   TRAF.nodes=N; return N;}
 function trafDirOf(si,dir){const g=RD.segs[si], dx=g.bx-g.ax, dz=g.bz-g.az, L=Math.hypot(dx,dz)||1; return [dir*dx/L,dir*dz/L];}
 // pick where a car goes at the end of its segment: mostly straight on, sometimes a turn, a U-turn only at a dead end
 function trafNext(c){ const g=RD.segs[c.si], end=c.dir>0?[g.bx,g.bz]:[g.ax,g.az], L=TRAF.nodes.get(_trK(end[0],end[1]))||[], h=trafDirOf(c.si,c.dir), opts=[];
-  for(const e of L){const si=e>>1; if(si===c.si)continue; const dir=(e&1)?-1:1, d=trafDirOf(si,dir), cs=h[0]*d[0]+h[1]*d[1]; if(cs<-0.6)continue; opts.push({si,dir,cs,w:Math.exp(2.2*cs)});}
+  for(const e of L){const si=e>>1; if(si===c.si)continue; const dir=(e&1)?-1:1, d=trafDirOf(si,dir), cs=h[0]*d[0]+h[1]*d[1]; if(cs<-0.6)continue; const angle=L.length>2?Math.atan2(h[1]*d[0]-h[0]*d[1],cs):0; opts.push({si,dir,cs,angle,w:Math.exp(2.2*cs)});}
   if(!opts.length)return {si:c.si,dir:-c.dir,cs:-1};
   let s=0; for(const o of opts)s+=o.w; let r=TRAF.R()*s; for(const o of opts){r-=o.w; if(r<=0)return o;} return opts[opts.length-1];}
 async function trafLoad(){ if(TRAF.loading)return; TRAF.loading=true;
@@ -6762,10 +6774,52 @@ async function trafLoad(){ if(TRAF.loading)return; TRAF.loading=true;
     await Promise.all(kinds.map(async k=>{try{const [a,b]=await Promise.all([L.loadAsync('models/'+k+'.json'),L.loadAsync('models/'+k+'_lod1.json')]);
       for(const g of [a,b])g.scene.traverse(o=>{if(o.isMesh&&o.material&&o.material.name==='Glass'){o.material.transparent=true; o.material.opacity=0.8;}}); M[k]={hi:a.scene,lo:b.scene};}catch(e){console.warn('traffic '+k,e);}}));
     TRAF.models=kinds.filter(k=>M[k]).map(k=>M[k]); if(TRAF.models.length)TRAF.hi=TRAF.models[0].hi;}catch(e){console.warn('traffic cars',e);}}
+// Source models face +Z. Their front-left wheel is on +X. Locate lenses on each model once, before placing it in the world.
+function trafIndicators(model){
+  if(!model.indicators){
+    const lamps=new THREE.Group(), lens=new THREE.BoxGeometry(0.12,0.06,0.04);
+    const amber=new THREE.MeshBasicMaterial({color:0xffad19,toneMapped:false});
+    model.hi.updateMatrixWorld(true);
+    model.hi.traverse(part=>{
+      const name=part.material&&part.material.name;
+      if(name!=='Amber'&&name!=='Taillight')return;
+      const bounds=new THREE.Box3().setFromObject(part,true), front=name==='Amber';
+      const lamp=new THREE.Mesh(lens,amber);
+      lamp.position.set(bounds.max.x-0.06,(bounds.min.y+bounds.max.y)/2,front?bounds.max.z:bounds.min.z);
+      lamps.add(lamp);
+    });
+    model.indicators=lamps;
+  }
+  return model.indicators.clone();
+}
+// Road meshes split streets into segments at most five metres long. Keep the chosen route through
+// those splits so the lamp can start at the requested distance and the driver takes the advertised turn.
+function trafUpcomingAngle(c,distance){
+  let next=c.nx, i=0;
+  while(next&&distance<=TRAFF.signalLead){
+    if(Math.abs(next.angle||0)*180/Math.PI>=TRAFF.signalAngle)return next.angle;
+    if(next.cs<0||i>=64)break;
+    const g=RD.segs[next.si];
+    distance+=Math.hypot(g.bx-g.ax,g.bz-g.az);
+    if(distance>TRAFF.signalLead)break;
+    if(!c.route[i])c.route[i]=trafNext(next);
+    next=c.route[i++];
+  }
+  return 0;
+}
+function trafSignal(c,dt,distance){
+  const angle=trafUpcomingAngle(c,distance);
+  if(TRAFF.signalLead>0&&angle){
+    const side=Math.sign(angle);
+    if(c.signalSide!==side)c.signalTime=0;
+    c.signalSide=side;
+  }else if(!c.signalExit){c.signalSide=0;}
+  if(c.signalSide)c.signalTime+=dt;
+}
 function trafBuild(col,mi){ const o=new THREE.Group(), md=TRAF.models[mi%TRAF.models.length], mk=src=>{const m=src.clone(true); m.traverse(n=>{if(!n.isMesh)return; n.castShadow=true; n.receiveShadow=true;
       if(n.material&&n.material.name==='Paint'){const k='p'+col; n.material=TRAF.mats[k]||(TRAF.mats[k]=(()=>{const m=n.material.clone(); m.name='Paint'; m.map=null; m.color.setHex(col); return m;})()); /* the baked paint map is the wagon's green: drop it, keep the rest */}}); return m;};
   const hi=mk(md.hi), lo=mk(md.lo); o.add(hi,lo); const wh=[]; for(const m of [hi,lo])for(const n of ['wheel_FL','wheel_FR','wheel_RL','wheel_RR']){const w=m.getObjectByName(n); if(w)wh.push(w);}
-  const B=trafBeam(), bm=new THREE.Mesh(B.geo,B.mat); bm.renderOrder=2; o.add(bm); scene.add(o); return {o,hi,lo,wh,bm,wr:wh[0]&&wh[0].position.y>0.2?wh[0].position.y:0.33};} /* hub height = wheel radius */
+  const B=trafBeam(), bm=new THREE.Mesh(B.geo,B.mat); bm.renderOrder=2; o.add(bm); const indicators=trafIndicators(md); indicators.visible=false; o.add(indicators); scene.add(o); return {o,hi,lo,wh,bm,indicators,wr:wh[0]&&wh[0].position.y>0.2?wh[0].position.y:0.33};} /* hub height = wheel radius */
 function trafBeam(){ if(TRAF.beam)return TRAF.beam; const cv=document.createElement('canvas'); cv.width=64; cv.height=128; const x=cv.getContext('2d');
   const g=x.createRadialGradient(32,8,2,32,40,90); g.addColorStop(0,'rgba(255,240,205,0.9)'); g.addColorStop(0.45,'rgba(255,232,190,0.35)'); g.addColorStop(1,'rgba(255,230,190,0)'); x.fillStyle=g; x.fillRect(0,0,64,128);
   const geo=new THREE.PlaneGeometry(4.2,11); geo.rotateX(-Math.PI/2); geo.translate(0,0.06,7.2);
@@ -6773,11 +6827,33 @@ function trafBeam(){ if(TRAF.beam)return TRAF.beam; const cv=document.createElem
 function trafSpawn(c){ const C=TRAF.cand; if(!C.length)return false; const cam=camera.position;
   for(let k=0;k<30;k++){const si=C[Math.floor(TRAF.R()*C.length)], g=RD.segs[si], mx=(g.ax+g.bx)/2, mz=(g.az+g.bz)/2, d=Math.hypot(mx-cam.x,mz-cam.z);
     if(d<90&&TRAF.cars.length>2)continue; /* pop in out of the way, not under your nose */
-    if(TRAF.cars.some(o=>o!==c&&o.si===si))continue;
-    c.si=si; c.dir=TRAF.R()<0.5?1:-1; c.t=c.dir>0?0.1:0.9; c.v=TRAFF.speed*(0.6+0.3*TRAF.R()); c.vMul=0.85+0.3*TRAF.R(); c.nx=trafNext(c); c.init=true; return true;}
+    if(TRAF.cars.some(o=>o!==c&&o.init&&o.si===si))continue;
+    c.si=si; c.dir=TRAF.R()<0.5?1:-1; c.t=c.dir>0?0.1:0.9; c.v=TRAFF.speed*(0.6+0.3*TRAF.R()); c.vMul=0.85+0.3*TRAF.R(); c.nx=trafNext(c); c.route=[]; c.signalTime=0; c.signalExit=false; c.signalSide=0; c.init=true; return true;}
   return false;}
 function trafCands(){ const cam=camera.position, G=RD.segs, r=TRAFF.near, out=[]; for(let i=0;i<G.length;i++){if(!TRAF.ok[i])continue; const g=G[i]; if(Math.abs(g.ax-cam.x)<r&&Math.abs(g.az-cam.z)<r&&Math.hypot(g.ax-cam.x,g.az-cam.z)<r)out.push(i);} TRAF.cand=out;}
 const _trQ=new THREE.Quaternion(), _trE=new THREE.Euler();
+// Follow the same cached route as the indicators to find the first intersection in yielding range.
+function trafStopDistance(c,distance){
+  let segment=c, index=0;
+  while(distance<=TRAFF.yield){
+    const road=RD.segs[segment.si], x=segment.dir>0?road.bx:road.ax, z=segment.dir>0?road.bz:road.az;
+    const key=_trK(x,z);
+    if((TRAF.nodes.get(key)||[]).length>2){
+      const owner=TRAF.occ.get(key)?.c;
+      if(owner&&owner!==c&&owner.init&&Math.hypot(owner.x-x,owner.z-z)<TRAFF.yield+2)return Math.max(0,distance-5);
+      if(owner!==c)TRAF.occ.set(key,{c});
+      break;
+    }
+    if(index>=64)break;
+    if(index===0)segment=c.nx;
+    else segment=c.route[index-1]||(c.route[index-1]=trafNext(segment));
+    if(!segment||segment.cs===-1)break;
+    const next=RD.segs[segment.si];
+    distance+=Math.hypot(next.bx-next.ax,next.bz-next.az);
+    index++;
+  }
+  return Infinity;
+}
 function trafStep(c,dt,others){ const G=RD.segs; let g=G[c.si]; if(!g)return false; let L=Math.hypot(g.bx-g.ax,g.bz-g.az)||1;
   // target speed: cruise, slow into a sharp turn, keep the gap to whoever is ahead, stop for you
   const left=(c.dir>0?1-c.t:c.t)*L, turn=c.nx?c.nx.cs:1; let vT=TRAFF.speed*c.vMul;
@@ -6785,32 +6861,85 @@ function trafStep(c,dt,others){ const G=RD.segs; let g=G[c.si]; if(!g)return fal
   const fx=Math.sin(c.yaw), fz=Math.cos(c.yaw);
   const block=(x,z,gap)=>{const dx=x-c.x, dz=z-c.z, ah=dx*fx+dz*fz, lat=Math.abs(dx*fz-dz*fx); if(ah>0&&ah<gap*3&&lat<2.4)vT=Math.min(vT,Math.max(0,(ah-gap)*0.9));};
   for(const o of others)if(o!==c&&o.init){const hd=Math.sin(o.yaw)*fx+Math.cos(o.yaw)*fz; if(hd>0.2)block(o.x,o.z,TRAFF.gap);}
-  // right of way: one car at a time through a junction (3+ roads meet); whoever got there first goes, the rest wait at the line
-  {const ex=c.dir>0?g.bx:g.ax, ez=c.dir>0?g.bz:g.az, k=_trK(ex,ez), deg=(TRAF.nodes.get(k)||[]).length;
-    if(deg>2&&left<TRAFF.yield){const o=TRAF.occ.get(k), live=o&&o.c!==c&&o.c.init&&Math.hypot(o.c.x-ex,o.c.z-ez)<TRAFF.yield+2;
-      if(live)vT=Math.min(vT,Math.max(0,(left-5)*0.9)); else TRAF.occ.set(k,{c});}}
+  const stopDistance=trafStopDistance(c,left);
+  vT=Math.min(vT,stopDistance*0.9);
   if(!(typeof CAR!=='undefined'&&CAR.in))block(S.pos.x,S.pos.z,5); if(typeof CAR!=='undefined'&&CAR.obj)block(CAR.x,CAR.z,TRAFF.gap);
   c.v+=(vT-c.v)*Math.min(1,dt*(vT<c.v?2.5:0.8));
+  trafSignal(c,dt,left);
+  if(dt>0)c.v=Math.min(c.v,stopDistance/dt);
   c.t+=c.dir*c.v*dt/L;
-  if(c.t>1||c.t<0){const over=(c.t>1?c.t-1:-c.t)*L, n=c.nx||trafNext(c); c.si=n.si; c.dir=n.dir; g=G[c.si]; L=Math.hypot(g.bx-g.ax,g.bz-g.az)||1; c.t=c.dir>0?Math.min(1,over/L):Math.max(0,1-over/L); c.nx=trafNext(c);}
+  if(c.t>1||c.t<0){const over=(c.t>1?c.t-1:-c.t)*L, n=c.nx||trafNext(c); if(c.signalSide&&Math.sign(n.angle)===c.signalSide)c.signalExit=true; c.si=n.si; c.dir=n.dir; g=G[c.si]; L=Math.hypot(g.bx-g.ax,g.bz-g.az)||1; c.t=c.dir>0?Math.min(1,over/L):Math.max(0,1-over/L); c.nx=c.route.shift()||trafNext(c);}
   const dx=g.bx-g.ax, dz=g.bz-g.az, ux=c.dir*dx/L, uz=c.dir*dz/L, off=TRAFF.lane*g.hw; /* drive on the right */
   const tx=g.ax+dx*c.t-uz*off, tz=g.az+dz*c.t+ux*off, ty=g.ha+(g.hb-g.ha)*c.t, yawT=Math.atan2(ux,uz), pitchT=-Math.atan2((g.hb-g.ha)*c.dir,L);
   if(c.init===true){c.x=tx; c.z=tz; c.y=ty; c.yaw=yawT; c.pitch=pitchT; c.init=1;}
   const k=Math.min(1,dt*7); c.x+=(tx-c.x)*k; c.z+=(tz-c.z)*k; c.y+=(ty-c.y)*k; c.pitch+=(pitchT-c.pitch)*k;
   const dy=Math.atan2(Math.sin(yawT-c.yaw),Math.cos(yawT-c.yaw)); c.yaw+=dy*Math.min(1,dt*Math.max(2,c.v*0.45));
+  if(c.signalExit&&Math.abs(dy)<0.05)c.signalExit=false;
   c.spin=(c.spin||0)+c.v*dt/c.wr; return true;}
-function trafUpdate(dt,playing){ if(TESTMAP||!RD.segs.length||!(TRAFF.count>0)){for(const c of TRAF.cars)c.o.visible=false; return;}
+// The driveway ends one meter inside the street. Leave room for a five-meter vehicle and both clearances.
+function trafParkingSpot(drive){
+  const [[ax,az],[bx,bz]]=drive.pts, dx=bx-ax, dz=bz-az, length=Math.hypot(dx,dz);
+  if(length<9||drive.w<3)return null;
+  const x=ax+4*dx/length,z=az+4*dz/length;
+  const surface=(px,pz)=>(rdAt(px,pz)>=1?RD.h:Hb(px,pz)+RES(px,pz))+0.045;
+  const front=surface(x+2*dx/length,z+2*dz/length),rear=surface(x-2*dx/length,z-2*dz/length);
+  return {x,z,y:(front+rear)/2,yaw:Math.atan2(dx,dz),pitch:-Math.atan2(front-rear,4),id:drive.b.id};
+}
+function trafParkedUpdate(){
+  const spots=[],cam=camera.position,limit=Math.round(TRAFF.parked);
+  if(limit)for(const tile of TT.tiles.values()){
+    if(!tile.near?.[0]?.visible||!tile.near.parking)continue;
+    for(const spot of tile.near.parking){
+      const distance=Math.hypot(cam.x-spot.x,cam.y-spot.y,cam.z-spot.z);
+      if(distance<TRAFF.draw)spots.push({spot,distance,tile});
+    }
+  }
+  spots.sort((a,b)=>a.distance-b.distance||a.spot.id-b.spot.id);
+  // Reuse meshes by model so the same driveway keeps its vehicle when another house streams in.
+  const used=new Set();
+  for(const {spot,tile} of spots.slice(0,limit)){
+    const model=TRAF.models[spot.id%TRAF.models.length];
+    let car=TRAF.parked.find(c=>c.model===model&&!used.has(c));
+    if(!car){
+      if(!model.parked){
+        model.parked=model.lo.clone(true);
+        const lamps=new Map();
+        model.parked.traverse(part=>{
+          if(!part.isMesh)return;
+          part.castShadow=true; part.receiveShadow=true;
+          const source=part.material;
+          if(!/Headlight|Taillight/.test(source.name))return;
+          if(!lamps.has(source)){
+            const unlit=source.clone();
+            unlit.emissiveIntensity=0;
+            lamps.set(source,unlit);
+          }
+          part.material=lamps.get(source);
+        });
+      }
+      const o=model.parked.clone(true);
+      scene.add(o); car={model,o}; TRAF.parked.push(car);
+    }
+    car.tile=tile; car.spot=spot; used.add(car);
+    car.o.position.set(spot.x,spot.y,spot.z); car.o.rotation.set(spot.pitch,spot.yaw,0,'YXZ');
+  }
+  for(const car of TRAF.parked)if(!used.has(car)){car.tile=null; car.o.visible=false;}
+}
+function trafUpdate(dt,playing){ if(TESTMAP||!RD.segs.length||!(TRAFF.count>0||TRAFF.parked>0)){for(const c of TRAF.cars)c.o.visible=false; for(const c of TRAF.parked)c.o.visible=false; TRAF.reT=0; return;}
   if(!TRAF.hi){trafLoad(); return;} trafGraph();
-  TRAF.reT-=dt; if(TRAF.reT<=0){TRAF.reT=2; trafCands();}
+  TRAF.reT-=dt; if(TRAF.reT<=0){TRAF.reT=2; trafCands(); trafParkedUpdate();}
   const want=TRAF.cand.length>20?Math.round(TRAFF.count):0, cam=camera.position;
+  for(const c of TRAF.parked)c.o.visible=!!c.tile?.near?.[0]?.visible&&Math.hypot(c.spot.x-cam.x,c.spot.y-cam.y,c.spot.z-cam.z)<TRAFF.draw;
   while(TRAF.cars.length<want){const n=TRAF.cars.length, c=trafBuild(TRAF_COLS[(n*7)%TRAF_COLS.length],[1,2,0,1,2,1,0,2][n%8]); /* SUVs, pickups and wagons */ c.init=false; TRAF.cars.push(c);}
   const h=playing||!running?Math.min(dt,1/20):0;
   for(let i=TRAF.cars.length-1;i>=0;i--){const c=TRAF.cars[i];
     if(i>=want){c.o.visible=false; c.init=false; continue;}
-    if(!c.init||Math.hypot(c.x-cam.x,c.z-cam.z)>TRAFF.near*1.15){c.o.visible=false; if(!trafSpawn(c))continue;}
+    if(!c.init||Math.hypot(c.x-cam.x,c.z-cam.z)>TRAFF.near*1.15){c.o.visible=false; c.init=false; if(!trafSpawn(c))continue;}
     if(h>0&&!trafStep(c,h,TRAF.cars)){c.init=false; continue;} if(c.init===true)trafStep(c,0.0001,TRAF.cars);
     const d=Math.hypot(c.x-cam.x,c.y-cam.y,c.z-cam.z); c.o.visible=d<TRAFF.draw; if(!c.o.visible)continue;
     c.hi.visible=d<70; c.lo.visible=!c.hi.visible; c.o.position.set(c.x,c.y,c.z); _trE.set(c.pitch,c.yaw,0,'YXZ'); c.o.quaternion.setFromEuler(_trE);
+    c.indicators.visible=TRAFF.signalLead>0&&!!c.signalSide&&c.signalTime%TRAFF.signalPeriod<TRAFF.signalPeriod/2;
+    if(c.signalSide)c.indicators.scale.x=c.signalSide;
     for(const w of c.wh)w.rotation.x=c.spin%6.2832;}
   for(let i=want;i<TRAF.cars.length;i++)TRAF.cars[i].o.visible=false;
   const night=Math.max(0,Math.min(1,(0.45-(typeof wildDay==='function'?wildDay():1))/0.35))*TRAFF.beams; /* dusk to dark */
@@ -6818,9 +6947,9 @@ function trafUpdate(dt,playing){ if(TESTMAP||!RD.segs.length||!(TRAFF.count>0)){
   if(Math.abs(night-(TRAF.nl??-1))>0.02){TRAF.nl=night; for(const m of TRAF.models||[])for(const r of [m.hi,m.lo])r.traverse(o=>{const M=o.material; if(!o.isMesh||!M||!M.emissive)return;
     if(M.userData.e0===undefined)M.userData.e0=M.emissiveIntensity; if(/Headlight|Taillight/.test(M.name))M.emissiveIntensity=M.userData.e0*(1+night*5);});}}
 system('traffic',{step:11,name:'Town traffic',status:'live: cars driving the town roads',live:true,update:(dt,playing)=>trafUpdate(dt,playing),
-  settings:[['count','Cars near you (0 off)',0,30,1],['near','Spawn within this far (m)',200,1500,25],['speed','Town speed (m/s)',4,25,0.5],['gap','Gap to the car ahead (m)',3,20,0.5],
-    ['lane','Lane offset (share of half the road)',0,0.9,0.02],['minW','Narrowest road they drive (m, rebuild)',3,12,0.5],['turnSlow','Speed share kept through sharp turns',0.2,1,0.05],['draw','Drawn within (m)',100,1200,20],['yield','Wait this far back from a busy junction (m)',4,30,1],['beams','Headlights at night (0 off)',0,1.5,0.05]]
-    .map(([k,lab,mn,mx,st])=>({g:'Town traffic',lab,mn,mx,st,get:()=>TRAFF[k],set:v=>{TRAFF[k]=v; TRAFF.save(); if(k==='minW')TRAF.nS=-1;},def:TRAF_DEF[k]}))});
+  settings:[['count','Cars near you (0 off)',0,30,1],['parked','Parked driveway cars (0 off)',0,20,1],['near','Spawn within this far (m)',200,1500,25],['speed','Town speed (m/s)',4,25,0.5],['gap','Gap to the car ahead (m)',3,20,0.5],
+    ['lane','Lane offset (share of half the road)',0,0.9,0.02],['minW','Narrowest road they drive (m, rebuild)',3,12,0.5],['turnSlow','Speed share kept through sharp turns',0.2,1,0.05],['draw','Drawn within (m)',100,1200,20],['yield','Wait this far back from a busy junction (m)',4,30,1],['signalLead','Signal before turns (m, 0 off)',0,50,1],['signalAngle','Minimum signaled turn (degrees)',10,80,1],['signalPeriod','Indicator blink period (s)',0.4,1.5,0.05],['beams','Headlights at night (0 off)',0,1.5,0.05]]
+    .map(([k,lab,mn,mx,st])=>({g:'Town traffic',lab,mn,mx,st,get:()=>TRAFF[k],set:v=>{TRAFF[k]=v; TRAFF.save(); if(k==='parked')TRAF.reT=0; if(k==='minW')TRAF.nS=-1;},def:TRAF_DEF[k]}))});
 window.__traf=TRAF; TRAF.F=TRAFF;
 // ---------- AVALANCHES (valley life, v90): rare, visual-only slides on steep open backcountry slopes you can see ----------
 // Never near you: the start zone is 350 m+ away and its whole fall line is checked to stay well clear of you before it lets go.
@@ -8941,7 +9070,7 @@ if(typeof MutationObserver!=='undefined'&&document.getElementById('h3more'))try{
   fi.onchange=()=>{const f=fi.files&&fi.files[0]; if(!f)return; const im=new Image(); im.onload=()=>{const c=document.createElement('canvas'), w=900, h=Math.round(w*im.height/im.width); c.width=w; c.height=h; c.getContext('2d').drawImage(im,0,0,w,h); try{localStorage.setItem('baldy.heliimg',c.toDataURL('image/jpeg',.85));}catch(e){} URL.revokeObjectURL(im.src); load();}; im.src=URL.createObjectURL(f);};
   rs.onclick=()=>{try{localStorage.removeItem('baldy.heliimg');}catch(e){} load();}; load();}catch(e){console.warn('home screen',e);}
 // ---------- settings: every tuned number is a player setting (search, per-row + per-group reset, presets) ----------
-const FEEL_GROUPS={Turning:['loose','turn','leanEase','edgeSnap','carveFlow','drift','angul','inSmooth','butterMin','slowStance'],'Speed check':['chkAngle','chkBite','chkIn','chkOut','chkMin'],'Carving body':['hipBend','ankleFlex','lowerBody','skiAngul','edgeLead','hipDrop','legDrive','footLevel','carveLoad'],'Snow contact':['legReach','foot','hopAir','lipPop'],'Balance and crashes':['wipeTol','wipeTime','landClean','landCrash'],
+const FEEL_GROUPS={Turning:['loose','turn','leanEase','edgeSnap','carveFlow','drift','angul','inSmooth','butterMin','slowStance'],'Speed check':['chkAngle','chkBite','chkIn','chkOut','chkMin'],'Athlete posture (feel loop)':['bodyTilt','handsFwd','handsDrop','handsUpAir','airTuck','airArms','landReach','reachC','landStick'],'Powder':['powTilt','powGrip','powSmear','powDrag','powCrouch'],'Carving body':['hipBend','ankleFlex','lowerBody','skiAngul','edgeLead','hipDrop','legDrive','footLevel','carveLoad'],'Snow contact':['legReach','foot','hopAir','lipPop'],'Balance and crashes':['wipeTol','wipeTime','landClean','landCrash'],
   Air:['pop','spinBase','spin','flip','flipSpread','airCtl','assist'],'Air rotation':['spotLead','settle','spinMax','flipMax','tuckSpin','tuckFlip','airOver','airAddT','bodyTime','openUp','skiSpinK','airSpinRate','airSpinCap','airFlipRate','airFlipCap'],Landing:['landSquash','squashTime','squashRise','squashDepth','landSpray','landBurst','straighten'],Body:['bodyK','bodyD','headSteady','legsTerrain','pump','absorb'],Camera:['camBack','camUp','camLag','camFollowY','camAirUp','camAirIn'],Snow:['bite','carveDepth','carveGroove','grooveLip','powSink','powSpray','carveSpray','sprayAmt'],Rails:['railBal','railFric','railCatch'],Abilities:['slowmo','slowLen','slowRecharge','poleF'],Poles:['plant','plantTime']};
 function settingsList(){const L=[], fu=Object.fromEntries(FEEL_UI.map(r=>[r[0],r]));
   for(const [grp,keys] of Object.entries(FEEL_GROUPS))for(const k of keys){const r=fu[k]; if(r)L.push({g:'Ski feel · '+grp,lab:r[1],mn:r[2],mx:r[3],st:r[4],get:()=>FEEL[k],set:v=>{FEEL[k]=v;saveFeel();},def:FEEL_DEF[k]});}
