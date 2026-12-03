@@ -208,7 +208,7 @@ trick depth: names, double corks, style judging, a pop that waits for the kicker
 - state/config: TS
 - functions: corkDouble, airTrick, trickStyle, trickStyleReset, popBuffered, railStance
 
-## 40_body_pose.js (172 lines)
+## 40_body_pose.js (176 lines)
 visuals per frame
 - state/config: SKID
 - functions: counterTw, fallHoldTw, fluidBody, bodyTiltNow, edgeRoll, skiDentMat, skiDent, drawnLean, carveLift, updateSkier, skiContact

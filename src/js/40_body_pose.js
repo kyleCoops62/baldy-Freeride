@@ -109,9 +109,11 @@ const _qRl=new THREE.Quaternion(), _qShy=new THREE.Quaternion(), _qShy2=new THRE
    Read the root's real roll against the untilted ground frame instead (in visLean units). FEEL.footDrawn 0 = old behaviour. */
 const _qDl=new THREE.Quaternion();
 function drawnLean(){const v=S.visLean||0; if(!(FEEL.footDrawn>0))return v; groundQuat(_qDl,0); _qDl.invert().multiply(skier.quaternion);
-  const roll=2*Math.atan2(_qDl.z,_qDl.w), k=MAXEDGE*bodyTiltNow(); if(!(k>1e-3))return v; const dl=Math.max(-1.1,Math.min(1.1,roll/k)); return v+(dl-v)*FEEL.footDrawn;}
-FEEL_DEF.footDrawn=1; if(FEEL.footDrawn==null)FEEL.footDrawn=1;
-FEEL_UI.push(['footDrawn','Carving: keep both skis on the snow through edge changes (level the feet to the body as drawn, not to where it is heading; 0 = off)',0,1,0.05]);
+  if(_qDl.w<0){_qDl.x*=-1;_qDl.y*=-1;_qDl.z*=-1;_qDl.w*=-1;}
+  /* the twist about the body's long (Z) axis is only the lean while the root is otherwise square to the snow: right after a spun or tilted landing it
+     is still swinging round (yaw/pitch), so blend back to visLean as that swing grows (0.06 -> 0.16 rad) */
+  const sw=2*Math.asin(Math.min(1,Math.hypot(_qDl.x,_qDl.y))), wS=1-Math.min(1,Math.max(0,(sw-0.06)/0.1));
+  const roll=2*Math.atan2(_qDl.z,_qDl.w), k=MAXEDGE*bodyTiltNow(); if(!(k>1e-3)||!(wS>0))return v; const dl=Math.max(-1.1,Math.min(1.1,roll/k)); return v+(dl-v)*FEEL.footDrawn*wS;}
 function carveLift(B){S.carveEng=0; skiDent(0,0,0); if(!S.ground||S.crashed||BOOT.on)return;
   const ed=Math.abs(Math.min(1.1,Math.max(-1.1,B.vlean??S.visLean??0))*MAXEDGE*bodyTiltNow()+(B.skiRoll||0)), sp=Math.hypot(S.vel.x,S.vel.z); /* v94: the body's real drawn tilt (v91 FEEL.bodyTilt 0.9), not the old fixed 0.75: the lift was short and the low edges dug in */
   const eng=Math.min(1,Math.max(0,(ed-0.12)/0.45))*Math.min(1,Math.max(0,(sp-3)/6))*Math.max(0,1-3*(S.visSink||0))*(S.rail?0:1); S.carveEng=eng; S.carveEdge=ed; if(S.carving&&eng>0.05&&FEEL.carveGroove>0)skiDent(S.pos.x,S.pos.z,0.01*(FEEL.carveDepth+Math.max(0,FEEL.bite||0))*Math.min(2,FEEL.carveGroove)*eng);
@@ -166,6 +168,8 @@ function skiContact(){
 const _skc=new THREE.Vector3();
 // its setting (registered here, not in 36_state_feel / 78_settings, so this merges cleanly with branches that edit those one-line tables)
 FEEL_DEF.skiContact=1; if(FEEL.skiContact==null)FEEL.skiContact=1;
+FEEL_DEF.footDrawn=1; if(FEEL.footDrawn==null)FEEL.footDrawn=1;
+FEEL_UI.push(['footDrawn','Carving: keep both skis on the snow through edge changes (level the feet to the body as drawn, not to where it is heading; 0 = off)',0,1,0.05]);
 FEEL_UI.push(['skiContact','Landing: skis ride on top of firm snow while the body squares up (lifts you onto the tails or edges instead of through the snow; 0 = off)',0,1,0.05]);
 
 
