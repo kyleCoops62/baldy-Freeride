@@ -2,6 +2,7 @@
 """Resort terrain from USGS 3DEP 1 m lidar DEMs (pipeline step 2).
 
 Usage: python3 tools/resorts/terrain_3dep.py <checklist id>   e.g. id-sun-valley-bald-mountain
+       python3 tools/resorts/terrain_3dep.py wood-river-valley --box 43.445 43.72 -114.47 -114.235 --state ID
 Needs: numpy, pillow, pyproj, tifffile, imagecodecs. Network: prd-tnm.s3.amazonaws.com only.
 
 1. Area = the resort's OpenSkiMap bbox (resorts/west/checklist.json) + 500 m buffer, in its UTM zone (NAD83).
@@ -13,7 +14,7 @@ Needs: numpy, pillow, pyproj, tifffile, imagecodecs. Network: prd-tnm.s3.amazona
    (h = hmin + v * 0.05 m), plus terrain.json (grid, sources, coverage, gaps).
 Prints only a pass/fail summary. Big outputs are gitignored: only terrain.json is committed.
 """
-import json, math, os, re, sys, urllib.request, datetime
+import json, math, os, re, sys, time, urllib.request, urllib.parse, datetime
 import numpy as np, tifffile
 from PIL import Image
 from pyproj import Transformer
@@ -28,8 +29,15 @@ CACHE = os.path.join(ROOT, 'resorts', 'cache')
 def get(url, dest=None):
     if dest and os.path.exists(dest):
         return dest
-    with urllib.request.urlopen(url, timeout=600) as r:
-        data = r.read()
+    for i in range(6):   # S3 through the proxy resets now and then
+        try:
+            with urllib.request.urlopen(url, timeout=600) as r:
+                data = r.read()
+            break
+        except Exception:
+            if i == 5:
+                raise
+            time.sleep(2 ** i)
     if not dest:
         return data
     os.makedirs(os.path.dirname(dest), exist_ok=True)
@@ -66,11 +74,11 @@ def index(state):
         if not name.startswith(state + '_'):
             continue
         keys, _ = s3_list(p + 'TIFF/')
-        yr = max([int(y) for y in re.findall(r'(20\d\d|19\d\d)', name)] or [2000 + int(y) for y in re.findall(r'_[A-Z](\d\d)$', name)] or [0])
+        yr = max([int(y) for y in re.findall(r'(20\d\d|19\d\d)', name)] + [2000 + int(y) for y in re.findall(r'_[A-Z](\d\d)$', name)] or [0])  # name year or delivery suffix (C25 = 2025), newest wins
         for k in keys:
-            m = re.search(r'USGS_1M_(\d+)_x(\d+)y(\d+)', k)
-            if m and k.endswith('.tif'):
-                idx.setdefault(f'x{m[2]}y{m[3]}_z{m[1]}', []).append([name, k, yr])
+            m = re.search(r'USGS_1M_(\d+)_x(\d+)y(\d+)', k) or re.search(r'USGS_one_meter_()x(\d+)y(\d+)', k)
+            if m and k.endswith('.tif'):   # older projects (USGS_one_meter_xNNyNNN) don't name the UTM zone: z0 = any
+                idx.setdefault(f'x{m[2]}y{m[3]}_z{m[1] or 0}', []).append([name, k, yr])
     for v in idx.values():
         v.sort(key=lambda e: -e[2])
     os.makedirs(CACHE, exist_ok=True)
@@ -155,7 +163,12 @@ def write_lods(out, hmin, tdir):
 
 
 def main(rid):
-    res = {r['id']: r for r in json.load(open(os.path.join(ROOT, 'resorts', 'west', 'checklist.json')))}[rid]
+    if '--box' in sys.argv:   # any area: --box lat0 lat1 lon0 lon1 --state ID (e.g. the whole Wood River Valley)
+        a = sys.argv[sys.argv.index('--box') + 1:][:4]; lat0, lat1, lon0, lon1 = map(float, a)
+        res = dict(id=rid, state=sys.argv[sys.argv.index('--state') + 1], centroid=dict(lon=(lon0 + lon1) / 2),
+                   bbox=dict(min_lat=lat0, max_lat=lat1, min_lon=lon0, max_lon=lon1))
+    else:
+        res = {r['id']: r for r in json.load(open(os.path.join(ROOT, 'resorts', 'west', 'checklist.json')))}[rid]
     bb = res['bbox']
     zone = int((res['centroid']['lon'] + 180) // 6) + 1
     epsg = 26900 + zone
@@ -170,7 +183,7 @@ def main(rid):
     used = {}
     for tx in range(E0 // 10000, (E1 - 1) // 10000 + 1):
         for ty in range(N0 // 10000 + 1, (N1 - 1) // 10000 + 2):   # tile yNNN = its top edge in 10 km
-            for name, key, yr in idx.get(f'x{tx}y{ty}_z{zone}', []):
+            for name, key, yr in sorted(idx.get(f'x{tx}y{ty}_z{zone}', []) + idx.get(f'x{tx}y{ty}_z0', []), key=lambda e: -e[2]):
                 dest = os.path.join(CACHE, '3dep', os.path.basename(key))
                 get(S3 + key, dest)
                 a, e0, n1, r = read_tile(dest)
