@@ -44,7 +44,7 @@ function snowStickShader(mat,boot){if(mat.userData.snst)return; mat.userData.sns
   mat.customProgramCacheKey=()=>(k0?k0.call(mat):'')+'+snst'+(boot?'b':''); mat.needsUpdate=true; SNST.mats.push(mat);}
 function snowStickInstall(){const M=rider&&rider.mix; if(!M||M.snst)return; M.snst=true;
   SNST.u=SNST.u||{uSnA:{value:new THREE.Vector4()},uSnB:{value:new THREE.Vector4()},uSnF:{value:0},uSnC:{value:1}};
-  for(const k of ['jacket','jacketD','puff','pants','gloves','mask'])if(M.mat[k])snowStickShader(M.mat[k]);
+  for(const k of ['jacket','jacketD','puff','pants','gloves','glovesD','mask'])if(M.mat[k])snowStickShader(M.mat[k]);
   // the helmet material is shared with the other riders: the player's gets its own copy (its colour follows the shared one each frame)
   const h=M.drape&&M.drape.BFHelmet; SNST.own=[]; if(h&&h.material){const m=h.material.clone(); SNST.own.push({src:h.material,m}); h.material=m; snowStickShader(m);}
   // boots (built-in parts, not skinned: their snow is one patch, the shins' amount)

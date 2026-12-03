@@ -6,10 +6,12 @@ tools/mac-test/node_modules/
 tools/mac-test/results/
 tools/mac-test/node_modules
 tests/node/node_modules/
-tests/node/game.gen.mjs
+tests/node/game.gen*.mjs
 tools/blender/out/
 tools/lint/node_modules/
 tools/models/node_modules/
 exports/
 tools/mocap/.models/
 tools/mocap/__pycache__/
+tools/feel/node_modules
+.loop/

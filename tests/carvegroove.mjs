@@ -103,7 +103,7 @@ ride(G);
  const s36=rd(SRC,'36_state_feel.js'), feelDef=s36.match(/const FEEL_DEF=\{[^;]*\};/)[0];
  const mod=`import * as THREE from '${pathToFileURL(THREEP).href}';
 globalThis.document={createElement:()=>({getContext:()=>new Proxy({},{get:(t,k)=>k==='createLinearGradient'||k==='createRadialGradient'?()=>({addColorStop(){}}):k==='getImageData'?()=>({data:new Uint8ClampedArray(4)}):()=>{} ,set:()=>true}),width:0,height:0})};
-globalThis.localStorage={getItem:()=>null,setItem(){}}; const ntex=()=>null; const MAXEDGE=THREE.MathUtils.degToRad(62); ${feelDef} const FEEL=Object.assign({},FEEL_DEF); const BOOTF={arms:1};
+globalThis.localStorage={getItem:()=>null,setItem(){}}; const ntex=()=>null; const MAXEDGE=THREE.MathUtils.degToRad(62); ${feelDef} const FEEL=Object.assign({},FEEL_DEF); const BOOTF={arms:1}; let rider=null, camMode=0; const CAM={arms:0}; /* globals 31 poseRider reads (v64 chest-cam hands) */
 ${rd(SRC,'28_skis.js')}
 ${rd(SRC,'30_rider_model.js')}
 ${rd(SRC,'31_rider_pose.js')}
@@ -127,7 +127,7 @@ export {THREE,MAXEDGE,FEEL,buildRider,poseRider};`;
  const okH=/R\.root\.position\.y=(Hdisp|snowSurfY)\(n\.m\.position\.x,n\.m\.position\.z\)-0\.01\*FEEL\.bite\+SK\.waist\*0\.5\*Math\.sin\(ed\)/.test(s58);
  P(okS,'your skis draw their buried strip inside the open trench (live and in replays), only down to the trench depth, 1 cm up so they sit in front of the trench walls (4 mm up)');
  P(okH,'NPC riders stand on the drawn snow, low edge FEEL.bite cm in (were 4 cm under it)');}
-console.log(pass.every(Boolean)?`ALL ${pass.length} PASS`:`${pass.filter(x=>!x).length} of ${pass.length} FAIL`);
+console.log(pass.every(Boolean)?`ALL ${pass.length} PASS`:`${pass.filter(x=>!x).length} of ${pass.length} FAIL`); if(!pass.every(Boolean))process.exitCode=1;
 if(PICS)await pics();
 // ---------- CPU rasterizer pictures ----------
 async function pics(){fs.mkdirSync(OUTD,{recursive:true});
