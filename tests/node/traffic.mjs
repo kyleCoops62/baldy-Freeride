@@ -2,8 +2,8 @@
 import assert from 'node:assert/strict';
 
 export default function traffic(){
-  const {RD, TRAF, TRAFF, trafGraph, trafNext, trafSignal, trafSpawn} =
-    globalThis.__EV('({RD,TRAF,TRAFF,trafGraph,trafNext,trafSignal,trafSpawn})');
+  const {RD, TRAF, TRAFF, trafGraph, trafNext, trafSignal, trafStopDistance, trafSpawn} =
+    globalThis.__EV('({RD,TRAF,TRAFF,trafGraph,trafNext,trafSignal,trafStopDistance,trafSpawn})');
   const road=(ax,az,bx,bz)=>({ax,az,bx,bz,hw:4,ha:0,hb:0});
   RD.segs=[road(0,-100,0,0),road(0,0,100,0),road(0,0,-100,0)];
   const car={si:0,dir:1,route:[],o:{visible:true},init:1};
@@ -42,8 +42,50 @@ export default function traffic(){
   trafSignal(car,0.1,4);
   assert.equal(car.signalSide,-1,'signal through intermediate segments 14 m before the junction');
   assert.equal(car.route[1].si,4,'the cached route turns on the advertised side');
+  const leader={si:2,dir:1,init:1,x:0,z:-3};
+  assert.equal(trafStopDistance(leader,3),Infinity);
+  car.si=1;
+  car.nx={si:2,dir:1,cs:1};
+  car.route=[];
+  assert.equal(trafStopDistance(car,4),4,'start braking on the preceding segment, nine meters from the junction');
+  assert.equal(trafStopDistance(car,0),0,'hold five meters back');
+  leader.z=30;
+  assert.equal(trafStopDistance(car,0),Infinity,'resume once the intersection clears');
   TRAF.cand=[0];
   TRAF.cars.push({si:0,init:false});
   assert.equal(trafSpawn(car),true,'inactive cars cannot reserve a road');
+  const {trafParkingSpot,trafParkedUpdate,TT,camera,THREE}=globalThis.__EV('({trafParkingSpot,trafParkedUpdate,TT,camera,THREE})');
+  const drive={pts:[[0,0],[0,8]],w:3.6,b:{id:2}};
+  assert.equal(trafParkingSpot(drive),null,'leave the street and garage door clear');
+  drive.pts[1][1]=12;
+  const spot=trafParkingSpot(drive);
+  assert.equal(spot.z,4);
+  assert.equal(spot.yaw,0);
+  camera.position.set(0,spot.y,0);
+  const tile={near:[{visible:true}]};
+  tile.near.parking=[spot,{...spot,id:3,z:10}];
+  TT.tiles.set('test-driveways',tile);
+  const movingModel=new THREE.Group();
+  for(const name of ['Headlight','Taillight','Paint']){
+    const material=new THREE.MeshStandardMaterial({name,emissiveIntensity:2});
+    movingModel.add(new THREE.Mesh(new THREE.BoxGeometry(),material));
+  }
+  TRAF.models=[{lo:movingModel}];
+  TRAFF.parked=1;
+  trafParkedUpdate();
+  const parked=TRAF.parked[0];
+  for(const index of [0,1]){
+    const movingLamp=movingModel.children[index].material;
+    movingLamp.emissiveIntensity=6;
+    assert.equal(parked.o.children[index].material.emissiveIntensity,0,'parked lamps stay off at dusk');
+  }
+  assert.equal(parked.o.children[2].material,movingModel.children[2].material,'paint stays shared');
+  assert.equal(parked.spot,spot,'select nearest driveway');
+  trafParkedUpdate();
+  assert.equal(TRAF.parked.length,1,'reuse the vehicle');
+  tile.near=null;
+  trafParkedUpdate();
+  assert.equal(parked.o.visible,false,'hide vehicles on unloaded tiles');
+  console.log('PASS driveway clearance, nearest parking, model reuse and tile unloading');
   console.log('PASS traffic direction, lead distance, cancellation, bends and inactive cars');
 }

@@ -88,6 +88,7 @@ function step(dt){
       if(ph>0.24&&ph<0.66){const eff=Math.max(0,1-Math.max(0,vf)/13)*(S.sink>0.2?0.8:1); const pa=(S.fore<-0.5?7:11)*FEEL.poleF*eff*Math.sin((ph-0.24)/0.42*Math.PI);
         S.vel.addScaledVector(f,pa*dt*(vf<-0.5?-1:1));}}
     let kc=smooth01(0.08,0.3,ae)*(1-0.35*deep*floaty)*(butter?0:1);
+    const powK=Math.min(1,pd/0.3); kc*=1-(FEEL.powSmear||0)*powK; /* v91 feel loop: in deep snow the skis smear an arc through the snow instead of locking into a clean carve, so turns bleed speed like real pow turns */
     // carve radius: the sidecut sets the tightest arc (R·cos edge, tighter as the ski bends under load);
     // at speed the arc is the one your lean angle can balance (v²/(g·tan edge)), so lean + speed set the radius
     const coil=input.crouch&&S.ground?0.35:1; // winding up for a spin takes some of the lean off the skis
@@ -107,7 +108,7 @@ function step(dt){
     if(butter){S.butterRot+=steer*dt;S.butterNose=S.fore>0;} else if(Math.abs(S.butterRot)>0.01){endButter();}
     // edge grip resists sideways sliding; it needs edge angle and some speed to bite
     let vs=S.vel.dot(s);
-    const surfGrip=groomed>0.5?1.12:pd>0.12?0.95+0.25*Math.min(1,S.sink/0.3):(1-0.15*deep)*(1-0.3*crustK); // a buried ski has a wall of snow to push on; crust is slick
+    const surfGrip=groomed>0.5?1.12:pd>0.12?(0.95+0.25*Math.min(1,S.sink/0.3))*(FEEL.powGrip??1):(1-0.15*deep)*(1-0.3*crustK); // a buried ski has a wall of snow to push on; crust is slick
     // traversing: on a side hill you naturally roll your skis onto their uphill edges (knees and ankles into the hill),
     // so the skis hold unless you deliberately flatten them or lean down the hill
     const gl=-s.y, cross=Math.asin(Math.min(1,Math.abs(gl)));
@@ -129,6 +130,7 @@ function step(dt){
     if(S.sink>0.01){const pr=S.sink*(1.3+0.2*speed)/Math.pow(floatK,1.5)*(1+0.5*Math.max(0,S.fore));S.vel.addScaledVector(S.vel,-Math.min(1,pr*dt/Math.max(speed,0.5)));}
     if(Math.abs(vf)>0.05) S.vel.addScaledVector(f,-Math.sign(vf)*Math.min(Math.abs(vf),muLong*N0*dt));
     S.vel.addScaledVector(S.vel,-(dragK()*speed+deep*0.05*floaty)*dt);
+    if(pd>0.12&&S.ground)S.vel.addScaledVector(S.vel,-(FEEL.powDrag||0)*Math.min(1,pd/0.4)*speed*(0.4+0.6*Math.min(1,Math.abs(S.lean)))*dt); /* v91: the snow pushed aside grows with speed, most through a turn (deep pow riders sit at 10-17 m/s) */
     pipePump(PZ,f,dt); pipeDragSlow(dt);
     {const vc=parkCheck(S.pos.x,S.pos.z); if(vc>0&&speed>vc){const sp=S.vel.length(); if(sp>0.1)S.vel.multiplyScalar(Math.max(vc,sp-Math.min(sp-vc,12*dt))/sp);}} // brushed speed-check run-in before each kicker
     const vn=S.vel.dot(n); S.vel.addScaledVector(n,-vn);
@@ -173,8 +175,8 @@ function step(dt){
       // pumping: extend through a dip, suck your legs up over a crest, and the terrain pushes you forward
       const curv=Math.min(2.5,Math.abs(d2)*sp*sp), extending=!input.crouch&&S.crouch>0.05;
       if((d2>0&&extending)||(d2<0&&input.crouch))S.vel.addScaledVector(f,curv*0.35*FEEL.pump*dt);
-      // absorbing: crouching over a roller keeps you on the snow instead of launching
-            if(-d2*sp*sp>g*(1+d1*d1)*(1+0.9*S.crouch*FEEL.absorb)&&!legsReach(h0)){S.pos.y=h0+0.02;takeoff('lip');return;}
+      // absorbing: crouching over a roller keeps you on the snow instead of launching; v91: so do legs still soaking up a landing (athletes stick drops, no bounce off the knoll below)
+            if(-d2*sp*sp>g*(1+d1*d1)*(1+0.9*Math.max(S.crouch,(S.squash||0)*(FEEL.landStick??1))*FEEL.absorb)&&!legsReach(h0)){S.pos.y=h0+0.02;takeoff('lip');return;}
     }
     if(sp<=6)S.curvG=0;
     S.pos.y=H(S.pos.x,S.pos.z);

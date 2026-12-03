@@ -1,9 +1,9 @@
 // ---------- TOWN TRAFFIC (valley life, v88): cars driving the real town roads (RD.segs from 25_towns), on the right, turning at junctions ----------
 // Each car follows the road graph (segment ends that meet = a junction), slows for turns, keeps a gap to the car ahead, and stops for you
 // (on foot, on skis or in your own car). Cars are the Blender wagon (models/car_wagon) in different paints; only spawned on roads near the camera.
-const TRAF_DEF={count:18,near:450,speed:11,gap:8,lane:0.5,minW:5,turnSlow:0.55,draw:420,yield:12,beams:1,signalLead:20,signalAngle:30,signalPeriod:0.8};
+const TRAF_DEF={count:18,parked:8,near:450,speed:11,gap:8,lane:0.5,minW:5,turnSlow:0.55,draw:420,yield:12,beams:1,signalLead:20,signalAngle:30,signalPeriod:0.8};
 const TRAFF=sysStore('baldy.traffic',TRAF_DEF);
-const TRAF={occ:new Map(),beam:null,cars:[],nodes:null,ok:null,nS:-1,cand:[],R:rng(4471),hi:null,lo:null,mats:{},reT:0,loading:false};
+const TRAF={occ:new Map(),beam:null,parked:[],cars:[],nodes:null,ok:null,nS:-1,cand:[],R:rng(4471),hi:null,lo:null,mats:{},reT:0,loading:false};
 const TRAF_COLS=[0xdedcd6,0x1c1e21,0x7d1a1a,0x264766,0x56634a,0x9aa0a6,0x6b5638,0xe0d3b2,0x22402e,0xb8b2a4];
 const _trK=(x,z)=>Math.round(x*2)+','+Math.round(z*2);
 // junction graph: every end of a drivable segment, keyed by its position (OSM roads share their junction nodes)
@@ -80,6 +80,28 @@ function trafSpawn(c){ const C=TRAF.cand; if(!C.length)return false; const cam=c
   return false;}
 function trafCands(){ const cam=camera.position, G=RD.segs, r=TRAFF.near, out=[]; for(let i=0;i<G.length;i++){if(!TRAF.ok[i])continue; const g=G[i]; if(Math.abs(g.ax-cam.x)<r&&Math.abs(g.az-cam.z)<r&&Math.hypot(g.ax-cam.x,g.az-cam.z)<r)out.push(i);} TRAF.cand=out;}
 const _trQ=new THREE.Quaternion(), _trE=new THREE.Euler();
+// Follow the same cached route as the indicators to find the first intersection in yielding range.
+function trafStopDistance(c,distance){
+  let segment=c, index=0;
+  while(distance<=TRAFF.yield){
+    const road=RD.segs[segment.si], x=segment.dir>0?road.bx:road.ax, z=segment.dir>0?road.bz:road.az;
+    const key=_trK(x,z);
+    if((TRAF.nodes.get(key)||[]).length>2){
+      const owner=TRAF.occ.get(key)?.c;
+      if(owner&&owner!==c&&owner.init&&Math.hypot(owner.x-x,owner.z-z)<TRAFF.yield+2)return Math.max(0,distance-5);
+      if(owner!==c)TRAF.occ.set(key,{c});
+      break;
+    }
+    if(index>=64)break;
+    if(index===0)segment=c.nx;
+    else segment=c.route[index-1]||(c.route[index-1]=trafNext(segment));
+    if(!segment||segment.cs===-1)break;
+    const next=RD.segs[segment.si];
+    distance+=Math.hypot(next.bx-next.ax,next.bz-next.az);
+    index++;
+  }
+  return Infinity;
+}
 function trafStep(c,dt,others){ const G=RD.segs; let g=G[c.si]; if(!g)return false; let L=Math.hypot(g.bx-g.ax,g.bz-g.az)||1;
   // target speed: cruise, slow into a sharp turn, keep the gap to whoever is ahead, stop for you
   const left=(c.dir>0?1-c.t:c.t)*L, turn=c.nx?c.nx.cs:1; let vT=TRAFF.speed*c.vMul;
@@ -87,13 +109,12 @@ function trafStep(c,dt,others){ const G=RD.segs; let g=G[c.si]; if(!g)return fal
   const fx=Math.sin(c.yaw), fz=Math.cos(c.yaw);
   const block=(x,z,gap)=>{const dx=x-c.x, dz=z-c.z, ah=dx*fx+dz*fz, lat=Math.abs(dx*fz-dz*fx); if(ah>0&&ah<gap*3&&lat<2.4)vT=Math.min(vT,Math.max(0,(ah-gap)*0.9));};
   for(const o of others)if(o!==c&&o.init){const hd=Math.sin(o.yaw)*fx+Math.cos(o.yaw)*fz; if(hd>0.2)block(o.x,o.z,TRAFF.gap);}
-  // right of way: one car at a time through a junction (3+ roads meet); whoever got there first goes, the rest wait at the line
-  {const ex=c.dir>0?g.bx:g.ax, ez=c.dir>0?g.bz:g.az, k=_trK(ex,ez), deg=(TRAF.nodes.get(k)||[]).length;
-    if(deg>2&&left<TRAFF.yield){const o=TRAF.occ.get(k), live=o&&o.c!==c&&o.c.init&&Math.hypot(o.c.x-ex,o.c.z-ez)<TRAFF.yield+2;
-      if(live)vT=Math.min(vT,Math.max(0,(left-5)*0.9)); else TRAF.occ.set(k,{c});}}
+  const stopDistance=trafStopDistance(c,left);
+  vT=Math.min(vT,stopDistance*0.9);
   if(!(typeof CAR!=='undefined'&&CAR.in))block(S.pos.x,S.pos.z,5); if(typeof CAR!=='undefined'&&CAR.obj)block(CAR.x,CAR.z,TRAFF.gap);
   c.v+=(vT-c.v)*Math.min(1,dt*(vT<c.v?2.5:0.8));
   trafSignal(c,dt,left);
+  if(dt>0)c.v=Math.min(c.v,stopDistance/dt);
   c.t+=c.dir*c.v*dt/L;
   if(c.t>1||c.t<0){const over=(c.t>1?c.t-1:-c.t)*L, n=c.nx||trafNext(c); if(c.signalSide&&Math.sign(n.angle)===c.signalSide)c.signalExit=true; c.si=n.si; c.dir=n.dir; g=G[c.si]; L=Math.hypot(g.bx-g.ax,g.bz-g.az)||1; c.t=c.dir>0?Math.min(1,over/L):Math.max(0,1-over/L); c.nx=c.route.shift()||trafNext(c);}
   const dx=g.bx-g.ax, dz=g.bz-g.az, ux=c.dir*dx/L, uz=c.dir*dz/L, off=TRAFF.lane*g.hw; /* drive on the right */
@@ -103,10 +124,60 @@ function trafStep(c,dt,others){ const G=RD.segs; let g=G[c.si]; if(!g)return fal
   const dy=Math.atan2(Math.sin(yawT-c.yaw),Math.cos(yawT-c.yaw)); c.yaw+=dy*Math.min(1,dt*Math.max(2,c.v*0.45));
   if(c.signalExit&&Math.abs(dy)<0.05)c.signalExit=false;
   c.spin=(c.spin||0)+c.v*dt/c.wr; return true;}
-function trafUpdate(dt,playing){ if(TESTMAP||!RD.segs.length||!(TRAFF.count>0)){for(const c of TRAF.cars)c.o.visible=false; return;}
+// The driveway ends one meter inside the street. Leave room for a five-meter vehicle and both clearances.
+function trafParkingSpot(drive){
+  const [[ax,az],[bx,bz]]=drive.pts, dx=bx-ax, dz=bz-az, length=Math.hypot(dx,dz);
+  if(length<9||drive.w<3)return null;
+  const x=ax+4*dx/length,z=az+4*dz/length;
+  const surface=(px,pz)=>(rdAt(px,pz)>=1?RD.h:Hb(px,pz)+RES(px,pz))+0.045;
+  const front=surface(x+2*dx/length,z+2*dz/length),rear=surface(x-2*dx/length,z-2*dz/length);
+  return {x,z,y:(front+rear)/2,yaw:Math.atan2(dx,dz),pitch:-Math.atan2(front-rear,4),id:drive.b.id};
+}
+function trafParkedUpdate(){
+  const spots=[],cam=camera.position,limit=Math.round(TRAFF.parked);
+  if(limit)for(const tile of TT.tiles.values()){
+    if(!tile.near?.[0]?.visible||!tile.near.parking)continue;
+    for(const spot of tile.near.parking){
+      const distance=Math.hypot(cam.x-spot.x,cam.y-spot.y,cam.z-spot.z);
+      if(distance<TRAFF.draw)spots.push({spot,distance,tile});
+    }
+  }
+  spots.sort((a,b)=>a.distance-b.distance||a.spot.id-b.spot.id);
+  // Reuse meshes by model so the same driveway keeps its vehicle when another house streams in.
+  const used=new Set();
+  for(const {spot,tile} of spots.slice(0,limit)){
+    const model=TRAF.models[spot.id%TRAF.models.length];
+    let car=TRAF.parked.find(c=>c.model===model&&!used.has(c));
+    if(!car){
+      if(!model.parked){
+        model.parked=model.lo.clone(true);
+        const lamps=new Map();
+        model.parked.traverse(part=>{
+          if(!part.isMesh)return;
+          part.castShadow=true; part.receiveShadow=true;
+          const source=part.material;
+          if(!/Headlight|Taillight/.test(source.name))return;
+          if(!lamps.has(source)){
+            const unlit=source.clone();
+            unlit.emissiveIntensity=0;
+            lamps.set(source,unlit);
+          }
+          part.material=lamps.get(source);
+        });
+      }
+      const o=model.parked.clone(true);
+      scene.add(o); car={model,o}; TRAF.parked.push(car);
+    }
+    car.tile=tile; car.spot=spot; used.add(car);
+    car.o.position.set(spot.x,spot.y,spot.z); car.o.rotation.set(spot.pitch,spot.yaw,0,'YXZ');
+  }
+  for(const car of TRAF.parked)if(!used.has(car)){car.tile=null; car.o.visible=false;}
+}
+function trafUpdate(dt,playing){ if(TESTMAP||!RD.segs.length||!(TRAFF.count>0||TRAFF.parked>0)){for(const c of TRAF.cars)c.o.visible=false; for(const c of TRAF.parked)c.o.visible=false; TRAF.reT=0; return;}
   if(!TRAF.hi){trafLoad(); return;} trafGraph();
-  TRAF.reT-=dt; if(TRAF.reT<=0){TRAF.reT=2; trafCands();}
+  TRAF.reT-=dt; if(TRAF.reT<=0){TRAF.reT=2; trafCands(); trafParkedUpdate();}
   const want=TRAF.cand.length>20?Math.round(TRAFF.count):0, cam=camera.position;
+  for(const c of TRAF.parked)c.o.visible=!!c.tile?.near?.[0]?.visible&&Math.hypot(c.spot.x-cam.x,c.spot.y-cam.y,c.spot.z-cam.z)<TRAFF.draw;
   while(TRAF.cars.length<want){const n=TRAF.cars.length, c=trafBuild(TRAF_COLS[(n*7)%TRAF_COLS.length],[1,2,0,1,2,1,0,2][n%8]); /* SUVs, pickups and wagons */ c.init=false; TRAF.cars.push(c);}
   const h=playing||!running?Math.min(dt,1/20):0;
   for(let i=TRAF.cars.length-1;i>=0;i--){const c=TRAF.cars[i];
@@ -124,7 +195,7 @@ function trafUpdate(dt,playing){ if(TESTMAP||!RD.segs.length||!(TRAFF.count>0)){
   if(Math.abs(night-(TRAF.nl??-1))>0.02){TRAF.nl=night; for(const m of TRAF.models||[])for(const r of [m.hi,m.lo])r.traverse(o=>{const M=o.material; if(!o.isMesh||!M||!M.emissive)return;
     if(M.userData.e0===undefined)M.userData.e0=M.emissiveIntensity; if(/Headlight|Taillight/.test(M.name))M.emissiveIntensity=M.userData.e0*(1+night*5);});}}
 system('traffic',{step:11,name:'Town traffic',status:'live: cars driving the town roads',live:true,update:(dt,playing)=>trafUpdate(dt,playing),
-  settings:[['count','Cars near you (0 off)',0,30,1],['near','Spawn within this far (m)',200,1500,25],['speed','Town speed (m/s)',4,25,0.5],['gap','Gap to the car ahead (m)',3,20,0.5],
+  settings:[['count','Cars near you (0 off)',0,30,1],['parked','Parked driveway cars (0 off)',0,20,1],['near','Spawn within this far (m)',200,1500,25],['speed','Town speed (m/s)',4,25,0.5],['gap','Gap to the car ahead (m)',3,20,0.5],
     ['lane','Lane offset (share of half the road)',0,0.9,0.02],['minW','Narrowest road they drive (m, rebuild)',3,12,0.5],['turnSlow','Speed share kept through sharp turns',0.2,1,0.05],['draw','Drawn within (m)',100,1200,20],['yield','Wait this far back from a busy junction (m)',4,30,1],['signalLead','Signal before turns (m, 0 off)',0,50,1],['signalAngle','Minimum signaled turn (degrees)',10,80,1],['signalPeriod','Indicator blink period (s)',0.4,1.5,0.05],['beams','Headlights at night (0 off)',0,1.5,0.05]]
-    .map(([k,lab,mn,mx,st])=>({g:'Town traffic',lab,mn,mx,st,get:()=>TRAFF[k],set:v=>{TRAFF[k]=v; TRAFF.save(); if(k==='minW')TRAF.nS=-1;},def:TRAF_DEF[k]}))});
+    .map(([k,lab,mn,mx,st])=>({g:'Town traffic',lab,mn,mx,st,get:()=>TRAFF[k],set:v=>{TRAFF[k]=v; TRAFF.save(); if(k==='parked')TRAF.reT=0; if(k==='minW')TRAF.nS=-1;},def:TRAF_DEF[k]}))});
 window.__traf=TRAF; TRAF.F=TRAFF;
