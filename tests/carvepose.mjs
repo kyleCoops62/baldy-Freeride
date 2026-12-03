@@ -18,7 +18,7 @@ ${rd('28_skis.js')}
 ${rd('30_rider_model.js')}
 ${rd('31_rider_pose.js')}
 ${fb}
-${vnoiseFn} const GROOM=()=>1; /* 40b glideLife reads the snow: groomed corduroy here */
+${vnoiseFn} const GROOM=()=>1; /* 40b glideLife reads the snow: groomed corduroy here */ const normalAt=(x,z,o)=>o.set(0,1,0); /* v93 fallHold reads the slope: flat here */
 ${rd('40b_glide_life.js')}
 ${edgeFn}
 export {THREE,S,FEEL,FEEL_DEF,MAXEDGE,buildRider,poseRider,fluidBody};

@@ -17,7 +17,8 @@ function fluidBody(dt){
   const speed=S.vel.length();
   // crouch target: tuck, load from the turn, ski flex, and in the air a relaxed tuck that reaches for the snow before landing
   B.load=(B.load||1)+(Math.min(S.load,3)-(B.load||1))*Math.min(1,dt*5); // smoothed so load spikes don't jolt the legs
-  let cT=S.crouch*0.8+Math.max(0,B.load-1)*0.18+Math.max(0,-S.flex)*0.25;
+  const ldT=Math.max(0,B.load-1)*0.18+Math.max(0,-S.flex)*0.25, ldLeg=S.ground&&!S.crashed&&!S.rail&&S.sinceLand>0.6; /* v94: turn load is the legs' job (leg spring, tT); a landing's load stays on the body spring */
+  let cT=S.crouch*0.8+(ldLeg?0:ldT);
   B.air+=((S.ground?0:1)-B.air)*Math.min(1,dt*6);
   if(S.ground&&!S.crashed){B.curv=(B.curv||0)+((S.curvG||0)-(B.curv||0))*Math.min(1,dt*10); cT+=THREE.MathUtils.clamp(B.curv*0.32*FEEL.legsTerrain,-0.22,0.4);} // a compression pushes you down, a roller lets your legs extend
   if(S.squash>0){S.squashT+=dt; const T=FEEL.squashTime, e=S.squashT<T?1:Math.max(0,1-(S.squashT-T)/FEEL.squashRise); cT=Math.max(cT,0.15+FEEL.squashDepth*S.squash*e); B.sqE=S.squash*e; if(e<=0)S.squash=0;} else B.sqE=0;
@@ -32,16 +33,19 @@ function fluidBody(dt){
   // (unweight) and they flex again as the new turn loads, instead of holding one stiff crouch
   const Lz=FEEL.loose||0; B.lr=(B.lr||0)+(((S.lean-(B.pl??S.lean))/Math.max(dt,1e-3))-(B.lr||0))*Math.min(1,dt*10); B.pl=S.lean;
   B.xo=S.ground&&!S.crashed?Math.min(1,Math.abs(B.lr)/2.2)*Math.max(0,1-Math.abs(S.lean)/0.55):0;
-  cT-=Lz*0.16*B.xo*(0.6+0.6*FEEL.legDrive); // legs extend through the crossover...
+  let tT=(ldLeg?ldT:0)-Lz*0.16*B.xo*(0.6+0.6*FEEL.legDrive); /* v94: the turn's flex/extend goes to its own leg spring (tT, below) */ // legs extend through the crossover...
   // ...and sink through the arc: the faster and harder you carve, the lower the hips ride toward the snow (Kyle 11-26: "like he's dragging a hip")
   {const sp=S.ground&&!S.crashed&&!S.rail?Math.min(1,Math.max(0,(speed-7)/13)):0, e=Math.min(1,Math.max(0,(Math.abs(S.lean)-0.2)/0.7)); const hT=sp*e*FEEL.hipDrop; B.hd=(B.hd||0)+(hT-(B.hd||0))*Math.min(1,dt*(hT<(B.hd||0)?10:6)); // drops into the arc, comes up fast through the crossover
-   cT+=0.34*B.hd+0.05*FEEL.legDrive*e*(S.ground?1:0);}
+   tT+=0.34*B.hd+0.05*FEEL.legDrive*e*(S.ground?1:0);}
   // lower body (Kyle 11-26: "the upper body movement is good but we need more lower body movement"): the legs extend further through each
   // crossover and flex deeper as the new edges load, so the hips rise and sink under a quiet upper body
-  {const lb=FEEL.lowerBody||0, e=S.ground&&!S.crashed&&!S.rail?Math.min(1,Math.max(0,(Math.abs(S.lean)-0.15)/0.6)):0; cT+=lb*(0.015*e*Math.min(1,speed/12)-0.14*B.xo);}
+  {const lb=FEEL.lowerBody||0, e=S.ground&&!S.crashed&&!S.rail?Math.min(1,Math.max(0,(Math.abs(S.lean)-0.15)/0.6)):0; tT+=lb*(0.015*e*Math.min(1,speed/12)-0.14*B.xo);}
   {const pk=S.ground&&!S.crashed&&!S.rail?Math.min(1,(S.powder||0)/0.3):0; B.pc=(B.pc||0)+(pk-(B.pc||0))*Math.min(1,dt*3); cT+=(FEEL.powCrouch||0)*B.pc*(0.6+0.4*Math.min(1,Math.abs(S.lean)/0.6));} /* v91 feel loop: deep snow riders sit lower, deepest through the turn */
   pipeBody(B,dt); cT+=0.12*(B.pst||0)+0.3*(B.hdr||0); glideLife(B,dt,speed); cT+=B.gC||0; /* straight-run life (40b) */ // superpipe stance + hand drag (63_superpipe_ride)
-  {const rk=reach&&cT<B.c?(FEEL.reachK??2.5):1; [B.c,B.cv]=spr(B.c,B.cv,cT,k*rk,d*Math.sqrt(rk));} if(B.cv>0&&B.c>0.9&&S.sinceLand<0.6)B.cv/=1+dt*(FEEL.landSoft??40)*Math.min(1,(B.c-0.9)/0.25); /* v93: after a landing the legs slow into their deepest crouch instead of slamming into the joint limit (landings only: a held tuck keeps its own spring) */ B.c=THREE.MathUtils.clamp(B.c,-0.12,1.15);
+  /* v94 (carvepose hip travel fell 13.7 -> 10.7 cm under Sim pace): the hips rising and sinking through linked turns is the legs working, muscle with its own timing,
+     so it rides a quicker leg spring (SIM.legs share of the body pace) on top of the heavy body's crouch; tucks, landings and terrain stay on the body spring */
+  {const kl=FEEL.bodyK*simF('legs'), dl=2*FEEL.bodyD*Math.sqrt(kl); [B.ct,B.ctv]=spr(B.ct||0,B.ctv||0,tT,kl,dl); if(B.cb==null)B.cb=B.c-B.ct;}
+  {const rk=reach&&cT<B.cb?(FEEL.reachK??2.5):1; [B.cb,B.cv]=spr(B.cb,B.cv,cT,k*rk,d*Math.sqrt(rk));} B.c=B.cb+B.ct; if(B.cv>0&&B.c>0.9&&S.sinceLand<0.6)B.cv/=1+dt*(FEEL.landSoft??40)*Math.min(1,(B.c-0.9)/0.25); /* v93: after a landing the legs slow into their deepest crouch instead of slamming into the joint limit (landings only: a held tuck keeps its own spring) */ B.cb=THREE.MathUtils.clamp(B.cb,-0.12-B.ct,1.15-B.ct); B.c=B.cb+B.ct;
   [B.fore,B.fv]=spr(B.fore,B.fv,(S.nb||0)*(S.revTail?-0.6:0.8)+S.fore*(S.ground&&!S.rail&&!S.crashed&&!(Math.abs(S.butterRot||0)>0.01)?1-(FEEL.slowStance||0)*0.65*Math.max(0,1-speed/10):1)+(S.rail?S.railLean||0:0)+(S.ground?0:-0.1)+(S.poleT>0?0.35:0)+0.45*(B.sqE||0)+(B.gF||0),k*0.8); // absorbing a landing you fold forward over your boots, not sit back
   const L=S.ground?FEEL.loose:0, Lk=1/(1+0.8*L), Ld=d*(1-0.3*Math.min(1,L)); // looseness: softer, lazier upper-body springs that overshoot a touch when you link turns
   [B.lean,B.lv]=spr(B.lean,B.lv,S.lean+(B.gL||0),k*1.3);

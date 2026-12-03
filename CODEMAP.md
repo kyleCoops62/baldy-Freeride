@@ -180,13 +180,13 @@ state
 - state/config: MASS, FEEL_DEF, FEEL_UI, FEEL, S, RESTART, Y
 - functions: dragK, placeAt, restartRun, respawn, flash, crash, groundQuat
 
-## 37_sim_pace.js (8 lines)
+## 37_sim_pace.js (13 lines)
 37_sim_pace (v63, Kyle 11-27: "all the physics in the game including the skiing feel a little too fast ... more like a simulator").
 - state/config: SIM_DEF, SIM
 - saved settings: baldy.sim
-- functions: simF
+- functions: simF, simSlow
 
-## 38_physics.js (246 lines)
+## 38_physics.js (249 lines)
 physics
 - functions: pickGrab, step, legsReach
 
@@ -208,7 +208,7 @@ trick depth: names, double corks, style judging, a pop that waits for the kicker
 - state/config: TS
 - functions: corkDouble, airTrick, trickStyle, trickStyleReset, popBuffered, railStance
 
-## 40_body_pose.js (160 lines)
+## 40_body_pose.js (164 lines)
 visuals per frame
 - state/config: SKID
 - functions: counterTw, fallHoldTw, fluidBody, bodyTiltNow, edgeRoll, skiDentMat, skiDent, carveLift, updateSkier, skiContact
@@ -268,7 +268,7 @@ snow sticking on the rider: powder, crashes and snowfall leave snow on the outfi
 - saved settings: baldy.snowstick
 - functions: snowStickClear, snowStickPush, snowStickShader, snowStickInstall, snowStickStep
 
-## 50g_sim_pace_system.js (6 lines)
+## 50g_sim_pace_system.js (8 lines)
 50g: the Sim pace settings group (system() lives in 50_systems; SIM itself in 37_sim_pace so the physics can read it)
 
 ## 50i_glide_life_system.js (5 lines)
