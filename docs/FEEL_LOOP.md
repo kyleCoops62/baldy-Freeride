@@ -91,8 +91,16 @@ Root causes fixed:
   until the reach, rotation done at ~85% of air (no float-open); legacy landing-assist tuck 0.57 / open 0.99 shows on the body;
   spin held to touchdown lands 720°/741° at ≤513°/s (realistic).
 
+## Motion capture check (v94, tools/mocap run 1, ~/Baldy-Freeride/mocap-out on the Mac)
+22 clips captured; after the riding-only filter only Ligety's GS slow-mo gave usable carving frames (n 63; FWT/Eder broadcast cuts and the
+pow clips gave almost none, and no landings). Against targets.json carve: angulation, counter, handUp, hipCross, edgeChange overlap 64-100%.
+Differs: hipApex 0.76-0.90 (target 0.50-0.78), handFwd 0.00-0.14 m (0.22-0.45), incl 20-54° (38-56). Not adopted: one GS racer on
+long-radius gates stands taller at the apex than freeride carvers, monocular MediaPipe depth puts the hands near the chest plane
+(depth is its weakest axis), and incl is measured in the image plane (camera-dependent). Revisit when run 2 (close single-skier
+web clips, carves + pow + park landings) lands; adopt a target only where 3+ clips of the scenario's own kind agree.
+
 ## Still weak (next iterations)
-- Turn-in ~0.45 s passes but sits at the slow end; pace is tied to Kyle's Sim pace setting, so check with him before speeding it up.
+- Turn-in ~0.45 s passes but sits at the slow end; pace is tied to Kyle's Sim pace setting, so check with him before speeding it up (v94: only walking-speed pivots were un-paced, below SIM.slowFree 5 m/s).
 - Steep scenario is log-only: the scripted rider can't ski the 38° chute cleanly (17 m/s, falls), so it's not a pass check yet.
 - Black carve film run hits 27 m/s (scripted rider's wide turns let it run).
 - Blue chase plantsPerTurn wobbles 1.0-1.2 between runs.
