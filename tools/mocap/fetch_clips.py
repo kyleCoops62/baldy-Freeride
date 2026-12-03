@@ -16,7 +16,7 @@ Kept segments are cut to reference-videos/web/<videoId>_<n>.mp4 and listed in re
 which run_all.py picks up (kind 'athlete'). Prints a short summary. Footage stays on this machine: reference only,
 never committed, never in the game.
 """
-import argparse, json, re, subprocess, sys
+import argparse, json, re, shutil, subprocess, sys
 from pathlib import Path
 import numpy as np
 import cv2
@@ -32,7 +32,9 @@ def vid_id(url):
 
 def download(url, dst, max_min):
     if dst.exists(): return True
-    cmd = [sys.executable, '-m', 'yt_dlp', '-f', 'bv*[height<=720][ext=mp4]+ba[ext=m4a]/b[height<=720][ext=mp4]/b[height<=720]',
+    # Prefer the standalone yt-dlp on PATH: YouTube breaks old versions often and the venv copy lags behind.
+    ytdlp = [shutil.which('yt-dlp')] if shutil.which('yt-dlp') else [sys.executable, '-m', 'yt_dlp']
+    cmd = [*ytdlp, '-f', 'bv*[height<=720][ext=mp4]+ba[ext=m4a]/b[height<=720][ext=mp4]/b[height<=720]',
            '--merge-output-format', 'mp4', '--match-filter', f'duration < {max_min * 60}', '--no-playlist', '-o', str(dst), url]
     r = subprocess.run(cmd, capture_output=True, text=True)
     return dst.exists()
