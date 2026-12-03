@@ -208,10 +208,10 @@ trick depth: names, double corks, style judging, a pop that waits for the kicker
 - state/config: TS
 - functions: corkDouble, airTrick, trickStyle, trickStyleReset, popBuffered, railStance
 
-## 40_body_pose.js (164 lines)
+## 40_body_pose.js (172 lines)
 visuals per frame
 - state/config: SKID
-- functions: counterTw, fallHoldTw, fluidBody, bodyTiltNow, edgeRoll, skiDentMat, skiDent, carveLift, updateSkier, skiContact
+- functions: counterTw, fallHoldTw, fluidBody, bodyTiltNow, edgeRoll, skiDentMat, skiDent, drawnLean, carveLift, updateSkier, skiContact
 
 ## 40b_glide_life.js (22 lines)
 GLIDE LIFE (v82, Kyle 11-28: "he looks a little static when just going straight"): on a straight run the body keeps riding the snow

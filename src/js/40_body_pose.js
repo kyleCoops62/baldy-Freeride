@@ -104,8 +104,16 @@ function skiDent(x,z,dep){const sk=rider.skis; if(!sk||!sk.length)return; if(!SK
   for(const k of sk)if(k.material!==SKID.mat)k.material=SKID.mat; if(SKID.mat.map!==SKID.src.map){SKID.mat.map=SKID.src.map; SKID.mat.needsUpdate=true;}
   SKID.u.uDent.value=dep>0?dep+0.012:0; if(dep>0){SKID.u.uSnowP.value.set(x,Hdisp(x,z),z); SKID.u.uSnowN.value.copy(normalAt(x,z,_sdn,1));}}
 const _qRl=new THREE.Quaternion(), _qShy=new THREE.Quaternion(), _qShy2=new THREE.Quaternion();
+/* v94: the lean the body is DRAWN at. The root eases to its target tilt (slerp at 10/s), so through an edge change it trails S.visLean by up to
+   ~0.25; the feet were levelled (31 footLevel) and the edges lifted (carveLift) for the target, so one ski floated 10-14 cm and the other dug in.
+   Read the root's real roll against the untilted ground frame instead (in visLean units). FEEL.footDrawn 0 = old behaviour. */
+const _qDl=new THREE.Quaternion();
+function drawnLean(){const v=S.visLean||0; if(!(FEEL.footDrawn>0))return v; groundQuat(_qDl,0); _qDl.invert().multiply(skier.quaternion);
+  const roll=2*Math.atan2(_qDl.z,_qDl.w), k=MAXEDGE*bodyTiltNow(); if(!(k>1e-3))return v; const dl=Math.max(-1.1,Math.min(1.1,roll/k)); return v+(dl-v)*FEEL.footDrawn;}
+FEEL_DEF.footDrawn=1; if(FEEL.footDrawn==null)FEEL.footDrawn=1;
+FEEL_UI.push(['footDrawn','Carving: keep both skis on the snow through edge changes (level the feet to the body as drawn, not to where it is heading; 0 = off)',0,1,0.05]);
 function carveLift(B){S.carveEng=0; skiDent(0,0,0); if(!S.ground||S.crashed||BOOT.on)return;
-  const ed=Math.abs(Math.min(1.1,Math.max(-1.1,S.visLean||0))*MAXEDGE*bodyTiltNow()+(B.skiRoll||0)), sp=Math.hypot(S.vel.x,S.vel.z); /* v94: the body's real drawn tilt (v91 FEEL.bodyTilt 0.9), not the old fixed 0.75: the lift was short and the low edges dug in */
+  const ed=Math.abs(Math.min(1.1,Math.max(-1.1,B.vlean??S.visLean??0))*MAXEDGE*bodyTiltNow()+(B.skiRoll||0)), sp=Math.hypot(S.vel.x,S.vel.z); /* v94: the body's real drawn tilt (v91 FEEL.bodyTilt 0.9), not the old fixed 0.75: the lift was short and the low edges dug in */
   const eng=Math.min(1,Math.max(0,(ed-0.12)/0.45))*Math.min(1,Math.max(0,(sp-3)/6))*Math.max(0,1-3*(S.visSink||0))*(S.rail?0:1); S.carveEng=eng; S.carveEdge=ed; if(S.carving&&eng>0.05&&FEEL.carveGroove>0)skiDent(S.pos.x,S.pos.z,0.01*(FEEL.carveDepth+Math.max(0,FEEL.bite||0))*Math.min(2,FEEL.carveGroove)*eng);
   skier.position.y+=SK.waist*0.5*Math.sin(ed)-0.01*FEEL.carveDepth*eng;}
 function updateSkier(dt){
@@ -129,7 +137,7 @@ function updateSkier(dt){
   else {const sy=(S.fluid&&S.fluid.shy||0)*TRK.shiftyCounter; _qShy.copy(S.qAir); if(sy)_qShy.multiply(_qShy2.setFromAxisAngle(Y,-sy)); skier.quaternion.slerp(_qShy,Math.min(1,dt*(S.airT<0.25?14:30)));} /* v78 shifty: the body stays square, only the skis and legs twist (31) */
   FLAP.value=Math.min(1,S.vel.length()/22); FLAPT.value=performance.now()/1000;
   const B=fluidBody(dt);
-  B.vlean=S.ground&&!S.crashed?(S.visLean||0):0; carveLift(B);
+  B.vlean=S.ground&&!S.crashed?drawnLean():0; carveLift(B);
   const gv=S.grabVis=S.grabAmt*(B.gr??1), gt=S.grab||S.airGrab; // the hand lets go of a grab just before touchdown (53_air_tricks)
   {let c=Math.min(1.15,Math.max(B.c,gv)); if(gv>0.05&&GRABT[gt])c=Math.max(c,1+0.3*gv); if(typeof airPivot==='function')airPivot(B,c);} // the body turns about its middle
   poseRider(rider,Math.min(1.15,Math.max(B.c,gv)),B.fore,B.lean,performance.now()/1000,gv>0.05?{type:gt,amt:gv}:null,B); driveMix(rider); clothStep(rider,dt);
