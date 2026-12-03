@@ -2,7 +2,7 @@
 // One spring-damper per outfit stands in for the loose fabric. Wind from your speed blows it back, your body's acceleration
 // throws it around (it floats up as you leave the lip, slaps down on landing, swings out on a hard carve), spins flare it out,
 // and fast air makes the hem and sleeves flutter. The shader moves only the loose parts: jacket hem, sleeves, pant legs.
-const CLOTH_DEF={grabClear:0.15,amount:1,wind:1,press:1,swing:1,flutter:1,flare:1,stiff:55,bounce:0.32,tail:1,tailStiff:26,tailDamp:3.2,tailWake:0.35,tailSkin:0.08,tailFlutter:3,tailCone:60,tailCarry:0.9,tailAir:0.6,tailSideThigh:0.15,tailHang:1,clavicle:0.35,model:1};
+const CLOTH_DEF={grabClear:0.15,amount:1,wind:1,press:1,swing:1,flutter:1,flare:1,stiff:55,bounce:0.32,tail:1,tailStiff:26,tailDamp:3.2,tailWake:0.35,tailSkin:0.08,tailFlutter:3,tailCone:60,tailCarry:0.9,tailAir:0.6,tailSideThigh:0.15,tailHang:1,clavicle:0.35,model:1,weave:0.12};
 const CLOTH=sysStore('baldy.cloth',CLOTH_DEF);
 // v76 (Kyle 11-28 "the main game doesn't have the new model"): outfit settings saved before the Blender rider became the default
 // carried model:0 (the old uploaded rider) forever. Move everyone onto the Blender rider once; the setting still switches it back.
@@ -74,7 +74,7 @@ function grabClear(M,S,sh,wr,eh,el){ const C=CLOTH.grabClear, legs=[M.legP.Left,
     if(worst<0.005)break; if(sh.distanceTo(wr)>0.95*(M.A[S][0]+M.A[S][1]))wr.z+=(wr.z>-0.1?1:-1)*Math.min(0.015,worst); /* arm straight: no bend can dodge, so slide the hand along the ski (toward the tip, or the tail for tail grabs) */ const el2=eh.length()||1; eh.x+=pushX*12*el2; eh.y+=pushY*12*el2; eh.z+=pushZ*12*el2; el=ik(sh,wr,M.A[S][0],M.A[S][1],eh,_jk);}
   return el;}
 function driveMix(R){const M=R.mix; if(!M||window.__nodrive)return; const b=M.b,bw=M.bindWQ;
-  if(!R.npcCol)for(const [k,src] of [['jacket',MAT.jacketBody],['puff',MAT.puffBody],['pants',MAT.pants],['gloves',MAT.gloves]])M.mat[k].color.copy(src.color);
+  if(!R.npcCol)for(const [k,src] of [['jacket',MAT.jacketBody],['puff',MAT.puffBody],['pants',MAT.pants],['gloves',MAT.gloves],['glovesD',MAT.gloves]])if(M.mat[k])M.mat[k].color.copy(src.color);
   const pelQ=R.pelvis.quaternion, torQ=R.torso.quaternion, headQ=R.headG.quaternion, I=_mq2.identity();
   const P=M.P; const hp=(P.Hips||(P.Hips=new THREE.Vector3())).copy(R.pelvis.position); hp.y+=M.hipDY; b.Hips.position.copy(hp);
   setWQ(M,'Hips',I,_mq.copy(pelQ).multiply(bw.Hips));
