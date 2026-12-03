@@ -1,0 +1,38 @@
+{
+  "task": "Best lidar per area: Western US gaps + world (background priority, behind the Baldy build)",
+  "repo": "kyleCoops62/baldy-freeride, branch claude/project-thread-zhq8qn",
+  "owned_files": ["resorts/sources/**"],
+  "off_limits": "Everything else.",
+  "rule": "Kyle 12-03: get the most accurate lidar possible for every area. Find it; never invent a source, URL or number. If unsure, say so in 'notes' and set confidence low.",
+  "record_schema": {"area": "resort or country/region", "source": "dataset name", "agency": "who publishes it", "kind": "DEM | point cloud (LAZ) | both", "resolution_m": "number (DEM cell size) or point density pts/m2 for clouds", "year": "survey year(s)", "license": "exact license text name (public domain, CC BY 4.0, OGL, custom...) + link", "download": "direct bulk download / API / portal URL", "coverage": "does it cover the ski area? how you checked (index map, tile list, footprint)", "free": "true/false", "better_than": "what it beats (e.g. 3DEP 10 m)", "confidence": "high|medium|low", "notes": ""},
+  "jobs": [
+    {
+      "id": "lidar-us-gaps",
+      "model": "gemini (agy, Gemini 4 Neon) with web search",
+      "files": ["resorts/sources/us_gaps.json"],
+      "input": "resorts/west/coverage.json: the rows whose best is not '1 m lidar (3DEP), all tiles' (23 with no 1 m + 3 partial: all Alaska areas, Mt Hood Meadows, Timberline, Mt Hood Skibowl, Cooper Spur, Mt Bachelor, Hoodoo, Willamette Pass, the unnamed OR area, Hurricane Ridge WA, Cottonwood Butte ID, Red Lodge MT). Use each area's bbox from resorts/west/checklist.json.",
+      "steps": [
+        "For each area find the best free elevation data that covers its bbox. Check at least: Oregon DOGAMI Lidar Viewer / Oregon Lidar Consortium, Alaska DGGS Elevation Portal (elevation.alaska.gov), Municipality of Anchorage lidar, USGS 3DEP LPC point clouds (StagedProducts/Elevation/LPC/Projects on prd-tnm S3), NOAA Digital Coast, OpenTopography, Washington DNR lidar portal, Idaho Lidar Consortium, Montana State Library lidar, NPS (Olympic NP) surveys.",
+        "One record per area in the record_schema. If several sources cover it, list the best first and add the others in an 'alternatives' array.",
+        "Write resorts/sources/us_gaps.json (array). No prose files."
+      ],
+      "pass_checks": ["python3 -c \"import json;d=json.load(open('resorts/sources/us_gaps.json'));assert len(d)>=26;assert all(r['download'].startswith('http') for r in d);print('ok',len(d))\""],
+      "done": "Every gap area has a record or an explicit 'nothing better than 3DEP 5/10 m found' record with what was checked."
+    },
+    {
+      "id": "lidar-world",
+      "model": "gemini (agy, Gemini 4 Neon) with web search",
+      "files": ["resorts/sources/world.json"],
+      "input": "Countries and regions with ski areas, especially: Canada (BC, Alberta, Quebec, Ontario), Chile, Argentina, Japan (Hokkaido, Nagano, Niigata), South Korea, China, India, Iran, Turkey, Georgia, Lebanon, Andorra, Spain, Italy (South Tyrol, Trentino, Aosta, Lombardy, Piedmont, Veneto), Germany (Bavaria, Baden-Wurttemberg), Poland, Czechia, Slovakia, Bulgaria, Romania, Serbia, Bosnia, Greece, Australia (NSW, Victoria, Tasmania), New Zealand, Iceland, plus confirm Switzerland, France, Austria (each state), Slovenia, Norway, Sweden, Finland.",
+      "steps": [
+        "For each country/region find the best free, openly licensed DEM or lidar point cloud with bulk download. Prefer national/state mapping agencies (e.g. swisstopo, IGN, data.gv.at/state GIS, GSI, LINZ, NRCan HRDEM/LidarBC, Geoscience Australia ELVIS, Lantmateriet, Kartverket hoydedata, NLS Finland, CNIG PNOA, Geoportale regions, Bayerische Vermessungsverwaltung, GUGiK, CUZK, ZBGIS).",
+        "If only global data exists, say which global model is best there (Copernicus GLO-30, FABDEM, ALOS AW3D30, NASADEM) and why.",
+        "Note any license that forbids use in a free game or needs attribution text, and any registration/payment.",
+        "Write resorts/sources/world.json (array, record_schema). No prose files."
+      ],
+      "pass_checks": ["python3 -c \"import json;d=json.load(open('resorts/sources/world.json'));assert len(d)>=40;assert all(r['license'] for r in d);print('ok',len(d))\""],
+      "done": "One record per country/region; low-confidence ones flagged."
+    }
+  ],
+  "review": "Opus verifies every source once at the end (license, resolution, coverage, date) by opening the cited pages, then marks each record verified true/false. Merge into claude/project-thread-zhq8qn, push, no PR."
+}
