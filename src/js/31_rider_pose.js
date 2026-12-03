@@ -57,7 +57,7 @@ function poseRider(R,c,fore,lean,t=0,grab=null,B=null){
   // arms: hands forward and wide, elbows soft, poles trailing behind
   for(const A of R.arms){const sx=A.sx;
     A.sh.set(sx*0.2,0.5,-0.01).applyQuaternion(_q).add(P);
-    A.wr.set(sx*(0.3+0.04*c),0.17+Math.sin(t*2+sx)*0.01-(R.walk&&R.walk.amp>0.005||typeof FEEL==='undefined'?0:(FEEL.handsDrop||0)*(1-(B?B.air||0:0))-(FEEL.handsUpAir||0)*(B?B.air||0:0)), /* in the air the hands come up to the chest, out front (drops: ready to absorb) */0.3+0.06*c+(R.walk&&R.walk.amp>0.005||typeof FEEL==='undefined'?0:FEEL.handsFwd||0)); /* v91 feel loop: athletes carry the hands ~0.3 m in front of the chest (was ~0.15) */
+    A.wr.set(sx*(0.3+0.04*c),0.17+Math.sin(t*2+sx)*0.01-(R.walk&&R.walk.amp>0.005||typeof FEEL==='undefined'?0:(FEEL.handsDrop||0)*(1-(B?B.air||0:0))-(FEEL.handsUpAir||0)*(B?B.air||0:0)), /* in the air the hands come up to the chest, out front (drops: ready to absorb) */0.3+0.06*c+(R.walk&&R.walk.amp>0.005||typeof FEEL==='undefined'?0:(FEEL.handsFwd||0)+(FEEL.powHands||0)*(B?B.pc||0:0))); /* v93: deep snow, hands further out front (B.pc = powder blend, 40) */ /* v91 feel loop: athletes carry the hands ~0.3 m in front of the chest (was ~0.15) */
     if(R.walk&&R.walk.amp>0.005){const w=R.walk, ph=w.ph+(sx<0?Math.PI:0); A.wr.z+=-Math.cos(ph)*w.amp*0.9*BOOTF.arms-0.1; A.wr.y-=0.05+0.04*Math.abs(Math.sin(ph))*BOOTF.arms; A.wr.x-=sx*0.06;} // arms swing opposite the legs
     if(B){const ar=B.ar; A.wr.x+=sx*0.22*ar; A.wr.y+=0.2*ar+sx*lean*0.06; A.wr.z-=0.12*ar;
       if(Lz>0&&B.pole<0){const ins=-Math.sign(lean)===Math.sign(sx)?Math.min(1,Math.abs(lean)/0.5):0, lag=chL-hx; // hands trail the chest's lag; the inside hand rides forward, ready to plant

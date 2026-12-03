@@ -12,7 +12,7 @@ m=m.replace(/from 'three\/addons\/([^']+)'/g,"from 'three/examples/jsm/$1'");
 m+="\nglobalThis.__X={FEEL,tmGo,skier,get skis(){return skis;},S,get DL(){return typeof DL!=='undefined'?DL:null;},get lonlat(){return typeof lonlat!=='undefined'?lonlat:null;},get kickSweet(){return kickSweet;},get edDims(){return edDims;},get edRebuildAll(){return edRebuildAll;},get loadMixamo(){return loadMixamo;},get MIX(){return typeof MIX!=='undefined'?MIX:null;},get TRK(){return typeof TRK!=='undefined'?TRK:null;},get GRABT(){return GRABT;},ev:s=>eval(s)};"; // extra handles for tests (module scope)
 m+="\nglobalThis.__EV=s=>eval(s);"; // tests can read/drive any module binding (tests/node/entities.mjs)
 globalThis.__mock=mock;
-const out=path.join(here,'game.gen.mjs'); fs.writeFileSync(out,m);
+const out=path.join(here,process.env.GEN_TAG?`game.gen.${process.env.GEN_TAG}.mjs`:'game.gen.mjs'); /* GEN_TAG: own copy per process, so tools/loop.py can run tests in parallel */ fs.writeFileSync(out,m);
 const t0=Date.now(); await import(pathToFileURL(out).href);
 for(let i=0;i<600&&!globalThis.__game;i++)await new Promise(r=>setTimeout(r,100));
 if(!globalThis.__game){console.log('no __game after',Date.now()-t0,'ms');process.exit(1);}

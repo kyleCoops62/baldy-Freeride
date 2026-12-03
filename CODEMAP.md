@@ -138,7 +138,7 @@ ICE RINK (valley life, v76): the outdoor rink behind the Sun Valley Lodge. Walk 
 - saved settings: baldy.skate
 - functions: rinkLocal, rinkSdf, rinkGate, rinkAt, rinkIn, rinkInit, rinkTex, rinkLoop, rinkMesh, skateBlades, skatePose, skateLegs, skateEnter, skateStep
 
-## 25c_real_lodges.js (33 lines)
+## 25c_real_lodges.js (35 lines)
 REAL LODGES (11-29, Kyle's 1:1 pipeline): River Run Lodge, Seattle Ridge Lodge, the Roundhouse, Tamarack and Kentwood Lodges (Ketchum) and
 - state/config: REAL_LODGES
 - functions: realLodgeDrop, realLodgeAt
@@ -164,10 +164,10 @@ rider pose: poseRider (2-bone IK for legs and arms, grabs GRABT, walk cycle from
 - state/config: GRAB_BACK_TW, POSE_FREEARM, GRABT
 - functions: poseRider
 
-## 32_rider_mixamo.js (214 lines)
+## 32_rider_mixamo.js (225 lines)
 your character: a rigged glTF dressed in ski gear and driven by the physics body
 - state/config: GLOVE_CUFF, MIX
-- functions: loadMixamo, srcData, analyzeMix, buildShell, mixOutfit, attachMix, dressMix
+- functions: loadMixamo, srcData, analyzeMix, buildShell, mixOutfit, attachMix, drapeVar, dressMix
 
 ## 34_cloth.js (259 lines)
 cloth: garments react to the physics
@@ -175,7 +175,7 @@ cloth: garments react to the physics
 - saved settings: baldy.cloth
 - functions: clothState, clothShader, clothStep, aimBone, setWQ, jointPos, segClosest, grabClear, driveMix, tailInit, tailPush, tailCone, tailStep, setSkiType
 
-## 36_state_feel.js (68 lines)
+## 36_state_feel.js (69 lines)
 state
 - state/config: MASS, FEEL_DEF, FEEL_UI, FEEL, S, RESTART, Y
 - functions: dragK, placeAt, restartRun, respawn, flash, crash, groundQuat
@@ -208,10 +208,10 @@ trick depth: names, double corks, style judging, a pop that waits for the kicker
 - state/config: TS
 - functions: corkDouble, airTrick, trickStyle, trickStyleReset, popBuffered, railStance
 
-## 40_body_pose.js (150 lines)
+## 40_body_pose.js (160 lines)
 visuals per frame
 - state/config: SKID
-- functions: fluidBody, bodyTiltNow, edgeRoll, skiDentMat, skiDent, carveLift, updateSkier, skiContact
+- functions: counterTw, fallHoldTw, fluidBody, bodyTiltNow, edgeRoll, skiDentMat, skiDent, carveLift, updateSkier, skiContact
 
 ## 40b_glide_life.js (22 lines)
 GLIDE LIFE (v82, Kyle 11-28: "he looks a little static when just going straight"): on a straight run the body keeps riding the snow

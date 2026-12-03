@@ -2,6 +2,9 @@
 1st: read GAME_PLAN.md. After each milestone: update its D/P/T statuses. Don't reread chat history.
 Handoff: docs/HANDOFF.md = state of every workstream + Kyle's rules + a paste-in start prompt. Every PR updates its workstream's line there (same PR).
 Artifact: https://claude.ai/artifact/XqXMXpAHfuhJAAUKacQFFF (publish baldy.html + files map below).
+## Run these first (tools/loop.py: unattended drivers, logs in .loop/, stdout = short summary)
+- `python3 tools/loop.py build` (build + lint) · `feel [--scen blue,carve,pow,cliffs] [--cams chase,film] [--before HEAD|origin/main] [--set '{"k":v}'] [--tag t]` (real Chrome Ultra: ride before+after, score vs tools/feel/targets.json, before/after sheets) · `tests [--only a,b]` (headless regression set in parallel + Baldy/Dollar kicklanding) · `docs` (CODEMAP/handoff consistency) · `shipnote` (skeleton -> .loop/shipnote.md) · `all`.
+- Read the summaries, not the logs; open a log only for a FAIL. Mechanical follow-ups (reports, sheets review, docs drafts) go to AI HQ as scripted jobs.
 ## Source layout (Kyle 11-24: modular, never rely on memory for where things are)
 - EDIT src/, NEVER baldy.html by hand. `python3 tools/build.py` concatenates src/page.html + src/style.css + src/js/NN_*.js (name order) into baldy.html (one ES module, shared scope), runs node --check, and regenerates CODEMAP.md (every file's functions/state/settings). Commit src/, baldy.html and CODEMAP.md together.
 - If a branch (e.g. the Mac perf branch) patched baldy.html directly: apply the patch to a fresh build, then `python3 tools/unbuild.py` maps it back into src/ (by each file's first line), then build.py. Keep each src file's first line unchanged.

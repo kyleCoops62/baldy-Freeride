@@ -9,7 +9,7 @@ tmp=$(mktemp -d)
 row() { # dir label -> tmp/label.jpg
   local files=(); for i in $idx; do f=$(ls "$1"/${sc}_*.jpg | sed -n "$((i+1))p"); files+=(-i "$f"); done
   local n=${#files[@]}; n=$((n/2))
-  ffmpeg -loglevel error -y "${files[@]}" -filter_complex "$(for k in $(seq 0 $((n-1))); do printf "[$k:v]crop=640:480:320:140,scale=400:-1[v$k];"; done)$(for k in $(seq 0 $((n-1))); do printf "[v$k]"; done)hstack=inputs=$n,drawtext=text='$2':x=8:y=8:fontsize=22:fontcolor=white:box=1:boxcolor=black@0.6" "$tmp/$2.jpg" 2>/dev/null
+  ffmpeg -loglevel error -y "${files[@]}" -filter_complex "$(for k in $(seq 0 $((n-1))); do printf "[$k:v]crop=${CROP:-640:480:320:140},scale=400:-1[v$k];"; done)$(for k in $(seq 0 $((n-1))); do printf "[v$k]"; done)hstack=inputs=$n,drawtext=text='$2':x=8:y=8:fontsize=22:fontcolor=white:box=1:boxcolor=black@0.6" "$tmp/$2.jpg" 2>/dev/null
 }
 row "$A" before; row "$B" after
 if [ -n "$ref" ]; then
