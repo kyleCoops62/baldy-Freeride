@@ -91,6 +91,28 @@ Root causes fixed:
   until the reach, rotation done at ~85% of air (no float-open); legacy landing-assist tuck 0.57 / open 0.99 shows on the body;
   spin held to touchdown lands 720°/741° at ≤513°/s (realistic).
 
+## Iteration 4 (v94): before (v93) → v94 (15da314) → v94b (742f022), Ultra on the Air, real Chrome
+| scenario | v93 | v94 | v94b | fps v94b (1% low, dropped) |
+|---|---|---|---|---|
+| blue chase / film | 16/16, 16/16 | 16/16, 15/16 | 16/16, 16/16 | 60 (56.5-58.3, 0-1) |
+| black carve chase / film | 16/16, 15/16 | 16/16, 16/16 | 16/16, 16/16 | 60 (56.5-58.3, 0-1) |
+| deep powder chase / film | 16/16, 16/16 | 16/16, 16/16 | 16/16, 16/16 | 60 (56.5-58.3, 0) |
+| cliffs 3/6/10 m chase / film | 24/24, 24/24 | 24/24, 24/24 | 23/24, 24/24 | 60 (56.5-58.3, 0) |
+| higher ski above snow, p90 (tests/node/skigap) | 10.4 / 9.4 cm | 10.4 / 9.4 cm | 1.2 / 2.3 cm | |
+(v94 blue film 15/16 = plantsPerTurn 1.2, the known scripted-rider wobble. v94b cliffs chase 23/24 = hipPreLand 0.83 vs 0.84: hipPreLand
+is normalised by the highest grounded hip-above-feet height, and v94 levels the feet to the drawn body tilt on the snow (FEEL.footDrawn),
+which shifts that reference; the air pose itself is ground-independent code. Cliffs film passes 24/24 on the same build. Watched, not
+fixed. Every number is from a window with no other GPU job running on the Mac.)
+
+Root causes fixed:
+- Walking-speed turns slow since Sim pace (Kyle's note): pivot/edge pace applied at 3 m/s, and a slow pivot flipped into a butter once
+  gravity passed 5 m/s. simSlow() fades Sim pace in from SIM.slowFree/2 to SIM.slowFree (5 m/s); FEEL.butterLock keeps a pivot a pivot.
+  tests/node/slowturn passes.
+- Hips barely moved through linked turns (carvepose hip travel 10.7 cm): turn flex now has its own leg spring (SIM.legs) so the body
+  spring doesn't damp it. Hip travel 13.4 cm.
+- Inside ski floated 10-14 cm through edge changes: footLevel used visLean while the root slerps behind it. drawnLean() reads the
+  root's drawn roll (swing-twist), falls back to visLean while a landing still swings the root. Higher ski p90 0.8-2.3 cm.
+
 ## Motion capture check (v94, tools/mocap run 1, ~/Baldy-Freeride/mocap-out on the Mac)
 22 clips captured; after the riding-only filter only Ligety's GS slow-mo gave usable carving frames (n 63; FWT/Eder broadcast cuts and the
 pow clips gave almost none, and no landings). Against targets.json carve: angulation, counter, handUp, hipCross, edgeChange overlap 64-100%.
