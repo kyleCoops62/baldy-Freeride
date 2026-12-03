@@ -23,12 +23,15 @@ ${rd('13_height.js')}
 const terrainColor=(x,z,n,c)=>c.setRGB(1,1,1), snowMat=null;
 ${rd('14_superpipe.js')}
 ${rd('36_state_feel.js')}
+${rd('37_sim_pace.js')}
 ${rd('38_physics.js')}
 ${rd('38b_speed_check.js')}
+${rd('38c_hold_rotate.js')}
 ${rd('39_air_landing.js')}
 ${rd('39b_trick_style.js')}
 ${rd('53_air_tricks.js')}
 ${rd('63_superpipe_ride.js')}
+function crashStart(){} /* 61 crash body is visual only */
 function addPipe(p){const o={id:1,t:'pipe',x:${TMAP?'TM.x0+10.5*TM.w':0},z:${TMAP?'TM.top+50':-300},rot:0,p:Object.assign(${pipeT.replace(/\[([-\d.]+),[^\]]*\]/g,'$1')},p||{})}; pipeDims(o); ED.objs=[o]; PIPE.list=[o]; ED.grid.clear();
   const r=o.R; for(let i=Math.floor((o.x-r)/32);i<=Math.floor((o.x+r)/32);i++)for(let j=Math.floor((o.z-r)/32);j<=Math.floor((o.z+r)/32);j++)ED.grid.set(EDK(i,j),[o]); return o;}
 export {THREE,S,FEEL,PIPEF,input,step,H,pipeAt,pipeSurf,pipeProf,addPipe,flashes,normalAt,placeAt,g,pipeMesh};`;
@@ -45,6 +48,7 @@ if(sc==='all'||sc==='shape'){const u=P.L/2, T=x=>{G.PIPE?0:0; return 0;}; const 
   const n=G.normalAt(o.x+P.W2+P.dArc*0.7,o.z+u,new THREE.Vector3(),3);
   console.log(`shape: pitch ${P.pitchDeg.toFixed(1)}°, wall ${o.p.wall} m, top-to-top ${(2*(P.W2+P.dTop)).toFixed(1)} m; across (v:h above floor) ${row.join(' ')}; biggest 5 cm step across ${maxJump.toFixed(2)} m; steepest rise along the centre ${maxU.toFixed(2)} (>0 = uphill bump); wall normal at 70% of the arc tilts ${(Math.acos(n.y)*D).toFixed(0)}° (profile says ${(Math.asin(0.7*P.dArc/P.r)*D).toFixed(0)}°)`);}
 // ---- 2. ride: drop in from the top, the bot lines up ~55° across the pipe on the floor and does nothing on the walls
+const RUNS=[]; let MESH=null;
 function ride(name,ctl,secs=40){G.placeAt(o.x,o.z-P.E-6); S.psi=0; S.vel.set(0,0,3); Object.assign(input,{lean:0,fore:0,crouch:false,pole:false,revert:false,grab:false});
   const dt=1/360, hits=[]; if(process.env.DECK){G.placeAt(o.x+P.W2+P.dTop+2,o.z+30); S.vel.set(0,0,6);} let cur=null, crashes=0, wasCr=0, t=0, topSp=0, wrongY=0;
   const onFlash=G.flashes.length;
@@ -55,7 +59,7 @@ function ride(name,ctl,secs=40){G.placeAt(o.x,o.z-P.E-6); S.psi=0; S.vel.set(0,0
     if(S.pos.z-o.z>P.L+P.Lo+30)break;}
   console.log(`\n${name}: ${hits.filter(h=>!h.crash).length} wall airs, ${crashes} crashes, ${t.toFixed(1)} s, reached u=${(S.pos.z-o.z).toFixed(0)} m, top speed ${topSp.toFixed(1)} m/s, ground off-surface frames ${wrongY}`);
   for(const h of hits){ if(h.crash){console.log('   CRASH '+h.crash);continue;} console.log(`   u ${h.u.toFixed(0).padStart(4)} ${h.side>0?'R':'L'} in ${h.sp.toFixed(1)} m/s  out ${(h.top-h.cop).toFixed(2)} m  air ${h.air.toFixed(2)} s  -> ${h.spOut.toFixed(1)} m/s  ${h.res}`);}
-  return hits;}
+  RUNS.push({name,hits,crashes,wrongY,reached:S.pos.z-o.z}); return hits;}
 const bot=(extra)=>t=>{ const Z=S.pipeZ; input.lean=0; input.crouch=false; extra&&extra(t);
   if(S.ground&&Z&&Z.d<0.2&&S.vel.length()>3){ // floor: carve toward the wall you're heading to at ~55°
     const ac=S.vel.x, al=S.vel.z, side=ac>=0?1:-1, want=side*PIPEF.lineAng*Math.PI/180, now=Math.atan2(Math.sin(S.psi),Math.cos(S.psi)); let e=want-now; e=Math.atan2(Math.sin(e),Math.cos(e)); input.lean=Math.max(-0.6,Math.min(0.6,-e*2));}};
@@ -66,7 +70,7 @@ if(sc==='all'||sc==='help'){PIPEF.line=0.35; S.kicked=0; ride('hands off, line h
 if(sc==='all'||sc==='pump'){PIPEF.line=0.35; S.kicked3=0; ride('line help + pumping (crouch on the floor, extend up the transition)',t=>{const Z=S.pipeZ; input.crouch=!!(S.ground&&Z&&Z.d<1.5); });}
 if(sc==='all'||sc==='spin'){PIPEF.line=0.35; S.k4=0; let n=0; ride('line help + a 360 on every other wall (hold Space + lean up the wall, release at the coping)',t=>{const Z=S.pipeZ;
   
-  if(S.ground&&Z&&Z.d>Z.dTop*0.45&&Z.d<Z.dTop&&S.vel.y>0&&(Math.round(S.pos.z-o.z)/40|0)%2===0){input.crouch=true; input.lean=0.8;} else if(!S.ground&&S.airT<0.04){input.crouch=false;} else if(S.ground){input.crouch=false; input.lean=0;}});}
+  if(S.ground&&Z&&Z.d>Z.dTop*0.45&&Z.d<Z.dTop&&S.vel.y>0&&(Math.round(S.pos.z-o.z)/40|0)%2===0){input.crouch=true; input.lean=0.8;} else if(!S.ground){if(S.airT<0.04)input.crouch=false; if(Math.abs(S.spin||0)>=+(process.env.SPINREL||290)*Math.PI/180)input.lean=0;} /* v66 hold-to-rotate: let go near 290° and the stall carries it round (was: lean held all air = over-rotated) */ else if(S.ground){input.crouch=false; input.lean=0;}});}
 if(sc==='trace'){PIPEF.line=+(process.env.LINE||0.35); G.placeAt(o.x,o.z-P.E-6); S.vel.set(0,0,3); let k=0; const dt=1/360;
   for(let t=0;t<(+process.env.T||12);t+=dt){ if(process.env.KICK&&S.pipeZ&&S.pos.z-o.z>0&&S.pos.z-o.z<3&&!S.kk){S.kk=1;S.psi=+process.env.KICK;}
     G.step(dt); if(++k%(+process.env.EV||90)===0){const Z=S.pipeZ; console.log(`t ${t.toFixed(2)} u ${(S.pos.z-o.z).toFixed(1)} v ${(S.pos.x-o.x).toFixed(2)} y-fl ${Z?(S.pos.y-(G.PIPE?0:0)).toFixed(1):'-'} d ${Z?Z.d.toFixed(2):'-'} ang ${Z?(Z.ang*57.3).toFixed(0):'-'} sp ${S.vel.length().toFixed(1)} vel ${S.vel.x.toFixed(1)},${S.vel.y.toFixed(1)},${S.vel.z.toFixed(1)} psi ${(S.psi*57.3).toFixed(0)} gr ${S.ground?1:0} cr ${S.crashed>0?1:0} air ${S.pipeAir?1:0} ${G.flashes.slice(-1)[0]||''}`);}}}
@@ -88,4 +92,10 @@ if(sc==='all'||sc==='mesh'){const m=G.pipeMesh(o), a=m.geometry.attributes.posit
     if(d>0.1&&d<P.dTop){const hp=G.H(o.x+P.W2+d,o.z+u); if(y<cop-0.35)maxGap=Math.max(maxGap,Math.abs(y-0.02-hp)<0.5?0:0);}}
   // horizontal gap between the drawn wall and the physics wall at the same height
   let hg=0; for(const [d,y] of pts){if(d<=0||y>cop-0.3)continue; let lo=0,hi=P.dTop; for(let i=0;i<40;i++){const mm=(lo+hi)/2; if(G.H(o.x+P.W2+mm,o.z+u)<y-0.02)lo=mm; else hi=mm;} hg=Math.max(hg,Math.abs(lo-d));}
-  console.log(`mesh: ${a.count} verts, ${nan} NaN; vert face from ${(P.hArcV).toFixed(2)} m to the lip spans ${(vMax-vMin).toFixed(3)} m across (0 = true vert); lip reaches ${(P.dTopV-lipIn).toFixed(2)} m out over the wall (P.lip ${P.lip}); drawn wall to ridden wall at the same height: ${(hg*100).toFixed(1)} cm at most`);}
+  MESH={nan,hg}; console.log(`mesh: ${a.count} verts, ${nan} NaN; vert face from ${(P.hArcV).toFixed(2)} m to the lip spans ${(vMax-vMin).toFixed(3)} m across (0 = true vert); lip reaches ${(P.dTopV-lipIn).toFixed(2)} m out over the wall (P.lip ${P.lip}); drawn wall to ridden wall at the same height: ${(hg*100).toFixed(1)} cm at most`);}
+// pass checks (sc 'all'): every ride crash-free and on the surface, the 360 bot lands clean 360s, the mesh has no NaN and matches the ridden wall
+if(sc==='all'){const ck=[]; const C=(n,ok)=>{ck.push(ok); console.log((ok?'PASS ':'FAIL ')+n);};
+  for(const r of RUNS){C(`${r.name.split(' (')[0]}: 0 crashes (${r.crashes}), ${r.hits.filter(h=>!h.crash).length} wall airs >= 3`,r.crashes===0&&r.hits.filter(h=>!h.crash).length>=3); C(`  on the snow surface every grounded frame (${r.wrongY} off by >5 cm)`,r.wrongY===0);}
+  const sp=RUNS.find(r=>/360/.test(r.name)); const n360=sp?sp.hits.filter(h=>/360/.test(h.res||'')&&!/Wipeout|sketchy/i.test(h.res||'')).length:0; C(`spin bot lands >= 2 clean 360s (${n360})`,n360>=2);
+  if(MESH)C(`pipe mesh: 0 NaN (${MESH.nan}), drawn wall within 5 cm of the ridden wall (${(MESH.hg*100).toFixed(1)} cm)`,MESH.nan===0&&MESH.hg<0.05);
+  console.log(ck.every(x=>x)?'ALL PASS':'SOME FAIL'); if(!ck.every(x=>x))process.exitCode=1;}
