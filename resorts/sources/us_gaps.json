@@ -1,1247 +1,1543 @@
 [
-  {
-    "area": "ak-alyeska-resort",
-    "name": "Alyeska Resort",
-    "source": "2015 Lidar: Municipality of Anchorage, AK (NOAA DAV ID 8431 DEM / ID 8406 LPC; USGS AK_Anchorage_2015)",
-    "agency": "Municipality of Anchorage / USGS 3DEP / NOAA Office for Coastal Management",
-    "kind": "both",
-    "resolution_m": 0.91,
+ {
+  "area": "ak-alyeska-resort",
+  "name": "Alyeska Resort",
+  "source": "2015 Lidar: Municipality of Anchorage, AK (NOAA DAV ID 8431 DEM / ID 8406 LPC; USGS AK_Anchorage_2015)",
+  "agency": "Municipality of Anchorage / USGS 3DEP / NOAA Office for Coastal Management",
+  "kind": "both",
+  "resolution_m": 0.91,
+  "year": "2015",
+  "license": "Public domain (U.S. Government / NOAA Digital Coast open data, https://coast.noaa.gov/dataviewer/#/lidar/search/where:ID=8431)",
+  "download": "https://noaa-nos-coastal-lidar-pds.s3.us-east-1.amazonaws.com/dem/AK_Anchorage_DEM_2015_8431/index.html",
+  "coverage": "Covers Girdwood and Alyeska Resort bbox (60.949-60.975 N, -149.113 to -149.056 W); verified via NOAA ID 8431/8406 metadata bounding box (60.700-61.640 N, -150.286 to -148.800 W) and the 2015 Anchorage lidar report noting Girdwood/Alyeska acquisition.",
+  "free": true,
+  "better_than": "3DEP 10 m (and 5 m Alaska IFSAR)",
+  "confidence": "high",
+  "notes": "USGS QL2 lidar (~2-4 pts/m2, ~5.5+ pts/m2 reported on OpenTopography; 3-ft / ~0.91 m bare-earth DEM in Alaska State Plane Zone 4, NAVD88 meters). Late-spring 2015 flight report notes snow patches at higher elevations like Alyeska; verify upper-mountain bare-earth tiles.",
+  "alternatives": [
+   {
+    "source": "2015 Lidar Point Cloud: Municipality of Anchorage, AK (NOAA DAV ID 8406)",
+    "agency": "NOAA Office for Coastal Management / USGS 3DEP",
+    "kind": "point cloud (LAZ)",
+    "resolution_m": "2-5.5 pts/m2 (QL2)",
     "year": "2015",
-    "license": "Public domain (U.S. Government / NOAA Digital Coast open data, https://coast.noaa.gov/dataviewer/#/lidar/search/where:ID=8431)",
-    "download": "https://noaa-nos-coastal-lidar-pds.s3.us-east-1.amazonaws.com/dem/AK_Anchorage_DEM_2015_8431/index.html",
-    "coverage": "Covers Girdwood and Alyeska Resort bbox (60.949-60.975 N, -149.113 to -149.056 W); verified via NOAA ID 8431/8406 metadata bounding box (60.700-61.640 N, -150.286 to -148.800 W) and the 2015 Anchorage lidar report noting Girdwood/Alyeska acquisition.",
+    "license": "Public domain (https://coast.noaa.gov/dataviewer/#/lidar/search/where:ID=8406)",
+    "download": "https://noaa-nos-coastal-lidar-pds.s3.amazonaws.com/laz/geoid12b/8406/index.html",
+    "coverage": "Same 2015 Municipality of Anchorage footprint including Girdwood/Alyeska.",
     "free": true,
-    "better_than": "3DEP 10 m (and 5 m Alaska IFSAR)",
-    "confidence": "high",
-    "notes": "USGS QL2 lidar (~2-4 pts/m2, ~5.5+ pts/m2 reported on OpenTopography; 3-ft / ~0.91 m bare-earth DEM in Alaska State Plane Zone 4, NAVD88 meters). Late-spring 2015 flight report notes snow patches at higher elevations like Alyeska; verify upper-mountain bare-earth tiles.",
-    "alternatives": [
-      {
-        "source": "2015 Lidar Point Cloud: Municipality of Anchorage, AK (NOAA DAV ID 8406)",
-        "agency": "NOAA Office for Coastal Management / USGS 3DEP",
-        "kind": "point cloud (LAZ)",
-        "resolution_m": "2-5.5 pts/m2 (QL2)",
-        "year": "2015",
-        "license": "Public domain (https://coast.noaa.gov/dataviewer/#/lidar/search/where:ID=8406)",
-        "download": "https://noaa-nos-coastal-lidar-pds.s3.amazonaws.com/laz/geoid12b/8406/index.html",
-        "coverage": "Same 2015 Municipality of Anchorage footprint including Girdwood/Alyeska.",
-        "free": true,
-        "notes": "Raw classified LAZ point clouds on AWS S3; acquisition report at https://noaa-nos-coastal-lidar-pds.s3.amazonaws.com/laz/geoid12b/8406/supplemental/ak2015_anchorage_m8406_lidar_report.pdf"
-      },
-      {
-        "source": "Alaska DGGS Elevation Portal (Anchorage 2015 & Girdwood/Twentymile/Portage corridor surveys)",
-        "agency": "Alaska Division of Geological & Geophysical Surveys (DGGS)",
-        "kind": "both",
-        "resolution_m": 1,
-        "year": "2015-2023",
-        "license": "Public domain / DGGS open end-user license (https://elevation.alaska.gov/)",
-        "download": "https://elevation.alaska.gov/",
-        "coverage": "Mirrors Anchorage 2015 1 m DTM/DSM and localized 2020-2023 DGGS Southcentral hazard flights; check portal footprint over Mt. Alyeska.",
-        "free": true,
-        "notes": "Statewide portal also hosts USGS 3DEP 5 m Alaska IFSAR DEM as guaranteed fallback."
-      }
-    ],
-    "link_check": {
-      "date": "2026-12-03",
-      "all_links_200": true,
-      "issues": []
-    },
-    "verified": false
-  },
-  {
-    "area": "ak-arctic-valley-ski-area",
-    "name": "Arctic Valley Ski Area",
-    "source": "2015 Lidar: Municipality of Anchorage, AK (NOAA DAV ID 8431 DEM / ID 8406 LPC; USGS AK_Anchorage_2015)",
-    "agency": "Municipality of Anchorage / USGS 3DEP / NOAA Office for Coastal Management",
-    "kind": "both",
-    "resolution_m": 0.91,
-    "year": "2015",
-    "license": "Public domain (U.S. Government / NOAA Digital Coast open data, https://coast.noaa.gov/dataviewer/#/lidar/search/where:ID=8431)",
-    "download": "https://noaa-nos-coastal-lidar-pds.s3.us-east-1.amazonaws.com/dem/AK_Anchorage_DEM_2015_8431/index.html",
-    "coverage": "Arctic Valley bbox (61.242-61.250 N, -149.539 to -149.502 W) falls inside the 2015 Municipality of Anchorage lidar bounding box (60.700-61.640 N, -150.286 to -148.800 W) and DGGS Anchorage 2015 extent; verify upper bowl tile boundary on NOAA DAV or DGGS portal.",
-    "free": true,
-    "better_than": "3DEP 10 m (and 5 m Alaska IFSAR)",
-    "confidence": "medium",
-    "notes": "USGS QL2 lidar (3-ft / ~0.91 m DEM; ~2-5.5 pts/m2). Set confidence to medium until exact polygon intersection with upper Arctic Valley ski runs is verified against the NOAA ID 8431 tile index.",
-    "alternatives": [
-      {
-        "source": "2015 Lidar Point Cloud: Municipality of Anchorage, AK (NOAA DAV ID 8406)",
-        "agency": "NOAA Office for Coastal Management / USGS 3DEP",
-        "kind": "point cloud (LAZ)",
-        "resolution_m": "2-5.5 pts/m2 (QL2)",
-        "year": "2015",
-        "license": "Public domain (https://coast.noaa.gov/dataviewer/#/lidar/search/where:ID=8406)",
-        "download": "https://noaa-nos-coastal-lidar-pds.s3.amazonaws.com/laz/geoid12b/8406/index.html",
-        "coverage": "Same 2015 Municipality of Anchorage extent.",
-        "free": true,
-        "notes": "Classified LAZ tiles on AWS S3."
-      },
-      {
-        "source": "USGS 3DEP / Alaska DGGS 5 Meter Alaska IFSAR DEM",
-        "agency": "USGS / Alaska DGGS",
-        "kind": "DEM",
-        "resolution_m": 5,
-        "year": "2010-2020",
-        "license": "Public domain (U.S. Government / State of Alaska, https://elevation.alaska.gov/)",
-        "download": "https://apps.nationalmap.gov/",
-        "coverage": "Statewide Alaska coverage; guaranteed to cover entire Arctic Valley bbox.",
-        "free": true,
-        "notes": "Fallback if any upper alpine corner of Arctic Valley lies outside the 2015 MOA lidar polygon."
-      }
-    ],
-    "link_check": {
-      "date": "2026-12-03",
-      "all_links_200": false,
-      "issues": [
-        "https://apps.nationalmap.gov/ -> 302 redirect (ok)"
-      ]
-    },
-    "verified": false
-  },
-  {
-    "area": "ak-birch-hill-ski-and-snowboard-area",
-    "name": "Birch Hill Ski and Snowboard Area",
-    "source": "2017 USGS 3DEP Lidar: Fairbanks, AK (QL1 & QL2; NOAA DAV ID 8663 / USGS_LPC_AK_FairbanksNSB_QL2_2017)",
-    "agency": "USGS 3DEP / Fairbanks North Star Borough / NOAA Office for Coastal Management",
-    "kind": "both",
-    "resolution_m": 1,
-    "year": "2017",
-    "license": "Public domain (U.S. Government / 3DEP open data, https://coast.noaa.gov/dataviewer/)",
-    "download": "https://coast.noaa.gov/dataviewer/",
-    "coverage": "Covers Fairbanks North Star Borough (~5,356 km2 / ~1.8M acres), including urban Fairbanks, Fort Wainwright, and Birch Hill (64.857-64.865 N, -147.636 to -147.616 W); verified via NOAA DAV ID 8663 and OpenTopography FairbanksNSB 2017 metadata.",
-    "free": true,
-    "better_than": "3DEP 10 m (and 5 m Alaska IFSAR)",
-    "confidence": "high",
-    "notes": "Collected May-Sept 2017 (QL1 & QL2, avg ~7.31 pts/m2; 1 m and 2-ft hydro-flattened DEMs, LAS 1.4). Search NOAA DAV for ID 8663 (AWS bucket prefix s3://noaa-nos-coastal-lidar-pds/laz/geoid12b/8663/). Also available on Alaska DGGS Elevation Portal and OpenTopography.",
-    "alternatives": [
-      {
-        "source": "Alaska DGGS Elevation Portal (Fairbanks North Star Borough 2017 lidar)",
-        "agency": "Alaska Division of Geological & Geophysical Surveys (DGGS)",
-        "kind": "both",
-        "resolution_m": 1,
-        "year": "2017",
-        "license": "Public domain / DGGS open end-user license (https://elevation.alaska.gov/)",
-        "download": "https://elevation.alaska.gov/",
-        "coverage": "Mirrors FNSB 2017 lidar DTM/DSM and point clouds over Birch Hill.",
-        "free": true,
-        "notes": "Interactive AOI download for DTM/DSM GeoTIFFs and LAZ."
-      },
-      {
-        "source": "USGS 3DEP LPC Staged Products (FairbanksNSB 2017)",
-        "agency": "USGS",
-        "kind": "point cloud (LAZ)",
-        "resolution_m": "7.31 pts/m2",
-        "year": "2017",
-        "license": "Public domain (U.S. Government, https://apps.nationalmap.gov/)",
-        "download": "https://prd-tnm.s3.amazonaws.com/index.html?prefix=StagedProducts/Elevation/LPC/Projects/",
-        "coverage": "Covers Fairbanks North Star Borough including Birch Hill.",
-        "free": true,
-        "notes": "Also mirrored on OpenTopography (https://opentopography.org/) as USGS LPC AK FairbanksNSB QL2 2017 LAS 2018."
-      }
-    ],
-    "link_check": {
-      "date": "2026-12-03",
-      "all_links_200": false,
-      "issues": [
-        "https://apps.nationalmap.gov/ -> 302 redirect (ok)"
-      ]
-    },
-    "verified": false
-  },
-  {
-    "area": "ak-dyea-recreation-area",
-    "name": "Dyea Recreation Area",
-    "source": "2015 Lidar: Municipality of Anchorage, AK (NOAA DAV ID 8431 DEM / ID 8406 LPC; USGS AK_Anchorage_2015)",
-    "agency": "Municipality of Anchorage / USGS 3DEP / NOAA Office for Coastal Management",
-    "kind": "both",
-    "resolution_m": 0.91,
-    "year": "2015",
-    "license": "Public domain (U.S. Government / NOAA Digital Coast open data, https://coast.noaa.gov/dataviewer/#/lidar/search/where:ID=8431)",
-    "download": "https://noaa-nos-coastal-lidar-pds.s3.us-east-1.amazonaws.com/dem/AK_Anchorage_DEM_2015_8431/index.html",
-    "coverage": "Checklist bbox point (61.2535 N, -149.6724 W, on JBER / Fort Richardson in Anchorage) falls squarely inside the 2015 Anchorage lidar bounding box (60.700-61.640 N, -150.286 to -148.800 W); verify JBER tile completeness for any military area exclusions.",
-    "free": true,
-    "better_than": "3DEP 10 m (and 5 m Alaska IFSAR)",
-    "confidence": "medium",
-    "notes": "USGS QL2 lidar (3-ft / ~0.91 m DEM; ~2-5.5 pts/m2). Note on location: checklist.json places Dyea Recreation Area at 61.2535 N, -149.6724 W (JBER / Fort Richardson, Anchorage, near Dyea Ave), not historic Dyea near Skagway (~59.5 N, -135.35 W). Used checklist bbox per instructions; verify whether JBER tiles in NOAA ID 8431/8406 have any military redactions.",
-    "alternatives": [
-      {
-        "source": "2015 Lidar Point Cloud: Municipality of Anchorage, AK (NOAA DAV ID 8406)",
-        "agency": "NOAA Office for Coastal Management / USGS 3DEP",
-        "kind": "point cloud (LAZ)",
-        "resolution_m": "2-5.5 pts/m2 (QL2)",
-        "year": "2015",
-        "license": "Public domain (https://coast.noaa.gov/dataviewer/#/lidar/search/where:ID=8406)",
-        "download": "https://noaa-nos-coastal-lidar-pds.s3.amazonaws.com/laz/geoid12b/8406/index.html",
-        "coverage": "Covers Municipality of Anchorage / JBER area.",
-        "free": true,
-        "notes": "Raw LAZ point cloud tiles."
-      },
-      {
-        "source": "USGS 3DEP / Alaska DGGS 5 Meter Alaska IFSAR DEM",
-        "agency": "USGS / Alaska DGGS",
-        "kind": "DEM",
-        "resolution_m": 5,
-        "year": "2010-2020",
-        "license": "Public domain (U.S. Government / State of Alaska, https://elevation.alaska.gov/)",
-        "download": "https://apps.nationalmap.gov/",
-        "coverage": "Statewide Alaska coverage.",
-        "free": true,
-        "notes": "Guaranteed fallback if JBER tiles are excluded from 2015 MOA lidar."
-      }
-    ],
-    "link_check": {
-      "date": "2026-12-03",
-      "all_links_200": false,
-      "issues": [
-        "https://apps.nationalmap.gov/ -> 302 redirect (ok)"
-      ]
-    },
-    "verified": false
-  },
-  {
-    "area": "ak-eaglecrest-ski-area",
-    "name": "Eaglecrest Ski Area",
-    "source": "DGGS RDF 2021-10: Lidar-derived elevation data for Eaglecrest ski area, Southeast Alaska, collected September 6, 2019",
+    "notes": "Raw classified LAZ point clouds on AWS S3; acquisition report at https://noaa-nos-coastal-lidar-pds.s3.amazonaws.com/laz/geoid12b/8406/supplemental/ak2015_anchorage_m8406_lidar_report.pdf"
+   },
+   {
+    "source": "Alaska DGGS Elevation Portal (Anchorage 2015 & Girdwood/Twentymile/Portage corridor surveys)",
     "agency": "Alaska Division of Geological & Geophysical Surveys (DGGS)",
     "kind": "both",
-    "resolution_m": 0.5,
-    "year": "2019",
-    "license": "Public domain / DGGS open end-user license (https://doi.org/10.14509/30729)",
-    "download": "https://doi.org/10.14509/30729",
-    "coverage": "Dedicated survey specifically targeting Eaglecrest Ski Area on Douglas Island (58.258-58.278 N, -134.522 to -134.501 W); verified via DGGS publication RDF 2021-10 title and metadata.",
-    "free": true,
-    "better_than": "3DEP 10 m (and 5 m Alaska IFSAR)",
-    "confidence": "high",
-    "notes": "Collected September 6, 2019 (Wikstrom Jones & Wolken, 2021). Delivers 50-cm (0.5 m) 32-bit float GeoTIFF DTM and DSM, intensity images, and classified LAZ/LAS point clouds. Also downloadable via the interactive DGGS Elevation Portal.",
-    "alternatives": [
-      {
-        "source": "Alaska DGGS Elevation Portal (Eaglecrest / Douglas Island / Juneau holdings)",
-        "agency": "Alaska Division of Geological & Geophysical Surveys (DGGS)",
-        "kind": "both",
-        "resolution_m": 0.5,
-        "year": "2019",
-        "license": "Public domain / DGGS open end-user license (https://elevation.alaska.gov/)",
-        "download": "https://elevation.alaska.gov/",
-        "coverage": "Interactive map access to RDF 2021-10 and surrounding Juneau/Douglas Island datasets plus 5 m IFSAR.",
-        "free": true,
-        "notes": "Direct AOI download interface for DGGS lidar datasets."
-      }
-    ],
-    "link_check": {
-      "date": "2026-12-03",
-      "all_links_200": true,
-      "issues": []
-    },
-    "verified": false
-  },
-  {
-    "area": "ak-hillberg-ski-area",
-    "name": "Hillberg Ski Area",
-    "source": "2015 Lidar: Municipality of Anchorage, AK (NOAA DAV ID 8431 DEM / ID 8406 LPC; USGS AK_Anchorage_2015)",
-    "agency": "Municipality of Anchorage / USGS 3DEP / NOAA Office for Coastal Management",
-    "kind": "both",
-    "resolution_m": 0.91,
-    "year": "2015",
-    "license": "Public domain (U.S. Government / NOAA Digital Coast open data, https://coast.noaa.gov/dataviewer/#/lidar/search/where:ID=8431)",
-    "download": "https://noaa-nos-coastal-lidar-pds.s3.us-east-1.amazonaws.com/dem/AK_Anchorage_DEM_2015_8431/index.html",
-    "coverage": "Hillberg Ski Area bbox on JBER (61.272-61.277 N, -149.821 to -149.813 W) falls inside the 2015 Municipality of Anchorage lidar bounding box (60.700-61.640 N, -150.286 to -148.800 W) and DGGS Anchorage 2015 coverage; verify JBER military installation tiles for completeness.",
-    "free": true,
-    "better_than": "3DEP 10 m (and 5 m Alaska IFSAR)",
-    "confidence": "medium",
-    "notes": "USGS QL2 lidar (3-ft / ~0.91 m DEM; ~2-5.5 pts/m2). Set confidence to medium because Hillberg is on Joint Base Elmendorf-Richardson (JBER), where some military sub-areas can occasionally have localized exclusions in public lidar releases; check NOAA ID 8431 tile footprint.",
-    "alternatives": [
-      {
-        "source": "2015 Lidar Point Cloud: Municipality of Anchorage, AK (NOAA DAV ID 8406)",
-        "agency": "NOAA Office for Coastal Management / USGS 3DEP",
-        "kind": "point cloud (LAZ)",
-        "resolution_m": "2-5.5 pts/m2 (QL2)",
-        "year": "2015",
-        "license": "Public domain (https://coast.noaa.gov/dataviewer/#/lidar/search/where:ID=8406)",
-        "download": "https://noaa-nos-coastal-lidar-pds.s3.amazonaws.com/laz/geoid12b/8406/index.html",
-        "coverage": "Same 2015 Municipality of Anchorage extent.",
-        "free": true,
-        "notes": "Raw LAZ point clouds."
-      },
-      {
-        "source": "USGS 3DEP / Alaska DGGS 5 Meter Alaska IFSAR DEM",
-        "agency": "USGS / Alaska DGGS",
-        "kind": "DEM",
-        "resolution_m": 5,
-        "year": "2010-2020",
-        "license": "Public domain (U.S. Government / State of Alaska, https://elevation.alaska.gov/)",
-        "download": "https://apps.nationalmap.gov/",
-        "coverage": "Statewide Alaska coverage.",
-        "free": true,
-        "notes": "Guaranteed fallback if JBER tiles are redacted."
-      }
-    ],
-    "link_check": {
-      "date": "2026-12-03",
-      "all_links_200": false,
-      "issues": [
-        "https://apps.nationalmap.gov/ -> 302 redirect (ok)"
-      ]
-    },
-    "verified": false
-  },
-  {
-    "area": "ak-hilltop-ski-area",
-    "name": "Hilltop Ski Area",
-    "source": "2015 Lidar: Municipality of Anchorage, AK (NOAA DAV ID 8431 DEM / ID 8406 LPC; USGS AK_Anchorage_2015)",
-    "agency": "Municipality of Anchorage / USGS 3DEP / NOAA Office for Coastal Management",
-    "kind": "both",
-    "resolution_m": 0.91,
-    "year": "2015",
-    "license": "Public domain (U.S. Government / NOAA Digital Coast open data, https://coast.noaa.gov/dataviewer/#/lidar/search/where:ID=8431)",
-    "download": "https://noaa-nos-coastal-lidar-pds.s3.us-east-1.amazonaws.com/dem/AK_Anchorage_DEM_2015_8431/index.html",
-    "coverage": "Hilltop Ski Area bbox (61.139-61.143 N, -149.746 to -149.732 W) is inside the Anchorage Hillside core of the 2015 Municipality of Anchorage lidar extent (60.700-61.640 N, -150.286 to -148.800 W); verified via NOAA ID 8431/8406 and DGGS Anchorage 2015 holdings.",
-    "free": true,
-    "better_than": "3DEP 10 m (and 5 m Alaska IFSAR)",
-    "confidence": "high",
-    "notes": "USGS QL2 lidar (3-ft / ~0.91 m bare-earth DEM; ~2-5.5 pts/m2). Also mirrored on Alaska DGGS Elevation Portal (1 m DTM/DSM) and Municipality of Anchorage GIS portal (https://www.muni.org).",
-    "alternatives": [
-      {
-        "source": "2015 Lidar Point Cloud: Municipality of Anchorage, AK (NOAA DAV ID 8406)",
-        "agency": "NOAA Office for Coastal Management / USGS 3DEP",
-        "kind": "point cloud (LAZ)",
-        "resolution_m": "2-5.5 pts/m2 (QL2)",
-        "year": "2015",
-        "license": "Public domain (https://coast.noaa.gov/dataviewer/#/lidar/search/where:ID=8406)",
-        "download": "https://noaa-nos-coastal-lidar-pds.s3.amazonaws.com/laz/geoid12b/8406/index.html",
-        "coverage": "Covers Hilltop Ski Area in Anchorage.",
-        "free": true,
-        "notes": "Raw LAZ point clouds on AWS S3."
-      },
-      {
-        "source": "Alaska DGGS Elevation Portal (Anchorage 2015 & nearby 2024 Glen Alps RDF 2025-19)",
-        "agency": "Alaska Division of Geological & Geophysical Surveys (DGGS)",
-        "kind": "both",
-        "resolution_m": 1,
-        "year": "2015-2024",
-        "license": "Public domain / DGGS open end-user license (https://elevation.alaska.gov/)",
-        "download": "https://elevation.alaska.gov/",
-        "coverage": "Anchorage 2015 covers Hilltop; 2024 Glen Alps lidar (RDF 2025-19, DOI 10.14509/31704) is immediately adjacent SE—check if boundary overlaps.",
-        "free": true,
-        "notes": "Check portal for any overlap with the newer August 2024 Glen Alps survey."
-      }
-    ],
-    "link_check": {
-      "date": "2026-12-03",
-      "all_links_200": true,
-      "issues": []
-    },
-    "verified": false
-  },
-  {
-    "area": "ak-homer",
-    "name": "Homer",
-    "source": "DGGS RDF 2021-2: Lidar-derived elevation models for Homer, Alaska",
-    "agency": "Alaska Division of Geological & Geophysical Surveys (DGGS) / FEMA",
-    "kind": "both",
-    "resolution_m": 0.5,
-    "year": "2019",
-    "license": "Public domain / DGGS open end-user license (https://doi.org/10.14509/30591)",
-    "download": "https://doi.org/10.14509/30591",
-    "coverage": "Covers City of Homer and surrounding Kenai Peninsula highlands (~59.7 N); checklist point is Homer Rope Tow on Ohlson Mountain (59.7085 N, -151.4912 W). Verify exact northern polygon edge of RDF 2021-2 on elevation.alaska.gov against Ohlson Mountain.",
-    "free": true,
-    "better_than": "3DEP 10 m (and 5 m Alaska IFSAR)",
-    "confidence": "medium",
-    "notes": "Published Feb 2021 (Salisbury, Daanen & Herbst; collected 2019) at 0.5 m (1.6 ft) DTM/DSM plus point clouds. Set confidence to medium because Ohlson Mountain sits ~6 miles north of downtown Homer and exact point-in-polygon verification against the RDF 2021-2 boundary is needed.",
-    "alternatives": [
-      {
-        "source": "2008 NOAA / Kenai Watershed Forum Lidar (Kenai Lowlands)",
-        "agency": "Kenai Watershed Forum / NOAA / OpenTopography",
-        "kind": "both",
-        "resolution_m": 1,
-        "year": "2008",
-        "license": "Public domain / open access (https://opentopography.org/)",
-        "download": "https://opentopography.org/",
-        "coverage": "Broad Kenai Peninsula Lowlands lidar coverage; verify Ohlson Mountain tile on OpenTopography or elevation.alaska.gov.",
-        "free": true,
-        "notes": "Earlier baseline lidar for Kenai Peninsula if Ohlson Mountain falls north of RDF 2021-2."
-      },
-      {
-        "source": "USGS 3DEP / Alaska DGGS 5 Meter Alaska IFSAR DEM",
-        "agency": "USGS / Alaska DGGS",
-        "kind": "DEM",
-        "resolution_m": 5,
-        "year": "2010-2020",
-        "license": "Public domain (U.S. Government / State of Alaska, https://elevation.alaska.gov/)",
-        "download": "https://elevation.alaska.gov/",
-        "coverage": "Statewide Alaska coverage; guaranteed to cover Ohlson Mountain / Homer Rope Tow.",
-        "free": true,
-        "notes": "Guaranteed 5 m fallback if Ohlson Mountain is outside both 2019 and 2008 lidar polygons."
-      }
-    ],
-    "link_check": {
-      "date": "2026-12-03",
-      "all_links_200": true,
-      "issues": []
-    },
-    "verified": false
-  },
-  {
-    "area": "ak-moose-mountain-ski-resort",
-    "name": "Moose Mountain Ski Resort",
-    "source": "2017 USGS 3DEP Lidar: Fairbanks, AK (QL1 & QL2; NOAA DAV ID 8663 / USGS_LPC_AK_FairbanksNSB_QL2_2017)",
-    "agency": "USGS 3DEP / Fairbanks North Star Borough / NOAA Office for Coastal Management",
-    "kind": "both",
     "resolution_m": 1,
-    "year": "2017",
-    "license": "Public domain (U.S. Government / 3DEP open data, https://coast.noaa.gov/dataviewer/)",
-    "download": "https://coast.noaa.gov/dataviewer/",
-    "coverage": "Covers Fairbanks North Star Borough (~5,356 km2 / ~1.8M acres), including Moose Mountain (64.937-64.952 N, -147.993 to -147.958 W); verified via NOAA DAV ID 8663 and OpenTopography FairbanksNSB 2017 project summary.",
+    "year": "2015-2023",
+    "license": "Public domain / DGGS open end-user license (https://elevation.alaska.gov/)",
+    "download": "https://elevation.alaska.gov/",
+    "coverage": "Mirrors Anchorage 2015 1 m DTM/DSM and localized 2020-2023 DGGS Southcentral hazard flights; check portal footprint over Mt. Alyeska.",
     "free": true,
-    "better_than": "3DEP 10 m (and 5 m Alaska IFSAR)",
-    "confidence": "high",
-    "notes": "Collected May-Sept 2017 (QL1 & QL2, avg ~7.31 pts/m2; 1 m and 2-ft hydro-flattened DEMs, LAS 1.4). Search NOAA DAV for ID 8663 (AWS S3 prefix s3://noaa-nos-coastal-lidar-pds/laz/geoid12b/8663/). Also available via Alaska DGGS Elevation Portal.",
-    "alternatives": [
-      {
-        "source": "Alaska DGGS Elevation Portal (Fairbanks North Star Borough 2017 lidar)",
-        "agency": "Alaska Division of Geological & Geophysical Surveys (DGGS)",
-        "kind": "both",
-        "resolution_m": 1,
-        "year": "2017",
-        "license": "Public domain / DGGS open end-user license (https://elevation.alaska.gov/)",
-        "download": "https://elevation.alaska.gov/",
-        "coverage": "Mirrors FNSB 2017 lidar over Moose Mountain.",
-        "free": true,
-        "notes": "Interactive AOI download for DTM/DSM GeoTIFFs and LAZ."
-      },
-      {
-        "source": "USGS 3DEP LPC Staged Products (FairbanksNSB 2017)",
-        "agency": "USGS",
-        "kind": "point cloud (LAZ)",
-        "resolution_m": "7.31 pts/m2",
-        "year": "2017",
-        "license": "Public domain (U.S. Government, https://apps.nationalmap.gov/)",
-        "download": "https://prd-tnm.s3.amazonaws.com/index.html?prefix=StagedProducts/Elevation/LPC/Projects/",
-        "coverage": "Covers Fairbanks North Star Borough including Moose Mountain.",
-        "free": true,
-        "notes": "Also hosted on OpenTopography (https://opentopography.org/)."
-      }
-    ],
-    "link_check": {
-      "date": "2026-12-03",
-      "all_links_200": false,
-      "issues": [
-        "https://apps.nationalmap.gov/ -> 302 redirect (ok)"
-      ]
-    },
-    "verified": false
+    "notes": "Statewide portal also hosts USGS 3DEP 5 m Alaska IFSAR DEM as guaranteed fallback."
+   }
+  ],
+  "link_check": {
+   "date": "2026-12-03",
+   "all_links_200": true,
+   "issues": []
   },
-  {
-    "area": "ak-mount-eyak-ski-area",
-    "name": "Mount Eyak Ski Area",
-    "source": "DGGS RDF 2024-6: Lidar-derived elevation data for Cordova, Southcentral Alaska, collected August-September 2023",
-    "agency": "Alaska Division of Geological & Geophysical Surveys (DGGS)",
-    "kind": "both",
-    "resolution_m": 0.5,
-    "year": "2023",
-    "license": "Public domain / DGGS open end-user license (https://doi.org/10.14509/31159)",
-    "download": "https://doi.org/10.14509/31159",
-    "coverage": "Covers Cordova including Mount Eyak (60.549-60.555 N, -145.751 to -145.730 W) and Eccles Creek; explicitly verified via DGGS publication RDF 2024-6 metadata.",
+  "verified": true,
+  "verify": {
+   "status": "PASS",
+   "checked": "2026-12-03",
+   "method": "NOAA bucket tile index vs OpenSkiMap bbox",
+   "license": "US Government public domain (NOAA/USGS)",
+   "best": {
+    "noaa_id": "8431",
+    "kind": "DEM",
+    "prefix": "https://noaa-nos-coastal-lidar-pds.s3.us-east-1.amazonaws.com/dem/AK_Anchorage_DEM_2015_8431/",
+    "tiles": 51,
+    "area_cover_pct": 100.0
+   }
+  }
+ },
+ {
+  "area": "ak-arctic-valley-ski-area",
+  "name": "Arctic Valley Ski Area",
+  "source": "2015 Lidar: Municipality of Anchorage, AK (NOAA DAV ID 8431 DEM / ID 8406 LPC; USGS AK_Anchorage_2015)",
+  "agency": "Municipality of Anchorage / USGS 3DEP / NOAA Office for Coastal Management",
+  "kind": "both",
+  "resolution_m": 0.91,
+  "year": "2015",
+  "license": "Public domain (U.S. Government / NOAA Digital Coast open data, https://coast.noaa.gov/dataviewer/#/lidar/search/where:ID=8431)",
+  "download": "https://noaa-nos-coastal-lidar-pds.s3.us-east-1.amazonaws.com/dem/AK_Anchorage_DEM_2015_8431/index.html",
+  "coverage": "Arctic Valley bbox (61.242-61.250 N, -149.539 to -149.502 W) falls inside the 2015 Municipality of Anchorage lidar bounding box (60.700-61.640 N, -150.286 to -148.800 W) and DGGS Anchorage 2015 extent; verify upper bowl tile boundary on NOAA DAV or DGGS portal.",
+  "free": true,
+  "better_than": "3DEP 10 m (and 5 m Alaska IFSAR)",
+  "confidence": "medium",
+  "notes": "USGS QL2 lidar (3-ft / ~0.91 m DEM; ~2-5.5 pts/m2). Set confidence to medium until exact polygon intersection with upper Arctic Valley ski runs is verified against the NOAA ID 8431 tile index.",
+  "alternatives": [
+   {
+    "source": "2015 Lidar Point Cloud: Municipality of Anchorage, AK (NOAA DAV ID 8406)",
+    "agency": "NOAA Office for Coastal Management / USGS 3DEP",
+    "kind": "point cloud (LAZ)",
+    "resolution_m": "2-5.5 pts/m2 (QL2)",
+    "year": "2015",
+    "license": "Public domain (https://coast.noaa.gov/dataviewer/#/lidar/search/where:ID=8406)",
+    "download": "https://noaa-nos-coastal-lidar-pds.s3.amazonaws.com/laz/geoid12b/8406/index.html",
+    "coverage": "Same 2015 Municipality of Anchorage extent.",
     "free": true,
-    "better_than": "3DEP 10 m (and 5 m Alaska IFSAR)",
-    "confidence": "high",
-    "notes": "Collected August 18-19 and September 19 & 22, 2023 (Zechmann, Wikstrom Jones & Wolken, 2024). Provides 50-cm (0.5 m) hydro-flattened DTM and DSM GeoTIFFs, intensity images, and classified point clouds (ground density ~2.84 pts/m2, avg spacing ~59.3 cm).",
-    "alternatives": [
-      {
-        "source": "Alaska DGGS Elevation Portal (Cordova 2023 lidar)",
-        "agency": "Alaska Division of Geological & Geophysical Surveys (DGGS)",
-        "kind": "both",
-        "resolution_m": 0.5,
-        "year": "2023",
-        "license": "Public domain / DGGS open end-user license (https://elevation.alaska.gov/)",
-        "download": "https://elevation.alaska.gov/",
-        "coverage": "Interactive download for RDF 2024-6 over Mount Eyak / Cordova plus statewide 5 m IFSAR.",
-        "free": true,
-        "notes": "Portal AOI subsetting for GeoTIFFs and LAZ."
-      }
-    ],
-    "link_check": {
-      "date": "2026-12-03",
-      "all_links_200": true,
-      "issues": []
-    },
-    "verified": false
-  },
-  {
-    "area": "ak-northern-warfare-training-center",
-    "name": "Northern Warfare Training Center",
+    "notes": "Classified LAZ tiles on AWS S3."
+   },
+   {
     "source": "USGS 3DEP / Alaska DGGS 5 Meter Alaska IFSAR DEM",
-    "agency": "USGS / Alaska Division of Geological & Geophysical Surveys (DGGS)",
+    "agency": "USGS / Alaska DGGS",
     "kind": "DEM",
     "resolution_m": 5,
     "year": "2010-2020",
-    "license": "Public domain (U.S. Government / State of Alaska, https://apps.nationalmap.gov/)",
+    "license": "Public domain (U.S. Government / State of Alaska, https://elevation.alaska.gov/)",
     "download": "https://apps.nationalmap.gov/",
-    "coverage": "Statewide Alaska 5 m IFSAR coverage; guaranteed to cover the Black Rapids Training Site / NWTC bbox (63.5150 N, -145.8497 W). Checked DGGS Elevation Portal, USGS 3DEP LPC, OpenTopography, and NOAA Digital Coast for 1 m lidar.",
+    "coverage": "Statewide Alaska coverage; guaranteed to cover entire Arctic Valley bbox.",
     "free": true,
-    "better_than": "3DEP 10 m",
-    "confidence": "high",
-    "notes": "No broad-area 3DEP 1 m lidar confirmed over Black Rapids Training Site. However, the site sits directly on the Richardson Highway / Trans-Alaska Pipeline corridor in the Mount Hayes Quadrangle, so check DGGS RDF 2011-3A (alternative below) to see whether its ~448 m corridor swath intersects the ski slope itself.",
-    "checked": [
-      "Alaska DGGS Elevation Portal (elevation.alaska.gov)",
-      "DGGS RDF 2011-3A (Mount Hayes Quadrangle infrastructure corridor lidar)",
-      "USGS 3DEP LPC / The National Map (prd-tnm S3)",
-      "OpenTopography (EarthScope Alaska Denali-Totschunda Lidar & 3DEP)",
-      "NOAA Digital Coast Data Access Viewer"
-    ],
-    "alternatives": [
-      {
-        "source": "DGGS RDF 2011-3A: High-resolution lidar data for infrastructure corridors, Mount Hayes Quadrangle, Alaska",
-        "agency": "Alaska Division of Geological & Geophysical Surveys (DGGS)",
-        "kind": "both",
-        "resolution_m": "8+ pts/m2",
-        "year": "2011",
-        "license": "Public domain / DGGS open end-user license (https://doi.org/10.14509/22723)",
-        "download": "https://doi.org/10.14509/22723",
-        "coverage": "Narrow (~448 m swath) infrastructure/pipeline corridor along Richardson Highway in Mount Hayes Quad; point-in-polygon overlap with NWTC ski terrain at 63.5150 N, -145.8497 W is UNVERIFIED (low confidence for full ski slope).",
-        "free": true,
-        "notes": "Native pulse density >=8 pts/m2; if the corridor swath hits Black Rapids Training Site, this would beat 5 m IFSAR dramatically. Check footprint on https://elevation.alaska.gov/."
-      },
-      {
-        "source": "Alaska DGGS Elevation Portal (5 m IFSAR & corridor lidar index)",
-        "agency": "Alaska Division of Geological & Geophysical Surveys (DGGS)",
-        "kind": "DEM",
-        "resolution_m": 5,
-        "year": "2010-2020",
-        "license": "Public domain / DGGS open end-user license (https://elevation.alaska.gov/)",
-        "download": "https://elevation.alaska.gov/",
-        "coverage": "Statewide 5 m IFSAR DEM plus interactive index for RDF 2011-3A and any EarthScope/Denali Fault swaths.",
-        "free": true,
-        "notes": "Also check OpenTopography (https://opentopography.org/) for EarthScope Denali Fault lidar swaths near Black Rapids Glacier."
-      }
-    ],
-    "link_check": {
-      "date": "2026-12-03",
-      "all_links_200": false,
-      "issues": [
-        "https://apps.nationalmap.gov/ -> 302 redirect (ok)"
-      ]
-    },
-    "verified": false
+    "notes": "Fallback if any upper alpine corner of Arctic Valley lies outside the 2015 MOA lidar polygon."
+   }
+  ],
+  "link_check": {
+   "date": "2026-12-03",
+   "all_links_200": false,
+   "issues": [
+    "https://apps.nationalmap.gov/ -> 302 redirect (ok)"
+   ]
   },
-  {
-    "area": "ak-salmonberry-hill",
-    "name": "Salmonberry Hill",
-    "source": "2012 FEMA Lidar: Valdez, Alaska (NOAA DAV ID 8539 / InPort 52860)",
-    "agency": "FEMA / NOAA Office for Coastal Management / OpenTopography",
+  "verified": true,
+  "verify": {
+   "status": "PASS",
+   "checked": "2026-12-03",
+   "method": "NOAA bucket tile index vs OpenSkiMap bbox",
+   "license": "US Government public domain (NOAA/USGS)",
+   "best": {
+    "noaa_id": "8431",
+    "kind": "DEM",
+    "prefix": "https://noaa-nos-coastal-lidar-pds.s3.us-east-1.amazonaws.com/dem/AK_Anchorage_DEM_2015_8431/",
+    "tiles": 51,
+    "area_cover_pct": 100.0
+   }
+  }
+ },
+ {
+  "area": "ak-birch-hill-ski-and-snowboard-area",
+  "name": "Birch Hill Ski and Snowboard Area",
+  "source": "2017 USGS 3DEP Lidar: Fairbanks, AK (QL1 & QL2; NOAA DAV ID 8663 / USGS_LPC_AK_FairbanksNSB_QL2_2017)",
+  "agency": "USGS 3DEP / Fairbanks North Star Borough / NOAA Office for Coastal Management",
+  "kind": "both",
+  "resolution_m": 1,
+  "year": "2017",
+  "license": "Public domain (U.S. Government / 3DEP open data, https://coast.noaa.gov/dataviewer/)",
+  "download": "https://coast.noaa.gov/dataviewer/",
+  "coverage": "Covers Fairbanks North Star Borough (~5,356 km2 / ~1.8M acres), including urban Fairbanks, Fort Wainwright, and Birch Hill (64.857-64.865 N, -147.636 to -147.616 W); verified via NOAA DAV ID 8663 and OpenTopography FairbanksNSB 2017 metadata.",
+  "free": true,
+  "better_than": "3DEP 10 m (and 5 m Alaska IFSAR)",
+  "confidence": "high",
+  "notes": "Collected May-Sept 2017 (QL1 & QL2, avg ~7.31 pts/m2; 1 m and 2-ft hydro-flattened DEMs, LAS 1.4). Search NOAA DAV for ID 8663 (AWS bucket prefix s3://noaa-nos-coastal-lidar-pds/laz/geoid12b/8663/). Also available on Alaska DGGS Elevation Portal and OpenTopography.",
+  "alternatives": [
+   {
+    "source": "Alaska DGGS Elevation Portal (Fairbanks North Star Borough 2017 lidar)",
+    "agency": "Alaska Division of Geological & Geophysical Surveys (DGGS)",
+    "kind": "both",
+    "resolution_m": 1,
+    "year": "2017",
+    "license": "Public domain / DGGS open end-user license (https://elevation.alaska.gov/)",
+    "download": "https://elevation.alaska.gov/",
+    "coverage": "Mirrors FNSB 2017 lidar DTM/DSM and point clouds over Birch Hill.",
+    "free": true,
+    "notes": "Interactive AOI download for DTM/DSM GeoTIFFs and LAZ."
+   },
+   {
+    "source": "USGS 3DEP LPC Staged Products (FairbanksNSB 2017)",
+    "agency": "USGS",
     "kind": "point cloud (LAZ)",
-    "resolution_m": "17.73 pts/m2",
-    "year": "2011-2012",
-    "license": "Public domain (U.S. Government / NOAA Digital Coast open data, https://coast.noaa.gov/dataviewer/)",
-    "download": "https://coast.noaa.gov/dataviewer/",
-    "coverage": "Covers ~80 km2 (~25 sq mi) around Valdez and the Lowe River / Richardson Highway corridor; Salmonberry Hill point is 61.0750 N, -146.1343 W (~8-9 mi E of Valdez near Richardson Hwy). Exact point-in-polygon overlap needs tile verification on NOAA DAV (ID 8539) or DGGS portal.",
+    "resolution_m": "7.31 pts/m2",
+    "year": "2017",
+    "license": "Public domain (U.S. Government, https://apps.nationalmap.gov/)",
+    "download": "https://prd-tnm.s3.amazonaws.com/index.html?prefix=StagedProducts/Elevation/LPC/Projects/",
+    "coverage": "Covers Fairbanks North Star Borough including Birch Hill.",
     "free": true,
-    "better_than": "3DEP 10 m (and 5 m Alaska IFSAR)",
-    "confidence": "medium",
-    "notes": "Collected Sept 2011 - June 2012 (avg ~17.73 pts/m2; NAVD88 GEOID12B / NAD83(2011)). Search NOAA DAV for ID 8539. Because Salmonberry Hill sits east of town along the Richardson Highway corridor, verify whether it falls inside ID 8539, DGGS RDF 2011-3P, or AK ValdezB 2007; 5 m Alaska IFSAR is guaranteed fallback.",
-    "checked": [
-      "NOAA Digital Coast Data Access Viewer (ID 8539)",
-      "Alaska DGGS Elevation Portal (RDF 2011-3P Valdez Quad)",
-      "OpenTopography (2012 FEMA Valdez, AK Valdez 2007, AK ValdezB 2007)",
-      "USGS 3DEP 5 m Alaska IFSAR & LPC"
-    ],
-    "alternatives": [
-      {
-        "source": "DGGS RDF 2011-3P: High-resolution lidar data for infrastructure corridors, Valdez Quadrangle, Alaska",
-        "agency": "Alaska Division of Geological & Geophysical Surveys (DGGS)",
-        "kind": "both",
-        "resolution_m": "8+ pts/m2",
-        "year": "2011-2012",
-        "license": "Public domain / DGGS open end-user license (https://doi.org/10.14509/23703)",
-        "download": "https://doi.org/10.14509/23703",
-        "coverage": "Covers pipeline/Richardson Highway infrastructure corridor in Valdez Quadrangle (including Lowe River / Keystone Canyon area); verify exact footprint on elevation.alaska.gov.",
-        "free": true,
-        "notes": "Classified point clouds and veg_DSM/DTM along Richardson Hwy / TAPS corridor."
-      },
-      {
-        "source": "USGS 3DEP / OpenTopography AK ValdezB 2007 & AK Valdez 2007",
-        "agency": "USGS 3DEP / OpenTopography",
-        "kind": "point cloud (LAZ)",
-        "resolution_m": "6.43-7.57 pts/m2",
-        "year": "2007-2008",
-        "license": "Public domain (U.S. Government, https://opentopography.org/)",
-        "download": "https://opentopography.org/",
-        "coverage": "Covers ~166 km2 (ValdezB) and ~105 km2 (Valdez) around Valdez/Lowe River; check footprint against 61.0750 N, -146.1343 W.",
-        "free": true,
-        "notes": "Larger footprint than 2012 FEMA Valdez; good backup if Salmonberry Hill lies just outside ID 8539."
-      },
-      {
-        "source": "USGS 3DEP / Alaska DGGS 5 Meter Alaska IFSAR DEM",
-        "agency": "USGS / Alaska DGGS",
-        "kind": "DEM",
-        "resolution_m": 5,
-        "year": "2010-2020",
-        "license": "Public domain (U.S. Government / State of Alaska, https://elevation.alaska.gov/)",
-        "download": "https://elevation.alaska.gov/",
-        "coverage": "Statewide Alaska coverage; guaranteed to cover Salmonberry Hill.",
-        "free": true,
-        "notes": "Guaranteed 5 m fallback."
-      }
-    ],
-    "link_check": {
-      "date": "2026-12-03",
-      "all_links_200": true,
-      "issues": []
-    },
-    "verified": false
+    "notes": "Also mirrored on OpenTopography (https://opentopography.org/) as USGS LPC AK FairbanksNSB QL2 2017 LAS 2018."
+   }
+  ],
+  "link_check": {
+   "date": "2026-12-03",
+   "all_links_200": false,
+   "issues": [
+    "https://apps.nationalmap.gov/ -> 302 redirect (ok)"
+   ]
   },
-  {
-    "area": "ak-skeetawk",
-    "name": "Skeetawk",
-    "source": "2019-2020 USGS Lidar: Matanuska-Susitna Borough, AK (NOAA DAV ID 9850 / InPort 70176)",
-    "agency": "USGS 3DEP / Matanuska-Susitna Borough / NOAA Office for Coastal Management",
+  "verified": true,
+  "verify": {
+   "status": "PASS",
+   "checked": "2026-12-03",
+   "method": "NOAA bucket tile index vs OpenSkiMap bbox",
+   "license": "US Government public domain (NOAA/USGS)",
+   "best": {
+    "noaa_id": "8663",
+    "kind": "point cloud",
+    "prefix": "https://noaa-nos-coastal-lidar-pds.s3.us-east-1.amazonaws.com/laz/geoid12b/8663/",
+    "tiles": 7471,
+    "area_cover_pct": 100.0
+   }
+  }
+ },
+ {
+  "area": "ak-dyea-recreation-area",
+  "name": "Dyea Recreation Area",
+  "source": "2015 Lidar: Municipality of Anchorage, AK (NOAA DAV ID 8431 DEM / ID 8406 LPC; USGS AK_Anchorage_2015)",
+  "agency": "Municipality of Anchorage / USGS 3DEP / NOAA Office for Coastal Management",
+  "kind": "both",
+  "resolution_m": 0.91,
+  "year": "2015",
+  "license": "Public domain (U.S. Government / NOAA Digital Coast open data, https://coast.noaa.gov/dataviewer/#/lidar/search/where:ID=8431)",
+  "download": "https://noaa-nos-coastal-lidar-pds.s3.us-east-1.amazonaws.com/dem/AK_Anchorage_DEM_2015_8431/index.html",
+  "coverage": "Checklist bbox point (61.2535 N, -149.6724 W, on JBER / Fort Richardson in Anchorage) falls squarely inside the 2015 Anchorage lidar bounding box (60.700-61.640 N, -150.286 to -148.800 W); verify JBER tile completeness for any military area exclusions.",
+  "free": true,
+  "better_than": "3DEP 10 m (and 5 m Alaska IFSAR)",
+  "confidence": "medium",
+  "notes": "USGS QL2 lidar (3-ft / ~0.91 m DEM; ~2-5.5 pts/m2). Note on location: checklist.json places Dyea Recreation Area at 61.2535 N, -149.6724 W (JBER / Fort Richardson, Anchorage, near Dyea Ave), not historic Dyea near Skagway (~59.5 N, -135.35 W). Used checklist bbox per instructions; verify whether JBER tiles in NOAA ID 8431/8406 have any military redactions.",
+  "alternatives": [
+   {
+    "source": "2015 Lidar Point Cloud: Municipality of Anchorage, AK (NOAA DAV ID 8406)",
+    "agency": "NOAA Office for Coastal Management / USGS 3DEP",
+    "kind": "point cloud (LAZ)",
+    "resolution_m": "2-5.5 pts/m2 (QL2)",
+    "year": "2015",
+    "license": "Public domain (https://coast.noaa.gov/dataviewer/#/lidar/search/where:ID=8406)",
+    "download": "https://noaa-nos-coastal-lidar-pds.s3.amazonaws.com/laz/geoid12b/8406/index.html",
+    "coverage": "Covers Municipality of Anchorage / JBER area.",
+    "free": true,
+    "notes": "Raw LAZ point cloud tiles."
+   },
+   {
+    "source": "USGS 3DEP / Alaska DGGS 5 Meter Alaska IFSAR DEM",
+    "agency": "USGS / Alaska DGGS",
+    "kind": "DEM",
+    "resolution_m": 5,
+    "year": "2010-2020",
+    "license": "Public domain (U.S. Government / State of Alaska, https://elevation.alaska.gov/)",
+    "download": "https://apps.nationalmap.gov/",
+    "coverage": "Statewide Alaska coverage.",
+    "free": true,
+    "notes": "Guaranteed fallback if JBER tiles are excluded from 2015 MOA lidar."
+   }
+  ],
+  "link_check": {
+   "date": "2026-12-03",
+   "all_links_200": false,
+   "issues": [
+    "https://apps.nationalmap.gov/ -> 302 redirect (ok)"
+   ]
+  },
+  "verified": true,
+  "verify": {
+   "status": "PASS",
+   "checked": "2026-12-03",
+   "method": "NOAA bucket tile index vs OpenSkiMap bbox",
+   "license": "US Government public domain (NOAA/USGS)",
+   "best": {
+    "noaa_id": "8431",
+    "kind": "DEM",
+    "prefix": "https://noaa-nos-coastal-lidar-pds.s3.us-east-1.amazonaws.com/dem/AK_Anchorage_DEM_2015_8431/",
+    "tiles": 51,
+    "area_cover_pct": 100.0
+   }
+  }
+ },
+ {
+  "area": "ak-eaglecrest-ski-area",
+  "name": "Eaglecrest Ski Area",
+  "source": "DGGS RDF 2021-10: Lidar-derived elevation data for Eaglecrest ski area, Southeast Alaska, collected September 6, 2019",
+  "agency": "Alaska Division of Geological & Geophysical Surveys (DGGS)",
+  "kind": "both",
+  "resolution_m": 0.5,
+  "year": "2019",
+  "license": "Public domain / DGGS open end-user license (https://doi.org/10.14509/30729)",
+  "download": "https://doi.org/10.14509/30729",
+  "coverage": "Dedicated survey specifically targeting Eaglecrest Ski Area on Douglas Island (58.258-58.278 N, -134.522 to -134.501 W); verified via DGGS publication RDF 2021-10 title and metadata.",
+  "free": true,
+  "better_than": "3DEP 10 m (and 5 m Alaska IFSAR)",
+  "confidence": "high",
+  "notes": "Collected September 6, 2019 (Wikstrom Jones & Wolken, 2021). Delivers 50-cm (0.5 m) 32-bit float GeoTIFF DTM and DSM, intensity images, and classified LAZ/LAS point clouds. Also downloadable via the interactive DGGS Elevation Portal.",
+  "alternatives": [
+   {
+    "source": "Alaska DGGS Elevation Portal (Eaglecrest / Douglas Island / Juneau holdings)",
+    "agency": "Alaska Division of Geological & Geophysical Surveys (DGGS)",
     "kind": "both",
-    "resolution_m": 0.91,
-    "year": "2019-2020",
-    "license": "Public domain (U.S. Government / NOAA Digital Coast open data, https://coast.noaa.gov/dataviewer/#/lidar/search/where:ID=9850/details/9850)",
-    "download": "https://coast.noaa.gov/dataviewer/#/lidar/search/where:ID=9850/details/9850",
-    "coverage": "Covers ~1,080 sq mi of Matanuska-Susitna Borough explicitly including the Hatcher Pass area where Skeetawk sits (61.741-61.745 N, -149.242 to -149.234 W); verified via USGS/MSB 2019-2020 project documentation and NOAA DAV ID 9850.",
+    "resolution_m": 0.5,
+    "year": "2019",
+    "license": "Public domain / DGGS open end-user license (https://elevation.alaska.gov/)",
+    "download": "https://elevation.alaska.gov/",
+    "coverage": "Interactive map access to RDF 2021-10 and surrounding Juneau/Douglas Island datasets plus 5 m IFSAR.",
     "free": true,
-    "better_than": "3DEP 10 m (and 5 m Alaska IFSAR)",
-    "confidence": "high",
-    "notes": "USGS QL2 lidar (ANPS <=0.7 m, >=2 pts/m2; 3.0-ft / ~0.91 m COG DEM/DSM, 1-ft contours, LAS 1.4 point clouds). Also staged in USGS 3DEP LPC S3 bucket and Mat-Su Borough GIS (https://matsugov.us).",
-    "alternatives": [
-      {
-        "source": "USGS 3DEP LPC Staged Products (Matanuska-Susitna 2019-2020)",
-        "agency": "USGS",
-        "kind": "point cloud (LAZ)",
-        "resolution_m": "2+ pts/m2 (QL2)",
-        "year": "2019-2020",
-        "license": "Public domain (U.S. Government, https://apps.nationalmap.gov/)",
-        "download": "https://prd-tnm.s3.amazonaws.com/index.html?prefix=StagedProducts/Elevation/LPC/Projects/",
-        "coverage": "Same 2019-2020 Mat-Su Borough project footprint.",
-        "free": true,
-        "notes": "Direct AWS S3 access to staged USGS 3DEP LPC project folders."
-      },
-      {
-        "source": "2011 Mat-Su Borough LiDAR & Imagery Project",
-        "agency": "Matanuska-Susitna Borough / Alaska DGGS",
-        "kind": "both",
-        "resolution_m": 1,
-        "year": "2011",
-        "license": "Public domain / open access (https://elevation.alaska.gov/)",
-        "download": "https://elevation.alaska.gov/",
-        "coverage": "3,680 sq mi across Mat-Su Borough; check upper Hatcher Pass tile boundary if any edge of Skeetawk falls outside 2019-2020.",
-        "free": true,
-        "notes": "1 m bare-earth DEM/DSM and 1 m nominal pulse spacing point clouds; statewide 5 m IFSAR also on DGGS portal."
-      }
-    ],
-    "link_check": {
-      "date": "2026-12-03",
-      "all_links_200": false,
-      "issues": [
-        "https://apps.nationalmap.gov/ -> 302 redirect (ok)"
-      ]
-    },
-    "verified": false
+    "notes": "Direct AOI download interface for DGGS lidar datasets."
+   }
+  ],
+  "link_check": {
+   "date": "2026-12-03",
+   "all_links_200": true,
+   "issues": []
   },
-  {
-    "area": "ak-ski-land-mt-aurora",
-    "name": "Ski Land (Mt Aurora)",
-    "source": "2017 USGS 3DEP Lidar: Fairbanks, AK (QL1 & QL2; NOAA DAV ID 8663 / USGS_LPC_AK_FairbanksNSB_QL2_2017)",
-    "agency": "USGS 3DEP / Fairbanks North Star Borough / NOAA Office for Coastal Management",
+  "verified": false,
+  "verify": {
+   "status": "CHECK",
+   "checked": "2026-12-03",
+   "method": "NOAA bucket tile index vs OpenSkiMap bbox",
+   "license": null,
+   "best": null
+  }
+ },
+ {
+  "area": "ak-hillberg-ski-area",
+  "name": "Hillberg Ski Area",
+  "source": "2015 Lidar: Municipality of Anchorage, AK (NOAA DAV ID 8431 DEM / ID 8406 LPC; USGS AK_Anchorage_2015)",
+  "agency": "Municipality of Anchorage / USGS 3DEP / NOAA Office for Coastal Management",
+  "kind": "both",
+  "resolution_m": 0.91,
+  "year": "2015",
+  "license": "Public domain (U.S. Government / NOAA Digital Coast open data, https://coast.noaa.gov/dataviewer/#/lidar/search/where:ID=8431)",
+  "download": "https://noaa-nos-coastal-lidar-pds.s3.us-east-1.amazonaws.com/dem/AK_Anchorage_DEM_2015_8431/index.html",
+  "coverage": "Hillberg Ski Area bbox on JBER (61.272-61.277 N, -149.821 to -149.813 W) falls inside the 2015 Municipality of Anchorage lidar bounding box (60.700-61.640 N, -150.286 to -148.800 W) and DGGS Anchorage 2015 coverage; verify JBER military installation tiles for completeness.",
+  "free": true,
+  "better_than": "3DEP 10 m (and 5 m Alaska IFSAR)",
+  "confidence": "medium",
+  "notes": "USGS QL2 lidar (3-ft / ~0.91 m DEM; ~2-5.5 pts/m2). Set confidence to medium because Hillberg is on Joint Base Elmendorf-Richardson (JBER), where some military sub-areas can occasionally have localized exclusions in public lidar releases; check NOAA ID 8431 tile footprint.",
+  "alternatives": [
+   {
+    "source": "2015 Lidar Point Cloud: Municipality of Anchorage, AK (NOAA DAV ID 8406)",
+    "agency": "NOAA Office for Coastal Management / USGS 3DEP",
+    "kind": "point cloud (LAZ)",
+    "resolution_m": "2-5.5 pts/m2 (QL2)",
+    "year": "2015",
+    "license": "Public domain (https://coast.noaa.gov/dataviewer/#/lidar/search/where:ID=8406)",
+    "download": "https://noaa-nos-coastal-lidar-pds.s3.amazonaws.com/laz/geoid12b/8406/index.html",
+    "coverage": "Same 2015 Municipality of Anchorage extent.",
+    "free": true,
+    "notes": "Raw LAZ point clouds."
+   },
+   {
+    "source": "USGS 3DEP / Alaska DGGS 5 Meter Alaska IFSAR DEM",
+    "agency": "USGS / Alaska DGGS",
+    "kind": "DEM",
+    "resolution_m": 5,
+    "year": "2010-2020",
+    "license": "Public domain (U.S. Government / State of Alaska, https://elevation.alaska.gov/)",
+    "download": "https://apps.nationalmap.gov/",
+    "coverage": "Statewide Alaska coverage.",
+    "free": true,
+    "notes": "Guaranteed fallback if JBER tiles are redacted."
+   }
+  ],
+  "link_check": {
+   "date": "2026-12-03",
+   "all_links_200": false,
+   "issues": [
+    "https://apps.nationalmap.gov/ -> 302 redirect (ok)"
+   ]
+  },
+  "verified": true,
+  "verify": {
+   "status": "PASS",
+   "checked": "2026-12-03",
+   "method": "NOAA bucket tile index vs OpenSkiMap bbox",
+   "license": "US Government public domain (NOAA/USGS)",
+   "best": {
+    "noaa_id": "8431",
+    "kind": "DEM",
+    "prefix": "https://noaa-nos-coastal-lidar-pds.s3.us-east-1.amazonaws.com/dem/AK_Anchorage_DEM_2015_8431/",
+    "tiles": 51,
+    "area_cover_pct": 100.0
+   }
+  }
+ },
+ {
+  "area": "ak-hilltop-ski-area",
+  "name": "Hilltop Ski Area",
+  "source": "2015 Lidar: Municipality of Anchorage, AK (NOAA DAV ID 8431 DEM / ID 8406 LPC; USGS AK_Anchorage_2015)",
+  "agency": "Municipality of Anchorage / USGS 3DEP / NOAA Office for Coastal Management",
+  "kind": "both",
+  "resolution_m": 0.91,
+  "year": "2015",
+  "license": "Public domain (U.S. Government / NOAA Digital Coast open data, https://coast.noaa.gov/dataviewer/#/lidar/search/where:ID=8431)",
+  "download": "https://noaa-nos-coastal-lidar-pds.s3.us-east-1.amazonaws.com/dem/AK_Anchorage_DEM_2015_8431/index.html",
+  "coverage": "Hilltop Ski Area bbox (61.139-61.143 N, -149.746 to -149.732 W) is inside the Anchorage Hillside core of the 2015 Municipality of Anchorage lidar extent (60.700-61.640 N, -150.286 to -148.800 W); verified via NOAA ID 8431/8406 and DGGS Anchorage 2015 holdings.",
+  "free": true,
+  "better_than": "3DEP 10 m (and 5 m Alaska IFSAR)",
+  "confidence": "high",
+  "notes": "USGS QL2 lidar (3-ft / ~0.91 m bare-earth DEM; ~2-5.5 pts/m2). Also mirrored on Alaska DGGS Elevation Portal (1 m DTM/DSM) and Municipality of Anchorage GIS portal (https://www.muni.org).",
+  "alternatives": [
+   {
+    "source": "2015 Lidar Point Cloud: Municipality of Anchorage, AK (NOAA DAV ID 8406)",
+    "agency": "NOAA Office for Coastal Management / USGS 3DEP",
+    "kind": "point cloud (LAZ)",
+    "resolution_m": "2-5.5 pts/m2 (QL2)",
+    "year": "2015",
+    "license": "Public domain (https://coast.noaa.gov/dataviewer/#/lidar/search/where:ID=8406)",
+    "download": "https://noaa-nos-coastal-lidar-pds.s3.amazonaws.com/laz/geoid12b/8406/index.html",
+    "coverage": "Covers Hilltop Ski Area in Anchorage.",
+    "free": true,
+    "notes": "Raw LAZ point clouds on AWS S3."
+   },
+   {
+    "source": "Alaska DGGS Elevation Portal (Anchorage 2015 & nearby 2024 Glen Alps RDF 2025-19)",
+    "agency": "Alaska Division of Geological & Geophysical Surveys (DGGS)",
+    "kind": "both",
+    "resolution_m": 1,
+    "year": "2015-2024",
+    "license": "Public domain / DGGS open end-user license (https://elevation.alaska.gov/)",
+    "download": "https://elevation.alaska.gov/",
+    "coverage": "Anchorage 2015 covers Hilltop; 2024 Glen Alps lidar (RDF 2025-19, DOI 10.14509/31704) is immediately adjacent SE\u2014check if boundary overlaps.",
+    "free": true,
+    "notes": "Check portal for any overlap with the newer August 2024 Glen Alps survey."
+   }
+  ],
+  "link_check": {
+   "date": "2026-12-03",
+   "all_links_200": true,
+   "issues": []
+  },
+  "verified": true,
+  "verify": {
+   "status": "PASS",
+   "checked": "2026-12-03",
+   "method": "NOAA bucket tile index vs OpenSkiMap bbox",
+   "license": "US Government public domain (NOAA/USGS)",
+   "best": {
+    "noaa_id": "8431",
+    "kind": "DEM",
+    "prefix": "https://noaa-nos-coastal-lidar-pds.s3.us-east-1.amazonaws.com/dem/AK_Anchorage_DEM_2015_8431/",
+    "tiles": 51,
+    "area_cover_pct": 100.0
+   }
+  }
+ },
+ {
+  "area": "ak-homer",
+  "name": "Homer",
+  "source": "DGGS RDF 2021-2: Lidar-derived elevation models for Homer, Alaska",
+  "agency": "Alaska Division of Geological & Geophysical Surveys (DGGS) / FEMA",
+  "kind": "both",
+  "resolution_m": 0.5,
+  "year": "2019",
+  "license": "Public domain / DGGS open end-user license (https://doi.org/10.14509/30591)",
+  "download": "https://doi.org/10.14509/30591",
+  "coverage": "Covers City of Homer and surrounding Kenai Peninsula highlands (~59.7 N); checklist point is Homer Rope Tow on Ohlson Mountain (59.7085 N, -151.4912 W). Verify exact northern polygon edge of RDF 2021-2 on elevation.alaska.gov against Ohlson Mountain.",
+  "free": true,
+  "better_than": "3DEP 10 m (and 5 m Alaska IFSAR)",
+  "confidence": "medium",
+  "notes": "Published Feb 2021 (Salisbury, Daanen & Herbst; collected 2019) at 0.5 m (1.6 ft) DTM/DSM plus point clouds. Set confidence to medium because Ohlson Mountain sits ~6 miles north of downtown Homer and exact point-in-polygon verification against the RDF 2021-2 boundary is needed.",
+  "alternatives": [
+   {
+    "source": "2008 NOAA / Kenai Watershed Forum Lidar (Kenai Lowlands)",
+    "agency": "Kenai Watershed Forum / NOAA / OpenTopography",
+    "kind": "both",
+    "resolution_m": 1,
+    "year": "2008",
+    "license": "Public domain / open access (https://opentopography.org/)",
+    "download": "https://opentopography.org/",
+    "coverage": "Broad Kenai Peninsula Lowlands lidar coverage; verify Ohlson Mountain tile on OpenTopography or elevation.alaska.gov.",
+    "free": true,
+    "notes": "Earlier baseline lidar for Kenai Peninsula if Ohlson Mountain falls north of RDF 2021-2."
+   },
+   {
+    "source": "USGS 3DEP / Alaska DGGS 5 Meter Alaska IFSAR DEM",
+    "agency": "USGS / Alaska DGGS",
+    "kind": "DEM",
+    "resolution_m": 5,
+    "year": "2010-2020",
+    "license": "Public domain (U.S. Government / State of Alaska, https://elevation.alaska.gov/)",
+    "download": "https://elevation.alaska.gov/",
+    "coverage": "Statewide Alaska coverage; guaranteed to cover Ohlson Mountain / Homer Rope Tow.",
+    "free": true,
+    "notes": "Guaranteed 5 m fallback if Ohlson Mountain is outside both 2019 and 2008 lidar polygons."
+   }
+  ],
+  "link_check": {
+   "date": "2026-12-03",
+   "all_links_200": true,
+   "issues": []
+  },
+  "verified": false,
+  "verify": {
+   "status": "CHECK",
+   "checked": "2026-12-03",
+   "method": "NOAA bucket tile index vs OpenSkiMap bbox",
+   "license": null,
+   "best": null
+  }
+ },
+ {
+  "area": "ak-moose-mountain-ski-resort",
+  "name": "Moose Mountain Ski Resort",
+  "source": "2017 USGS 3DEP Lidar: Fairbanks, AK (QL1 & QL2; NOAA DAV ID 8663 / USGS_LPC_AK_FairbanksNSB_QL2_2017)",
+  "agency": "USGS 3DEP / Fairbanks North Star Borough / NOAA Office for Coastal Management",
+  "kind": "both",
+  "resolution_m": 1,
+  "year": "2017",
+  "license": "Public domain (U.S. Government / 3DEP open data, https://coast.noaa.gov/dataviewer/)",
+  "download": "https://coast.noaa.gov/dataviewer/",
+  "coverage": "Covers Fairbanks North Star Borough (~5,356 km2 / ~1.8M acres), including Moose Mountain (64.937-64.952 N, -147.993 to -147.958 W); verified via NOAA DAV ID 8663 and OpenTopography FairbanksNSB 2017 project summary.",
+  "free": true,
+  "better_than": "3DEP 10 m (and 5 m Alaska IFSAR)",
+  "confidence": "high",
+  "notes": "Collected May-Sept 2017 (QL1 & QL2, avg ~7.31 pts/m2; 1 m and 2-ft hydro-flattened DEMs, LAS 1.4). Search NOAA DAV for ID 8663 (AWS S3 prefix s3://noaa-nos-coastal-lidar-pds/laz/geoid12b/8663/). Also available via Alaska DGGS Elevation Portal.",
+  "alternatives": [
+   {
+    "source": "Alaska DGGS Elevation Portal (Fairbanks North Star Borough 2017 lidar)",
+    "agency": "Alaska Division of Geological & Geophysical Surveys (DGGS)",
     "kind": "both",
     "resolution_m": 1,
     "year": "2017",
-    "license": "Public domain (U.S. Government / 3DEP open data, https://coast.noaa.gov/dataviewer/)",
-    "download": "https://coast.noaa.gov/dataviewer/",
-    "coverage": "Covers Fairbanks North Star Borough (~5,356 km2 / ~1.8M acres), including the Cleary Summit / 65.0 N corridor where Ski Land (Mt Aurora) is located (65.0458 N, -147.4099 W); verified via NOAA DAV ID 8663 and OpenTopography FairbanksNSB 2017 metadata.",
+    "license": "Public domain / DGGS open end-user license (https://elevation.alaska.gov/)",
+    "download": "https://elevation.alaska.gov/",
+    "coverage": "Mirrors FNSB 2017 lidar over Moose Mountain.",
     "free": true,
-    "better_than": "3DEP 10 m (and 5 m Alaska IFSAR)",
-    "confidence": "high",
-    "notes": "Collected May-Sept 2017 (QL1 & QL2, avg ~7.31 pts/m2; 1 m and 2-ft hydro-flattened DEMs, LAS 1.4). Search NOAA DAV for ID 8663 (AWS S3 prefix s3://noaa-nos-coastal-lidar-pds/laz/geoid12b/8663/). Also mirrored on Alaska DGGS Elevation Portal.",
-    "alternatives": [
-      {
-        "source": "Alaska DGGS Elevation Portal (Fairbanks North Star Borough 2017 lidar)",
-        "agency": "Alaska Division of Geological & Geophysical Surveys (DGGS)",
-        "kind": "both",
-        "resolution_m": 1,
-        "year": "2017",
-        "license": "Public domain / DGGS open end-user license (https://elevation.alaska.gov/)",
-        "download": "https://elevation.alaska.gov/",
-        "coverage": "Mirrors FNSB 2017 lidar over Cleary Summit / Ski Land.",
-        "free": true,
-        "notes": "Interactive AOI download for DTM/DSM GeoTIFFs and LAZ."
-      },
-      {
-        "source": "USGS 3DEP LPC Staged Products (FairbanksNSB 2017)",
-        "agency": "USGS",
-        "kind": "point cloud (LAZ)",
-        "resolution_m": "7.31 pts/m2",
-        "year": "2017",
-        "license": "Public domain (U.S. Government, https://apps.nationalmap.gov/)",
-        "download": "https://prd-tnm.s3.amazonaws.com/index.html?prefix=StagedProducts/Elevation/LPC/Projects/",
-        "coverage": "Covers Fairbanks North Star Borough including Cleary Summit.",
-        "free": true,
-        "notes": "Also available on OpenTopography (https://opentopography.org/)."
-      }
-    ],
-    "link_check": {
-      "date": "2026-12-03",
-      "all_links_200": false,
-      "issues": [
-        "https://apps.nationalmap.gov/ -> 302 redirect (ok)"
-      ]
-    },
-    "verified": false
-  },
-  {
-    "area": "ak-tubing-hill",
-    "name": "Tubing Hill",
-    "source": "2017 USGS 3DEP Lidar: Fairbanks, AK (QL1 & QL2; NOAA DAV ID 8663 / USGS_LPC_AK_FairbanksNSB_QL2_2017)",
-    "agency": "USGS 3DEP / Fairbanks North Star Borough / NOAA Office for Coastal Management",
-    "kind": "both",
-    "resolution_m": 1,
+    "notes": "Interactive AOI download for DTM/DSM GeoTIFFs and LAZ."
+   },
+   {
+    "source": "USGS 3DEP LPC Staged Products (FairbanksNSB 2017)",
+    "agency": "USGS",
+    "kind": "point cloud (LAZ)",
+    "resolution_m": "7.31 pts/m2",
     "year": "2017",
-    "license": "Public domain (U.S. Government / 3DEP open data, https://coast.noaa.gov/dataviewer/)",
-    "download": "https://coast.noaa.gov/dataviewer/",
-    "coverage": "Covers Fairbanks North Star Borough (~5,356 km2 / ~1.8M acres), including Eielson Air Force Base environs where Tubing Hill (Iceman Falls) sits (64.650-64.651 N, -146.980 to -146.979 W); verified via NOAA DAV ID 8663 and OpenTopography FairbanksNSB 2017 metadata. Verify on-base tile availability on NOAA DAV/DGGS.",
+    "license": "Public domain (U.S. Government, https://apps.nationalmap.gov/)",
+    "download": "https://prd-tnm.s3.amazonaws.com/index.html?prefix=StagedProducts/Elevation/LPC/Projects/",
+    "coverage": "Covers Fairbanks North Star Borough including Moose Mountain.",
     "free": true,
-    "better_than": "3DEP 10 m (and 5 m Alaska IFSAR)",
-    "confidence": "medium",
-    "notes": "Collected May-Sept 2017 (QL1 & QL2, avg ~7.31 pts/m2; 1 m and 2-ft hydro-flattened DEMs, LAS 1.4). Search NOAA DAV for ID 8663. Set confidence to medium because the hill is on Eielson AFB—verify no military exclusion hole exists over the exact bbox.",
-    "alternatives": [
-      {
-        "source": "Alaska DGGS Elevation Portal (Fairbanks North Star Borough 2017 lidar)",
-        "agency": "Alaska Division of Geological & Geophysical Surveys (DGGS)",
-        "kind": "both",
-        "resolution_m": 1,
-        "year": "2017",
-        "license": "Public domain / DGGS open end-user license (https://elevation.alaska.gov/)",
-        "download": "https://elevation.alaska.gov/",
-        "coverage": "Mirrors FNSB 2017 lidar plus statewide 5 m IFSAR.",
-        "free": true,
-        "notes": "Use 5 m Alaska IFSAR as fallback if any Eielson AFB sub-tile is redacted."
-      }
-    ],
-    "link_check": {
-      "date": "2026-12-03",
-      "all_links_200": true,
-      "issues": []
-    },
-    "verified": false
+    "notes": "Also hosted on OpenTopography (https://opentopography.org/)."
+   }
+  ],
+  "link_check": {
+   "date": "2026-12-03",
+   "all_links_200": false,
+   "issues": [
+    "https://apps.nationalmap.gov/ -> 302 redirect (ok)"
+   ]
   },
-  {
-    "area": "id-cottonwood-butte-ski-hill",
-    "name": "Cottonwood Butte Ski Hill",
-    "source": "USGS 3DEP ID_NorthCentral_D22 (OPR 0.5-1 m DEM & LPC point clouds, work units ID_NCentral_1_D22 to ID_NCentral_6_D22)",
-    "agency": "USGS 3DEP / Idaho Lidar Consortium",
+  "verified": true,
+  "verify": {
+   "status": "PASS",
+   "checked": "2026-12-03",
+   "method": "NOAA bucket tile index vs OpenSkiMap bbox",
+   "license": "US Government public domain (NOAA/USGS)",
+   "best": {
+    "noaa_id": "8663",
+    "kind": "point cloud",
+    "prefix": "https://noaa-nos-coastal-lidar-pds.s3.us-east-1.amazonaws.com/laz/geoid12b/8663/",
+    "tiles": 7471,
+    "area_cover_pct": 100.0
+   }
+  }
+ },
+ {
+  "area": "ak-mount-eyak-ski-area",
+  "name": "Mount Eyak Ski Area",
+  "source": "DGGS RDF 2024-6: Lidar-derived elevation data for Cordova, Southcentral Alaska, collected August-September 2023",
+  "agency": "Alaska Division of Geological & Geophysical Surveys (DGGS)",
+  "kind": "both",
+  "resolution_m": 0.5,
+  "year": "2023",
+  "license": "Public domain / DGGS open end-user license (https://doi.org/10.14509/31159)",
+  "download": "https://doi.org/10.14509/31159",
+  "coverage": "Covers Cordova including Mount Eyak (60.549-60.555 N, -145.751 to -145.730 W) and Eccles Creek; explicitly verified via DGGS publication RDF 2024-6 metadata.",
+  "free": true,
+  "better_than": "3DEP 10 m (and 5 m Alaska IFSAR)",
+  "confidence": "high",
+  "notes": "Collected August 18-19 and September 19 & 22, 2023 (Zechmann, Wikstrom Jones & Wolken, 2024). Provides 50-cm (0.5 m) hydro-flattened DTM and DSM GeoTIFFs, intensity images, and classified point clouds (ground density ~2.84 pts/m2, avg spacing ~59.3 cm).",
+  "alternatives": [
+   {
+    "source": "Alaska DGGS Elevation Portal (Cordova 2023 lidar)",
+    "agency": "Alaska Division of Geological & Geophysical Surveys (DGGS)",
     "kind": "both",
-    "resolution_m": 1,
-    "year": "2022-2024",
-    "license": "Public domain (U.S. Government / 3DEP open data, https://apps.nationalmap.gov/lidar-explorer/)",
-    "download": "https://prd-tnm.s3.amazonaws.com/index.html?prefix=StagedProducts/Elevation/OPR/Projects/ID_NorthCentral_D22/",
-    "coverage": "ID_NorthCentral_D22 spans ~17,297 sq mi across north-central Idaho (Idaho County, Grangeville, Cottonwood / Camas Prairie). Coverage.json showed 0/1 seamless 3DEP 1 m tiles at Cottonwood Butte (46.070-46.076 N, -116.463 to -116.452 W), so check Project Extents.shp inside the OPR/LPC work unit folders (ID_NCentral_1_D22..6_D22) and Idaho Lidar Consortium viewer to confirm whether Cottonwood Butte is covered in OPR/LPC (not yet staged into seamless 1 m) or sits in a remaining Idaho County gap.",
-    "free": true,
-    "better_than": "3DEP 10 m",
-    "confidence": "medium",
-    "notes": "Provides Class 2 ground LAS 1.4 point clouds and 0.5 m / 1 m hydro-flattened COG DEMs (NAD83(2011) UTM 11N EPSG:6340, NAVD88 GEOID18). Because seamless 3DEP 1 m tiles were absent in coverage.json, verify exact point-in-polygon coverage in Project Extents.shp before download.",
-    "checked": [
-      "USGS 3DEP OPR & LPC Staged Products (ID_NorthCentral_D22 on prd-tnm S3)",
-      "USGS LidarExplorer (apps.nationalmap.gov/lidar-explorer)",
-      "Idaho Lidar Consortium (idaholidar.org) & The Idaho Map (TIM)",
-      "OpenTopography (ID NCentral 2 D22)"
-    ],
-    "alternatives": [
-      {
-        "source": "USGS 3DEP LPC Staged Products (ID_NorthCentral_D22)",
-        "agency": "USGS",
-        "kind": "point cloud (LAZ)",
-        "resolution_m": "QL1/QL2",
-        "year": "2022-2024",
-        "license": "Public domain (U.S. Government, https://apps.nationalmap.gov/)",
-        "download": "https://prd-tnm.s3.amazonaws.com/index.html?prefix=StagedProducts/Elevation/LPC/Projects/",
-        "coverage": "Same ID_NorthCentral_D22 project work units.",
-        "free": true,
-        "notes": "Raw classified LAZ point clouds; also check OpenTopography (https://opentopography.org/)."
-      },
-      {
-        "source": "Idaho Lidar Consortium / The Idaho Map (TIM) 1 m Statewide Lidar",
-        "agency": "Idaho Lidar Consortium / ISU GIS TReC",
-        "kind": "both",
-        "resolution_m": 1,
-        "year": "2018-2024",
-        "license": "Publicly shared / public domain (https://www.idaholidar.org/)",
-        "download": "https://www.idaholidar.org/",
-        "coverage": "Check ILC Existing Data Map quadrangle status for Cottonwood Butte in case a state/partner block covers it outside seamless 3DEP 1 m.",
-        "free": true,
-        "notes": "Primary state index for tracking any remaining Idaho County lidar gaps."
-      }
-    ],
-    "link_check": {
-      "date": "2026-12-03",
-      "all_links_200": false,
-      "issues": [
-        "https://apps.nationalmap.gov/ -> 302 redirect (ok)"
-      ]
-    },
-    "verified": false
-  },
-  {
-    "area": "mt-red-lodge-mountain",
-    "name": "Red Lodge Mountain",
-    "source": "Montana State Library CARBON_2023_CrbnStllwtrFld / USGS 3DEP MT_Statewide_Phase5_D23",
-    "agency": "Montana State Library (MSL) / MT DNRC / USGS 3DEP",
-    "kind": "both",
-    "resolution_m": 1,
+    "resolution_m": 0.5,
     "year": "2023",
-    "license": "Public domain (State of Montana / U.S. Government 3DEP, https://ftpgeoinfo.msl.mt.gov/Data/Spatial/MSDI/Elevation/Lidar/Projects/CARBON_2023_CrbnStllwtrFld/)",
-    "download": "https://ftpgeoinfo.msl.mt.gov/Data/Spatial/MSDI/Elevation/Lidar/Projects/CARBON_2023_CrbnStllwtrFld/",
-    "coverage": "Coverage.json shows 1 of 2 3DEP 1 m tiles covered by MT_Statewide_Phase5_D23 at Red Lodge Mountain (45.177-45.203 N, -109.380 to -109.332 W). MSL published the completed CARBON_2023_CrbnStllwtrFld QL1 project (2024-2025) with HFDEM, DSM, and LAZ tiles; verify tile index on MSL FTP and USGS LPC S3 for the second tile.",
+    "license": "Public domain / DGGS open end-user license (https://elevation.alaska.gov/)",
+    "download": "https://elevation.alaska.gov/",
+    "coverage": "Interactive download for RDF 2024-6 over Mount Eyak / Cordova plus statewide 5 m IFSAR.",
     "free": true,
-    "better_than": "3DEP 1 m partial (fills missing 1 of 2 tiles over 3DEP 10 m)",
-    "confidence": "medium",
-    "notes": "QL1 lidar (8+ pts/m2; hydro-flattened bare-earth DEM, DSM, CHM, LAZ point clouds). Project report PDF at https://ftpgeoinfo.msl.mt.gov/Data/Spatial/MSDI/Elevation/Lidar/Reports/CARBON_2023_CrbnStllwtrFld.pdf and catalog details at https://mslservices.mt.gov/Geographic_Information/Data/DataList/datalist_Details.aspx?did={354b7afe-64b2-4d63-aa79-e6f8e01787d0}. Set confidence to medium until the second tile's coverage over the upper mountain / Custer Gallatin NF boundary is verified in the MSL tile index.",
-    "alternatives": [
-      {
-        "source": "USGS 3DEP LPC Staged Products (MT_Statewide_Phase5_D23)",
-        "agency": "USGS 3DEP",
-        "kind": "point cloud (LAZ)",
-        "resolution_m": "8+ pts/m2 (QL1)",
-        "year": "2023",
-        "license": "Public domain (U.S. Government, https://apps.nationalmap.gov/)",
-        "download": "https://prd-tnm.s3.amazonaws.com/index.html?prefix=StagedProducts/Elevation/LPC/Projects/",
-        "coverage": "Check MT_Statewide_Phase5_D23 LPC/OPR work units for tiles published ahead of seamless 3DEP 1 m.",
-        "free": true,
-        "notes": "Also check OpenTopography (https://opentopography.org/) and Montana Lidar Inventory."
-      }
-    ],
-    "link_check": {
-      "date": "2026-12-03",
-      "all_links_200": false,
-      "issues": [
-        "https://apps.nationalmap.gov/ -> 302 redirect (ok)"
-      ]
-    },
-    "verified": false
+    "notes": "Portal AOI subsetting for GeoTIFFs and LAZ."
+   }
+  ],
+  "link_check": {
+   "date": "2026-12-03",
+   "all_links_200": true,
+   "issues": []
   },
-  {
-    "area": "or-unnamed-c8d638",
-    "name": "(unnamed)",
-    "source": "Oregon Lidar Consortium (OLC) Hood to Coast / Portland-Mt. Hood Lidar (DOGAMI Lidar Viewer / NOAA DAV ID 8873 LPC, ID 8876 DEM)",
-    "agency": "Oregon Department of Geology and Mineral Industries (DOGAMI) / OLC / NOAA OCM",
+  "verified": false,
+  "verify": {
+   "status": "CHECK",
+   "checked": "2026-12-03",
+   "method": "NOAA bucket tile index vs OpenSkiMap bbox",
+   "license": null,
+   "best": null
+  }
+ },
+ {
+  "area": "ak-northern-warfare-training-center",
+  "name": "Northern Warfare Training Center",
+  "source": "USGS 3DEP / Alaska DGGS 5 Meter Alaska IFSAR DEM",
+  "agency": "USGS / Alaska Division of Geological & Geophysical Surveys (DGGS)",
+  "kind": "DEM",
+  "resolution_m": 5,
+  "year": "2010-2020",
+  "license": "Public domain (U.S. Government / State of Alaska, https://apps.nationalmap.gov/)",
+  "download": "https://apps.nationalmap.gov/",
+  "coverage": "Statewide Alaska 5 m IFSAR coverage; guaranteed to cover the Black Rapids Training Site / NWTC bbox (63.5150 N, -145.8497 W). Checked DGGS Elevation Portal, USGS 3DEP LPC, OpenTopography, and NOAA Digital Coast for 1 m lidar.",
+  "free": true,
+  "better_than": "3DEP 10 m",
+  "confidence": "high",
+  "notes": "No broad-area 3DEP 1 m lidar confirmed over Black Rapids Training Site. However, the site sits directly on the Richardson Highway / Trans-Alaska Pipeline corridor in the Mount Hayes Quadrangle, so check DGGS RDF 2011-3A (alternative below) to see whether its ~448 m corridor swath intersects the ski slope itself.",
+  "checked": [
+   "Alaska DGGS Elevation Portal (elevation.alaska.gov)",
+   "DGGS RDF 2011-3A (Mount Hayes Quadrangle infrastructure corridor lidar)",
+   "USGS 3DEP LPC / The National Map (prd-tnm S3)",
+   "OpenTopography (EarthScope Alaska Denali-Totschunda Lidar & 3DEP)",
+   "NOAA Digital Coast Data Access Viewer"
+  ],
+  "alternatives": [
+   {
+    "source": "DGGS RDF 2011-3A: High-resolution lidar data for infrastructure corridors, Mount Hayes Quadrangle, Alaska",
+    "agency": "Alaska Division of Geological & Geophysical Surveys (DGGS)",
+    "kind": "both",
+    "resolution_m": "8+ pts/m2",
+    "year": "2011",
+    "license": "Public domain / DGGS open end-user license (https://doi.org/10.14509/22723)",
+    "download": "https://doi.org/10.14509/22723",
+    "coverage": "Narrow (~448 m swath) infrastructure/pipeline corridor along Richardson Highway in Mount Hayes Quad; point-in-polygon overlap with NWTC ski terrain at 63.5150 N, -145.8497 W is UNVERIFIED (low confidence for full ski slope).",
+    "free": true,
+    "notes": "Native pulse density >=8 pts/m2; if the corridor swath hits Black Rapids Training Site, this would beat 5 m IFSAR dramatically. Check footprint on https://elevation.alaska.gov/."
+   },
+   {
+    "source": "Alaska DGGS Elevation Portal (5 m IFSAR & corridor lidar index)",
+    "agency": "Alaska Division of Geological & Geophysical Surveys (DGGS)",
+    "kind": "DEM",
+    "resolution_m": 5,
+    "year": "2010-2020",
+    "license": "Public domain / DGGS open end-user license (https://elevation.alaska.gov/)",
+    "download": "https://elevation.alaska.gov/",
+    "coverage": "Statewide 5 m IFSAR DEM plus interactive index for RDF 2011-3A and any EarthScope/Denali Fault swaths.",
+    "free": true,
+    "notes": "Also check OpenTopography (https://opentopography.org/) for EarthScope Denali Fault lidar swaths near Black Rapids Glacier."
+   }
+  ],
+  "link_check": {
+   "date": "2026-12-03",
+   "all_links_200": false,
+   "issues": [
+    "https://apps.nationalmap.gov/ -> 302 redirect (ok)"
+   ]
+  },
+  "verified": false,
+  "verify": {
+   "status": "CHECK",
+   "checked": "2026-12-03",
+   "method": "NOAA bucket tile index vs OpenSkiMap bbox",
+   "license": null,
+   "best": null
+  }
+ },
+ {
+  "area": "ak-salmonberry-hill",
+  "name": "Salmonberry Hill",
+  "source": "2012 FEMA Lidar: Valdez, Alaska (NOAA DAV ID 8539 / InPort 52860)",
+  "agency": "FEMA / NOAA Office for Coastal Management / OpenTopography",
+  "kind": "point cloud (LAZ)",
+  "resolution_m": "17.73 pts/m2",
+  "year": "2011-2012",
+  "license": "Public domain (U.S. Government / NOAA Digital Coast open data, https://coast.noaa.gov/dataviewer/)",
+  "download": "https://coast.noaa.gov/dataviewer/",
+  "coverage": "Covers ~80 km2 (~25 sq mi) around Valdez and the Lowe River / Richardson Highway corridor; Salmonberry Hill point is 61.0750 N, -146.1343 W (~8-9 mi E of Valdez near Richardson Hwy). Exact point-in-polygon overlap needs tile verification on NOAA DAV (ID 8539) or DGGS portal.",
+  "free": true,
+  "better_than": "3DEP 10 m (and 5 m Alaska IFSAR)",
+  "confidence": "medium",
+  "notes": "Collected Sept 2011 - June 2012 (avg ~17.73 pts/m2; NAVD88 GEOID12B / NAD83(2011)). Search NOAA DAV for ID 8539. Because Salmonberry Hill sits east of town along the Richardson Highway corridor, verify whether it falls inside ID 8539, DGGS RDF 2011-3P, or AK ValdezB 2007; 5 m Alaska IFSAR is guaranteed fallback.",
+  "checked": [
+   "NOAA Digital Coast Data Access Viewer (ID 8539)",
+   "Alaska DGGS Elevation Portal (RDF 2011-3P Valdez Quad)",
+   "OpenTopography (2012 FEMA Valdez, AK Valdez 2007, AK ValdezB 2007)",
+   "USGS 3DEP 5 m Alaska IFSAR & LPC"
+  ],
+  "alternatives": [
+   {
+    "source": "DGGS RDF 2011-3P: High-resolution lidar data for infrastructure corridors, Valdez Quadrangle, Alaska",
+    "agency": "Alaska Division of Geological & Geophysical Surveys (DGGS)",
+    "kind": "both",
+    "resolution_m": "8+ pts/m2",
+    "year": "2011-2012",
+    "license": "Public domain / DGGS open end-user license (https://doi.org/10.14509/23703)",
+    "download": "https://doi.org/10.14509/23703",
+    "coverage": "Covers pipeline/Richardson Highway infrastructure corridor in Valdez Quadrangle (including Lowe River / Keystone Canyon area); verify exact footprint on elevation.alaska.gov.",
+    "free": true,
+    "notes": "Classified point clouds and veg_DSM/DTM along Richardson Hwy / TAPS corridor."
+   },
+   {
+    "source": "USGS 3DEP / OpenTopography AK ValdezB 2007 & AK Valdez 2007",
+    "agency": "USGS 3DEP / OpenTopography",
+    "kind": "point cloud (LAZ)",
+    "resolution_m": "6.43-7.57 pts/m2",
+    "year": "2007-2008",
+    "license": "Public domain (U.S. Government, https://opentopography.org/)",
+    "download": "https://opentopography.org/",
+    "coverage": "Covers ~166 km2 (ValdezB) and ~105 km2 (Valdez) around Valdez/Lowe River; check footprint against 61.0750 N, -146.1343 W.",
+    "free": true,
+    "notes": "Larger footprint than 2012 FEMA Valdez; good backup if Salmonberry Hill lies just outside ID 8539."
+   },
+   {
+    "source": "USGS 3DEP / Alaska DGGS 5 Meter Alaska IFSAR DEM",
+    "agency": "USGS / Alaska DGGS",
+    "kind": "DEM",
+    "resolution_m": 5,
+    "year": "2010-2020",
+    "license": "Public domain (U.S. Government / State of Alaska, https://elevation.alaska.gov/)",
+    "download": "https://elevation.alaska.gov/",
+    "coverage": "Statewide Alaska coverage; guaranteed to cover Salmonberry Hill.",
+    "free": true,
+    "notes": "Guaranteed 5 m fallback."
+   }
+  ],
+  "link_check": {
+   "date": "2026-12-03",
+   "all_links_200": true,
+   "issues": []
+  },
+  "verified": true,
+  "verify": {
+   "status": "PASS",
+   "checked": "2026-12-03",
+   "method": "NOAA bucket tile index vs OpenSkiMap bbox",
+   "license": "US Government public domain (NOAA/USGS)",
+   "best": {
+    "noaa_id": "8539",
+    "kind": "point cloud",
+    "prefix": "https://noaa-nos-coastal-lidar-pds.s3.us-east-1.amazonaws.com/laz/geoid12b/8539/",
+    "tiles": 64,
+    "area_cover_pct": 100.0
+   }
+  }
+ },
+ {
+  "area": "ak-skeetawk",
+  "name": "Skeetawk",
+  "source": "2019-2020 USGS Lidar: Matanuska-Susitna Borough, AK (NOAA DAV ID 9850 / InPort 70176)",
+  "agency": "USGS 3DEP / Matanuska-Susitna Borough / NOAA Office for Coastal Management",
+  "kind": "both",
+  "resolution_m": 0.91,
+  "year": "2019-2020",
+  "license": "Public domain (U.S. Government / NOAA Digital Coast open data, https://coast.noaa.gov/dataviewer/#/lidar/search/where:ID=9850/details/9850)",
+  "download": "https://coast.noaa.gov/dataviewer/#/lidar/search/where:ID=9850/details/9850",
+  "coverage": "Covers ~1,080 sq mi of Matanuska-Susitna Borough explicitly including the Hatcher Pass area where Skeetawk sits (61.741-61.745 N, -149.242 to -149.234 W); verified via USGS/MSB 2019-2020 project documentation and NOAA DAV ID 9850.",
+  "free": true,
+  "better_than": "3DEP 10 m (and 5 m Alaska IFSAR)",
+  "confidence": "high",
+  "notes": "USGS QL2 lidar (ANPS <=0.7 m, >=2 pts/m2; 3.0-ft / ~0.91 m COG DEM/DSM, 1-ft contours, LAS 1.4 point clouds). Also staged in USGS 3DEP LPC S3 bucket and Mat-Su Borough GIS (https://matsugov.us).",
+  "alternatives": [
+   {
+    "source": "USGS 3DEP LPC Staged Products (Matanuska-Susitna 2019-2020)",
+    "agency": "USGS",
+    "kind": "point cloud (LAZ)",
+    "resolution_m": "2+ pts/m2 (QL2)",
+    "year": "2019-2020",
+    "license": "Public domain (U.S. Government, https://apps.nationalmap.gov/)",
+    "download": "https://prd-tnm.s3.amazonaws.com/index.html?prefix=StagedProducts/Elevation/LPC/Projects/",
+    "coverage": "Same 2019-2020 Mat-Su Borough project footprint.",
+    "free": true,
+    "notes": "Direct AWS S3 access to staged USGS 3DEP LPC project folders."
+   },
+   {
+    "source": "2011 Mat-Su Borough LiDAR & Imagery Project",
+    "agency": "Matanuska-Susitna Borough / Alaska DGGS",
+    "kind": "both",
+    "resolution_m": 1,
+    "year": "2011",
+    "license": "Public domain / open access (https://elevation.alaska.gov/)",
+    "download": "https://elevation.alaska.gov/",
+    "coverage": "3,680 sq mi across Mat-Su Borough; check upper Hatcher Pass tile boundary if any edge of Skeetawk falls outside 2019-2020.",
+    "free": true,
+    "notes": "1 m bare-earth DEM/DSM and 1 m nominal pulse spacing point clouds; statewide 5 m IFSAR also on DGGS portal."
+   }
+  ],
+  "link_check": {
+   "date": "2026-12-03",
+   "all_links_200": false,
+   "issues": [
+    "https://apps.nationalmap.gov/ -> 302 redirect (ok)"
+   ]
+  },
+  "verified": false,
+  "verify": {
+   "status": "CHECK",
+   "checked": "2026-12-03",
+   "method": "NOAA bucket tile index vs OpenSkiMap bbox",
+   "license": null,
+   "best": null
+  }
+ },
+ {
+  "area": "ak-ski-land-mt-aurora",
+  "name": "Ski Land (Mt Aurora)",
+  "source": "2017 USGS 3DEP Lidar: Fairbanks, AK (QL1 & QL2; NOAA DAV ID 8663 / USGS_LPC_AK_FairbanksNSB_QL2_2017)",
+  "agency": "USGS 3DEP / Fairbanks North Star Borough / NOAA Office for Coastal Management",
+  "kind": "both",
+  "resolution_m": 1,
+  "year": "2017",
+  "license": "Public domain (U.S. Government / 3DEP open data, https://coast.noaa.gov/dataviewer/)",
+  "download": "https://coast.noaa.gov/dataviewer/",
+  "coverage": "Covers Fairbanks North Star Borough (~5,356 km2 / ~1.8M acres), including the Cleary Summit / 65.0 N corridor where Ski Land (Mt Aurora) is located (65.0458 N, -147.4099 W); verified via NOAA DAV ID 8663 and OpenTopography FairbanksNSB 2017 metadata.",
+  "free": true,
+  "better_than": "3DEP 10 m (and 5 m Alaska IFSAR)",
+  "confidence": "high",
+  "notes": "Collected May-Sept 2017 (QL1 & QL2, avg ~7.31 pts/m2; 1 m and 2-ft hydro-flattened DEMs, LAS 1.4). Search NOAA DAV for ID 8663 (AWS S3 prefix s3://noaa-nos-coastal-lidar-pds/laz/geoid12b/8663/). Also mirrored on Alaska DGGS Elevation Portal.",
+  "alternatives": [
+   {
+    "source": "Alaska DGGS Elevation Portal (Fairbanks North Star Borough 2017 lidar)",
+    "agency": "Alaska Division of Geological & Geophysical Surveys (DGGS)",
+    "kind": "both",
+    "resolution_m": 1,
+    "year": "2017",
+    "license": "Public domain / DGGS open end-user license (https://elevation.alaska.gov/)",
+    "download": "https://elevation.alaska.gov/",
+    "coverage": "Mirrors FNSB 2017 lidar over Cleary Summit / Ski Land.",
+    "free": true,
+    "notes": "Interactive AOI download for DTM/DSM GeoTIFFs and LAZ."
+   },
+   {
+    "source": "USGS 3DEP LPC Staged Products (FairbanksNSB 2017)",
+    "agency": "USGS",
+    "kind": "point cloud (LAZ)",
+    "resolution_m": "7.31 pts/m2",
+    "year": "2017",
+    "license": "Public domain (U.S. Government, https://apps.nationalmap.gov/)",
+    "download": "https://prd-tnm.s3.amazonaws.com/index.html?prefix=StagedProducts/Elevation/LPC/Projects/",
+    "coverage": "Covers Fairbanks North Star Borough including Cleary Summit.",
+    "free": true,
+    "notes": "Also available on OpenTopography (https://opentopography.org/)."
+   }
+  ],
+  "link_check": {
+   "date": "2026-12-03",
+   "all_links_200": false,
+   "issues": [
+    "https://apps.nationalmap.gov/ -> 302 redirect (ok)"
+   ]
+  },
+  "verified": true,
+  "verify": {
+   "status": "PASS",
+   "checked": "2026-12-03",
+   "method": "NOAA bucket tile index vs OpenSkiMap bbox",
+   "license": "US Government public domain (NOAA/USGS)",
+   "best": {
+    "noaa_id": "8663",
+    "kind": "point cloud",
+    "prefix": "https://noaa-nos-coastal-lidar-pds.s3.us-east-1.amazonaws.com/laz/geoid12b/8663/",
+    "tiles": 7471,
+    "area_cover_pct": 100.0
+   }
+  }
+ },
+ {
+  "area": "ak-tubing-hill",
+  "name": "Tubing Hill",
+  "source": "2017 USGS 3DEP Lidar: Fairbanks, AK (QL1 & QL2; NOAA DAV ID 8663 / USGS_LPC_AK_FairbanksNSB_QL2_2017)",
+  "agency": "USGS 3DEP / Fairbanks North Star Borough / NOAA Office for Coastal Management",
+  "kind": "both",
+  "resolution_m": 1,
+  "year": "2017",
+  "license": "Public domain (U.S. Government / 3DEP open data, https://coast.noaa.gov/dataviewer/)",
+  "download": "https://coast.noaa.gov/dataviewer/",
+  "coverage": "Covers Fairbanks North Star Borough (~5,356 km2 / ~1.8M acres), including Eielson Air Force Base environs where Tubing Hill (Iceman Falls) sits (64.650-64.651 N, -146.980 to -146.979 W); verified via NOAA DAV ID 8663 and OpenTopography FairbanksNSB 2017 metadata. Verify on-base tile availability on NOAA DAV/DGGS.",
+  "free": true,
+  "better_than": "3DEP 10 m (and 5 m Alaska IFSAR)",
+  "confidence": "medium",
+  "notes": "Collected May-Sept 2017 (QL1 & QL2, avg ~7.31 pts/m2; 1 m and 2-ft hydro-flattened DEMs, LAS 1.4). Search NOAA DAV for ID 8663. Set confidence to medium because the hill is on Eielson AFB\u2014verify no military exclusion hole exists over the exact bbox.",
+  "alternatives": [
+   {
+    "source": "Alaska DGGS Elevation Portal (Fairbanks North Star Borough 2017 lidar)",
+    "agency": "Alaska Division of Geological & Geophysical Surveys (DGGS)",
+    "kind": "both",
+    "resolution_m": 1,
+    "year": "2017",
+    "license": "Public domain / DGGS open end-user license (https://elevation.alaska.gov/)",
+    "download": "https://elevation.alaska.gov/",
+    "coverage": "Mirrors FNSB 2017 lidar plus statewide 5 m IFSAR.",
+    "free": true,
+    "notes": "Use 5 m Alaska IFSAR as fallback if any Eielson AFB sub-tile is redacted."
+   }
+  ],
+  "link_check": {
+   "date": "2026-12-03",
+   "all_links_200": true,
+   "issues": []
+  },
+  "verified": true,
+  "verify": {
+   "status": "PASS",
+   "checked": "2026-12-03",
+   "method": "NOAA bucket tile index vs OpenSkiMap bbox",
+   "license": "US Government public domain (NOAA/USGS)",
+   "best": {
+    "noaa_id": "8663",
+    "kind": "point cloud",
+    "prefix": "https://noaa-nos-coastal-lidar-pds.s3.us-east-1.amazonaws.com/laz/geoid12b/8663/",
+    "tiles": 7471,
+    "area_cover_pct": 100.0
+   }
+  }
+ },
+ {
+  "area": "id-cottonwood-butte-ski-hill",
+  "name": "Cottonwood Butte Ski Hill",
+  "source": "USGS 3DEP ID_NorthCentral_D22 (OPR 0.5-1 m DEM & LPC point clouds, work units ID_NCentral_1_D22 to ID_NCentral_6_D22)",
+  "agency": "USGS 3DEP / Idaho Lidar Consortium",
+  "kind": "both",
+  "resolution_m": 1,
+  "year": "2022-2024",
+  "license": "Public domain (U.S. Government / 3DEP open data, https://apps.nationalmap.gov/lidar-explorer/)",
+  "download": "https://prd-tnm.s3.amazonaws.com/index.html?prefix=StagedProducts/Elevation/OPR/Projects/ID_NorthCentral_D22/",
+  "coverage": "ID_NorthCentral_D22 spans ~17,297 sq mi across north-central Idaho (Idaho County, Grangeville, Cottonwood / Camas Prairie). Coverage.json showed 0/1 seamless 3DEP 1 m tiles at Cottonwood Butte (46.070-46.076 N, -116.463 to -116.452 W), so check Project Extents.shp inside the OPR/LPC work unit folders (ID_NCentral_1_D22..6_D22) and Idaho Lidar Consortium viewer to confirm whether Cottonwood Butte is covered in OPR/LPC (not yet staged into seamless 1 m) or sits in a remaining Idaho County gap.",
+  "free": true,
+  "better_than": "3DEP 10 m",
+  "confidence": "medium",
+  "notes": "Provides Class 2 ground LAS 1.4 point clouds and 0.5 m / 1 m hydro-flattened COG DEMs (NAD83(2011) UTM 11N EPSG:6340, NAVD88 GEOID18). Because seamless 3DEP 1 m tiles were absent in coverage.json, verify exact point-in-polygon coverage in Project Extents.shp before download.",
+  "checked": [
+   "USGS 3DEP OPR & LPC Staged Products (ID_NorthCentral_D22 on prd-tnm S3)",
+   "USGS LidarExplorer (apps.nationalmap.gov/lidar-explorer)",
+   "Idaho Lidar Consortium (idaholidar.org) & The Idaho Map (TIM)",
+   "OpenTopography (ID NCentral 2 D22)"
+  ],
+  "alternatives": [
+   {
+    "source": "USGS 3DEP LPC Staged Products (ID_NorthCentral_D22)",
+    "agency": "USGS",
+    "kind": "point cloud (LAZ)",
+    "resolution_m": "QL1/QL2",
+    "year": "2022-2024",
+    "license": "Public domain (U.S. Government, https://apps.nationalmap.gov/)",
+    "download": "https://prd-tnm.s3.amazonaws.com/index.html?prefix=StagedProducts/Elevation/LPC/Projects/",
+    "coverage": "Same ID_NorthCentral_D22 project work units.",
+    "free": true,
+    "notes": "Raw classified LAZ point clouds; also check OpenTopography (https://opentopography.org/)."
+   },
+   {
+    "source": "Idaho Lidar Consortium / The Idaho Map (TIM) 1 m Statewide Lidar",
+    "agency": "Idaho Lidar Consortium / ISU GIS TReC",
+    "kind": "both",
+    "resolution_m": 1,
+    "year": "2018-2024",
+    "license": "Publicly shared / public domain (https://www.idaholidar.org/)",
+    "download": "https://www.idaholidar.org/",
+    "coverage": "Check ILC Existing Data Map quadrangle status for Cottonwood Butte in case a state/partner block covers it outside seamless 3DEP 1 m.",
+    "free": true,
+    "notes": "Primary state index for tracking any remaining Idaho County lidar gaps."
+   }
+  ],
+  "link_check": {
+   "date": "2026-12-03",
+   "all_links_200": false,
+   "issues": [
+    "https://apps.nationalmap.gov/ -> 302 redirect (ok)"
+   ]
+  },
+  "verified": false,
+  "verify": {
+   "status": "CHECK",
+   "checked": "2026-12-03",
+   "method": "NOAA bucket tile index vs OpenSkiMap bbox",
+   "license": null,
+   "best": null
+  }
+ },
+ {
+  "area": "mt-red-lodge-mountain",
+  "name": "Red Lodge Mountain",
+  "source": "Montana State Library CARBON_2023_CrbnStllwtrFld / USGS 3DEP MT_Statewide_Phase5_D23",
+  "agency": "Montana State Library (MSL) / MT DNRC / USGS 3DEP",
+  "kind": "both",
+  "resolution_m": 1,
+  "year": "2023",
+  "license": "Public domain (State of Montana / U.S. Government 3DEP, https://ftpgeoinfo.msl.mt.gov/Data/Spatial/MSDI/Elevation/Lidar/Projects/CARBON_2023_CrbnStllwtrFld/)",
+  "download": "https://ftpgeoinfo.msl.mt.gov/Data/Spatial/MSDI/Elevation/Lidar/Projects/CARBON_2023_CrbnStllwtrFld/",
+  "coverage": "Coverage.json shows 1 of 2 3DEP 1 m tiles covered by MT_Statewide_Phase5_D23 at Red Lodge Mountain (45.177-45.203 N, -109.380 to -109.332 W). MSL published the completed CARBON_2023_CrbnStllwtrFld QL1 project (2024-2025) with HFDEM, DSM, and LAZ tiles; verify tile index on MSL FTP and USGS LPC S3 for the second tile.",
+  "free": true,
+  "better_than": "3DEP 1 m partial (fills missing 1 of 2 tiles over 3DEP 10 m)",
+  "confidence": "medium",
+  "notes": "QL1 lidar (8+ pts/m2; hydro-flattened bare-earth DEM, DSM, CHM, LAZ point clouds). Project report PDF at https://ftpgeoinfo.msl.mt.gov/Data/Spatial/MSDI/Elevation/Lidar/Reports/CARBON_2023_CrbnStllwtrFld.pdf and catalog details at https://mslservices.mt.gov/Geographic_Information/Data/DataList/datalist_Details.aspx?did={354b7afe-64b2-4d63-aa79-e6f8e01787d0}. Set confidence to medium until the second tile's coverage over the upper mountain / Custer Gallatin NF boundary is verified in the MSL tile index.",
+  "alternatives": [
+   {
+    "source": "USGS 3DEP LPC Staged Products (MT_Statewide_Phase5_D23)",
+    "agency": "USGS 3DEP",
+    "kind": "point cloud (LAZ)",
+    "resolution_m": "8+ pts/m2 (QL1)",
+    "year": "2023",
+    "license": "Public domain (U.S. Government, https://apps.nationalmap.gov/)",
+    "download": "https://prd-tnm.s3.amazonaws.com/index.html?prefix=StagedProducts/Elevation/LPC/Projects/",
+    "coverage": "Check MT_Statewide_Phase5_D23 LPC/OPR work units for tiles published ahead of seamless 3DEP 1 m.",
+    "free": true,
+    "notes": "Also check OpenTopography (https://opentopography.org/) and Montana Lidar Inventory."
+   }
+  ],
+  "link_check": {
+   "date": "2026-12-03",
+   "all_links_200": false,
+   "issues": [
+    "https://apps.nationalmap.gov/ -> 302 redirect (ok)"
+   ]
+  },
+  "verified": false,
+  "verify": {
+   "status": "CHECK",
+   "checked": "2026-12-03",
+   "method": "NOAA bucket tile index vs OpenSkiMap bbox",
+   "license": null,
+   "best": null
+  }
+ },
+ {
+  "area": "or-unnamed-c8d638",
+  "name": "(unnamed)",
+  "source": "Oregon Lidar Consortium (OLC) Hood to Coast / Portland-Mt. Hood Lidar (DOGAMI Lidar Viewer / NOAA DAV ID 8873 LPC, ID 8876 DEM)",
+  "agency": "Oregon Department of Geology and Mineral Industries (DOGAMI) / OLC / NOAA OCM",
+  "kind": "both",
+  "resolution_m": 0.91,
+  "year": "2007-2009",
+  "license": "Public domain (DOGAMI / OLC open data, attribution requested, https://www.oregon.gov/dogami/lidar/)",
+  "download": "https://gis.dogami.oregon.gov/maps/lidarviewer/",
+  "coverage": "Located at 45.3188 N, -121.6253 W (immediately SE of Mt. Hood Meadows on Mt. Hood's SE flank). Within the OLC Portland-Mt. Hood / Hood to Coast regional footprint; verify exact quadrangle tile in DOGAMI Lidar Viewer or NOAA DAV ID 8873/8876.",
+  "free": true,
+  "better_than": "3DEP 10 m",
+  "confidence": "medium",
+  "notes": "DOGAMI OLC bare-earth mosaic is typically 3-ft (~0.91 m) GeoTIFF from >=8 pulses/m2 lidar (collected 2007-2009). Set confidence to medium until exact point-in-polygon check confirms the eastern edge of the OLC Mt. Hood / Hood River quadrangle reaches -121.6253 W.",
+  "alternatives": [
+   {
+    "source": "NOAA Digital Coast: OLC Hood to Coast, OR (DAV ID 8873 LPC / ID 8876 DEM)",
+    "agency": "NOAA Office for Coastal Management / DOGAMI / OLC",
     "kind": "both",
     "resolution_m": 0.91,
     "year": "2007-2009",
-    "license": "Public domain (DOGAMI / OLC open data, attribution requested, https://www.oregon.gov/dogami/lidar/)",
-    "download": "https://gis.dogami.oregon.gov/maps/lidarviewer/",
-    "coverage": "Located at 45.3188 N, -121.6253 W (immediately SE of Mt. Hood Meadows on Mt. Hood's SE flank). Within the OLC Portland-Mt. Hood / Hood to Coast regional footprint; verify exact quadrangle tile in DOGAMI Lidar Viewer or NOAA DAV ID 8873/8876.",
+    "license": "Public domain (https://coast.noaa.gov/dataviewer/#/lidar/search/where:ID=8873)",
+    "download": "https://coast.noaa.gov/dataviewer/#/lidar/search/where:ID=8873",
+    "coverage": "Mirrors OLC Hood to Coast point clouds (InPort 57700) and DEMs (InPort 57763).",
     "free": true,
-    "better_than": "3DEP 10 m",
-    "confidence": "medium",
-    "notes": "DOGAMI OLC bare-earth mosaic is typically 3-ft (~0.91 m) GeoTIFF from >=8 pulses/m2 lidar (collected 2007-2009). Set confidence to medium until exact point-in-polygon check confirms the eastern edge of the OLC Mt. Hood / Hood River quadrangle reaches -121.6253 W.",
-    "alternatives": [
-      {
-        "source": "NOAA Digital Coast: OLC Hood to Coast, OR (DAV ID 8873 LPC / ID 8876 DEM)",
-        "agency": "NOAA Office for Coastal Management / DOGAMI / OLC",
-        "kind": "both",
-        "resolution_m": 0.91,
-        "year": "2007-2009",
-        "license": "Public domain (https://coast.noaa.gov/dataviewer/#/lidar/search/where:ID=8873)",
-        "download": "https://coast.noaa.gov/dataviewer/#/lidar/search/where:ID=8873",
-        "coverage": "Mirrors OLC Hood to Coast point clouds (InPort 57700) and DEMs (InPort 57763).",
-        "free": true,
-        "notes": "Bulk AWS / DAV subsetting for GeoTIFF DEM or LAZ point clouds; also mirrored on OpenTopography (https://opentopography.org/)."
-      }
-    ],
-    "link_check": {
-      "date": "2026-12-03",
-      "all_links_200": true,
-      "issues": []
-    },
-    "verified": false
+    "notes": "Bulk AWS / DAV subsetting for GeoTIFF DEM or LAZ point clouds; also mirrored on OpenTopography (https://opentopography.org/)."
+   }
+  ],
+  "link_check": {
+   "date": "2026-12-03",
+   "all_links_200": true,
+   "issues": []
   },
-  {
-    "area": "or-cooper-spur-ski-area",
-    "name": "Cooper Spur Ski Area",
-    "source": "Oregon Lidar Consortium (OLC) Hood to Coast / Portland-Mt. Hood Lidar (DOGAMI Lidar Viewer / NOAA DAV ID 8873 LPC, ID 8876 DEM)",
-    "agency": "Oregon Department of Geology and Mineral Industries (DOGAMI) / OLC / NOAA OCM",
+  "verified": true,
+  "verify": {
+   "status": "PASS",
+   "checked": "2026-12-03",
+   "method": "NOAA bucket tile index vs OpenSkiMap bbox",
+   "license": "US Government public domain (NOAA/USGS)",
+   "best": {
+    "noaa_id": "8876",
+    "kind": "DEM",
+    "prefix": "https://noaa-nos-coastal-lidar-pds.s3.us-east-1.amazonaws.com/dem/OLC_HoodtoCoast_2009_8876/",
+    "tiles": 98,
+    "area_cover_pct": 100.0
+   }
+  }
+ },
+ {
+  "area": "or-cooper-spur-ski-area",
+  "name": "Cooper Spur Ski Area",
+  "source": "Oregon Lidar Consortium (OLC) Hood to Coast / Portland-Mt. Hood Lidar (DOGAMI Lidar Viewer / NOAA DAV ID 8873 LPC, ID 8876 DEM)",
+  "agency": "Oregon Department of Geology and Mineral Industries (DOGAMI) / OLC / NOAA OCM",
+  "kind": "both",
+  "resolution_m": 0.91,
+  "year": "2007-2009",
+  "license": "Public domain (DOGAMI / OLC open data, attribution requested, https://www.oregon.gov/dogami/lidar/)",
+  "download": "https://gis.dogami.oregon.gov/maps/lidarviewer/",
+  "coverage": "Located on the NE flank of Mt. Hood (45.4125 N, -121.6054 W, Hood River County). Within DOGAMI's statewide Mt. Hood / Hood to Coast lidar coverage; verify exact quadrangle tile boundary in DOGAMI Lidar Viewer or NOAA DAV ID 8873/8876.",
+  "free": true,
+  "better_than": "3DEP 10 m",
+  "confidence": "medium",
+  "notes": "DOGAMI OLC bare-earth DEMs are 3-ft (~0.91 m) GeoTIFFs derived from >=8 pulses/m2 lidar (2007-2009). Also check DOGAMI Lidar Viewer for newer localized Hood River / Mt. Hood fault zone / Dog River-Badger Lake updates (2017-2020) that may overlap Cooper Spur.",
+  "alternatives": [
+   {
+    "source": "NOAA Digital Coast: OLC Hood to Coast, OR (DAV ID 8873 LPC / ID 8876 DEM)",
+    "agency": "NOAA Office for Coastal Management / DOGAMI / OLC",
     "kind": "both",
     "resolution_m": 0.91,
     "year": "2007-2009",
-    "license": "Public domain (DOGAMI / OLC open data, attribution requested, https://www.oregon.gov/dogami/lidar/)",
-    "download": "https://gis.dogami.oregon.gov/maps/lidarviewer/",
-    "coverage": "Located on the NE flank of Mt. Hood (45.4125 N, -121.6054 W, Hood River County). Within DOGAMI's statewide Mt. Hood / Hood to Coast lidar coverage; verify exact quadrangle tile boundary in DOGAMI Lidar Viewer or NOAA DAV ID 8873/8876.",
+    "license": "Public domain (https://coast.noaa.gov/dataviewer/#/lidar/search/where:ID=8873)",
+    "download": "https://coast.noaa.gov/dataviewer/#/lidar/search/where:ID=8873",
+    "coverage": "Mirrors OLC Hood to Coast point clouds (InPort 57700) and DEMs (InPort 57763).",
     "free": true,
-    "better_than": "3DEP 10 m",
-    "confidence": "medium",
-    "notes": "DOGAMI OLC bare-earth DEMs are 3-ft (~0.91 m) GeoTIFFs derived from >=8 pulses/m2 lidar (2007-2009). Also check DOGAMI Lidar Viewer for newer localized Hood River / Mt. Hood fault zone / Dog River-Badger Lake updates (2017-2020) that may overlap Cooper Spur.",
-    "alternatives": [
-      {
-        "source": "NOAA Digital Coast: OLC Hood to Coast, OR (DAV ID 8873 LPC / ID 8876 DEM)",
-        "agency": "NOAA Office for Coastal Management / DOGAMI / OLC",
-        "kind": "both",
-        "resolution_m": 0.91,
-        "year": "2007-2009",
-        "license": "Public domain (https://coast.noaa.gov/dataviewer/#/lidar/search/where:ID=8873)",
-        "download": "https://coast.noaa.gov/dataviewer/#/lidar/search/where:ID=8873",
-        "coverage": "Mirrors OLC Hood to Coast point clouds (InPort 57700) and DEMs (InPort 57763).",
-        "free": true,
-        "notes": "Also searchable on OpenTopography (https://opentopography.org/)."
-      }
-    ],
-    "link_check": {
-      "date": "2026-12-03",
-      "all_links_200": true,
-      "issues": []
-    },
-    "verified": false
+    "notes": "Also searchable on OpenTopography (https://opentopography.org/)."
+   }
+  ],
+  "link_check": {
+   "date": "2026-12-03",
+   "all_links_200": true,
+   "issues": []
   },
-  {
-    "area": "or-hoodoo-ski-area",
-    "name": "Hoodoo Ski Area",
-    "source": "Oregon Lidar Consortium (OLC) Statewide Bare-Earth Mosaic / OLC Deschutes & Santiam / McKenzie Lidar (DOGAMI Lidar Viewer)",
-    "agency": "Oregon Department of Geology and Mineral Industries (DOGAMI) / OLC",
-    "kind": "both",
-    "resolution_m": 0.91,
-    "year": "2009-2021",
-    "license": "Public domain (DOGAMI / OLC open data, attribution requested, https://www.oregon.gov/dogami/lidar/)",
-    "download": "https://gis.dogami.oregon.gov/maps/lidarviewer/",
-    "coverage": "Coverage.json shows 1 of 2 3DEP 1 m tiles already covered by OR_McKenzieRiver_2021_B21 at Hoodoo (44.395-44.413 N, -121.892 to -121.870 W, Santiam Pass). DOGAMI's statewide lidar mosaic combines OLC Deschutes (2009-2011), OLC McKenzie (2016), OLC Santiam (2018), and 3DEP 2021 McKenzie River over Santiam Pass; check the eastern/northern missing tile in DOGAMI Lidar Viewer.",
-    "free": true,
-    "better_than": "3DEP 1 m partial (fills missing 1 of 2 tiles over 3DEP 10 m)",
-    "confidence": "medium",
-    "notes": "3-ft (~0.91 m) bare-earth GeoTIFF tiles in DOGAMI Lidar Viewer (>=8 pulses/m2 OLC standard). Combine the 2021 3DEP 1 m tile (OR_McKenzieRiver_2021_B21) with DOGAMI OLC tiles for full high-res coverage of Hoodoo Butte.",
-    "alternatives": [
-      {
-        "source": "NOAA Digital Coast: 2009-2011 OLC Lidar Deschutes, OR (DAV ID 7382)",
-        "agency": "NOAA Office for Coastal Management / DOGAMI / OLC",
-        "kind": "both",
-        "resolution_m": 0.91,
-        "year": "2009-2011",
-        "license": "Public domain (https://coast.noaa.gov/dataviewer/#/lidar/search/where:ID=7382)",
-        "download": "https://coast.noaa.gov/dataviewer/#/lidar/search/where:ID=7382",
-        "coverage": "Covers Deschutes / eastern Santiam Pass side; verify overlap with Hoodoo's missing tile.",
-        "free": true,
-        "notes": "Also on OpenTopography: https://portal.opentopography.org/datasetMetadata?otID=OT.042011.32609.1"
-      },
-      {
-        "source": "NOAA Digital Coast: 2018 OLC Lidar Santiam (DAV ID 8895) & 2016 OLC McKenzie River (DAV ID 6317)",
-        "agency": "NOAA Office for Coastal Management / DOGAMI / OLC",
-        "kind": "both",
-        "resolution_m": 0.91,
-        "year": "2016-2018",
-        "license": "Public domain (https://coast.noaa.gov/dataviewer/#/lidar/search/where:ID=8895)",
-        "download": "https://coast.noaa.gov/dataviewer/#/lidar/search/where:ID=8895",
-        "coverage": "Adjacent Santiam and McKenzie OLC blocks; check tile intersection over Santiam Pass (also ID 6317 at https://coast.noaa.gov/dataviewer/#/lidar/search/where:ID=6317).",
-        "free": true,
-        "notes": ">=8 pulses/m2, 3-ft DEM grid."
-      },
-      {
-        "source": "USGS 3DEP LPC Staged Products (OR_McKenzieRiver_2021_B21)",
-        "agency": "USGS 3DEP",
-        "kind": "point cloud (LAZ)",
-        "resolution_m": "QL1",
-        "year": "2021",
-        "license": "Public domain (U.S. Government, https://apps.nationalmap.gov/)",
-        "download": "https://prd-tnm.s3.amazonaws.com/index.html?prefix=StagedProducts/Elevation/LPC/Projects/",
-        "coverage": "Already covers 1 of 2 1 m DEM tiles at Hoodoo; check LPC footprint for any tiles near the boundary.",
-        "free": true,
-        "notes": "2021 topobathymetric/terrestrial lidar collected by NV5 Geospatial."
-      }
-    ],
-    "link_check": {
-      "date": "2026-12-03",
-      "all_links_200": false,
-      "issues": [
-        "https://apps.nationalmap.gov/ -> 302 redirect (ok)"
-      ]
-    },
-    "verified": false
-  },
-  {
-    "area": "or-mt-bachelor",
-    "name": "Mt. Bachelor",
-    "source": "2009-2011 OLC Lidar: Deschutes, OR (DOGAMI Lidar Viewer / NOAA DAV ID 7382 / OpenTopography OT.042011.32609.1)",
-    "agency": "Oregon Department of Geology and Mineral Industries (DOGAMI) / OLC / NOAA OCM",
+  "verified": true,
+  "verify": {
+   "status": "PASS",
+   "checked": "2026-12-03",
+   "method": "NOAA bucket tile index vs OpenSkiMap bbox",
+   "license": "US Government public domain (NOAA/USGS)",
+   "best": {
+    "noaa_id": "8876",
+    "kind": "DEM",
+    "prefix": "https://noaa-nos-coastal-lidar-pds.s3.us-east-1.amazonaws.com/dem/OLC_HoodtoCoast_2009_8876/",
+    "tiles": 98,
+    "area_cover_pct": 100.0
+   }
+  }
+ },
+ {
+  "area": "or-hoodoo-ski-area",
+  "name": "Hoodoo Ski Area",
+  "source": "Oregon Lidar Consortium (OLC) Statewide Bare-Earth Mosaic / OLC Deschutes & Santiam / McKenzie Lidar (DOGAMI Lidar Viewer)",
+  "agency": "Oregon Department of Geology and Mineral Industries (DOGAMI) / OLC",
+  "kind": "both",
+  "resolution_m": 0.91,
+  "year": "2009-2021",
+  "license": "Public domain (DOGAMI / OLC open data, attribution requested, https://www.oregon.gov/dogami/lidar/)",
+  "download": "https://gis.dogami.oregon.gov/maps/lidarviewer/",
+  "coverage": "Coverage.json shows 1 of 2 3DEP 1 m tiles already covered by OR_McKenzieRiver_2021_B21 at Hoodoo (44.395-44.413 N, -121.892 to -121.870 W, Santiam Pass). DOGAMI's statewide lidar mosaic combines OLC Deschutes (2009-2011), OLC McKenzie (2016), OLC Santiam (2018), and 3DEP 2021 McKenzie River over Santiam Pass; check the eastern/northern missing tile in DOGAMI Lidar Viewer.",
+  "free": true,
+  "better_than": "3DEP 1 m partial (fills missing 1 of 2 tiles over 3DEP 10 m)",
+  "confidence": "medium",
+  "notes": "3-ft (~0.91 m) bare-earth GeoTIFF tiles in DOGAMI Lidar Viewer (>=8 pulses/m2 OLC standard). Combine the 2021 3DEP 1 m tile (OR_McKenzieRiver_2021_B21) with DOGAMI OLC tiles for full high-res coverage of Hoodoo Butte.",
+  "alternatives": [
+   {
+    "source": "NOAA Digital Coast: 2009-2011 OLC Lidar Deschutes, OR (DAV ID 7382)",
+    "agency": "NOAA Office for Coastal Management / DOGAMI / OLC",
     "kind": "both",
     "resolution_m": 0.91,
     "year": "2009-2011",
-    "license": "Public domain (DOGAMI / OLC & NOAA Digital Coast open data, https://coast.noaa.gov/dataviewer/#/lidar/search/where:ID=7382)",
+    "license": "Public domain (https://coast.noaa.gov/dataviewer/#/lidar/search/where:ID=7382)",
     "download": "https://coast.noaa.gov/dataviewer/#/lidar/search/where:ID=7382",
-    "coverage": "Explicitly covers Mt. Bachelor (43.959-44.018 N, -121.723 to -121.645 W, Elk Lake / Deschutes quadrangles, Todd Lake & Bend area); verified via OLC Deschutes study area metadata, DOGAMI Elk Lake quadrangle index, and NOAA DAV ID 7382.",
+    "coverage": "Covers Deschutes / eastern Santiam Pass side; verify overlap with Hoodoo's missing tile.",
     "free": true,
-    "better_than": "3DEP 10 m",
-    "confidence": "high",
-    "notes": "Collected 2009-2011 (>=8 pulses/m2 nominal pulse density; 3-ft / ~0.91 m bare-earth DEM). Legacy pre-3DEP OLC survey, which explains why 3DEP seamless 1 m showed 0/2 tiles in coverage.json.",
-    "alternatives": [
-      {
-        "source": "DOGAMI Lidar Data Viewer (OLC Deschutes bare-earth GeoTIFF mosaic & LDQs)",
-        "agency": "Oregon Department of Geology and Mineral Industries (DOGAMI)",
-        "kind": "DEM",
-        "resolution_m": 0.91,
-        "year": "2009-2011",
-        "license": "Public domain (attribution requested, https://www.oregon.gov/dogami/lidar/)",
-        "download": "https://gis.dogami.oregon.gov/maps/lidarviewer/",
-        "coverage": "Covers Mt. Bachelor / Elk Lake quadrangle.",
-        "free": true,
-        "notes": "Direct GeoTIFF tile downloads from the statewide bare-earth mosaic."
-      },
-      {
-        "source": "OpenTopography: NOAA 2009-2011 OLC Lidar Deschutes (OR)",
-        "agency": "OpenTopography / NOAA / DOGAMI",
-        "kind": "both",
-        "resolution_m": 0.91,
-        "year": "2009-2011",
-        "license": "Public domain (https://portal.opentopography.org/datasetMetadata?otID=OT.042011.32609.1)",
-        "download": "https://portal.opentopography.org/datasetMetadata?otID=OT.042011.32609.1",
-        "coverage": "Same OLC Deschutes extent covering Mt. Bachelor.",
-        "free": true,
-        "notes": "Supports custom bounding-box LAZ subsetting and on-the-fly DEM gridding."
-      }
-    ],
-    "link_check": {
-      "date": "2026-12-03",
-      "all_links_200": true,
-      "issues": []
-    },
-    "verified": false
-  },
-  {
-    "area": "or-mt-hood-meadows-ski-resort",
-    "name": "Mt. Hood Meadows Ski Resort",
-    "source": "2007-2009 OLC Lidar: Hood to Coast / Portland-Mt. Hood, OR (DOGAMI Lidar Viewer / NOAA DAV ID 8873 LPC, ID 8876 DEM)",
-    "agency": "Oregon Department of Geology and Mineral Industries (DOGAMI) / OLC / NOAA OCM",
+    "notes": "Also on OpenTopography: https://portal.opentopography.org/datasetMetadata?otID=OT.042011.32609.1"
+   },
+   {
+    "source": "NOAA Digital Coast: 2018 OLC Lidar Santiam (DAV ID 8895) & 2016 OLC McKenzie River (DAV ID 6317)",
+    "agency": "NOAA Office for Coastal Management / DOGAMI / OLC",
     "kind": "both",
     "resolution_m": 0.91,
-    "year": "2007-2009",
-    "license": "Public domain (DOGAMI / OLC & NOAA Digital Coast open data, https://coast.noaa.gov/dataviewer/#/lidar/search/where:ID=8873)",
-    "download": "https://coast.noaa.gov/dataviewer/#/lidar/search/where:ID=8873",
-    "coverage": "Covers Mount Hood including Mt. Hood Meadows Ski Resort (45.323-45.358 N, -121.685 to -121.640 W); verified via DOGAMI Portland-Mt. Hood / OLC Hood to Coast project documentation (NOAA InPort 57700 / 57763).",
+    "year": "2016-2018",
+    "license": "Public domain (https://coast.noaa.gov/dataviewer/#/lidar/search/where:ID=8895)",
+    "download": "https://coast.noaa.gov/dataviewer/#/lidar/search/where:ID=8895",
+    "coverage": "Adjacent Santiam and McKenzie OLC blocks; check tile intersection over Santiam Pass (also ID 6317 at https://coast.noaa.gov/dataviewer/#/lidar/search/where:ID=6317).",
     "free": true,
-    "better_than": "3DEP 10 m",
-    "confidence": "high",
-    "notes": "Flown 2007-2009 by Watershed Sciences for DOGAMI/ODF (>=8 pulses/m2; 3-ft / ~0.91 m bare-earth DEM). Pre-3DEP OLC collection, explaining absence from seamless 3DEP 1 m tiles in coverage.json.",
-    "alternatives": [
-      {
-        "source": "DOGAMI Lidar Data Viewer (Mt. Hood bare-earth GeoTIFF mosaic & LDQs)",
-        "agency": "Oregon Department of Geology and Mineral Industries (DOGAMI)",
-        "kind": "DEM",
-        "resolution_m": 0.91,
-        "year": "2007-2009",
-        "license": "Public domain (attribution requested, https://www.oregon.gov/dogami/lidar/)",
-        "download": "https://gis.dogami.oregon.gov/maps/lidarviewer/",
-        "coverage": "Covers Mt. Hood Meadows.",
-        "free": true,
-        "notes": "Interactive viewer with direct GeoTIFF downloads and any newer localized Mt. Hood re-scans."
-      },
-      {
-        "source": "OpenTopography: OLC Hood to Coast / Mt. Hood Lidar",
-        "agency": "OpenTopography / DOGAMI",
-        "kind": "point cloud (LAZ)",
-        "resolution_m": "8+ pts/m2",
-        "year": "2007-2009",
-        "license": "Public domain (https://opentopography.org/)",
-        "download": "https://opentopography.org/",
-        "coverage": "Mirrors DOGAMI OLC Hood to Coast / Mt. Hood point clouds.",
-        "free": true,
-        "notes": "Custom bbox subsetting and DEM generation."
-      }
-    ],
-    "link_check": {
-      "date": "2026-12-03",
-      "all_links_200": true,
-      "issues": []
-    },
-    "verified": false
-  },
-  {
-    "area": "or-mt-hood-skibowl",
-    "name": "Mt. Hood Skibowl",
-    "source": "2007-2009 OLC Lidar: Hood to Coast / Portland-Mt. Hood, OR (DOGAMI Lidar Viewer / NOAA DAV ID 8873 LPC, ID 8876 DEM)",
-    "agency": "Oregon Department of Geology and Mineral Industries (DOGAMI) / OLC / NOAA OCM",
-    "kind": "both",
-    "resolution_m": 0.91,
-    "year": "2007-2009",
-    "license": "Public domain (DOGAMI / OLC & NOAA Digital Coast open data, https://coast.noaa.gov/dataviewer/#/lidar/search/where:ID=8873)",
-    "download": "https://coast.noaa.gov/dataviewer/#/lidar/search/where:ID=8873",
-    "coverage": "Covers Government Camp and Mt. Hood Skibowl (45.286-45.302 N, -121.792 to -121.753 W) within the Portland-Mt. Hood / OLC Hood to Coast study area; verified via DOGAMI and NOAA InPort 57700 / 57763.",
+    "notes": ">=8 pulses/m2, 3-ft DEM grid."
+   },
+   {
+    "source": "USGS 3DEP LPC Staged Products (OR_McKenzieRiver_2021_B21)",
+    "agency": "USGS 3DEP",
+    "kind": "point cloud (LAZ)",
+    "resolution_m": "QL1",
+    "year": "2021",
+    "license": "Public domain (U.S. Government, https://apps.nationalmap.gov/)",
+    "download": "https://prd-tnm.s3.amazonaws.com/index.html?prefix=StagedProducts/Elevation/LPC/Projects/",
+    "coverage": "Already covers 1 of 2 1 m DEM tiles at Hoodoo; check LPC footprint for any tiles near the boundary.",
     "free": true,
-    "better_than": "3DEP 10 m",
-    "confidence": "high",
-    "notes": "Flown 2007-2009 (>=8 pulses/m2; 3-ft / ~0.91 m bare-earth DEM). Pre-3DEP OLC collection, explaining absence from seamless 3DEP 1 m in coverage.json.",
-    "alternatives": [
-      {
-        "source": "DOGAMI Lidar Data Viewer (Mt. Hood bare-earth GeoTIFF mosaic & LDQs)",
-        "agency": "Oregon Department of Geology and Mineral Industries (DOGAMI)",
-        "kind": "DEM",
-        "resolution_m": 0.91,
-        "year": "2007-2009",
-        "license": "Public domain (attribution requested, https://www.oregon.gov/dogami/lidar/)",
-        "download": "https://gis.dogami.oregon.gov/maps/lidarviewer/",
-        "coverage": "Covers Mt. Hood Skibowl / Government Camp.",
-        "free": true,
-        "notes": "Direct GeoTIFF download from statewide bare-earth mosaic."
-      }
-    ],
-    "link_check": {
-      "date": "2026-12-03",
-      "all_links_200": true,
-      "issues": []
-    },
-    "verified": false
+    "notes": "2021 topobathymetric/terrestrial lidar collected by NV5 Geospatial."
+   }
+  ],
+  "link_check": {
+   "date": "2026-12-03",
+   "all_links_200": false,
+   "issues": [
+    "https://apps.nationalmap.gov/ -> 302 redirect (ok)"
+   ]
   },
-  {
-    "area": "or-timberline-lodge-ski-area",
-    "name": "Timberline Lodge Ski Area",
-    "source": "2007-2009 OLC Lidar: Hood to Coast / Portland-Mt. Hood, OR (DOGAMI Lidar Viewer / NOAA DAV ID 8873 LPC, ID 8876 DEM)",
-    "agency": "Oregon Department of Geology and Mineral Industries (DOGAMI) / OLC / NOAA OCM",
-    "kind": "both",
+  "verified": false,
+  "verify": {
+   "status": "FAIL",
+   "checked": "2026-12-03",
+   "method": "NOAA bucket tile index vs OpenSkiMap bbox",
+   "license": "US Government public domain (NOAA/USGS)",
+   "best": {
+    "noaa_id": "7382",
+    "kind": "DEM",
+    "prefix": "https://noaa-nos-coastal-lidar-pds.s3.us-east-1.amazonaws.com/dem/OLC_Deschutes_DEM_2009-2011_7382/",
+    "tiles": 136,
+    "area_cover_pct": 0.0
+   }
+  }
+ },
+ {
+  "area": "or-mt-bachelor",
+  "name": "Mt. Bachelor",
+  "source": "2009-2011 OLC Lidar: Deschutes, OR (DOGAMI Lidar Viewer / NOAA DAV ID 7382 / OpenTopography OT.042011.32609.1)",
+  "agency": "Oregon Department of Geology and Mineral Industries (DOGAMI) / OLC / NOAA OCM",
+  "kind": "both",
+  "resolution_m": 0.91,
+  "year": "2009-2011",
+  "license": "Public domain (DOGAMI / OLC & NOAA Digital Coast open data, https://coast.noaa.gov/dataviewer/#/lidar/search/where:ID=7382)",
+  "download": "https://coast.noaa.gov/dataviewer/#/lidar/search/where:ID=7382",
+  "coverage": "Explicitly covers Mt. Bachelor (43.959-44.018 N, -121.723 to -121.645 W, Elk Lake / Deschutes quadrangles, Todd Lake & Bend area); verified via OLC Deschutes study area metadata, DOGAMI Elk Lake quadrangle index, and NOAA DAV ID 7382.",
+  "free": true,
+  "better_than": "3DEP 10 m",
+  "confidence": "high",
+  "notes": "Collected 2009-2011 (>=8 pulses/m2 nominal pulse density; 3-ft / ~0.91 m bare-earth DEM). Legacy pre-3DEP OLC survey, which explains why 3DEP seamless 1 m showed 0/2 tiles in coverage.json.",
+  "alternatives": [
+   {
+    "source": "DOGAMI Lidar Data Viewer (OLC Deschutes bare-earth GeoTIFF mosaic & LDQs)",
+    "agency": "Oregon Department of Geology and Mineral Industries (DOGAMI)",
+    "kind": "DEM",
     "resolution_m": 0.91,
-    "year": "2007-2009",
-    "license": "Public domain (DOGAMI / OLC & NOAA Digital Coast open data, https://coast.noaa.gov/dataviewer/#/lidar/search/where:ID=8873)",
-    "download": "https://coast.noaa.gov/dataviewer/#/lidar/search/where:ID=8873",
-    "coverage": "Covers Mt. Hood south flank including Timberline Lodge Ski Area and Palmer Snowfield (45.314-45.360 N, -121.727 to -121.702 W); verified via DOGAMI Portland-Mt. Hood / OLC Hood to Coast documentation (which established Mt. Hood's summit elevation) and NOAA DAV ID 8873/8876.",
-    "free": true,
-    "better_than": "3DEP 10 m",
-    "confidence": "high",
-    "notes": "Flown 2007-2009 (>=8 pulses/m2; 3-ft / ~0.91 m bare-earth DEM). Note: upper Palmer Glacier / snowfield is perennial snow/ice even in late summer.",
-    "alternatives": [
-      {
-        "source": "2011 OLC Lidar: Upper Sandy River, OR (DOGAMI / OpenTopography / NOAA Digital Coast)",
-        "agency": "DOGAMI / OLC / OpenTopography",
-        "kind": "both",
-        "resolution_m": 0.91,
-        "year": "2011",
-        "license": "Public domain (https://www.oregon.gov/dogami/lidar/)",
-        "download": "https://opentopography.org/",
-        "coverage": "Surveyed Aug 30 - Sept 3, 2011 covering upper Sandy River drainage near Timberline/western flank; check overlap with western runs of Timberline.",
-        "free": true,
-        "notes": "Newer 2011 late-summer flight over the upper Sandy River corridor adjacent to Timberline."
-      },
-      {
-        "source": "DOGAMI Lidar Data Viewer (Mt. Hood bare-earth GeoTIFF mosaic & LDQs)",
-        "agency": "Oregon Department of Geology and Mineral Industries (DOGAMI)",
-        "kind": "DEM",
-        "resolution_m": 0.91,
-        "year": "2007-2011",
-        "license": "Public domain (attribution requested, https://www.oregon.gov/dogami/lidar/)",
-        "download": "https://gis.dogami.oregon.gov/maps/lidarviewer/",
-        "coverage": "Covers full Timberline Lodge Ski Area bbox.",
-        "free": true,
-        "notes": "Statewide mosaic seamlessly integrates OLC flights."
-      }
-    ],
-    "link_check": {
-      "date": "2026-12-03",
-      "all_links_200": true,
-      "issues": []
-    },
-    "verified": false
-  },
-  {
-    "area": "or-willamette-pass",
-    "name": "Willamette Pass",
-    "source": "Oregon Lidar Consortium (OLC) Statewide Bare-Earth Mosaic / Willamette Pass Quadrangle (DOGAMI Lidar Viewer)",
-    "agency": "Oregon Department of Geology and Mineral Industries (DOGAMI) / OLC",
-    "kind": "both",
-    "resolution_m": 0.91,
-    "year": "2009-2022",
-    "license": "Public domain (DOGAMI / OLC open data, attribution requested, https://www.oregon.gov/dogami/lidar/)",
+    "year": "2009-2011",
+    "license": "Public domain (attribution requested, https://www.oregon.gov/dogami/lidar/)",
     "download": "https://gis.dogami.oregon.gov/maps/lidarviewer/",
-    "coverage": "Coverage.json shows 3 of 4 3DEP 1 m tiles already covered by OR_SouthEast_D22 at Willamette Pass (43.597-43.617 N, -122.041 to -122.006 W). DOGAMI Lidar Viewer hosts the Willamette Pass quadrangle bare-earth mosaic combining OLC Deschutes / Middle Fork Willamette and 3DEP collections; check the missing 1 of 4 tile (western Lane County flank) in DOGAMI Lidar Viewer.",
+    "coverage": "Covers Mt. Bachelor / Elk Lake quadrangle.",
     "free": true,
-    "better_than": "3DEP 1 m partial (fills missing 1 of 4 tiles over 3DEP 10 m)",
-    "confidence": "medium",
-    "notes": "3-ft (~0.91 m) bare-earth GeoTIFF tiles in DOGAMI Lidar Viewer. Combine the 3 existing 3DEP 1 m tiles from OR_SouthEast_D22 with DOGAMI OLC tiles for the remaining quadrant.",
-    "alternatives": [
-      {
-        "source": "NOAA Digital Coast: 2015 OLC Topobathy Lidar Middle Fork Willamette River, OR (DAV ID 9168)",
-        "agency": "NOAA Office for Coastal Management / DOGAMI / OLC",
-        "kind": "both",
-        "resolution_m": 0.91,
-        "year": "2015",
-        "license": "Public domain (https://coast.noaa.gov/dataviewer/#/lidar/search/where:ID=9168)",
-        "download": "https://coast.noaa.gov/dataviewer/#/lidar/search/where:ID=9168",
-        "coverage": "Covers Middle Fork Willamette River corridor west of Willamette Pass; check whether upper drainage extends to Eagle Peak's western tile.",
-        "free": true,
-        "notes": "Also on OpenTopography: https://portal.opentopography.org/raster?opentopoID=OTSD.092019.26910.1"
-      },
-      {
-        "source": "NOAA Digital Coast: 2009-2011 OLC Lidar Deschutes, OR (DAV ID 7382)",
-        "agency": "NOAA Office for Coastal Management / DOGAMI / OLC",
-        "kind": "both",
-        "resolution_m": 0.91,
-        "year": "2009-2011",
-        "license": "Public domain (https://coast.noaa.gov/dataviewer/#/lidar/search/where:ID=7382)",
-        "download": "https://coast.noaa.gov/dataviewer/#/lidar/search/where:ID=7382",
-        "coverage": "Covers Deschutes / Klamath / Lane border region including Cascade crest; verify overlap with the missing Willamette Pass tile.",
-        "free": true,
-        "notes": "3-ft DEM and >=8 pulses/m2 point clouds."
-      },
-      {
-        "source": "USGS 3DEP LPC Staged Products (OR_SouthEast_D22)",
-        "agency": "USGS 3DEP",
-        "kind": "point cloud (LAZ)",
-        "resolution_m": "QL1/QL2",
-        "year": "2022",
-        "license": "Public domain (U.S. Government, https://apps.nationalmap.gov/)",
-        "download": "https://prd-tnm.s3.amazonaws.com/index.html?prefix=StagedProducts/Elevation/LPC/Projects/",
-        "coverage": "Already covers 3 of 4 1 m DEM tiles at Willamette Pass; check LPC footprint for any boundary tiles.",
-        "free": true,
-        "notes": "Woolpert 3DEP collection staged on prd-tnm S3."
-      }
-    ],
-    "link_check": {
-      "date": "2026-12-03",
-      "all_links_200": false,
-      "issues": [
-        "https://apps.nationalmap.gov/ -> 302 redirect (ok)"
-      ]
-    },
-    "verified": false
+    "notes": "Direct GeoTIFF tile downloads from the statewide bare-earth mosaic."
+   },
+   {
+    "source": "OpenTopography: NOAA 2009-2011 OLC Lidar Deschutes (OR)",
+    "agency": "OpenTopography / NOAA / DOGAMI",
+    "kind": "both",
+    "resolution_m": 0.91,
+    "year": "2009-2011",
+    "license": "Public domain (https://portal.opentopography.org/datasetMetadata?otID=OT.042011.32609.1)",
+    "download": "https://portal.opentopography.org/datasetMetadata?otID=OT.042011.32609.1",
+    "coverage": "Same OLC Deschutes extent covering Mt. Bachelor.",
+    "free": true,
+    "notes": "Supports custom bounding-box LAZ subsetting and on-the-fly DEM gridding."
+   }
+  ],
+  "link_check": {
+   "date": "2026-12-03",
+   "all_links_200": true,
+   "issues": []
   },
-  {
-    "area": "wa-hurricane-ridge",
-    "name": "Hurricane Ridge",
-    "source": "2017 USGS 3DEP Lidar: Olympic Peninsula, WA (QL1; NOAA DAV ID 9072 / WA DNR Olympics 2017)",
-    "agency": "USGS 3DEP / Washington DNR (Washington Geological Survey) / NOAA OCM",
+  "verified": true,
+  "verify": {
+   "status": "PASS",
+   "checked": "2026-12-03",
+   "method": "NOAA bucket tile index vs OpenSkiMap bbox",
+   "license": "US Government public domain (NOAA/USGS)",
+   "best": {
+    "noaa_id": "7382",
+    "kind": "DEM",
+    "prefix": "https://noaa-nos-coastal-lidar-pds.s3.us-east-1.amazonaws.com/dem/OLC_Deschutes_DEM_2009-2011_7382/",
+    "tiles": 136,
+    "area_cover_pct": 100.0
+   }
+  }
+ },
+ {
+  "area": "or-mt-hood-meadows-ski-resort",
+  "name": "Mt. Hood Meadows Ski Resort",
+  "source": "2007-2009 OLC Lidar: Hood to Coast / Portland-Mt. Hood, OR (DOGAMI Lidar Viewer / NOAA DAV ID 8873 LPC, ID 8876 DEM)",
+  "agency": "Oregon Department of Geology and Mineral Industries (DOGAMI) / OLC / NOAA OCM",
+  "kind": "both",
+  "resolution_m": 0.91,
+  "year": "2007-2009",
+  "license": "Public domain (DOGAMI / OLC & NOAA Digital Coast open data, https://coast.noaa.gov/dataviewer/#/lidar/search/where:ID=8873)",
+  "download": "https://coast.noaa.gov/dataviewer/#/lidar/search/where:ID=8873",
+  "coverage": "Covers Mount Hood including Mt. Hood Meadows Ski Resort (45.323-45.358 N, -121.685 to -121.640 W); verified via DOGAMI Portland-Mt. Hood / OLC Hood to Coast project documentation (NOAA InPort 57700 / 57763).",
+  "free": true,
+  "better_than": "3DEP 10 m",
+  "confidence": "high",
+  "notes": "Flown 2007-2009 by Watershed Sciences for DOGAMI/ODF (>=8 pulses/m2; 3-ft / ~0.91 m bare-earth DEM). Pre-3DEP OLC collection, explaining absence from seamless 3DEP 1 m tiles in coverage.json.",
+  "alternatives": [
+   {
+    "source": "DOGAMI Lidar Data Viewer (Mt. Hood bare-earth GeoTIFF mosaic & LDQs)",
+    "agency": "Oregon Department of Geology and Mineral Industries (DOGAMI)",
+    "kind": "DEM",
+    "resolution_m": 0.91,
+    "year": "2007-2009",
+    "license": "Public domain (attribution requested, https://www.oregon.gov/dogami/lidar/)",
+    "download": "https://gis.dogami.oregon.gov/maps/lidarviewer/",
+    "coverage": "Covers Mt. Hood Meadows.",
+    "free": true,
+    "notes": "Interactive viewer with direct GeoTIFF downloads and any newer localized Mt. Hood re-scans."
+   },
+   {
+    "source": "OpenTopography: OLC Hood to Coast / Mt. Hood Lidar",
+    "agency": "OpenTopography / DOGAMI",
+    "kind": "point cloud (LAZ)",
+    "resolution_m": "8+ pts/m2",
+    "year": "2007-2009",
+    "license": "Public domain (https://opentopography.org/)",
+    "download": "https://opentopography.org/",
+    "coverage": "Mirrors DOGAMI OLC Hood to Coast / Mt. Hood point clouds.",
+    "free": true,
+    "notes": "Custom bbox subsetting and DEM generation."
+   }
+  ],
+  "link_check": {
+   "date": "2026-12-03",
+   "all_links_200": true,
+   "issues": []
+  },
+  "verified": true,
+  "verify": {
+   "status": "PASS",
+   "checked": "2026-12-03",
+   "method": "NOAA bucket tile index vs OpenSkiMap bbox",
+   "license": "US Government public domain (NOAA/USGS)",
+   "best": {
+    "noaa_id": "8876",
+    "kind": "DEM",
+    "prefix": "https://noaa-nos-coastal-lidar-pds.s3.us-east-1.amazonaws.com/dem/OLC_HoodtoCoast_2009_8876/",
+    "tiles": 98,
+    "area_cover_pct": 100.0
+   }
+  }
+ },
+ {
+  "area": "or-mt-hood-skibowl",
+  "name": "Mt. Hood Skibowl",
+  "source": "2007-2009 OLC Lidar: Hood to Coast / Portland-Mt. Hood, OR (DOGAMI Lidar Viewer / NOAA DAV ID 8873 LPC, ID 8876 DEM)",
+  "agency": "Oregon Department of Geology and Mineral Industries (DOGAMI) / OLC / NOAA OCM",
+  "kind": "both",
+  "resolution_m": 0.91,
+  "year": "2007-2009",
+  "license": "Public domain (DOGAMI / OLC & NOAA Digital Coast open data, https://coast.noaa.gov/dataviewer/#/lidar/search/where:ID=8873)",
+  "download": "https://coast.noaa.gov/dataviewer/#/lidar/search/where:ID=8873",
+  "coverage": "Covers Government Camp and Mt. Hood Skibowl (45.286-45.302 N, -121.792 to -121.753 W) within the Portland-Mt. Hood / OLC Hood to Coast study area; verified via DOGAMI and NOAA InPort 57700 / 57763.",
+  "free": true,
+  "better_than": "3DEP 10 m",
+  "confidence": "high",
+  "notes": "Flown 2007-2009 (>=8 pulses/m2; 3-ft / ~0.91 m bare-earth DEM). Pre-3DEP OLC collection, explaining absence from seamless 3DEP 1 m in coverage.json.",
+  "alternatives": [
+   {
+    "source": "DOGAMI Lidar Data Viewer (Mt. Hood bare-earth GeoTIFF mosaic & LDQs)",
+    "agency": "Oregon Department of Geology and Mineral Industries (DOGAMI)",
+    "kind": "DEM",
+    "resolution_m": 0.91,
+    "year": "2007-2009",
+    "license": "Public domain (attribution requested, https://www.oregon.gov/dogami/lidar/)",
+    "download": "https://gis.dogami.oregon.gov/maps/lidarviewer/",
+    "coverage": "Covers Mt. Hood Skibowl / Government Camp.",
+    "free": true,
+    "notes": "Direct GeoTIFF download from statewide bare-earth mosaic."
+   }
+  ],
+  "link_check": {
+   "date": "2026-12-03",
+   "all_links_200": true,
+   "issues": []
+  },
+  "verified": true,
+  "verify": {
+   "status": "PASS",
+   "checked": "2026-12-03",
+   "method": "NOAA bucket tile index vs OpenSkiMap bbox",
+   "license": "US Government public domain (NOAA/USGS)",
+   "best": {
+    "noaa_id": "8876",
+    "kind": "DEM",
+    "prefix": "https://noaa-nos-coastal-lidar-pds.s3.us-east-1.amazonaws.com/dem/OLC_HoodtoCoast_2009_8876/",
+    "tiles": 98,
+    "area_cover_pct": 100.0
+   }
+  }
+ },
+ {
+  "area": "or-timberline-lodge-ski-area",
+  "name": "Timberline Lodge Ski Area",
+  "source": "2007-2009 OLC Lidar: Hood to Coast / Portland-Mt. Hood, OR (DOGAMI Lidar Viewer / NOAA DAV ID 8873 LPC, ID 8876 DEM)",
+  "agency": "Oregon Department of Geology and Mineral Industries (DOGAMI) / OLC / NOAA OCM",
+  "kind": "both",
+  "resolution_m": 0.91,
+  "year": "2007-2009",
+  "license": "Public domain (DOGAMI / OLC & NOAA Digital Coast open data, https://coast.noaa.gov/dataviewer/#/lidar/search/where:ID=8873)",
+  "download": "https://coast.noaa.gov/dataviewer/#/lidar/search/where:ID=8873",
+  "coverage": "Covers Mt. Hood south flank including Timberline Lodge Ski Area and Palmer Snowfield (45.314-45.360 N, -121.727 to -121.702 W); verified via DOGAMI Portland-Mt. Hood / OLC Hood to Coast documentation (which established Mt. Hood's summit elevation) and NOAA DAV ID 8873/8876.",
+  "free": true,
+  "better_than": "3DEP 10 m",
+  "confidence": "high",
+  "notes": "Flown 2007-2009 (>=8 pulses/m2; 3-ft / ~0.91 m bare-earth DEM). Note: upper Palmer Glacier / snowfield is perennial snow/ice even in late summer.",
+  "alternatives": [
+   {
+    "source": "2011 OLC Lidar: Upper Sandy River, OR (DOGAMI / OpenTopography / NOAA Digital Coast)",
+    "agency": "DOGAMI / OLC / OpenTopography",
+    "kind": "both",
+    "resolution_m": 0.91,
+    "year": "2011",
+    "license": "Public domain (https://www.oregon.gov/dogami/lidar/)",
+    "download": "https://opentopography.org/",
+    "coverage": "Surveyed Aug 30 - Sept 3, 2011 covering upper Sandy River drainage near Timberline/western flank; check overlap with western runs of Timberline.",
+    "free": true,
+    "notes": "Newer 2011 late-summer flight over the upper Sandy River corridor adjacent to Timberline."
+   },
+   {
+    "source": "DOGAMI Lidar Data Viewer (Mt. Hood bare-earth GeoTIFF mosaic & LDQs)",
+    "agency": "Oregon Department of Geology and Mineral Industries (DOGAMI)",
+    "kind": "DEM",
+    "resolution_m": 0.91,
+    "year": "2007-2011",
+    "license": "Public domain (attribution requested, https://www.oregon.gov/dogami/lidar/)",
+    "download": "https://gis.dogami.oregon.gov/maps/lidarviewer/",
+    "coverage": "Covers full Timberline Lodge Ski Area bbox.",
+    "free": true,
+    "notes": "Statewide mosaic seamlessly integrates OLC flights."
+   }
+  ],
+  "link_check": {
+   "date": "2026-12-03",
+   "all_links_200": true,
+   "issues": []
+  },
+  "verified": true,
+  "verify": {
+   "status": "PASS",
+   "checked": "2026-12-03",
+   "method": "NOAA bucket tile index vs OpenSkiMap bbox",
+   "license": "US Government public domain (NOAA/USGS)",
+   "best": {
+    "noaa_id": "8876",
+    "kind": "DEM",
+    "prefix": "https://noaa-nos-coastal-lidar-pds.s3.us-east-1.amazonaws.com/dem/OLC_HoodtoCoast_2009_8876/",
+    "tiles": 98,
+    "area_cover_pct": 100.0
+   }
+  }
+ },
+ {
+  "area": "or-willamette-pass",
+  "name": "Willamette Pass",
+  "source": "Oregon Lidar Consortium (OLC) Statewide Bare-Earth Mosaic / Willamette Pass Quadrangle (DOGAMI Lidar Viewer)",
+  "agency": "Oregon Department of Geology and Mineral Industries (DOGAMI) / OLC",
+  "kind": "both",
+  "resolution_m": 0.91,
+  "year": "2009-2022",
+  "license": "Public domain (DOGAMI / OLC open data, attribution requested, https://www.oregon.gov/dogami/lidar/)",
+  "download": "https://gis.dogami.oregon.gov/maps/lidarviewer/",
+  "coverage": "Coverage.json shows 3 of 4 3DEP 1 m tiles already covered by OR_SouthEast_D22 at Willamette Pass (43.597-43.617 N, -122.041 to -122.006 W). DOGAMI Lidar Viewer hosts the Willamette Pass quadrangle bare-earth mosaic combining OLC Deschutes / Middle Fork Willamette and 3DEP collections; check the missing 1 of 4 tile (western Lane County flank) in DOGAMI Lidar Viewer.",
+  "free": true,
+  "better_than": "3DEP 1 m partial (fills missing 1 of 4 tiles over 3DEP 10 m)",
+  "confidence": "medium",
+  "notes": "3-ft (~0.91 m) bare-earth GeoTIFF tiles in DOGAMI Lidar Viewer. Combine the 3 existing 3DEP 1 m tiles from OR_SouthEast_D22 with DOGAMI OLC tiles for the remaining quadrant.",
+  "alternatives": [
+   {
+    "source": "NOAA Digital Coast: 2015 OLC Topobathy Lidar Middle Fork Willamette River, OR (DAV ID 9168)",
+    "agency": "NOAA Office for Coastal Management / DOGAMI / OLC",
+    "kind": "both",
+    "resolution_m": 0.91,
+    "year": "2015",
+    "license": "Public domain (https://coast.noaa.gov/dataviewer/#/lidar/search/where:ID=9168)",
+    "download": "https://coast.noaa.gov/dataviewer/#/lidar/search/where:ID=9168",
+    "coverage": "Covers Middle Fork Willamette River corridor west of Willamette Pass; check whether upper drainage extends to Eagle Peak's western tile.",
+    "free": true,
+    "notes": "Also on OpenTopography: https://portal.opentopography.org/raster?opentopoID=OTSD.092019.26910.1"
+   },
+   {
+    "source": "NOAA Digital Coast: 2009-2011 OLC Lidar Deschutes, OR (DAV ID 7382)",
+    "agency": "NOAA Office for Coastal Management / DOGAMI / OLC",
+    "kind": "both",
+    "resolution_m": 0.91,
+    "year": "2009-2011",
+    "license": "Public domain (https://coast.noaa.gov/dataviewer/#/lidar/search/where:ID=7382)",
+    "download": "https://coast.noaa.gov/dataviewer/#/lidar/search/where:ID=7382",
+    "coverage": "Covers Deschutes / Klamath / Lane border region including Cascade crest; verify overlap with the missing Willamette Pass tile.",
+    "free": true,
+    "notes": "3-ft DEM and >=8 pulses/m2 point clouds."
+   },
+   {
+    "source": "USGS 3DEP LPC Staged Products (OR_SouthEast_D22)",
+    "agency": "USGS 3DEP",
+    "kind": "point cloud (LAZ)",
+    "resolution_m": "QL1/QL2",
+    "year": "2022",
+    "license": "Public domain (U.S. Government, https://apps.nationalmap.gov/)",
+    "download": "https://prd-tnm.s3.amazonaws.com/index.html?prefix=StagedProducts/Elevation/LPC/Projects/",
+    "coverage": "Already covers 3 of 4 1 m DEM tiles at Willamette Pass; check LPC footprint for any boundary tiles.",
+    "free": true,
+    "notes": "Woolpert 3DEP collection staged on prd-tnm S3."
+   }
+  ],
+  "link_check": {
+   "date": "2026-12-03",
+   "all_links_200": false,
+   "issues": [
+    "https://apps.nationalmap.gov/ -> 302 redirect (ok)"
+   ]
+  },
+  "verified": false,
+  "verify": {
+   "status": "PART",
+   "checked": "2026-12-03",
+   "method": "NOAA bucket tile index vs OpenSkiMap bbox",
+   "license": "US Government public domain (NOAA/USGS)",
+   "best": {
+    "noaa_id": "7382",
+    "kind": "DEM",
+    "prefix": "https://noaa-nos-coastal-lidar-pds.s3.us-east-1.amazonaws.com/dem/OLC_Deschutes_DEM_2009-2011_7382/",
+    "tiles": 136,
+    "area_cover_pct": 76.0
+   }
+  }
+ },
+ {
+  "area": "wa-hurricane-ridge",
+  "name": "Hurricane Ridge",
+  "source": "2017 USGS 3DEP Lidar: Olympic Peninsula, WA (QL1; NOAA DAV ID 9072 / WA DNR Olympics 2017)",
+  "agency": "USGS 3DEP / Washington DNR (Washington Geological Survey) / NOAA OCM",
+  "kind": "both",
+  "resolution_m": 1,
+  "year": "2017-2019",
+  "license": "Public domain (U.S. Government / WA DNR open data, https://coast.noaa.gov/dataviewer/#/lidar/search/where:ID=9072)",
+  "download": "https://coast.noaa.gov/dataviewer/#/lidar/search/where:ID=9072",
+  "coverage": "Covers ~3.4 million acres across the Olympic Peninsula including Olympic National Park and Hurricane Ridge (47.9710 N, -123.4945 W); verified via NOAA DAV ID 9072, USGS Olympic Peninsula QL1 project metadata, and WA Geological Survey Hurricane Ridge lidar products.",
+  "free": true,
+  "better_than": "3DEP 10 m",
+  "confidence": "high",
+  "notes": "USGS QL1 lidar (>=8.0 pts/m2; 1 m bare-earth DTM/DEM, DSM, and LAZ point clouds, flown 2017-2019 by Quantum Spatial). Direct AWS S3 LAZ path: https://noaa-nos-coastal-lidar-pds.s3.amazonaws.com/laz/geoid18/9072/. Explains why coverage.json missed it in seamless 3DEP 1 m tiles even though full QL1 lidar exists on WA DNR Lidar Portal and NOAA/3DEP LPC.",
+  "alternatives": [
+   {
+    "source": "Washington Lidar Portal: Olympics 2017 (and Olympics North Opsw 2018)",
+    "agency": "Washington Department of Natural Resources (WA DNR / Washington Geological Survey)",
     "kind": "both",
     "resolution_m": 1,
-    "year": "2017-2019",
-    "license": "Public domain (U.S. Government / WA DNR open data, https://coast.noaa.gov/dataviewer/#/lidar/search/where:ID=9072)",
-    "download": "https://coast.noaa.gov/dataviewer/#/lidar/search/where:ID=9072",
-    "coverage": "Covers ~3.4 million acres across the Olympic Peninsula including Olympic National Park and Hurricane Ridge (47.9710 N, -123.4945 W); verified via NOAA DAV ID 9072, USGS Olympic Peninsula QL1 project metadata, and WA Geological Survey Hurricane Ridge lidar products.",
+    "year": "2017-2018",
+    "license": "Public domain (WA DNR, https://lidarportal.dnr.wa.gov)",
+    "download": "https://lidarportal.dnr.wa.gov",
+    "coverage": "Covers Hurricane Ridge and Olympic National Park with bare-earth DTM, DSM, hillshade, and LAZ point clouds.",
     "free": true,
-    "better_than": "3DEP 10 m",
-    "confidence": "high",
-    "notes": "USGS QL1 lidar (>=8.0 pts/m2; 1 m bare-earth DTM/DEM, DSM, and LAZ point clouds, flown 2017-2019 by Quantum Spatial). Direct AWS S3 LAZ path: https://noaa-nos-coastal-lidar-pds.s3.amazonaws.com/laz/geoid18/9072/. Explains why coverage.json missed it in seamless 3DEP 1 m tiles even though full QL1 lidar exists on WA DNR Lidar Portal and NOAA/3DEP LPC.",
-    "alternatives": [
-      {
-        "source": "Washington Lidar Portal: Olympics 2017 (and Olympics North Opsw 2018)",
-        "agency": "Washington Department of Natural Resources (WA DNR / Washington Geological Survey)",
-        "kind": "both",
-        "resolution_m": 1,
-        "year": "2017-2018",
-        "license": "Public domain (WA DNR, https://lidarportal.dnr.wa.gov)",
-        "download": "https://lidarportal.dnr.wa.gov",
-        "coverage": "Covers Hurricane Ridge and Olympic National Park with bare-earth DTM, DSM, hillshade, and LAZ point clouds.",
-        "free": true,
-        "notes": "Easiest portal for ready-made GeoTIFF DTMs in Washington State Plane."
-      },
-      {
-        "source": "NOAA AWS S3 Bulk Point Clouds: 2017 USGS Lidar Olympic Peninsula, WA (ID 9072)",
-        "agency": "NOAA Office for Coastal Management / USGS 3DEP",
-        "kind": "point cloud (LAZ)",
-        "resolution_m": "8+ pts/m2 (QL1)",
-        "year": "2017-2019",
-        "license": "Public domain (https://coast.noaa.gov/dataviewer/#/lidar/search/where:ID=9072)",
-        "download": "https://noaa-nos-coastal-lidar-pds.s3.amazonaws.com/laz/geoid18/9072/",
-        "coverage": "Full Olympic Peninsula QL1 LAZ tiles (GEOID18).",
-        "free": true,
-        "notes": "Direct AWS S3 bulk access; also mirrored on OpenTopography (https://opentopography.org/) and USGS 3DEP LPC S3."
-      }
-    ],
-    "link_check": {
-      "date": "2026-12-03",
-      "all_links_200": false,
-      "issues": [
-        "https://noaa-nos-coastal-lidar-pds.s3.amazonaws.com/laz/geoid18/9072/ -> 404 (S3 prefix, no index page)"
-      ]
-    },
-    "verified": false
+    "notes": "Easiest portal for ready-made GeoTIFF DTMs in Washington State Plane."
+   },
+   {
+    "source": "NOAA AWS S3 Bulk Point Clouds: 2017 USGS Lidar Olympic Peninsula, WA (ID 9072)",
+    "agency": "NOAA Office for Coastal Management / USGS 3DEP",
+    "kind": "point cloud (LAZ)",
+    "resolution_m": "8+ pts/m2 (QL1)",
+    "year": "2017-2019",
+    "license": "Public domain (https://coast.noaa.gov/dataviewer/#/lidar/search/where:ID=9072)",
+    "download": "https://noaa-nos-coastal-lidar-pds.s3.amazonaws.com/laz/geoid18/9072/",
+    "coverage": "Full Olympic Peninsula QL1 LAZ tiles (GEOID18).",
+    "free": true,
+    "notes": "Direct AWS S3 bulk access; also mirrored on OpenTopography (https://opentopography.org/) and USGS 3DEP LPC S3."
+   }
+  ],
+  "link_check": {
+   "date": "2026-12-03",
+   "all_links_200": false,
+   "issues": [
+    "https://noaa-nos-coastal-lidar-pds.s3.amazonaws.com/laz/geoid18/9072/ -> 404 (S3 prefix, no index page)"
+   ]
+  },
+  "verified": false,
+  "verify": {
+   "status": "FAIL",
+   "checked": "2026-12-03",
+   "method": "NOAA bucket tile index vs OpenSkiMap bbox",
+   "license": "US Government public domain (NOAA/USGS)",
+   "best": {
+    "noaa_id": "9072",
+    "kind": "point cloud",
+    "prefix": "https://noaa-nos-coastal-lidar-pds.s3.us-east-1.amazonaws.com/laz/geoid18/9072/",
+    "tiles": 11970,
+    "area_cover_pct": 0.0
+   }
   }
+ }
 ]
