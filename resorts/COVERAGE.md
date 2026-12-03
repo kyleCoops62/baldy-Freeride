@@ -33,3 +33,21 @@ of them and can be gridded to 1 m ourselves; Alaska everywhere else has 3DEP 5 m
 | New Zealand | LINZ 1 m lidar, most of the country |
 | Australia | ELVIS 1-5 m in places |
 | Chile, Argentina, China, Korea, most of the rest | Copernicus GLO-30 (30 m) only |
+
+## Gap areas after checking (12-03, cloud scripts: verify_sources.py on NOAA tile indexes, opr.py on USGS OPR VRTs)
+Best confirmed source per area (cover = share of the ski area's bbox inside the survey's tiles):
+| Area | Best confirmed | Res | Year |
+|---|---|---|---|
+| Alyeska, Arctic Valley, Hilltop, Hillberg, "Dyea" (JBER) | NOAA Anchorage DEM (8431), 100% | 0.9 m | 2015 |
+| Birch Hill, Moose Mtn, Mt Aurora, Tubing Hill | Fairbanks lidar: NOAA point cloud (8663) or USGS OPR DEM 1.5-3 m, 100% | ~1 m gridded | 2017 |
+| Eaglecrest | USGS OPR AK_SELandslides_2_D22, 100% | 0.5 m | 2022 |
+| Skeetawk | USGS OPR AK_MatSuBorough_B2_2019, 100% | 3 m | 2019 |
+| Salmonberry (Valdez) | NOAA FEMA point cloud (8539), 100% | ~17 pts/m2 | 2012 |
+| Mt Hood Meadows, Timberline, Skibowl, Cooper Spur, unnamed OR | NOAA OLC Hood DEM (8876), 100% | 0.9 m | 2007-09 |
+| Mt Bachelor, Hoodoo | USGS OPR OR_Western_1_D23, 100% | 0.5 m | 2023 |
+| Willamette Pass | OPR OR_SouthEast_11_D22 91% + NOAA OLC 76% (combined: to measure) | 0.5-0.9 m | 2022 |
+| Red Lodge | OPR MT_StatewideP6_2_D24 84% + 3DEP 1 m (1 of 2 tiles) (combined: to measure) | 1 m | 2024 |
+| Homer, Northern Warfare TC | only 5 m IfSAR confirmed; DGGS 0.5 m claimed for Homer (evidence job) | 5 m | 2010-16 |
+| Mount Eyak | nothing confirmed yet; DGGS 0.5 m claimed (evidence job) | - | - |
+| Cottonwood Butte | nothing confirmed: ID_NorthCentral_D22 (Gemini's pick) does not reach it | 10 m | - |
+| Hurricane Ridge | nothing confirmed: 2017 Olympic survey (9072) does not reach it | 10 m | - |

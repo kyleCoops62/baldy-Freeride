@@ -6,7 +6,25 @@
   "tiles": 2,
   "tiles_1m": 0,
   "best": "10 m (3DEP 1/3 arc-second) only",
-  "newest": []
+  "newest": [],
+  "opr": [
+   {
+    "project": "AK_Chugach_IfSAR_Overcollect_2016_D16",
+    "sub": "AK_IFSAR-Chugach-c281_2016",
+    "year": 2016,
+    "res_m": 5.0,
+    "cover_pct": 100.0,
+    "vrt": "https://prd-tnm.s3.amazonaws.com/StagedProducts/Elevation/OPR/Projects/AK_Chugach_IfSAR_Overcollect_2016_D16/AK_IFSAR-Chugach-c281_2016/AK_IFSAR_Chugach_c281_2016.vrt"
+   },
+   {
+    "project": "AK_IFSAR_2010",
+    "sub": "AK_IFSAR-Add-On-Area-1-35-37-38_2010",
+    "year": 2010,
+    "res_m": 5.0,
+    "cover_pct": 29.9,
+    "vrt": "https://prd-tnm.s3.amazonaws.com/StagedProducts/Elevation/OPR/Projects/AK_IFSAR_2010/AK_IFSAR-Add-On-Area-1-35-37-38_2010/AK_IFSAR_Add_On_Area_1_35_37_38_2010.vrt"
+   }
+  ]
  },
  {
   "id": "ak-arctic-valley-ski-area",
@@ -15,7 +33,17 @@
   "tiles": 1,
   "tiles_1m": 0,
   "best": "10 m (3DEP 1/3 arc-second) only",
-  "newest": []
+  "newest": [],
+  "opr": [
+   {
+    "project": "AK_IFSAR_2010",
+    "sub": "AK_IFSAR-Add-On-Area-1-35-37-38_2010",
+    "year": 2010,
+    "res_m": 5.0,
+    "cover_pct": 100.0,
+    "vrt": "https://prd-tnm.s3.amazonaws.com/StagedProducts/Elevation/OPR/Projects/AK_IFSAR_2010/AK_IFSAR-Add-On-Area-1-35-37-38_2010/AK_IFSAR_Add_On_Area_1_35_37_38_2010.vrt"
+   }
+  ]
  },
  {
   "id": "ak-birch-hill-ski-and-snowboard-area",
@@ -24,7 +52,33 @@
   "tiles": 2,
   "tiles_1m": 0,
   "best": "10 m (3DEP 1/3 arc-second) only",
-  "newest": []
+  "newest": [],
+  "opr": [
+   {
+    "project": "AK_Fairbanks_NSB_Lidar_2017_B17",
+    "sub": "AK_FairbanksNSB_QL1_2017",
+    "year": 2017,
+    "res_m": 1.5,
+    "cover_pct": 100.0,
+    "vrt": "https://prd-tnm.s3.amazonaws.com/StagedProducts/Elevation/OPR/Projects/AK_Fairbanks_NSB_Lidar_2017_B17/AK_FairbanksNSB_QL1_2017/AK_FairbanksNSB_QL1_2017.vrt"
+   },
+   {
+    "project": "AK_IFSAR_2010",
+    "sub": "AK_IFSAR-Cell38_2010",
+    "year": 2010,
+    "res_m": 5.0,
+    "cover_pct": 100.0,
+    "vrt": "https://prd-tnm.s3.amazonaws.com/StagedProducts/Elevation/OPR/Projects/AK_IFSAR_2010/AK_IFSAR-Cell38_2010/AK_IFSAR_Cell38_2010.vrt"
+   },
+   {
+    "project": "AK_IFSAR_2010",
+    "sub": "AK_IFSAR_Cell3_2010",
+    "year": 2010,
+    "res_m": 5.000000000000001,
+    "cover_pct": 100.0,
+    "vrt": "https://prd-tnm.s3.amazonaws.com/StagedProducts/Elevation/OPR/Projects/AK_IFSAR_2010/AK_IFSAR_Cell3_2010/AK_IFSAR_Cell3_2010.vrt"
+   }
+  ]
  },
  {
   "id": "ak-dyea-recreation-area",
@@ -33,7 +87,17 @@
   "tiles": 1,
   "tiles_1m": 0,
   "best": "10 m (3DEP 1/3 arc-second) only",
-  "newest": []
+  "newest": [],
+  "opr": [
+   {
+    "project": "AK_IFSAR_2010",
+    "sub": "AK_IFSAR-Add-On-Area-1-35-37-38_2010",
+    "year": 2010,
+    "res_m": 5.0,
+    "cover_pct": 100.0,
+    "vrt": "https://prd-tnm.s3.amazonaws.com/StagedProducts/Elevation/OPR/Projects/AK_IFSAR_2010/AK_IFSAR-Add-On-Area-1-35-37-38_2010/AK_IFSAR_Add_On_Area_1_35_37_38_2010.vrt"
+   }
+  ]
  },
  {
   "id": "ak-eaglecrest-ski-area",
@@ -42,7 +106,17 @@
   "tiles": 2,
   "tiles_1m": 0,
   "best": "10 m (3DEP 1/3 arc-second) only",
-  "newest": []
+  "newest": [],
+  "opr": [
+   {
+    "project": "AK_SouthEastLandslides_D22",
+    "sub": "AK_SELandslides_2_D22",
+    "year": 2022,
+    "res_m": 0.5,
+    "cover_pct": 100.0,
+    "vrt": "https://prd-tnm.s3.amazonaws.com/StagedProducts/Elevation/OPR/Projects/AK_SouthEastLandslides_D22/AK_SELandslides_2_D22/AK_SELandslides_2_D22.vrt"
+   }
+  ]
  },
  {
   "id": "ak-hillberg-ski-area",
@@ -51,7 +125,17 @@
   "tiles": 1,
   "tiles_1m": 0,
   "best": "10 m (3DEP 1/3 arc-second) only",
-  "newest": []
+  "newest": [],
+  "opr": [
+   {
+    "project": "AK_IFSAR_2010",
+    "sub": "AK_IFSAR-Add-On-Area-1-35-37-38_2010",
+    "year": 2010,
+    "res_m": 5.0,
+    "cover_pct": 100.0,
+    "vrt": "https://prd-tnm.s3.amazonaws.com/StagedProducts/Elevation/OPR/Projects/AK_IFSAR_2010/AK_IFSAR-Add-On-Area-1-35-37-38_2010/AK_IFSAR_Add_On_Area_1_35_37_38_2010.vrt"
+   }
+  ]
  },
  {
   "id": "ak-hilltop-ski-area",
@@ -60,7 +144,17 @@
   "tiles": 1,
   "tiles_1m": 0,
   "best": "10 m (3DEP 1/3 arc-second) only",
-  "newest": []
+  "newest": [],
+  "opr": [
+   {
+    "project": "AK_IFSAR_2010",
+    "sub": "AK_IFSAR-Add-On-Area-1-35-37-38_2010",
+    "year": 2010,
+    "res_m": 5.0,
+    "cover_pct": 100.0,
+    "vrt": "https://prd-tnm.s3.amazonaws.com/StagedProducts/Elevation/OPR/Projects/AK_IFSAR_2010/AK_IFSAR-Add-On-Area-1-35-37-38_2010/AK_IFSAR_Add_On_Area_1_35_37_38_2010.vrt"
+   }
+  ]
  },
  {
   "id": "ak-homer",
@@ -69,7 +163,17 @@
   "tiles": 2,
   "tiles_1m": 0,
   "best": "10 m (3DEP 1/3 arc-second) only",
-  "newest": []
+  "newest": [],
+  "opr": [
+   {
+    "project": "AK_Chugach2_IfSAR_Overcollects_2016_D16",
+    "sub": "AK_IFSAR-Chugach2-C308_2014",
+    "year": 2016,
+    "res_m": 5.0,
+    "cover_pct": 100.0,
+    "vrt": "https://prd-tnm.s3.amazonaws.com/StagedProducts/Elevation/OPR/Projects/AK_Chugach2_IfSAR_Overcollects_2016_D16/AK_IFSAR-Chugach2-C308_2014/AK_IFSAR_Chugach2_C308_2014.vrt"
+   }
+  ]
  },
  {
   "id": "ak-moose-mountain-ski-resort",
@@ -78,7 +182,41 @@
   "tiles": 1,
   "tiles_1m": 0,
   "best": "10 m (3DEP 1/3 arc-second) only",
-  "newest": []
+  "newest": [],
+  "opr": [
+   {
+    "project": "AK_Fairbanks_NSB_Lidar_2017_B17",
+    "sub": "AK_FairbanksNSB_QL1_2017",
+    "year": 2017,
+    "res_m": 1.5,
+    "cover_pct": 100.0,
+    "vrt": "https://prd-tnm.s3.amazonaws.com/StagedProducts/Elevation/OPR/Projects/AK_Fairbanks_NSB_Lidar_2017_B17/AK_FairbanksNSB_QL1_2017/AK_FairbanksNSB_QL1_2017.vrt"
+   },
+   {
+    "project": "AK_IFSAR_2010",
+    "sub": "AK_IFSAR-Cell38_2010",
+    "year": 2010,
+    "res_m": 5.0,
+    "cover_pct": 100.0,
+    "vrt": "https://prd-tnm.s3.amazonaws.com/StagedProducts/Elevation/OPR/Projects/AK_IFSAR_2010/AK_IFSAR-Cell38_2010/AK_IFSAR_Cell38_2010.vrt"
+   },
+   {
+    "project": "AK_IFSAR_2010",
+    "sub": "AK_IFSAR-Cell4_2010",
+    "year": 2010,
+    "res_m": 5.0,
+    "cover_pct": 100.0,
+    "vrt": "https://prd-tnm.s3.amazonaws.com/StagedProducts/Elevation/OPR/Projects/AK_IFSAR_2010/AK_IFSAR-Cell4_2010/AK_IFSAR_Cell4_2010.vrt"
+   },
+   {
+    "project": "AK_IFSAR_2010",
+    "sub": "AK_IFSAR_Cell3_2010",
+    "year": 2010,
+    "res_m": 5.000000000000001,
+    "cover_pct": 100.0,
+    "vrt": "https://prd-tnm.s3.amazonaws.com/StagedProducts/Elevation/OPR/Projects/AK_IFSAR_2010/AK_IFSAR_Cell3_2010/AK_IFSAR_Cell3_2010.vrt"
+   }
+  ]
  },
  {
   "id": "ak-mount-eyak-ski-area",
@@ -87,7 +225,8 @@
   "tiles": 2,
   "tiles_1m": 0,
   "best": "10 m (3DEP 1/3 arc-second) only",
-  "newest": []
+  "newest": [],
+  "opr": []
  },
  {
   "id": "ak-northern-warfare-training-center",
@@ -96,7 +235,17 @@
   "tiles": 1,
   "tiles_1m": 0,
   "best": "10 m (3DEP 1/3 arc-second) only",
-  "newest": []
+  "newest": [],
+  "opr": [
+   {
+    "project": "AK_IFSAR_2010",
+    "sub": "AK_IFSAR-Cell10_2010",
+    "year": 2010,
+    "res_m": 5.0,
+    "cover_pct": 100.0,
+    "vrt": "https://prd-tnm.s3.amazonaws.com/StagedProducts/Elevation/OPR/Projects/AK_IFSAR_2010/AK_IFSAR-Cell10_2010/AK_IFSAR_Cell10_2010.vrt"
+   }
+  ]
  },
  {
   "id": "ak-salmonberry-hill",
@@ -105,7 +254,8 @@
   "tiles": 1,
   "tiles_1m": 0,
   "best": "10 m (3DEP 1/3 arc-second) only",
-  "newest": []
+  "newest": [],
+  "opr": []
  },
  {
   "id": "ak-skeetawk",
@@ -114,7 +264,25 @@
   "tiles": 1,
   "tiles_1m": 0,
   "best": "10 m (3DEP 1/3 arc-second) only",
-  "newest": []
+  "newest": [],
+  "opr": [
+   {
+    "project": "AK_MatSuBorough_2019_B19",
+    "sub": "AK_MatSuBorough_B2_2019",
+    "year": 2019,
+    "res_m": 3.0000000000000004,
+    "cover_pct": 100.0,
+    "vrt": "https://prd-tnm.s3.amazonaws.com/StagedProducts/Elevation/OPR/Projects/AK_MatSuBorough_2019_B19/AK_MatSuBorough_B2_2019/AK_MatSuBorough_B2_2019.vrt"
+   },
+   {
+    "project": "AK_IFSAR_2010",
+    "sub": "AK_IFSAR-Add-On-Area-1-35-37-38_2010",
+    "year": 2010,
+    "res_m": 5.0,
+    "cover_pct": 100.0,
+    "vrt": "https://prd-tnm.s3.amazonaws.com/StagedProducts/Elevation/OPR/Projects/AK_IFSAR_2010/AK_IFSAR-Add-On-Area-1-35-37-38_2010/AK_IFSAR_Add_On_Area_1_35_37_38_2010.vrt"
+   }
+  ]
  },
  {
   "id": "ak-ski-land-mt-aurora",
@@ -123,7 +291,17 @@
   "tiles": 1,
   "tiles_1m": 0,
   "best": "10 m (3DEP 1/3 arc-second) only",
-  "newest": []
+  "newest": [],
+  "opr": [
+   {
+    "project": "AK_Fairbanks_NSB_Lidar_2017_B17",
+    "sub": "AK_FairbanksNSB_QL2_2017",
+    "year": 2017,
+    "res_m": 3.0,
+    "cover_pct": 100.0,
+    "vrt": "https://prd-tnm.s3.amazonaws.com/StagedProducts/Elevation/OPR/Projects/AK_Fairbanks_NSB_Lidar_2017_B17/AK_FairbanksNSB_QL2_2017/AK_FairbanksNSB_QL2_2017.vrt"
+   }
+  ]
  },
  {
   "id": "ak-tubing-hill",
@@ -132,7 +310,41 @@
   "tiles": 2,
   "tiles_1m": 0,
   "best": "10 m (3DEP 1/3 arc-second) only",
-  "newest": []
+  "newest": [],
+  "opr": [
+   {
+    "project": "AK_Fairbanks_NSB_Lidar_2017_B17",
+    "sub": "AK_FairbanksNSB_QL2_2017",
+    "year": 2017,
+    "res_m": 3.0,
+    "cover_pct": 100.0,
+    "vrt": "https://prd-tnm.s3.amazonaws.com/StagedProducts/Elevation/OPR/Projects/AK_Fairbanks_NSB_Lidar_2017_B17/AK_FairbanksNSB_QL2_2017/AK_FairbanksNSB_QL2_2017.vrt"
+   },
+   {
+    "project": "AK_IFSAR_2010",
+    "sub": "AK_IFSAR-Cell29_2010",
+    "year": 2010,
+    "res_m": 5.0,
+    "cover_pct": 100.0,
+    "vrt": "https://prd-tnm.s3.amazonaws.com/StagedProducts/Elevation/OPR/Projects/AK_IFSAR_2010/AK_IFSAR-Cell29_2010/AK_IFSAR_Cell29_2010.vrt"
+   },
+   {
+    "project": "AK_IFSAR_2010",
+    "sub": "AK_IFSAR-Cell38_2010",
+    "year": 2010,
+    "res_m": 5.0,
+    "cover_pct": 100.0,
+    "vrt": "https://prd-tnm.s3.amazonaws.com/StagedProducts/Elevation/OPR/Projects/AK_IFSAR_2010/AK_IFSAR-Cell38_2010/AK_IFSAR_Cell38_2010.vrt"
+   },
+   {
+    "project": "AK_IFSAR_2010",
+    "sub": "AK_IFSAR_Cell2_2010",
+    "year": 2010,
+    "res_m": 5.000000000000001,
+    "cover_pct": 100.0,
+    "vrt": "https://prd-tnm.s3.amazonaws.com/StagedProducts/Elevation/OPR/Projects/AK_IFSAR_2010/AK_IFSAR_Cell2_2010/AK_IFSAR_Cell2_2010.vrt"
+   }
+  ]
  },
  {
   "id": "az-arizona-snowbowl",
@@ -1363,7 +1575,8 @@
   "tiles": 1,
   "tiles_1m": 0,
   "best": "10 m (3DEP 1/3 arc-second) only",
-  "newest": []
+  "newest": [],
+  "opr": []
  },
  {
   "id": "id-gateway-parks",
@@ -1727,6 +1940,24 @@
     "MT_Statewide_Phase5_D23",
     2023
    ]
+  ],
+  "opr": [
+   {
+    "project": "MT_Statewide_Phase6_D24",
+    "sub": "MT_StatewideP6_2_D24",
+    "year": 2024,
+    "res_m": 1.0,
+    "cover_pct": 84.0,
+    "vrt": "https://prd-tnm.s3.amazonaws.com/StagedProducts/Elevation/OPR/Projects/MT_Statewide_Phase6_D24/MT_StatewideP6_2_D24/MT_StatewideP6_2_D24.vrt"
+   },
+   {
+    "project": "MT_Statewide_Phase5_D23",
+    "sub": "MT_Statewide_P5_5_D23",
+    "year": 2023,
+    "res_m": 1.0,
+    "cover_pct": 40.0,
+    "vrt": "https://prd-tnm.s3.amazonaws.com/StagedProducts/Elevation/OPR/Projects/MT_Statewide_Phase5_D23/MT_Statewide_P5_5_D23/MT_Statewide_P5_5_D23.vrt"
+   }
   ]
  },
  {
@@ -2052,7 +2283,8 @@
   "tiles": 1,
   "tiles_1m": 0,
   "best": "10 m (3DEP 1/3 arc-second) only",
-  "newest": []
+  "newest": [],
+  "opr": []
  },
  {
   "id": "or-anthony-lakes-mountain-resort",
@@ -2079,7 +2311,8 @@
   "tiles": 2,
   "tiles_1m": 0,
   "best": "10 m (3DEP 1/3 arc-second) only",
-  "newest": []
+  "newest": [],
+  "opr": []
  },
  {
   "id": "or-dixie-summit",
@@ -2125,6 +2358,16 @@
     "OR_McKenzieRiver_2021_B21",
     2021
    ]
+  ],
+  "opr": [
+   {
+    "project": "OR_Western_D23",
+    "sub": "OR_Western_1_D23",
+    "year": 2023,
+    "res_m": 0.5,
+    "cover_pct": 100.0,
+    "vrt": "https://prd-tnm.s3.amazonaws.com/StagedProducts/Elevation/OPR/Projects/OR_Western_D23/OR_Western_1_D23/OR_Western_1_D23.vrt"
+   }
   ]
  },
  {
@@ -2148,7 +2391,17 @@
   "tiles": 2,
   "tiles_1m": 0,
   "best": "10 m (3DEP 1/3 arc-second) only",
-  "newest": []
+  "newest": [],
+  "opr": [
+   {
+    "project": "OR_Western_D23",
+    "sub": "OR_Western_1_D23",
+    "year": 2023,
+    "res_m": 0.5,
+    "cover_pct": 100.0,
+    "vrt": "https://prd-tnm.s3.amazonaws.com/StagedProducts/Elevation/OPR/Projects/OR_Western_D23/OR_Western_1_D23/OR_Western_1_D23.vrt"
+   }
+  ]
  },
  {
   "id": "or-mt-hood-meadows-ski-resort",
@@ -2157,7 +2410,8 @@
   "tiles": 2,
   "tiles_1m": 0,
   "best": "10 m (3DEP 1/3 arc-second) only",
-  "newest": []
+  "newest": [],
+  "opr": []
  },
  {
   "id": "or-mt-hood-skibowl",
@@ -2166,7 +2420,8 @@
   "tiles": 1,
   "tiles_1m": 0,
   "best": "10 m (3DEP 1/3 arc-second) only",
-  "newest": []
+  "newest": [],
+  "opr": []
  },
  {
   "id": "or-timberline-lodge-ski-area",
@@ -2175,7 +2430,8 @@
   "tiles": 4,
   "tiles_1m": 0,
   "best": "10 m (3DEP 1/3 arc-second) only",
-  "newest": []
+  "newest": [],
+  "opr": []
  },
  {
   "id": "or-warner-canyon-ski-area",
@@ -2203,6 +2459,24 @@
     "OR_SouthEast_D22",
     2022
    ]
+  ],
+  "opr": [
+   {
+    "project": "OR_SouthEast_D22",
+    "sub": "OR_SouthEast_11_D22",
+    "year": 2022,
+    "res_m": 0.5,
+    "cover_pct": 91.4,
+    "vrt": "https://prd-tnm.s3.amazonaws.com/StagedProducts/Elevation/OPR/Projects/OR_SouthEast_D22/OR_SouthEast_11_D22/OR_SouthEast_11_D22.vrt"
+   },
+   {
+    "project": "OR_Western_D23",
+    "sub": "OR_Western_1_D23",
+    "year": 2023,
+    "res_m": 0.5,
+    "cover_pct": 47.5,
+    "vrt": "https://prd-tnm.s3.amazonaws.com/StagedProducts/Elevation/OPR/Projects/OR_Western_D23/OR_Western_1_D23/OR_Western_1_D23.vrt"
+   }
   ]
  },
  {
@@ -2606,7 +2880,8 @@
   "tiles": 1,
   "tiles_1m": 0,
   "best": "10 m (3DEP 1/3 arc-second) only",
-  "newest": []
+  "newest": [],
+  "opr": []
  },
  {
   "id": "wa-leavenworth-ski-hill",

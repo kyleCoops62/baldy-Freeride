@@ -50,7 +50,7 @@ def get(url, dest=None):
 def s3_list(prefix, delim=False):
     keys, prefs, tok = [], [], None
     while True:
-        q = f'?list-type=2&max-keys=1000&prefix={prefix}' + ('&delimiter=/' if delim else '')
+        q = f'?list-type=2&max-keys=1000&prefix={urllib.parse.quote(prefix, safe="/")}' + ('&delimiter=/' if delim else '')
         if tok:
             q += '&continuation-token=' + urllib.parse.quote(tok)
         x = get(S3 + q).decode()
