@@ -226,5 +226,17 @@
    1
   ],
   "_note": "hipAirMid tightened to 0.6-0.8 after the v91 side-by-side: the FWT drops show knees up and a compact body, the game stood tall at 0.78"
+ },
+ "steep": {
+  "_src": "steep 38 deg chute, short jump/pivot turns: FWT Verbier run 'G_turns' frames (Goguen 2024) and Eder steeps: the skis swing well across the fall line while the chest stays facing down it",
+  "chestFall": [
+   0,
+   30
+  ],
+  "skiSwing": [
+   45,
+   95
+  ],
+  "_note": "v93: log-only scenario except the shoulders-to-fall-line check. The closed-loop rider can't ski a 38\u00b0 chute cleanly (it runs 17 m/s and sometimes swings past 120\u00b0 and falls), so speed/counter/landings there are noise; tests/node/fallhold.mjs is the deterministic check."
  }
 }

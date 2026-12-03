@@ -4,6 +4,12 @@ const qSk=new THREE.Quaternion();
 /* v92 feel loop: counter-rotation (shoulders vs skis) grows with the turn's yaw rate but saturates softly at FEEL.counterMax (deg, athletes 10-35),
    so tight blue-run turns no longer wring the shoulders 45° round; FEEL.counter scales the build-up */
 function counterTw(L){const m=(FEEL.counterMax??14)/57.3, raw=-(S.yawRate||0)*0.16*(1+2.2*L)*(FEEL.counter??1); return m>0?m*Math.tanh(raw/m):0;}
+/* v93 steep terrain (FWT jump/pivot turns): on pitches past FEEL.fallHoldFrom (°) the shoulders hold the fall line while the skis swing
+   across it, blending to full hold FEEL.fallHoldSpan° steeper; the twist is capped at FEEL.fallHoldMax (°). Groomers and pow (<32°) keep counterTw. */
+const _fhN=new THREE.Vector3();
+function fallHoldTw(base){const n=normalAt(S.pos.x,S.pos.z,_fhN,2), pitch=Math.acos(Math.min(1,n.y))*57.3, w=(FEEL.fallHold??0.75)*Math.max(0,Math.min(1,(pitch-(FEEL.fallHoldFrom??32))/Math.max(1,FEEL.fallHoldSpan??6)));
+  if(w<=0||n.x*n.x+n.z*n.z<1e-4)return base; const dev=Math.atan2(Math.sin(S.psi-Math.atan2(n.x,n.z)),Math.cos(S.psi-Math.atan2(n.x,n.z))); if(Math.abs(dev)>1.75)return base; /* riding across or back up: no hold */
+  const m=(FEEL.fallHoldMax??60)/57.3, hold=Math.max(-m,Math.min(m,-dev)); return base+(hold-base)*w;}
 function fluidBody(dt){
   let B=S.fluid; if(!B){B=S.fluid={c:0.3,cv:0,fore:0,fv:0,lean:0,lv:0,tw:0,twv:0,sw:0,swv:0,ar:0,arv:0,vy:0,air:0,pole:-1,wob:0,ang:0};}
   dt=Math.min(dt,1/30); const k=FEEL.bodyK*simF('body'), d=2*FEEL.bodyD*Math.sqrt(k);
@@ -20,7 +26,7 @@ function fluidBody(dt){
   if(!S.ground&&!S.crashed&&!S.rail){const tl=S.tLand||1; cT=Math.max(cT,(FEEL.airTuck??0.38)+0.25*Math.min(1,Math.abs(S.spinR||0)/6)+atk); const rT=FEEL.landReach??0.45; if(tl<rT){cT=Math.min(cT,(FEEL.reachC??0.18)+0.9*Math.max(0,tl-(FEEL.reachLead??0.25))); reach=1;}} /* v91 feel loop: athletes extend the legs to meet the snow (hips ~0.9 of standing at touchdown), then absorb */ // legs extend to meet the snow
   // the ground moving up under you pushes your hips down into a squat (terrain absorption)
   const vy=S.vel.y, ay=THREE.MathUtils.clamp((vy-B.vy)/Math.max(dt,1e-3),-30,30); B.vy=vy; B.ayF=(B.ayF||0)+(ay-(B.ayF||0))*Math.min(1,dt*8); 
-  if(S.landImp){B.cv+=Math.min(S.landImp,18)*(FEEL.landShove??0.42)+(S.squash||0)*5.5; S.landImp=0;} // the snow shoves your hips down fast, then the legs push back up
+  if(S.landImp){B.cv+=Math.min(S.landImp,18)*(FEEL.landShove??0.37)+(S.squash||0)*5.5; S.landImp=0;} // the snow shoves your hips down fast, then the legs push back up
   if(S.popImp){B.cv-=2.4; S.popImp=0;}
   // loose linked turns (Kyle 11-25): read how fast you roll from edge to edge; through the cross-over the legs extend
   // (unweight) and they flex again as the new turn loads, instead of holding one stiff crouch
@@ -35,7 +41,7 @@ function fluidBody(dt){
   {const lb=FEEL.lowerBody||0, e=S.ground&&!S.crashed&&!S.rail?Math.min(1,Math.max(0,(Math.abs(S.lean)-0.15)/0.6)):0; cT+=lb*(0.015*e*Math.min(1,speed/12)-0.14*B.xo);}
   {const pk=S.ground&&!S.crashed&&!S.rail?Math.min(1,(S.powder||0)/0.3):0; B.pc=(B.pc||0)+(pk-(B.pc||0))*Math.min(1,dt*3); cT+=(FEEL.powCrouch||0)*B.pc*(0.6+0.4*Math.min(1,Math.abs(S.lean)/0.6));} /* v91 feel loop: deep snow riders sit lower, deepest through the turn */
   pipeBody(B,dt); cT+=0.12*(B.pst||0)+0.3*(B.hdr||0); glideLife(B,dt,speed); cT+=B.gC||0; /* straight-run life (40b) */ // superpipe stance + hand drag (63_superpipe_ride)
-  {const rk=reach&&cT<B.c?(FEEL.reachK??2.5):1; [B.c,B.cv]=spr(B.c,B.cv,cT,k*rk,d*Math.sqrt(rk));} B.c=THREE.MathUtils.clamp(B.c,-0.12,1.15);
+  {const rk=reach&&cT<B.c?(FEEL.reachK??2.5):1; [B.c,B.cv]=spr(B.c,B.cv,cT,k*rk,d*Math.sqrt(rk));} if(B.cv>0&&B.c>0.9&&S.sinceLand<0.6)B.cv/=1+dt*(FEEL.landSoft??40)*Math.min(1,(B.c-0.9)/0.25); /* v93: after a landing the legs slow into their deepest crouch instead of slamming into the joint limit (landings only: a held tuck keeps its own spring) */ B.c=THREE.MathUtils.clamp(B.c,-0.12,1.15);
   [B.fore,B.fv]=spr(B.fore,B.fv,(S.nb||0)*(S.revTail?-0.6:0.8)+S.fore*(S.ground&&!S.rail&&!S.crashed&&!(Math.abs(S.butterRot||0)>0.01)?1-(FEEL.slowStance||0)*0.65*Math.max(0,1-speed/10):1)+(S.rail?S.railLean||0:0)+(S.ground?0:-0.1)+(S.poleT>0?0.35:0)+0.45*(B.sqE||0)+(B.gF||0),k*0.8); // absorbing a landing you fold forward over your boots, not sit back
   const L=S.ground?FEEL.loose:0, Lk=1/(1+0.8*L), Ld=d*(1-0.3*Math.min(1,L)); // looseness: softer, lazier upper-body springs that overshoot a touch when you link turns
   [B.lean,B.lv]=spr(B.lean,B.lv,S.lean+(B.gL||0),k*1.3);
@@ -47,7 +53,7 @@ function fluidBody(dt){
   B.hx=B.hx??S.lean; B.hxv=B.hxv||0; B.ch=B.ch??S.lean; B.chv=B.chv||0;
   {const kh=k*1.0, kc=k*0.5; [B.hx,B.hxv]=spr(B.hx,B.hxv,S.lean,kh,2*0.6*Math.sqrt(kh)); [B.ch,B.chv]=spr(B.ch,B.chv,B.hx,kc,2*0.85*Math.sqrt(kc));} B.Lz=Lz; // hips ~10% overshoot, chest critically-ish damped and late
   // upper body: counter-rotates against the turn so the shoulders face down the hill; in the air the shoulders lead the spin
-  let twT=S.ground?counterTw(L):THREE.MathUtils.clamp((S.spinR||0)*0.07,-0.6,0.6)*(S.tLand<0.35?0.2:1)*(1-(B.tk||0))*(1-(B.shW||0))+(B.twA||0); if(S.ground)twT+=(B.coil||0)-(S.chkOff||0)*0.85; /* speed check: the hips turn the skis, the shoulders keep facing where you go */ // tricks: the shoulders lead the spin; winding up they coil against it
+  let twT=S.ground?counterTw(L):THREE.MathUtils.clamp((S.spinR||0)*0.07,-0.6,0.6)*(S.tLand<0.35?0.2:1)*(1-(B.tk||0))*(1-(B.shW||0))+(B.twA||0); if(S.ground){twT=fallHoldTw(twT-(S.chkOff||0)*0.85); twT+=(B.coil||0);} /* speed check: the hips turn the skis, the shoulders keep facing where you go */ // tricks: the shoulders lead the spin; winding up they coil against it
   // riding switch: shoulders open toward where you are going and the head looks over that shoulder (the side you were already turned to)
   {const on=S.swRide&&S.ground&&!S.crashed&&speed>2?1:0; if(on&&!B.swOn)B.swSide=Math.sign(B.tw||S.lean||1)||1; B.swOn=on; B.swl=(B.swl||0)+(on-(B.swl||0))*Math.min(1,dt*(on?4:6));}
   [B.tw,B.twv]=spr(B.tw,B.twv,twT+(B.swSide||1)*0.85*(B.swl||0),k*0.7*Lk,Ld);

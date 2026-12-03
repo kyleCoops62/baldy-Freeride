@@ -1,21 +1,25 @@
 // carvepose (no browser): Kyle 11-26 carving body + ski edges. node tests/carvepose.mjs [src dir] from a dir with npm/package (three 0.160).
-// Pose/edge math harness: loads 28_skis, 30_rider_model, 31_rider_pose and fluidBody from 40_body_pose of a src dir,
+// Env FJ / SJ = JSON overrides for FEEL / SIM (37_sim_pace). Pose/edge math harness: loads 28_skis, 30_rider_model, 31_rider_pose and fluidBody from 40_body_pose of a src dir,
 // then rides a steady carve and linked turns with a synthetic physics state and prints joint angles.
 import fs from 'fs'; import path from 'path'; import os from 'os'; import {pathToFileURL} from 'url';
 const SRC=process.argv[2]||path.join(path.dirname(new URL(import.meta.url).pathname),'..','src'), OUT=path.join(os.tmpdir(),'carvepose_mod.mjs'), THREEP=path.resolve('npm/package/build/three.module.js');
 const rd=f=>fs.readFileSync(path.join(SRC,'js',f),'utf8');
 const s36=rd('36_state_feel.js'), feelDef=s36.match(/const FEEL_DEF=\{[^;]*\};/)[0];
+const s22=rd('22_trees.js'), vnoiseFn=s22.slice(s22.indexOf('function vnoise('), s22.indexOf('const CH='));
+const s37=rd('37_sim_pace.js'), simDef=s37.match(/const SIM_DEF=\{[^}]*\};/)[0], simFn=s37.match(/function simF\([\s\S]*?\n/)[0]; // fluidBody paces the body by simF('body') (v63)
 const s40=rd('40_body_pose.js'); const fb=s40.slice(s40.indexOf('const qSk'), s40.indexOf('function updateSkier'));
 const edgeFn=(s40.match(/\/\/@harness-begin[\s\S]*?\/\/@harness-end/)||[''])[0];
 const mod=`import * as THREE from '${pathToFileURL(THREEP).href}';
 globalThis.document={createElement:()=>({getContext:()=>new Proxy({},{get:(t,k)=>k==='createLinearGradient'||k==='createRadialGradient'?()=>({addColorStop(){}}):k==='getImageData'?()=>({data:new Uint8ClampedArray(4)}):()=>{} ,set:()=>true}),width:0,height:0})};
 globalThis.localStorage={getItem:()=>null,setItem(){}};
-const ntex=()=>null, pipeBody=()=>{}; const MAXEDGE=THREE.MathUtils.degToRad(62); ${feelDef} const FEEL=Object.assign({},FEEL_DEF); const BOOTF={arms:1};
-const S={vel:new THREE.Vector3(),lean:0,leanV:0,fore:0,crouch:0,load:1,flex:0,ground:true,crashed:0,rail:null,squash:0,poleT:0,wobT:0,overT:0,yawRate:0,tLand:1,sinceLand:9,nb:0};
+const ntex=()=>null, pipeBody=()=>{}; const MAXEDGE=THREE.MathUtils.degToRad(62); ${feelDef} const FEEL=Object.assign({},FEEL_DEF); const BOOTF={arms:1}; const sysStore=(k,d)=>Object.assign({},d); ${simDef} const SIM=Object.assign({},SIM_DEF,${JSON.stringify(process.env.SJ?JSON.parse(process.env.SJ):{})}); ${simFn} let rider=null, camMode=0; const CAM={arms:0}; /* globals 31 poseRider reads (v64 chest-cam hands) */
+const S={pos:new THREE.Vector3(),vel:new THREE.Vector3(),lean:0,leanV:0,fore:0,crouch:0,load:1,flex:0,ground:true,crashed:0,rail:null,squash:0,poleT:0,wobT:0,overT:0,yawRate:0,tLand:1,sinceLand:9,nb:0};
 ${rd('28_skis.js')}
 ${rd('30_rider_model.js')}
 ${rd('31_rider_pose.js')}
 ${fb}
+${vnoiseFn} const GROOM=()=>1; /* 40b glideLife reads the snow: groomed corduroy here */
+${rd('40b_glide_life.js')}
 ${edgeFn}
 export {THREE,S,FEEL,FEEL_DEF,MAXEDGE,buildRider,poseRider,fluidBody};
 export const edgeStep=typeof harnessEdge==='function'?harnessEdge:null;`;

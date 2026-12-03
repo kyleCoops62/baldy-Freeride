@@ -19,7 +19,7 @@ function turns(rec, SH) {
   const ap = []; for (let i = 0; i + 1 < flips.length; i++) { const seg = R.filter(r => r.t > flips[i] && r.t < flips[i + 1]); if (seg.length < 5) continue; const a = seg.reduce((m, r) => Math.abs(r.edge) > Math.abs(m.edge) ? r : m, seg[0]);
     const k = R.indexOf(a), b0 = R[Math.max(0, k - 3)], b1 = R[Math.min(R.length - 1, k + 3)], w = wrap(b1.hd - b0.hd) / Math.max(1e-3, b1.t - b0.t);
     const s = -Math.sign(a.edge); /* ski edge + = tipped toward -s */ const hand = a.hands ? (a.hands[0][0] + a.hands[1][0]) / 2 : NaN, handUp = a.hands ? (a.hands[0][2] + a.hands[1][2]) / 2 : NaN;
-    ap.push({ t: a.t, sp: a.sp, edge: Math.abs(a.edge), incl: a.incl * s, chI: a.chI * s, ang: (a.incl - a.chI) * s, R: a.sp / Math.max(0.02, Math.abs(w)), latG: a.sp * Math.abs(w) / 9.81, hipH: a.hipH, counter: (a.shY - a.skiYaw) * -s, hand, handUp }); }
+    ap.push({ t: a.t, sp: a.sp, edge: Math.abs(a.edge), incl: a.incl * s, chI: a.chI * s, ang: (a.incl - a.chI) * s, R: a.sp / Math.max(0.02, Math.abs(w)), latG: a.sp * Math.abs(w) / 9.81, hipH: a.hipH, counter: (a.shY - a.skiYaw) * -s, hand, handUp, chF: a.chF ?? NaN, skF: Math.max(...seg.map(r => r.skF ?? NaN).filter(Number.isFinite)) }); }
   // edge change time: from 50% of the last turn's peak edge on one side to 50% of the next peak on the other
   const ect = []; for (let i = 0; i + 1 < ap.length; i++) { const A = ap[i], B = ap[i + 1], seg = R.filter(r => r.t >= A.t && r.t <= B.t); const lo = seg.find(r => Math.abs(r.edge) < 0.5 * A.edge), hi = seg.find(r => lo && r.t > lo.t && Math.sign(r.edge) !== Math.sign(lo.edge || 1) && Math.abs(r.edge) > 0.5 * B.edge); if (lo && hi) ect.push(hi.t - lo.t); }
   // turn-in: from an edge flip until the new turn's yaw rate reaches 70% of its peak (how fast the new arc bites)
@@ -28,7 +28,7 @@ function turns(rec, SH) {
   const standH = SH || Math.max(...R.map(r => r.hipH)); const hipX = flips.map(t => { const r = R.find(q => q.t >= t); return r ? r.hipH : NaN; });
   // pole plant: plant start relative to the next edge flip (negative = before the flip, as real skiers do)
   const plants = []; for (let i = 1; i < R.length; i++) if (R[i].pole >= 0 && R[i - 1].pole < 0) plants.push(R[i].t); const plantLead = plants.map(t => { const f = flips.find(x => x > t - 0.6); return f !== undefined ? t - f : NaN; });
-  return { n: ap.length, halfTurn: med(half), turnIn: med(tin), edgeChange: med(ect), speed: med(ap.map(a => a.sp)), radius: med(ap.map(a => a.R)), latG: med(ap.map(a => a.latG)), edge: med(ap.map(a => a.edge)), incl: med(ap.map(a => a.incl)), angulation: med(ap.map(a => a.ang)), counter: med(ap.map(a => a.counter)),
+  return { n: ap.length, halfTurn: med(half), turnIn: med(tin), edgeChange: med(ect), speed: med(ap.map(a => a.sp)), radius: med(ap.map(a => a.R)), latG: med(ap.map(a => a.latG)), edge: med(ap.map(a => a.edge)), incl: med(ap.map(a => a.incl)), angulation: med(ap.map(a => a.ang)), counter: med(ap.map(a => a.counter)), chestFall: med(ap.map(a => a.chF)), skiSwing: med(ap.map(a => a.skF)),
     hipApex: med(ap.map(a => a.hipH)) / standH, hipCross: med(hipX) / standH, handFwd: med(ap.map(a => a.hand)), handUp: med(ap.map(a => a.handUp)), plantsPerTurn: plants.length / Math.max(1, flips.length), plantLead: med(plantLead), standH };
 }
 function airs(rec, SH) {
@@ -46,7 +46,7 @@ function airs(rec, SH) {
     const pre = seg.filter(r => r.t > rec[b].t - 0.25); // the last 0.25 s before touchdown: legs reaching for the snow
     
     out.push({ t: rec[a].t, air, stuck: 1 - bounce, drop, vyLand: vyL, crashed: after.some(r => r.cr), hipAirMid: midA.hipH / standH, hipPreLand: med(pre.map(r => r.hipH)) / standH, handFwdAir: midA.hands ? (midA.hands[0][0] + midA.hands[1][0]) / 2 : NaN, handUpAir: midA.hands ? (midA.hands[0][2] + midA.hands[1][2]) / 2 : NaN,
-      landMin: low.hipH / standH, tToMin: low.t - rec[b].t, recover: rec90 ? rec90.t - rec[b].t : cut ? NaN : 9 }); }
+      landMin: low.hipH / standH, tToMin: (after.find(r => r.hipH <= low.hipH + 0.02 * standH) || low).t - rec[b].t, /* v93: first time within 2% of the bottom (a hard landing that sits pinned at the deepest crouch read as late) */ recover: rec90 ? rec90.t - rec[b].t : cut ? NaN : 9 }); }
   return out;
 }
 const check = (v, t) => { if (!t || v === null || !Number.isFinite(v)) return '  -  '; return v >= t[0] && v <= t[1] ? 'PASS ' : 'FAIL '; };
@@ -56,7 +56,7 @@ for (const f of list) {
   const SH = D.leg ? (T.standK || 0.94) * D.leg : 0; /* v92: one fixed yardstick (the rider's relaxed standing height from the leg length), not each run's tallest frame: a powder run that never stands up was being scored against its own crouch */
   const tu = turns(D.rec, SH), ai = airs(D.rec, SH); report[f] = { fps: D.fps, turns: tu, airs: ai };
   if (asJson) continue;
-  console.log(`\n== ${f}  fps ${D.fps.fps} (1% ${D.fps.low1})  ${tg._src ? '[' + tg._src + ']' : ''}`);
+  console.log(`\n== ${f}  fps ${D.fps.fps} (1% ${D.fps.low1}) drops ${D.fps.drops ?? '-'}  ${tg._src ? '[' + tg._src + ']' : ''}`);
   let pass = 0, n = 0;
   const row = (k, v, t) => { const c = check(v, t); if (c.trim() !== '-') { n++; if (c === 'PASS ') pass++; } console.log(`  ${c} ${k.padEnd(14)} ${String(r1(v)).padStart(7)}   target ${t ? t.join('..') : '-'}`); };
   if (tu) for (const k of Object.keys(tu)) if (k !== 'standH') row(k, tu[k], tg[k]);
