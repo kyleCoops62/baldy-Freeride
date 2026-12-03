@@ -96,7 +96,7 @@ Root causes fixed:
 pow clips gave almost none, and no landings). Against targets.json carve: angulation, counter, handUp, hipCross, edgeChange overlap 64-100%.
 Differs: hipApex 0.76-0.90 (target 0.50-0.78), handFwd 0.00-0.14 m (0.22-0.45), incl 20-54° (38-56). Not adopted: one GS racer on
 long-radius gates stands taller at the apex than freeride carvers, monocular MediaPipe depth puts the hands near the chest plane
-(depth is its weakest axis), and incl is measured in the image plane (camera-dependent). Revisit when run 2 (close single-skier
+(depth is its weakest axis; the two definitions match: feel_ride measures hands from Spine2 along travel, mocap from a chest point 75% hips->shoulders along the skis, and travel = ski heading in a carve), and incl is measured in the image plane (camera-dependent). Revisit when run 2 (close single-skier
 web clips, carves + pow + park landings) lands; adopt a target only where 3+ clips of the scenario's own kind agree.
 
 ## Still weak (next iterations)
