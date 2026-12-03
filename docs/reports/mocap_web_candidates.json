@@ -1,0 +1,904 @@
+{
+  "candidates": [
+    {
+      "url": "https://www.youtube.com/watch?v=Z6uJ0mNqZhE",
+      "title": "Return Of The Turn Episode 2 - Groomer Skiing at Snowbird Ski Resort",
+      "cat": "carve",
+      "slow": 1,
+      "duration_s": 236,
+      "shot": "follow",
+      "segments": [
+        {
+          "start": 25.0,
+          "end": 40.0,
+          "move": "carve",
+          "why": "Estimated from description (video not watched): Marcus Caston high-speed groomer carving opening sequence at Snowbird."
+        },
+        {
+          "start": 95.0,
+          "end": 112.0,
+          "move": "carve",
+          "why": "Estimated from description (video not watched): mid-run linked carved turns on wide groomed piste."
+        },
+        {
+          "start": 165.0,
+          "end": 180.0,
+          "move": "carve",
+          "why": "Estimated from description (video not watched): sustained edge-to-edge groomer carving segment."
+        }
+      ]
+    },
+    {
+      "url": "https://www.youtube.com/watch?v=B5xckyNsWKw",
+      "title": "Beauty Full Send: A love letter to all mountain skiing",
+      "cat": "carve",
+      "slow": 1,
+      "duration_s": 419,
+      "shot": "mixed",
+      "segments": [
+        {
+          "start": 45.0,
+          "end": 62.0,
+          "move": "carve",
+          "why": "Estimated from description (video not watched): Legs of Steel high-speed piste carving sequence."
+        },
+        {
+          "start": 170.0,
+          "end": 186.0,
+          "move": "carve",
+          "why": "Estimated from description (video not watched): dynamic all-mountain piste turn arcs."
+        },
+        {
+          "start": 290.0,
+          "end": 305.0,
+          "move": "bumps",
+          "why": "Estimated from description (video not watched): all-mountain bump and side-country turn section."
+        }
+      ]
+    },
+    {
+      "url": "https://www.youtube.com/watch?v=Yb1-bVQqs_M",
+      "title": "Reilly McGlashan Interski training 2014",
+      "cat": "carve",
+      "slow": 1,
+      "duration_s": 169,
+      "shot": "mixed",
+      "segments": [
+        {
+          "start": 15.0,
+          "end": 30.0,
+          "move": "carve",
+          "why": "Estimated from description (video not watched): Interski demo carving turns on groomed snow."
+        },
+        {
+          "start": 75.0,
+          "end": 90.0,
+          "move": "carve",
+          "why": "Estimated from description (video not watched): mid-video technical carving angulation and edge change."
+        },
+        {
+          "start": 125.0,
+          "end": 140.0,
+          "move": "carve",
+          "why": "Estimated from description (video not watched): late-run short-to-medium radius Interski carved turns."
+        }
+      ]
+    },
+    {
+      "url": "https://www.youtube.com/watch?v=OKCvnIV6pQU",
+      "title": "CARVING TRANSITION | Understanding this will improve performance",
+      "cat": "carve",
+      "slow": 1,
+      "duration_s": 197,
+      "shot": "mixed",
+      "segments": [
+        {
+          "start": 25.0,
+          "end": 40.0,
+          "move": "carve",
+          "why": "Estimated from description (video not watched): Paul Lorenz carving transition center-of-mass demonstration."
+        },
+        {
+          "start": 95.0,
+          "end": 110.0,
+          "move": "carve",
+          "why": "Estimated from description (video not watched): mid-video edge-release and transition sequence."
+        },
+        {
+          "start": 150.0,
+          "end": 165.0,
+          "move": "carve",
+          "why": "Estimated from description (video not watched): closing full-speed carving transition demonstration."
+        }
+      ]
+    },
+    {
+      "url": "https://www.youtube.com/watch?v=YdHnGNzr2uw",
+      "title": "14 Essential Drills For Ski Racers",
+      "cat": "carve",
+      "slow": 1,
+      "duration_s": 488,
+      "shot": "mixed",
+      "segments": [
+        {
+          "start": 35.0,
+          "end": 50.0,
+          "move": "carve",
+          "why": "Estimated from description (video not watched): early GS race carving warmup drill on clean groomers."
+        },
+        {
+          "start": 200.0,
+          "end": 216.0,
+          "move": "carve",
+          "why": "Estimated from description (video not watched): mid-video outside-ski balance and edge-angle race drill."
+        },
+        {
+          "start": 370.0,
+          "end": 386.0,
+          "move": "carve",
+          "why": "Estimated from description (video not watched): late-video dynamic carved turn race drill."
+        }
+      ]
+    },
+    {
+      "url": "https://www.youtube.com/watch?v=1IDwoN_fdJA",
+      "title": "How to keep CARVING on steeper terrain",
+      "cat": "carve",
+      "slow": 1,
+      "duration_s": 413,
+      "shot": "mixed",
+      "segments": [
+        {
+          "start": 45.0,
+          "end": 60.0,
+          "move": "carve",
+          "why": "Estimated from description (video not watched): TDK Skiracing steep-slope carving line demo."
+        },
+        {
+          "start": 185.0,
+          "end": 201.0,
+          "move": "carve",
+          "why": "Estimated from description (video not watched): high-angulation turn completion to manage speed on steeps."
+        },
+        {
+          "start": 315.0,
+          "end": 330.0,
+          "move": "carve",
+          "why": "Estimated from description (video not watched): linked steep-piste carved turns demonstration."
+        }
+      ]
+    },
+    {
+      "url": "https://www.youtube.com/watch?v=4Za0zCt-8U8",
+      "title": "The Hardest Drill for Balance | Drill Bits",
+      "cat": "carve",
+      "slow": 1,
+      "duration_s": 271,
+      "shot": "mixed",
+      "segments": [
+        {
+          "start": 62.0,
+          "end": 78.0,
+          "move": "carve",
+          "why": "From YouTube chapter 01:00 (video not watched): Drill 1 one-leg carved turns showing single-ski balance."
+        },
+        {
+          "start": 220.0,
+          "end": 236.0,
+          "move": "carve",
+          "why": "From YouTube chapter 03:37 (video not watched): Drill 3 outside-ski carved turns."
+        }
+      ]
+    },
+    {
+      "url": "https://www.youtube.com/watch?v=O-XjZKB7b4s",
+      "title": "10 Secrets on How to Use the Feet to Ski Well",
+      "cat": "carve",
+      "slow": 1,
+      "duration_s": 687,
+      "shot": "mixed",
+      "segments": [
+        {
+          "start": 110.0,
+          "end": 126.0,
+          "move": "carve",
+          "why": "From YouTube chapter 01:49 (video not watched): Awareness Drill 2 smooth carving vs skidding."
+        },
+        {
+          "start": 375.0,
+          "end": 391.0,
+          "move": "carve",
+          "why": "From YouTube chapter 06:12 (video not watched): fore-and-aft balance demonstration during carved turns."
+        },
+        {
+          "start": 658.0,
+          "end": 674.0,
+          "move": "carve",
+          "why": "From YouTube chapter 10:57 (video not watched): foot scissoring for short-radius turns."
+        }
+      ]
+    },
+    {
+      "url": "https://www.youtube.com/watch?v=t0vs-1g61hE",
+      "title": "Eric Lipton - skiing crud, bumps & short turns at Snowbird",
+      "cat": "carve",
+      "slow": 1,
+      "duration_s": 135,
+      "shot": "mixed",
+      "segments": [
+        {
+          "start": 15.0,
+          "end": 32.0,
+          "move": "bumps",
+          "why": "Estimated from description (video not watched): PSIA demo skier linking short turns through Snowbird bumps."
+        },
+        {
+          "start": 70.0,
+          "end": 88.0,
+          "move": "bumps",
+          "why": "Estimated from description (video not watched): mid-run rapid absorption and short-radius bump turns."
+        }
+      ]
+    },
+    {
+      "url": "https://www.youtube.com/watch?v=uLapwK3WM8E",
+      "title": "How to Ski Bumps - The Mogul Tutorial",
+      "cat": "carve",
+      "slow": 1,
+      "duration_s": 555,
+      "shot": "mixed",
+      "segments": [
+        {
+          "start": 70.0,
+          "end": 86.0,
+          "move": "bumps",
+          "why": "Estimated from description (video not watched): Alpine Tutorials with George mogul stance and line demo."
+        },
+        {
+          "start": 270.0,
+          "end": 286.0,
+          "move": "bumps",
+          "why": "Estimated from description (video not watched): active pole plant and narrow-stance bump turns."
+        },
+        {
+          "start": 450.0,
+          "end": 466.0,
+          "move": "bumps",
+          "why": "Estimated from description (video not watched): linked continuous mogul run demonstration."
+        }
+      ]
+    },
+    {
+      "url": "https://www.youtube.com/watch?v=gWSJtHNVxEI",
+      "title": "Mogul Logic, Mogul Skiing Instruction on Skiing in a Stacked Position",
+      "cat": "carve",
+      "slow": 1,
+      "duration_s": 86,
+      "shot": "front",
+      "segments": [
+        {
+          "start": 15.0,
+          "end": 32.0,
+          "move": "bumps",
+          "why": "Estimated from description (video not watched): Chuck Martin stacked posture demo in mogul field."
+        },
+        {
+          "start": 52.0,
+          "end": 68.0,
+          "move": "bumps",
+          "why": "Estimated from description (video not watched): continuous mogul line maintaining aligned upper body."
+        }
+      ]
+    },
+    {
+      "url": "https://www.youtube.com/watch?v=5Frty0yOz8g",
+      "title": "Mogul Logic, Mogul Skiing Absorption Lesson",
+      "cat": "carve",
+      "slow": 1,
+      "duration_s": 101,
+      "shot": "side-on",
+      "segments": [
+        {
+          "start": 18.0,
+          "end": 35.0,
+          "move": "bumps",
+          "why": "Estimated from description (video not watched): Chuck Martin knee retraction and bump-face absorption demo."
+        },
+        {
+          "start": 62.0,
+          "end": 78.0,
+          "move": "bumps",
+          "why": "Estimated from description (video not watched): second absorption and extension mogul pass."
+        }
+      ]
+    },
+    {
+      "url": "https://www.youtube.com/watch?v=_Kd8U5r_F7c",
+      "title": "One run with Pep",
+      "cat": "pow",
+      "slow": 1,
+      "duration_s": 197,
+      "shot": "follow",
+      "segments": [
+        {
+          "start": 20.0,
+          "end": 38.0,
+          "move": "pow",
+          "why": "Estimated from description (video not watched): Sage Cattabriga-Alosa follow-cam behind Pep Fujas in Alta powder."
+        },
+        {
+          "start": 85.0,
+          "end": 103.0,
+          "move": "pow",
+          "why": "Estimated from description (video not watched): continuous mid-run deep-snow rhythm turns on follow cam."
+        },
+        {
+          "start": 145.0,
+          "end": 162.0,
+          "move": "pow",
+          "why": "Estimated from description (video not watched): lower-mountain fluid powder turns in follow-cam framing."
+        }
+      ]
+    },
+    {
+      "url": "https://www.youtube.com/watch?v=b2ixGC5uDCE",
+      "title": "How to Ski Powder | 10 Tips",
+      "cat": "pow",
+      "slow": 1,
+      "duration_s": 346,
+      "shot": "mixed",
+      "segments": [
+        {
+          "start": 96.0,
+          "end": 112.0,
+          "move": "pow",
+          "why": "From YouTube chapter 01:34 (video not watched): Tip 3 centered skiing position in powder."
+        },
+        {
+          "start": 188.0,
+          "end": 204.0,
+          "move": "pow",
+          "why": "From YouTube chapter 03:05 (video not watched): Tip 6 up/down unweighting motion in powder."
+        },
+        {
+          "start": 250.0,
+          "end": 266.0,
+          "move": "pow",
+          "why": "From YouTube chapter 04:08 (video not watched): Tip 7 turning at the top of the bounce in powder."
+        }
+      ]
+    },
+    {
+      "url": "https://www.youtube.com/watch?v=c2ScKSMGvtc",
+      "title": "How to ski the powder progression",
+      "cat": "pow",
+      "slow": 1,
+      "duration_s": 488,
+      "shot": "mixed",
+      "segments": [
+        {
+          "start": 60.0,
+          "end": 76.0,
+          "move": "pow",
+          "why": "Estimated from description (video not watched): Deb Armstrong centered fore-aft balance drill in powder."
+        },
+        {
+          "start": 220.0,
+          "end": 236.0,
+          "move": "pow",
+          "why": "Estimated from description (video not watched): bunny-hop and rebound progression across fall line."
+        },
+        {
+          "start": 380.0,
+          "end": 396.0,
+          "move": "pow",
+          "why": "Estimated from description (video not watched): linked full-speed powder turns demonstration."
+        }
+      ]
+    },
+    {
+      "url": "https://www.youtube.com/watch?v=xGaBDyPtO1c",
+      "title": "How to Butter on Skis | Powder",
+      "cat": "pow",
+      "slow": 1,
+      "duration_s": 211,
+      "shot": "mixed",
+      "segments": [
+        {
+          "start": 30.0,
+          "end": 46.0,
+          "move": "pow",
+          "why": "Estimated from description (video not watched): Stomp It powder weight-shift and nose-butter entry."
+        },
+        {
+          "start": 115.0,
+          "end": 131.0,
+          "move": "pow",
+          "why": "Estimated from description (video not watched): soft-snow press and transition mechanics."
+        }
+      ]
+    },
+    {
+      "url": "https://www.youtube.com/watch?v=msN3T-Dv1gs",
+      "title": "the ghost ski resorts - Ski Rio - chapter one",
+      "cat": "pow",
+      "slow": 1,
+      "duration_s": 294,
+      "shot": "mixed",
+      "segments": [
+        {
+          "start": 90.0,
+          "end": 106.0,
+          "move": "pow",
+          "why": "Estimated from description (video not watched): blackcrows untamed powder slope turns at Ski Rio."
+        },
+        {
+          "start": 195.0,
+          "end": 211.0,
+          "move": "pow",
+          "why": "Estimated from description (video not watched): third-person backcountry powder turns sequence."
+        }
+      ]
+    },
+    {
+      "url": "https://www.youtube.com/watch?v=hRHDB75gkdY",
+      "title": "the ghost ski resorts | fortress | chapter two | full movie",
+      "cat": "pow",
+      "slow": 1,
+      "duration_s": 616,
+      "shot": "mixed",
+      "segments": [
+        {
+          "start": 150.0,
+          "end": 168.0,
+          "move": "pow",
+          "why": "Estimated from description (video not watched): Mark Abma and Callum Pettit untouched powder turns at Fortress."
+        },
+        {
+          "start": 340.0,
+          "end": 356.0,
+          "move": "pow",
+          "why": "Estimated from description (video not watched): mid-film open-slope deep powder carving."
+        },
+        {
+          "start": 490.0,
+          "end": 506.0,
+          "move": "pow",
+          "why": "Estimated from description (video not watched): late-film natural terrain powder turns."
+        }
+      ]
+    },
+    {
+      "url": "https://www.youtube.com/watch?v=fYhC0btohIM",
+      "title": "Sage and Benchetler's School Of Butters - Behind the Line Season 4 Episode 1",
+      "cat": "pow",
+      "slow": 1,
+      "duration_s": 214,
+      "shot": "mixed",
+      "segments": [
+        {
+          "start": 45.0,
+          "end": 62.0,
+          "move": "pow",
+          "why": "Estimated from description (video not watched): TGR third-person Alaska powder turns and playful butters."
+        },
+        {
+          "start": 135.0,
+          "end": 151.0,
+          "move": "pow",
+          "why": "Estimated from description (video not watched): steep soft-snow transition and butter sequence."
+        }
+      ]
+    },
+    {
+      "url": "https://www.youtube.com/watch?v=fbqHK8i-HdA",
+      "title": "The Most Insane Ski Run Ever Imagined – Markus Eder's The Ultimate Run",
+      "cat": "freeride",
+      "slow": 1,
+      "duration_s": 611,
+      "shot": "follow",
+      "segments": [
+        {
+          "start": 55.0,
+          "end": 73.0,
+          "move": "drop",
+          "why": "Estimated from description (video not watched): Markus Eder upper alpine glacier lines and cliff drops."
+        },
+        {
+          "start": 190.0,
+          "end": 208.0,
+          "move": "landing",
+          "why": "Estimated from description (video not watched): freeride big-mountain air and powder landing absorption."
+        },
+        {
+          "start": 340.0,
+          "end": 358.0,
+          "move": "spin",
+          "why": "Estimated from description (video not watched): resort freeride transition with natural hits and spins."
+        }
+      ]
+    },
+    {
+      "url": "https://www.youtube.com/watch?v=74Fw8mg5_BA",
+      "title": "Run Markus Eder - 3rd - FWT18 Xtreme Verbier Switzerland",
+      "cat": "freeride",
+      "slow": 1,
+      "duration_s": 146,
+      "shot": "front",
+      "segments": [
+        {
+          "start": 22.0,
+          "end": 40.0,
+          "move": "drop",
+          "why": "Estimated from description (video not watched): FWT broadcast tracking Markus Eder upper Bec des Rosses drops."
+        },
+        {
+          "start": 65.0,
+          "end": 82.0,
+          "move": "spin",
+          "why": "Estimated from description (video not watched): mid-face cliff butter-360 and runout landing."
+        },
+        {
+          "start": 100.0,
+          "end": 116.0,
+          "move": "landing",
+          "why": "Estimated from description (video not watched): lower-face high-speed freeride turns and finish drop."
+        }
+      ]
+    },
+    {
+      "url": "https://www.youtube.com/watch?v=uO0d9MZI_SQ",
+      "title": "Ben Richards makes it two in a row at the 2026 Val Thorens Pro",
+      "cat": "freeride",
+      "slow": 1,
+      "duration_s": 59,
+      "shot": "front",
+      "segments": [
+        {
+          "start": 8.0,
+          "end": 24.0,
+          "move": "drop",
+          "why": "Estimated from description (video not watched): FWT broadcast shot of Ben Richards top-section drop and line."
+        },
+        {
+          "start": 30.0,
+          "end": 48.0,
+          "move": "landing",
+          "why": "Estimated from description (video not watched): high-speed freeride landing and runout turns."
+        }
+      ]
+    },
+    {
+      "url": "https://www.youtube.com/watch?v=O-2qaIB-40g",
+      "title": "Luke Penton - 7th place run - Copper mountain IFSA 2star 2022",
+      "cat": "freeride",
+      "slow": 1,
+      "duration_s": 54,
+      "shot": "front",
+      "segments": [
+        {
+          "start": 8.0,
+          "end": 24.0,
+          "move": "drop",
+          "why": "Estimated from description (video not watched): uncut IFSA freeride comp run upper cliff drop."
+        },
+        {
+          "start": 28.0,
+          "end": 44.0,
+          "move": "landing",
+          "why": "Estimated from description (video not watched): lower-face air landing absorption and recovery turns."
+        }
+      ]
+    },
+    {
+      "url": "https://www.youtube.com/watch?v=p-mZTR1glq4",
+      "title": "Candide Thovex - Pretty tight",
+      "cat": "freeride",
+      "slow": 1,
+      "duration_s": 106,
+      "shot": "follow",
+      "segments": [
+        {
+          "start": 15.0,
+          "end": 33.0,
+          "move": "drop",
+          "why": "Estimated from description (video not watched): chase-cam high-speed entry through steep rocky couloir."
+        },
+        {
+          "start": 55.0,
+          "end": 73.0,
+          "move": "landing",
+          "why": "Estimated from description (video not watched): tight canyon natural drops and fast landing absorption."
+        }
+      ]
+    },
+    {
+      "url": "https://www.youtube.com/watch?v=rdz7cMdOaHA",
+      "title": "Kai Jones and Dash Longe Go Big at Snowbird",
+      "cat": "freeride",
+      "slow": 1,
+      "duration_s": 144,
+      "shot": "mixed",
+      "segments": [
+        {
+          "start": 25.0,
+          "end": 42.0,
+          "move": "drop",
+          "why": "Estimated from description (video not watched): third-person big-mountain cliff drop at Snowbird."
+        },
+        {
+          "start": 85.0,
+          "end": 102.0,
+          "move": "landing",
+          "why": "Estimated from description (video not watched): steep freeride air and deep-snow landing recovery."
+        }
+      ]
+    },
+    {
+      "url": "https://www.youtube.com/watch?v=JYbYngBG0MI",
+      "title": "Nick McNutt's Edit From Teton Gravity Research's 2013 Co-Lab Contest",
+      "cat": "freeride",
+      "slow": 1,
+      "duration_s": 157,
+      "shot": "mixed",
+      "segments": [
+        {
+          "start": 25.0,
+          "end": 41.0,
+          "move": "air",
+          "why": "Estimated from description (video not watched): TGR third-person backcountry jump takeoff and landing."
+        },
+        {
+          "start": 95.0,
+          "end": 112.0,
+          "move": "drop",
+          "why": "Estimated from description (video not watched): backcountry natural feature drop into powder."
+        }
+      ]
+    },
+    {
+      "url": "https://www.youtube.com/watch?v=NYvM6j56IBk",
+      "title": "Eric Hjorleifson \"The Way I See It\"",
+      "cat": "freeride",
+      "slow": 1,
+      "duration_s": 482,
+      "shot": "mixed",
+      "segments": [
+        {
+          "start": 70.0,
+          "end": 88.0,
+          "move": "drop",
+          "why": "Estimated from description (video not watched): MSP big-mountain pillow line and drop sequence in BC."
+        },
+        {
+          "start": 230.0,
+          "end": 248.0,
+          "move": "landing",
+          "why": "Estimated from description (video not watched): steep freeride descent with chained pillow landings."
+        },
+        {
+          "start": 380.0,
+          "end": 396.0,
+          "move": "pow",
+          "why": "Estimated from description (video not watched): high-speed open-face powder freeride turns."
+        }
+      ]
+    },
+    {
+      "url": "https://www.youtube.com/watch?v=Fz4F2X1xSc8",
+      "title": "Full Resort Segment from \"Days of My Youth\"",
+      "cat": "freeride",
+      "slow": 1,
+      "duration_s": 476,
+      "shot": "mixed",
+      "segments": [
+        {
+          "start": 65.0,
+          "end": 82.0,
+          "move": "drop",
+          "why": "Estimated from description (video not watched): MSP/Red Bull Crested Butte resort freeride drop line."
+        },
+        {
+          "start": 220.0,
+          "end": 238.0,
+          "move": "air",
+          "why": "Estimated from description (video not watched): mid-segment natural terrain air and landing."
+        },
+        {
+          "start": 360.0,
+          "end": 376.0,
+          "move": "pow",
+          "why": "Estimated from description (video not watched): fast resort powder and steep-terrain freeride turns."
+        }
+      ]
+    },
+    {
+      "url": "https://www.youtube.com/watch?v=9rx769ZQVhw",
+      "title": "How to 360 on Skis | 4 Common Mistakes & Corrections",
+      "cat": "park",
+      "slow": 1,
+      "duration_s": 684,
+      "shot": "side-on",
+      "segments": [
+        {
+          "start": 285.0,
+          "end": 302.0,
+          "move": "spin",
+          "why": "From YouTube chapter 04:39 (video not watched): Step 3 on-snow 360 and 270 takeoff and spin mechanics."
+        },
+        {
+          "start": 390.0,
+          "end": 408.0,
+          "move": "spin",
+          "why": "From YouTube chapter 06:25 (video not watched): Step 4 full 360 off a park kicker from takeoff to landing."
+        },
+        {
+          "start": 450.0,
+          "end": 466.0,
+          "move": "landing",
+          "why": "From YouTube chapter 06:25 (video not watched): park jump 360 spotting and landing absorption demo."
+        }
+      ]
+    },
+    {
+      "url": "https://www.youtube.com/watch?v=RNY5eJzDwCM",
+      "title": "How to Cork 720 on skis",
+      "cat": "park",
+      "slow": 1,
+      "duration_s": 435,
+      "shot": "side-on",
+      "segments": [
+        {
+          "start": 45.0,
+          "end": 62.0,
+          "move": "spin",
+          "why": "Estimated from description (video not watched): Stomp It Cork 720 full takeoff-to-landing demonstration."
+        },
+        {
+          "start": 200.0,
+          "end": 216.0,
+          "move": "spin",
+          "why": "Estimated from description (video not watched): off-axis takeoff initiation and mid-air axis control."
+        },
+        {
+          "start": 340.0,
+          "end": 356.0,
+          "move": "landing",
+          "why": "Estimated from description (video not watched): spotting and stomping the Cork 720 landing."
+        }
+      ]
+    },
+    {
+      "url": "https://www.youtube.com/watch?v=EU6JJImhm90",
+      "title": "How To Backflip On Skis",
+      "cat": "park",
+      "slow": 1,
+      "duration_s": 276,
+      "shot": "side-on",
+      "segments": [
+        {
+          "start": 35.0,
+          "end": 50.0,
+          "move": "air",
+          "why": "Estimated from description (video not watched): Ski Addiction park kicker backflip pop and knee tuck."
+        },
+        {
+          "start": 195.0,
+          "end": 212.0,
+          "move": "landing",
+          "why": "Estimated from description (video not watched): on-snow jump backflip full rotation and landing spot."
+        }
+      ]
+    },
+    {
+      "url": "https://www.youtube.com/watch?v=k7-3xEpyAgo",
+      "title": "Suzuki Nine Knights 2014 | DEATH GAP Double Backflip by Jesper Tjäder",
+      "cat": "park",
+      "slow": 1,
+      "duration_s": 102,
+      "shot": "side-on",
+      "segments": [
+        {
+          "start": 25.0,
+          "end": 42.0,
+          "move": "air",
+          "why": "Estimated from description (video not watched): side-on wide shot of Jesper Tjader 55m gap double backflip."
+        },
+        {
+          "start": 62.0,
+          "end": 78.0,
+          "move": "landing",
+          "why": "Estimated from description (video not watched): second angle of full double backflip arc and landing."
+        }
+      ]
+    },
+    {
+      "url": "https://www.youtube.com/watch?v=kTmAGogd6Tw",
+      "title": "Andri Ragettli's World First Quad Cork 1800 | Suzuki Nine Royals",
+      "cat": "park",
+      "slow": 1,
+      "duration_s": 83,
+      "shot": "side-on",
+      "segments": [
+        {
+          "start": 18.0,
+          "end": 34.0,
+          "move": "spin",
+          "why": "Estimated from description (video not watched): full takeoff-to-landing shot of quad cork 1800 off 35m kicker."
+        },
+        {
+          "start": 48.0,
+          "end": 64.0,
+          "move": "landing",
+          "why": "Estimated from description (video not watched): alternate angle of multi-axis spin and safety-grab landing."
+        }
+      ]
+    },
+    {
+      "url": "https://www.youtube.com/watch?v=NTAXkS78diA",
+      "title": "Henrik Harlaut - historical Nose Butter Triple Cork 1620",
+      "cat": "park",
+      "slow": 1,
+      "duration_s": 54,
+      "shot": "side-on",
+      "segments": [
+        {
+          "start": 6.0,
+          "end": 22.0,
+          "move": "spin",
+          "why": "Estimated from description (video not watched): X Games big-air takeoff butter into triple cork 1620."
+        },
+        {
+          "start": 28.0,
+          "end": 44.0,
+          "move": "landing",
+          "why": "Estimated from description (video not watched): replay angle showing rotation and landing stomp."
+        }
+      ]
+    },
+    {
+      "url": "https://www.youtube.com/watch?v=98bPdgNQOos",
+      "title": "Kenworthy/Wallisch Whistler Summer Edit 2012",
+      "cat": "park",
+      "slow": 1,
+      "duration_s": 225,
+      "shot": "side-on",
+      "segments": [
+        {
+          "start": 35.0,
+          "end": 52.0,
+          "move": "spin",
+          "why": "Estimated from description (video not watched): Whistler summer park kicker cork and spin sequence."
+        },
+        {
+          "start": 120.0,
+          "end": 136.0,
+          "move": "air",
+          "why": "Estimated from description (video not watched): mid-edit clean jump line takeoff to landing."
+        },
+        {
+          "start": 175.0,
+          "end": 191.0,
+          "move": "landing",
+          "why": "Estimated from description (video not watched): late-edit park jump spin and landing absorption."
+        }
+      ]
+    },
+    {
+      "url": "https://www.youtube.com/watch?v=8d1Ba01ba3w",
+      "title": "Henrik Harlaut - Griselda Flip",
+      "cat": "park",
+      "slow": 1,
+      "duration_s": 15,
+      "shot": "side-on",
+      "segments": [
+        {
+          "start": 1.0,
+          "end": 11.0,
+          "move": "spin",
+          "why": "Estimated from description (video not watched): single uncut shot of nose-butter 180 switch frontflip off knuckle."
+        }
+      ]
+    }
+  ]
+}

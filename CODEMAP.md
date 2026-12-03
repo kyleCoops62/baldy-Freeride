@@ -138,7 +138,7 @@ ICE RINK (valley life, v76): the outdoor rink behind the Sun Valley Lodge. Walk 
 - saved settings: baldy.skate
 - functions: rinkLocal, rinkSdf, rinkGate, rinkAt, rinkIn, rinkInit, rinkTex, rinkLoop, rinkMesh, skateBlades, skatePose, skateLegs, skateEnter, skateStep
 
-## 25c_real_lodges.js (33 lines)
+## 25c_real_lodges.js (35 lines)
 REAL LODGES (11-29, Kyle's 1:1 pipeline): River Run Lodge, Seattle Ridge Lodge, the Roundhouse, Tamarack and Kentwood Lodges (Ketchum) and
 - state/config: REAL_LODGES
 - functions: realLodgeDrop, realLodgeAt
@@ -164,10 +164,10 @@ rider pose: poseRider (2-bone IK for legs and arms, grabs GRABT, walk cycle from
 - state/config: GRAB_BACK_TW, POSE_FREEARM, GRABT
 - functions: poseRider
 
-## 32_rider_mixamo.js (214 lines)
+## 32_rider_mixamo.js (225 lines)
 your character: a rigged glTF dressed in ski gear and driven by the physics body
 - state/config: GLOVE_CUFF, MIX
-- functions: loadMixamo, srcData, analyzeMix, buildShell, mixOutfit, attachMix, dressMix
+- functions: loadMixamo, srcData, analyzeMix, buildShell, mixOutfit, attachMix, drapeVar, dressMix
 
 ## 34_cloth.js (259 lines)
 cloth: garments react to the physics
