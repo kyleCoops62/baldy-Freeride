@@ -50,7 +50,8 @@ ok(!!(M.b.LeftHandMiddle1&&M.b.RightHandMiddle1),'middle-finger knuckles there f
 const hb=MIX.headBox; console.log('     hipsY',MIX.hipsY.toFixed(3),'headY',MIX.headY.toFixed(3),'eye',MIX.eye.toArray().map(x=>x.toFixed(3)).join(','),'head width',(hb.max.x-hb.min.x).toFixed(3),'hipDY',M.hipDY.toFixed(3));
 ok(Math.abs(MIX.eye.y-1.73)<0.04&&Math.abs(MIX.eye.x)<0.01,'eye centre found for the goggles');
 ok(Math.abs((hb.max.x-hb.min.x)-0.172)<0.03,'head width close to the helmet\'s 0.172 m');
-ok(M.drape.jacket.visible&&M.drape.pants.visible,'default outfit (long jacket, baggy) uses the draped garments');
+ok(M.drape.jacket.visible&&(M.drape.PantsBaggy||M.drape.pants).visible,'default outfit (long jacket, baggy) uses the draped garments');
+{const n=['JacketShell','JacketAnorak','JacketPuffer','PantsSlim','PantsBaggy','hoodUp'].filter(k=>!M.drape[k]); ok(!n.length,'v91 rider has a draped variant for every jacket style and fit, and the hood up'+(n.length?' (missing '+n.join(',')+')':''));}
 const sw=M.drape.jacket.geometry.attributes.skinWeight; let bad=0; for(let i=0;i<sw.count;i++){const t=sw.getX(i)+sw.getY(i)+sw.getZ(i)+sw.getW(i); if(Math.abs(t-1)>0.02)bad++;} ok(bad===0,'jacket skin weights sum to 1 ('+bad+' off)');
 ok(!!M.drape.jacket.geometry.attributes.color,'jacket carries vertex colours (zip, cuffs, seams)');
 ok(!!M.drape.pack&&R.st.pack.on.length===1&&R.st.pack.on[0]===M.drape.pack,'the Blender pack replaces the built-in pack and flat straps');
@@ -131,8 +132,9 @@ for(const [n,p] of [['tuck',cr],['air',air],['spin',sp]])ok(Math.abs(p.tips.L[0]
 ok(air.tips.B[1]>st.tips.B[1]+0.02,'air: the tail floats up compared with standing ('+st.tips.B[1]+' -> '+air.tips.B[1]+')');
 const rad=t=>Math.hypot(t[0],t[2]); ok(rad(sp.tips.L)>rad(st.tips.L)+0.01,'spin: the tail flares out ('+rad(st.tips.L).toFixed(3)+' -> '+rad(sp.tips.L).toFixed(3)+')');
 let nan=false; for(const m of [M.drape.jacket,M.drape.pants,M.body])for(let i=0;i<m.geometry.attributes.position.count;i+=97){skinned(m,i,V); if(!isFinite(V.x+V.y+V.z))nan=true;} ok(!nan,'no NaN in skinned meshes');
-// other outfits still build from the new body (shells)
-for(const [js,fit] of [['shell','regular'],['puffer','slim'],['anorak','baggy']]){G.prefs.jstyle=js;G.prefs.fit=fit; M.key=''; G.dressMix(R); ok(M.shellMeshes.length>=3&&M.drape.jacket.visible===(js==='tall'),js+'/'+fit+' dresses from the Blender body ('+M.shellMeshes.length+' pieces)');}
+// v91: every other outfit wears its own Blender drape (no body shells): exactly one jacket and one pair of pants show
+for(const [js,fit] of [['shell','regular'],['puffer','slim'],['anorak','baggy']]){G.prefs.jstyle=js;G.prefs.fit=fit; M.key=''; G.dressMix(R); const up=k=>k[0].toUpperCase()+k.slice(1), J=M.drape['Jacket'+up(js)], P=fit==='regular'?M.drape.pants:M.drape['Pants'+up(fit)]; const nj=Object.entries(M.drape).filter(([k,m])=>/^(jacket|Jacket)/.test(k)&&m.visible).length, np=Object.entries(M.drape).filter(([k,m])=>/^(pants|Pants)/.test(k)&&m.visible).length;
+  ok(J&&J.visible&&P&&P.visible&&nj===1&&np===1&&!M.shellMeshes.some(m=>/Jacket|Pants/.test(m.name)),js+'/'+fit+' wears its own draped jacket and pants ('+nj+' jacket, '+np+' pants, '+M.shellMeshes.length+' shell pieces)');}
 G.prefs.jstyle='tall';G.prefs.fit='baggy';M.key='';G.dressMix(R);
 if(OUTD)fs.writeFileSync(path.join(OUTD,'pose.json'),JSON.stringify(poses,null,1));
 // grabs: the grabbing glove's knuckles close on the ski (they stopped 15 to 40 cm short before the grab fold and absolute hand target)
