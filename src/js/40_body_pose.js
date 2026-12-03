@@ -105,7 +105,7 @@ function skiDent(x,z,dep){const sk=rider.skis; if(!sk||!sk.length)return; if(!SK
   SKID.u.uDent.value=dep>0?dep+0.012:0; if(dep>0){SKID.u.uSnowP.value.set(x,Hdisp(x,z),z); SKID.u.uSnowN.value.copy(normalAt(x,z,_sdn,1));}}
 const _qRl=new THREE.Quaternion(), _qShy=new THREE.Quaternion(), _qShy2=new THREE.Quaternion();
 function carveLift(B){S.carveEng=0; skiDent(0,0,0); if(!S.ground||S.crashed||BOOT.on)return;
-  const ed=Math.abs(Math.min(1.1,Math.max(-1.1,S.visLean||0))*MAXEDGE*0.75+(B.skiRoll||0)), sp=Math.hypot(S.vel.x,S.vel.z);
+  const ed=Math.abs(Math.min(1.1,Math.max(-1.1,S.visLean||0))*MAXEDGE*bodyTiltNow()+(B.skiRoll||0)), sp=Math.hypot(S.vel.x,S.vel.z); /* v94: the body's real drawn tilt (v91 FEEL.bodyTilt 0.9), not the old fixed 0.75: the lift was short and the low edges dug in */
   const eng=Math.min(1,Math.max(0,(ed-0.12)/0.45))*Math.min(1,Math.max(0,(sp-3)/6))*Math.max(0,1-3*(S.visSink||0))*(S.rail?0:1); S.carveEng=eng; S.carveEdge=ed; if(S.carving&&eng>0.05&&FEEL.carveGroove>0)skiDent(S.pos.x,S.pos.z,0.01*(FEEL.carveDepth+Math.max(0,FEEL.bite||0))*Math.min(2,FEEL.carveGroove)*eng);
   skier.position.y+=SK.waist*0.5*Math.sin(ed)-0.01*FEEL.carveDepth*eng;}
 function updateSkier(dt){

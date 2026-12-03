@@ -32,7 +32,7 @@ function trackBreak(){track.last=null;}
 const _tkn=new THREE.Vector3(), _tkc=new THREE.Color();
 // one track point: boot position, sideways axis (made level with the snow), snow normal, soft-trail width, and the carve cut (e = how much it
 // shows 0..1, es = side of the buried edge, half = ski centre offset on the snow, hw = projected half base width, th = edge angle, d = depth m)
-function trackPoint(x,z){const fx=Math.sin(S.psi), fz=Math.cos(S.psi), tilt=Math.min(1.1,Math.max(-1.1,S.visLean||0))*MAXEDGE*0.75, ed=S.carveEdge||Math.abs(tilt);
+function trackPoint(x,z){const fx=Math.sin(S.psi), fz=Math.cos(S.psi), tilt=Math.min(1.1,Math.max(-1.1,S.visLean||0))*MAXEDGE*bodyTiltNow(), ed=S.carveEdge||Math.abs(tilt);
   const n=normalAt(x,z,_tkn,1); let rx=-fz, ry=0, rz=fx; const rd=rx*n.x+rz*n.z; rx-=n.x*rd; ry-=n.y*rd; rz-=n.z*rd; const rl=Math.hypot(rx,ry,rz)||1;
   terrainColor(x,z,n,_tkc); const G=Math.max(0,FEEL.carveGroove), e=Math.min(1,(S.carveEng||0)*(S.carving?1:0.35))*Math.min(1,G*4);
   return {x,z,rx:rx/rl,ry:ry/rl,rz:rz/rl,nx:n.x,ny:n.y,nz:n.z,cr:_tkc.r,cg:_tkc.g,cb:_tkc.b,w:S.sink>0.08?0.06+S.sink*0.12:S.carving?0.018:0.03+Math.min(0.14,S.skid*0.035),

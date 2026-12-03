@@ -2018,7 +2018,7 @@ function trackBreak(){track.last=null;}
 const _tkn=new THREE.Vector3(), _tkc=new THREE.Color();
 // one track point: boot position, sideways axis (made level with the snow), snow normal, soft-trail width, and the carve cut (e = how much it
 // shows 0..1, es = side of the buried edge, half = ski centre offset on the snow, hw = projected half base width, th = edge angle, d = depth m)
-function trackPoint(x,z){const fx=Math.sin(S.psi), fz=Math.cos(S.psi), tilt=Math.min(1.1,Math.max(-1.1,S.visLean||0))*MAXEDGE*0.75, ed=S.carveEdge||Math.abs(tilt);
+function trackPoint(x,z){const fx=Math.sin(S.psi), fz=Math.cos(S.psi), tilt=Math.min(1.1,Math.max(-1.1,S.visLean||0))*MAXEDGE*bodyTiltNow(), ed=S.carveEdge||Math.abs(tilt);
   const n=normalAt(x,z,_tkn,1); let rx=-fz, ry=0, rz=fx; const rd=rx*n.x+rz*n.z; rx-=n.x*rd; ry-=n.y*rd; rz-=n.z*rd; const rl=Math.hypot(rx,ry,rz)||1;
   terrainColor(x,z,n,_tkc); const G=Math.max(0,FEEL.carveGroove), e=Math.min(1,(S.carveEng||0)*(S.carving?1:0.35))*Math.min(1,G*4);
   return {x,z,rx:rx/rl,ry:ry/rl,rz:rz/rl,nx:n.x,ny:n.y,nz:n.z,cr:_tkc.r,cg:_tkc.g,cb:_tkc.b,w:S.sink>0.08?0.06+S.sink*0.12:S.carving?0.018:0.03+Math.min(0.14,S.skid*0.035),
@@ -4578,7 +4578,7 @@ function groundQuat(out,leanV){
 // edges that bite almost at once, a body that snaps to each pose, spins that wind up quickly, skids that pivot fast, speed that builds
 // with little resistance. SIM.pace (0 = the old arcade pace, 1 = full sim) slows each of those by its own share; settings group 'Sim pace'
 // (registered in 50g_sim_pace_system). simF(k) = 1 - SIM[k]*SIM.pace is the multiplier the physics read.
-const SIM_DEF={pace:0.6,edge:0.8,body:0.5,air:0.2,pivot:0.5,glide:0,slowFree:7,legs:0.1}; /* v75: glide 0 (extra snow resistance made the kicker run-ins, tuned on real friction, come up short; it barely slowed the build-up anyway) */
+const SIM_DEF={pace:0.6,edge:0.8,body:0.5,air:0.2,pivot:0.5,glide:0,slowFree:5,legs:0.1}; /* v75: glide 0 (extra snow resistance made the kicker run-ins, tuned on real friction, come up short; it barely slowed the build-up anyway) */
 const SIM=sysStore('baldy.sim',SIM_DEF);
 function simF(k){return Math.max(0.2,1-SIM[k]*SIM.pace);}
 // v94 (Kyle's weak item "turning at walking speed feels too slow since Sim pace"; tests/node/slowturn.mjs failed since v63): sim pace is
@@ -5178,7 +5178,7 @@ function skiDent(x,z,dep){const sk=rider.skis; if(!sk||!sk.length)return; if(!SK
   SKID.u.uDent.value=dep>0?dep+0.012:0; if(dep>0){SKID.u.uSnowP.value.set(x,Hdisp(x,z),z); SKID.u.uSnowN.value.copy(normalAt(x,z,_sdn,1));}}
 const _qRl=new THREE.Quaternion(), _qShy=new THREE.Quaternion(), _qShy2=new THREE.Quaternion();
 function carveLift(B){S.carveEng=0; skiDent(0,0,0); if(!S.ground||S.crashed||BOOT.on)return;
-  const ed=Math.abs(Math.min(1.1,Math.max(-1.1,S.visLean||0))*MAXEDGE*0.75+(B.skiRoll||0)), sp=Math.hypot(S.vel.x,S.vel.z);
+  const ed=Math.abs(Math.min(1.1,Math.max(-1.1,S.visLean||0))*MAXEDGE*bodyTiltNow()+(B.skiRoll||0)), sp=Math.hypot(S.vel.x,S.vel.z); /* v94: the body's real drawn tilt (v91 FEEL.bodyTilt 0.9), not the old fixed 0.75: the lift was short and the low edges dug in */
   const eng=Math.min(1,Math.max(0,(ed-0.12)/0.45))*Math.min(1,Math.max(0,(sp-3)/6))*Math.max(0,1-3*(S.visSink||0))*(S.rail?0:1); S.carveEng=eng; S.carveEdge=ed; if(S.carving&&eng>0.05&&FEEL.carveGroove>0)skiDent(S.pos.x,S.pos.z,0.01*(FEEL.carveDepth+Math.max(0,FEEL.bite||0))*Math.min(2,FEEL.carveGroove)*eng);
   skier.position.y+=SK.waist*0.5*Math.sin(ed)-0.01*FEEL.carveDepth*eng;}
 function updateSkier(dt){

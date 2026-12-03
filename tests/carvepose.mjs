@@ -31,7 +31,7 @@ function visLeanStep(dt){ if(G.edgeStep)return G.edgeStep(dt);
   const tgt=S.lean+(S.leanV||0)*0.06, kr=420-240*Math.min(1,FEEL.loose||0), dr=2*0.8*Math.sqrt(kr), h=Math.min(dt,1/30);
   if(S.visLean===undefined){S.visLean=tgt;S.visLeanV=0;} S.visLeanV+=(kr*(tgt-S.visLean)-dr*S.visLeanV)*h; S.visLean+=S.visLeanV*h;}
 function measure(B){const out={};
-  const tilt=(S.visLean||0)*MAXEDGE*0.75; out.bodyEdge=tilt*D;
+  const tilt=(S.visLean||0)*MAXEDGE*(FEEL.bodyTilt??0.75); out.bodyEdge=tilt*D;
   // outside leg = the leg on the high side of the tilt; lean>0 tilts so +x (left) is up -> the outside (high) leg is the left (+x) leg when lean>0
   const oSign=Math.sign(S.visLean||1)||1; const L=R.legs.find(l=>Math.sign(l.sx)===oSign), I=R.legs.find(l=>Math.sign(l.sx)!==oSign);
   for(const [nm,l] of [['o',L],['i',I]]){const A=l.ankle,K=l.knee,Hp=l.hip;
@@ -71,7 +71,7 @@ console.log('  ski edge: max roll rate',vmax.toFixed(0)+'°/s','max roll accel',
  CK.lead=tcross('bodyEdge',0.5)-tcross('skiEdge',0.5); CK.ov=ov('skiEdge');
  for(const k of ['skiEdge','bodyEdge'])console.log(`EDGE CHANGE ${k}: 10-90% in ${((tcross(k,0.9)-tcross(k,0.1))*1000).toFixed(0)} ms, flat at ${((tcross(k,0.5)-1.5)*1000).toFixed(0)} ms, overshoot ${ov(k).toFixed(1)}%`);}
 // 4) contact: after a steady carve, is the ski's binding still on the ski, the ankle on the boot, and how deep is the low edge at the waist?
-{ride(()=>0.8,3); const tilt=(S.visLean||0)*MAXEDGE*0.75, tq=new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,0,1),tilt); const B=S.fluid;
+{ride(()=>0.8,3); const tilt=(S.visLean||0)*MAXEDGE*(FEEL.bodyTilt??0.75), /* v94: the game's drawn body tilt (v91 bodyTilt) */ tq=new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,0,1),tilt); const B=S.fluid;
  for(const L of R.legs){const sk=R.skis.find(k=>Math.sign(k.position.x)===Math.sign(L.sx)); sk.updateMatrix(); const inv=sk.matrix.clone().invert();
   const toe=R.bind.find(o=>Math.sign(o.position.x)===Math.sign(L.sx)); const rel=toe.position.clone().applyMatrix4(inv), rel0=new THREE.Vector3().subVectors(toe.userData.p0||toe.position,sk.userData.p0||new THREE.Vector3(L.sx,0.005,0.04));
   const ank=L.ankle.clone().applyMatrix4(inv), ank0=new THREE.Vector3().subVectors(L.ank0,new THREE.Vector3(L.sx,0.005,0.04));
