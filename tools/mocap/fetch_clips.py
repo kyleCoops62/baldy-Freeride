@@ -110,7 +110,7 @@ def main():
             if not a.dry:
                 subprocess.run(['ffmpeg', '-v', 'error', '-y', '-ss', str(x), '-to', str(y), '-i', str(src), '-c:v', 'libx264', '-crf', '18', '-an', str(dst)])
             man['clips'].append(dict(id=cid, path=str(dst.relative_to(root)), kind='athlete', cat=c.get('cat', 'freeride'),
-                                     slow=c.get('slow', 1), move=move, found_by=how, url=c['url'], title=c.get('title', ''), start=0, end=0))
+                                     slow=c.get('slow', 1), move=move, found_by=how, provenance='Gemini (found + cut) -> local capture -> Claude (audit + convert)', url=c['url'], title=c.get('title', ''), start=0, end=0))
     if not a.dry: man_p.write_text(json.dumps(man, indent=1))
     print(f"fetch: {stats['videos']}/{len(cands)} videos, gemini segments kept {stats['gemini_kept']} / dropped {stats['gemini_dropped']}, "
           f"auto-scrubbed {stats['auto']}, manifest {len(man['clips'])} clips" + (f", download failed: {stats['failed']}" if stats['failed'] else ''))

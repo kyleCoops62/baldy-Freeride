@@ -25,6 +25,8 @@ import metrics as M  # noqa: E402
 # measured key -> (targets.json scenario group, key). Carve-type keys go to the clip's own scenario.
 CARVE_KEYS = ['hipApex', 'hipCross', 'angulation', 'counter', 'handFwd', 'handUp', 'edgeChange', 'incl']
 LAND_KEYS = ['hipPreLand', 'landMin', 'tToMin', 'recover']
+PROV_DM = 'Gemini (found + cut the clip) -> DeepMotion (video to motion) -> Claude (audit + convert to feel numbers)'  # Kyle 12-03
+PROV_WEB = 'Gemini (found + cut the clip) -> local capture (YOLO + MediaPipe) -> Claude (audit + convert)'
 MIN_USABLE = 0.10   # athlete clips with fewer usable riding frames don't set targets (run 1: FWT/Eder edits gave 2% and standing-tall poses)
 SCEN = {'carve': 'carve', 'pow': 'pow', 'freeride': 'carve', 'park': None}
 
@@ -101,7 +103,7 @@ def main():
         import bvh_metrics as B
         cats = json.loads((dm / 'index.json').read_text()) if (dm / 'index.json').exists() else {}
         for f in sorted(dm.glob('*.bvh')):
-            c = dict(id='dm_' + f.stem, path=str(f), kind='athlete', cat=cats.get(f.name, 'freeride'), slow=1, source='deepmotion')
+            c = dict(id='dm_' + f.stem, path=str(f), kind='athlete', cat=cats.get(f.name, 'freeride'), slow=1, source='deepmotion', provenance=PROV_DM)
             try:
                 r = M.analyse(B.to_npz(f, str(out / 'pose' / f"{c['id']}.npz")), 1.0, c['cat']); r['clip'] = c
                 (out / 'metrics' / f"{c['id']}.json").write_text(json.dumps(r, indent=1)); res[c['id']] = r
@@ -147,6 +149,7 @@ def main():
         s = r['summary']; c = r['clip']
         L.append(f"| {cid} | {c['kind']} | {c['cat']} | {s['frames']} | {s['posed']:.0%} | {s['usable']:.0%} | {s['notRiding']} | {s['turns']} | {s['flips']} | {s['compressions']} | {s['spins']} | "
                  f"{f2(s['carve'].get('hipApex'))} | {f2(s['carve'].get('angulation'))} | {f2(s['carve'].get('counter'))} | {f2(s['landing'].get('landMin'))} |")
+    L += ['', '## Data sources', '', f'- dm_* clips: {PROV_DM}', f'- web_* clips: {PROV_WEB}', '- ath_* / game_* / kyle_* clips: local capture of the existing reference videos']
     L += ['', '## Real athletes vs current targets.json', '', '| scenario | key | measured p25-p75 (n) | target | overlap |', '|---|---|---|---|---|']
     differs = []
     for sc, g in prop.items():
