@@ -16,6 +16,7 @@ Free and fully local (runs on the Mac; nothing is uploaded anywhere):
 | `metrics.py <npz> [--slow k]` | pose -> hip height / standing height, knee flex, angulation, counter (shoulders and hips vs skis), hands from chest (game metres), image lean, chest yaw; events: turn apexes, edge changes, landing compressions, spins; key poses for the rig |
 | `run_all.py` | every clip in `clips.json` (+ `reference-videos/web/clips_web.json`): capture, sheets, metrics, `targets_mocap.json`, `poses.json`, `REPORT.md`, PASS/FAIL summary |
 | `fetch_clips.py <candidates.json>` | Gemini's web finds -> yt-dlp download (<=720p) -> keep only segments where one skier is clearly in frame (YOLO check), auto-scrub extra runs Gemini missed -> cut clips + manifest |
+| `bvh_metrics.py <clip.bvh>` | DeepMotion (or any) BVH export -> same numbers via forward kinematics, with true gravity for lean; `run_all.py` picks up `mocap-out/deepmotion/*.bvh` (+ `index.json` {file: cat}) as athlete clips |
 | `hq_plan.json` | the AI HQ plan for the Gemini clip-finding job (`hq.py plan tools/mocap/hq_plan.json`) |
 
 ## Run (Mac)

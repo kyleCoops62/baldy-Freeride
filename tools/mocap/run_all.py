@@ -95,6 +95,17 @@ def main():
         r = M.analyse(npz, c.get('slow', 1), c.get('cat', 'carve'), str(root / c['path'])); r['clip'] = c
         (out / 'metrics').mkdir(exist_ok=True); (out / 'metrics' / f"{c['id']}.json").write_text(json.dumps(r, indent=1))
         res[c['id']] = r
+    # DeepMotion BVH exports (mocap-out/deepmotion/*.bvh; cat from deepmotion/index.json {"file.bvh": "park"}, default freeride)
+    dm = out / 'deepmotion'
+    if dm.exists():
+        import bvh_metrics as B
+        cats = json.loads((dm / 'index.json').read_text()) if (dm / 'index.json').exists() else {}
+        for f in sorted(dm.glob('*.bvh')):
+            c = dict(id='dm_' + f.stem, path=str(f), kind='athlete', cat=cats.get(f.name, 'freeride'), slow=1, source='deepmotion')
+            try:
+                r = M.analyse(B.to_npz(f, str(out / 'pose' / f"{c['id']}.npz")), 1.0, c['cat']); r['clip'] = c
+                (out / 'metrics' / f"{c['id']}.json").write_text(json.dumps(r, indent=1)); res[c['id']] = r
+            except SystemExit as e: errs.append((c['id'], str(e)))
     # aggregate athlete events per scenario
     T, tsrc = load_targets(a)
     agg = {}
