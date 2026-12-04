@@ -15,7 +15,7 @@ async function load(dir,tag){
   const s36=rd(SRC,'36_state_feel.js'), feelDef=s36.match(/const FEEL_DEF=\{[^;]*\};/)[0];
   const mod=`import * as THREE from '${pathToFileURL(THREEP).href}';
 globalThis.localStorage={getItem:()=>null,setItem(){}};
-const scene={add(){}}; const SUNDIR=new THREE.Vector3(-0.29,0.545,0.79).normalize(); const MAXEDGE=THREE.MathUtils.degToRad(62); ${feelDef} const FEEL=Object.assign({},FEEL_DEF);
+const scene={add(){}}; const SUNDIR=new THREE.Vector3(-0.29,0.545,0.79).normalize(); const MAXEDGE=THREE.MathUtils.degToRad(62); ${feelDef} const FEEL=Object.assign({},FEEL_DEF); function bodyTiltNow(){return FEEL.bodyTilt??0.75;} /* v94 20 trackPoint reads the drawn body tilt (40) */
 const S={pos:new THREE.Vector3(),psi:0,visLean:0.8,carveEng:1,carveEdge:0.85,carving:true,sink:0,skid:0,ground:true,crashed:0};
 const TA=Math.tan(${SLOPE}); function fineSnow(){return 0;} function H(x,z){return -TA*z;} function Hdisp(x,z){return H(x,z)+fineSnow(x,z)+0.02;}
 const _pn=new THREE.Vector3(0,Math.cos(${SLOPE}),Math.sin(${SLOPE})); function normalAt(x,z,out=new THREE.Vector3()){return out.copy(_pn);}
@@ -51,7 +51,7 @@ const ed=G.S.carveEdge; const sl=(s,k)=>{const u=s[4+k*4], w=s[4+k*4+1]; const d
 const fl=sl(skis[0],2), wa=sl(skis[0],3), ED=ed*180/Math.PI;
 P(Math.abs(fl-ED)<6&&Math.abs(wa-(90-ED))<8,`V-notch: floor ${fl.toFixed(0)}° (edge ${ED.toFixed(0)}°), inside wall ${wa.toFixed(0)}° (90-edge ${(90-ED).toFixed(0)}°)`);
 // the cut is on the inside (turn-centre) edge: deepest vertex lies on the +r side of its ski centre for this right turn
-{let okS=true; for(const s of skis){const cut=s.slice(4).filter(v=>v.a>0.01); const deep=cut.reduce((m,v)=>above(G,v)<above(G,m)?v:m,cut[0]); const ctr=(s[0].x+s[1].x)/2; const rx=-Math.cos(G.S.psi); if(Math.sign((deep.x-ctr)*rx+0)!==1&&Math.abs(deep.x-ctr)>0.005)okS=false;} P(okS,'each ski cuts on its inside edge (toward the turn centre)');}
+{let okS=true; for(const s of skis){const cut=s.slice(4).filter(v=>v.a>0.01); const deep=cut.reduce((m,v)=>above(G,v)<above(G,m)?v:m,cut[0]); const cs=[(s[0].x+s[1].x)/2,(s[2].x+s[3].x)/2], ctr=cs.reduce((m,c)=>Math.abs(c-deep.x)<Math.abs(m-deep.x)?c:m); /* v94: the slot holds two track points; compare the deepest vertex with its own point's centre (equal depths on both points picked either) */ const rx=-Math.cos(G.S.psi); if(Math.sign((deep.x-ctr)*rx+0)!==1&&Math.abs(deep.x-ctr)>0.005)okS=false;} P(okS,'each ski cuts on its inside edge (toward the turn centre)');}
 // winding + normals: every visible triangle faces up out of the snow, and its normal attribute agrees with the triangle
 {let bad=0, worst=1, n=0; const fx=[[0,1,2],[1,3,2]]; for(let k=0;k<12;k++){const Q=V.slice(k*4,k*4+4); if(Q.every(v=>v.a<0.01))continue;
    for(const t of fx){const [A,B,Cc]=t.map(i=>Q[i]); const e1=[B.x-A.x,B.y-A.y,B.z-A.z], e2=[Cc.x-A.x,Cc.y-A.y,Cc.z-A.z]; const g=[e1[1]*e2[2]-e1[2]*e2[1],e1[2]*e2[0]-e1[0]*e2[2],e1[0]*e2[1]-e1[1]*e2[0]], gl=Math.hypot(...g); if(gl<1e-9)continue;
