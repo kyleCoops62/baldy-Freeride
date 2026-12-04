@@ -30,12 +30,18 @@ def vid_id(url):
     return m.group(1) if m else re.sub(r'\W+', '_', url)[-24:]
 
 
+def safe_url(url):
+    # candidates.json is written by another model from web search: only a plain https link goes to yt-dlp, never something it could read as an option
+    return isinstance(url, str) and re.fullmatch(r'https://[^\s"\'<>]+', url) is not None
+
+
 def download(url, dst, max_min):
     if dst.exists(): return True
+    if not safe_url(url): print('skipped (not a plain https link):', repr(url)[:80]); return False
     # Prefer the standalone yt-dlp on PATH: YouTube breaks old versions often and the venv copy lags behind.
     ytdlp = [shutil.which('yt-dlp')] if shutil.which('yt-dlp') else [sys.executable, '-m', 'yt_dlp']
     cmd = [*ytdlp, '-f', 'bv*[height<=720][ext=mp4]+ba[ext=m4a]/b[height<=720][ext=mp4]/b[height<=720]',
-           '--merge-output-format', 'mp4', '--match-filter', f'duration < {max_min * 60}', '--no-playlist', '-o', str(dst), url]
+           '--merge-output-format', 'mp4', '--match-filter', f'duration < {max_min * 60}', '--no-playlist', '-o', str(dst), '--', url]  # '--': the link is never read as an option
     r = subprocess.run(cmd, capture_output=True, text=True)
     return dst.exists()
 
@@ -97,6 +103,8 @@ def main():
         if not len(s): continue
         segs = []
         for g in c.get('segments', []):
+            try: g = dict(g, start=float(g['start']), end=float(g['end']))
+            except (TypeError, ValueError, KeyError): stats['gemini_dropped'] += 1; continue
             m = (s[:, 0] >= g['start']) & (s[:, 0] <= g['end'])
             if m.any() and good(s[m]).mean() >= 0.6: segs.append((g['start'], g['end'], g.get('move', ''), 'gemini')); stats['gemini_kept'] += 1
             else: stats['gemini_dropped'] += 1
