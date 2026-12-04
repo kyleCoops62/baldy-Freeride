@@ -1,1281 +1,1687 @@
 [
-  {
-    "area": "Canada - British Columbia",
-    "source": "LidarBC Open LiDAR Data (complemented by NRCan HRDEM / CanElevation Series)",
-    "agency": "GeoBC (Government of British Columbia) and Natural Resources Canada (NRCan)",
-    "kind": "both",
-    "resolution_m": 1,
-    "year": "ongoing multi-year provincial & partner surveys",
-    "license": "Open Government Licence - British Columbia (https://www2.gov.bc.ca/gov/content/data/open-data/open-government-licence-british-columbia); NRCan HRDEM under Open Government Licence - Canada (https://open.canada.ca/en/open-government-licence-canada)",
-    "download": "https://governmentofbc.maps.arcgis.com/apps/MapSeries/index.html?appid=d06b37979b0c4709b7fcf2a1ed458e03",
-    "coverage": "Partial across BC mountains: extensive around Whistler/Squamish-Lower Mainland, partial/corridor coverage around Revelstoke, Big White (Kelowna), and Sun Peaks (Kamloops). Checked via agency documentation and web search; exact resort footprints must be verified on the LidarBC portal index grid and NRCan STAC API (https://datacube.services.geo.ca/stac/api).",
-    "free": true,
-    "better_than": "Copernicus GLO-30 (30 m) and NRCan CDEM/MRDEM",
-    "confidence": "medium",
-    "notes": "Provides classified LAZ point clouds (typically 2-8+ pts/m2) and 1-2 m DTM/DSM rasters. Free for commercial and non-commercial use in a game with attribution ('Contains information licensed under the Open Government Licence - British Columbia'). Also check NRCan STAC hrdem-lidar (s3://canelevation-dem/hrdem-lidar/) and https://www2.gov.bc.ca/gov/content/data/geographic-data-services/lidarbc for newly added blocks.",
-    "link_check": {
-      "date": "2026-12-03",
-      "all_links_200": false,
-      "issues": [
-        "https://www2.gov.bc.ca/gov/content/data/open-data/open-government-licence-british-columbia -> 404 (licence page moved)"
-      ]
-    },
-    "verified": false
+ {
+  "area": "Canada - British Columbia",
+  "source": "LidarBC Open LiDAR Data (complemented by NRCan HRDEM / CanElevation Series)",
+  "agency": "GeoBC (Government of British Columbia) and Natural Resources Canada (NRCan)",
+  "kind": "both",
+  "resolution_m": 1,
+  "year": "ongoing multi-year provincial & partner surveys",
+  "license": "Open Government Licence - British Columbia (https://www2.gov.bc.ca/gov/content/data/open-data/open-government-licence-british-columbia); NRCan HRDEM under Open Government Licence - Canada (https://open.canada.ca/en/open-government-licence-canada)",
+  "download": "https://governmentofbc.maps.arcgis.com/apps/MapSeries/index.html?appid=d06b37979b0c4709b7fcf2a1ed458e03",
+  "coverage": "Partial across BC mountains: extensive around Whistler/Squamish-Lower Mainland, partial/corridor coverage around Revelstoke, Big White (Kelowna), and Sun Peaks (Kamloops). Checked via agency documentation and web search; exact resort footprints must be verified on the LidarBC portal index grid and NRCan STAC API (https://datacube.services.geo.ca/stac/api).",
+  "free": true,
+  "better_than": "Copernicus GLO-30 (30 m) and NRCan CDEM/MRDEM",
+  "confidence": "medium",
+  "notes": "Provides classified LAZ point clouds (typically 2-8+ pts/m2) and 1-2 m DTM/DSM rasters. Free for commercial and non-commercial use in a game with attribution ('Contains information licensed under the Open Government Licence - British Columbia'). Also check NRCan STAC hrdem-lidar (s3://canelevation-dem/hrdem-lidar/) and https://www2.gov.bc.ca/gov/content/data/geographic-data-services/lidarbc for newly added blocks.",
+  "link_check": {
+   "date": "2026-12-03",
+   "all_links_200": false,
+   "issues": [
+    "https://www2.gov.bc.ca/gov/content/data/open-data/open-government-licence-british-columbia -> 404 (licence page moved)"
+   ]
   },
-  {
-    "area": "Canada - Alberta",
-    "source": "NRCan HRDEM / CanElevation Series (hrdem-lidar & 1m/2m DTM Mosaic)",
-    "agency": "Natural Resources Canada (NRCan) / Canada Centre for Mapping and Earth Observation",
-    "kind": "both",
-    "resolution_m": 1,
-    "year": "ongoing multi-year acquisitions",
-    "license": "Open Government Licence - Canada (https://open.canada.ca/en/open-government-licence-canada)",
-    "download": "https://datacube.services.geo.ca/stac/api",
-    "coverage": "Partial in alpine terrain: covers Bow Valley / Banff / Lake Louise corridors and expanding Flood Hazard Identification and Mapping Program blocks; high-alpine ski area gaps may fall back to NRCan MRDEM or provincial 25 m DEM. Checked via NRCan documentation and web search; verify exact resort bboxes via STAC collection 'hrdem-lidar' or OpenTopography.",
-    "free": true,
-    "better_than": "Alberta Provincial 25 m DEM and Copernicus GLO-30 (30 m)",
-    "confidence": "medium",
-    "notes": "Bulk cloud access via AWS Open Data s3://canelevation-dem/hrdem-lidar/ (no AWS account needed), STAC API, and OpenTopography 1 m HRDEM Mosaic. Commercial and non-commercial use allowed with attribution. Commercial high-density Alberta LiDAR via Altalis (https://www.altalis.com) is mostly paid, while Alberta's free provincial terrain on Altalis under Open Government Licence - Alberta (https://open.alberta.ca/licence) is 25 m/100 m.",
-    "link_check": {
-      "date": "2026-12-03",
-      "all_links_200": true,
-      "issues": []
-    },
-    "verified": false
+  "verified": false
+ },
+ {
+  "area": "Canada - Alberta",
+  "source": "NRCan HRDEM / CanElevation Series (hrdem-lidar & 1m/2m DTM Mosaic)",
+  "agency": "Natural Resources Canada (NRCan) / Canada Centre for Mapping and Earth Observation",
+  "kind": "both",
+  "resolution_m": 1,
+  "year": "ongoing multi-year acquisitions",
+  "license": "Open Government Licence - Canada (https://open.canada.ca/en/open-government-licence-canada)",
+  "download": "https://datacube.services.geo.ca/stac/api",
+  "coverage": "Partial in alpine terrain: covers Bow Valley / Banff / Lake Louise corridors and expanding Flood Hazard Identification and Mapping Program blocks; high-alpine ski area gaps may fall back to NRCan MRDEM or provincial 25 m DEM. Checked via NRCan documentation and web search; verify exact resort bboxes via STAC collection 'hrdem-lidar' or OpenTopography.",
+  "free": true,
+  "better_than": "Alberta Provincial 25 m DEM and Copernicus GLO-30 (30 m)",
+  "confidence": "medium",
+  "notes": "Bulk cloud access via AWS Open Data s3://canelevation-dem/hrdem-lidar/ (no AWS account needed), STAC API, and OpenTopography 1 m HRDEM Mosaic. Commercial and non-commercial use allowed with attribution. Commercial high-density Alberta LiDAR via Altalis (https://www.altalis.com) is mostly paid, while Alberta's free provincial terrain on Altalis under Open Government Licence - Alberta (https://open.alberta.ca/licence) is 25 m/100 m.",
+  "link_check": {
+   "date": "2026-12-03",
+   "all_links_200": true,
+   "issues": []
   },
-  {
-    "area": "Canada - Quebec",
-    "source": "LiDAR provincial (MNT & nuages de points) via Foret Ouverte / Donnees Quebec",
-    "agency": "Ministere des Ressources naturelles et des Forets du Quebec (MRNF)",
-    "kind": "both",
-    "resolution_m": 1,
-    "year": "ongoing provincial lidar campaign",
-    "license": "CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)",
-    "download": "https://www.foretouverte.gouv.qc.ca/",
-    "coverage": "Extensive provincial coverage across southern and forested Quebec where ski areas (e.g., Mont-Tremblant, Le Massif, Mont-Sainte-Anne) are located; also mirrored into NRCan HRDEM. Checked via Donnees Quebec and Foret Ouverte documentation via web search; verify per-resort tile availability on the 1x1 km LAZ grid or 1:20,000 MNT index.",
-    "free": true,
-    "better_than": "Copernicus GLO-30 (30 m) and NRCan CDEM",
-    "confidence": "high",
-    "notes": "1 m MNT (DTM) rasters and classified LAZ point clouds (baseline >= 2 pts/m2, up to 8+ pts/m2 in newer surveys). Bulk index CSV/GeoJSON files available via https://www.donneesquebec.ca/ and NRCan STAC. Free for commercial and non-commercial games; requires attribution to Ministere des Ressources naturelles et des Forets du Quebec.",
-    "link_check": {
-      "date": "2026-12-03",
-      "all_links_200": true,
-      "issues": []
-    },
-    "verified": false
+  "verified": false
+ },
+ {
+  "area": "Canada - Quebec",
+  "source": "LiDAR provincial (MNT & nuages de points) via Foret Ouverte / Donnees Quebec",
+  "agency": "Ministere des Ressources naturelles et des Forets du Quebec (MRNF)",
+  "kind": "both",
+  "resolution_m": 1,
+  "year": "ongoing provincial lidar campaign",
+  "license": "CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)",
+  "download": "https://www.foretouverte.gouv.qc.ca/",
+  "coverage": "Extensive provincial coverage across southern and forested Quebec where ski areas (e.g., Mont-Tremblant, Le Massif, Mont-Sainte-Anne) are located; also mirrored into NRCan HRDEM. Checked via Donnees Quebec and Foret Ouverte documentation via web search; verify per-resort tile availability on the 1x1 km LAZ grid or 1:20,000 MNT index.",
+  "free": true,
+  "better_than": "Copernicus GLO-30 (30 m) and NRCan CDEM",
+  "confidence": "high",
+  "notes": "1 m MNT (DTM) rasters and classified LAZ point clouds (baseline >= 2 pts/m2, up to 8+ pts/m2 in newer surveys). Bulk index CSV/GeoJSON files available via https://www.donneesquebec.ca/ and NRCan STAC. Free for commercial and non-commercial games; requires attribution to Ministere des Ressources naturelles et des Forets du Quebec.",
+  "link_check": {
+   "date": "2026-12-03",
+   "all_links_200": true,
+   "issues": []
   },
-  {
-    "area": "Canada - Ontario",
-    "source": "Ontario Digital Terrain Model (DTM) & Ontario Classified Point Cloud (Lidar-Derived)",
-    "agency": "Geospatial Ontario (Ministry of Natural Resources)",
-    "kind": "both",
-    "resolution_m": 0.5,
-    "year": "ongoing multi-year provincial acquisitions",
-    "license": "Open Government Licence - Ontario (https://www.ontario.ca/page/open-government-licence-ontario)",
-    "download": "https://geohub.lio.gov.on.ca/",
-    "coverage": "Broad coverage across southern and central Ontario (including Blue Mountain / Collingwood and southern ski hills) via 1x1 km tile packages; northern pockets may lack coverage. Checked via Ontario GeoHub documentation via web search; verify exact tiles via the Ontario Classified Point Cloud Tile Index / DTM Package Index.",
-    "free": true,
-    "better_than": "Copernicus GLO-30 (30 m) and NRCan CDEM",
-    "confidence": "high",
-    "notes": "0.5 m bare-earth DTM rasters and 1x1 km LAZ classified point clouds (typically 2-8+ pts/m2). Free for commercial and non-commercial use in a game with attribution ('Contains information licensed under the Open Government Licence - Ontario'). Also integrated into NRCan HRDEM.",
-    "link_check": {
-      "date": "2026-12-03",
-      "all_links_200": true,
-      "issues": []
-    },
-    "verified": false
+  "verified": false
+ },
+ {
+  "area": "Canada - Ontario",
+  "source": "Ontario Digital Terrain Model (DTM) & Ontario Classified Point Cloud (Lidar-Derived)",
+  "agency": "Geospatial Ontario (Ministry of Natural Resources)",
+  "kind": "both",
+  "resolution_m": 0.5,
+  "year": "ongoing multi-year provincial acquisitions",
+  "license": "Open Government Licence - Ontario (https://www.ontario.ca/page/open-government-licence-ontario)",
+  "download": "https://geohub.lio.gov.on.ca/",
+  "coverage": "Broad coverage across southern and central Ontario (including Blue Mountain / Collingwood and southern ski hills) via 1x1 km tile packages; northern pockets may lack coverage. Checked via Ontario GeoHub documentation via web search; verify exact tiles via the Ontario Classified Point Cloud Tile Index / DTM Package Index.",
+  "free": true,
+  "better_than": "Copernicus GLO-30 (30 m) and NRCan CDEM",
+  "confidence": "high",
+  "notes": "0.5 m bare-earth DTM rasters and 1x1 km LAZ classified point clouds (typically 2-8+ pts/m2). Free for commercial and non-commercial use in a game with attribution ('Contains information licensed under the Open Government Licence - Ontario'). Also integrated into NRCan HRDEM.",
+  "link_check": {
+   "date": "2026-12-03",
+   "all_links_200": true,
+   "issues": []
   },
-  {
-    "area": "Chile",
-    "source": "Copernicus DEM GLO-30 (best free open-license baseline; check IDE Chile regional mosaics)",
-    "agency": "European Space Agency (ESA) / Copernicus (DLR & Airbus)",
-    "kind": "DEM",
-    "resolution_m": 30,
-    "year": "2010-2015 (TanDEM-X acquisition)",
-    "license": "Copernicus DEM GLO-30 Public License / ESA CSCDA Terms (https://docs.sentinel-hub.com/api/latest/static/files/data/dem/resources/license/License-COPDEM-30.pdf)",
-    "download": "https://spacedata.copernicus.eu/",
-    "coverage": "Full national coverage including all Andean ski areas (Valle Nevado, Portillo, Nevados de Chillan, Corralco, Cerro Mirador). Checked via Copernicus GLO-30 global coverage docs and IDE Chile/IGM/SAF availability search.",
-    "free": true,
-    "better_than": "NASADEM / SRTM (30 m)",
-    "confidence": "medium",
-    "notes": "No free nationwide open airborne lidar exists: IGM and SAF lidar/high-res DEMs are restricted or request-only. IDE Chile (https://www.ide.cl, https://geoportal.cl) hosts regional ALOS PALSAR 12.5 m DEM mosaics, though PALSAR RTC DEMs are commonly upsampled from 30 m SRTM rather than true 12.5 m lidar. Copernicus GLO-30 (also on AWS s3://copernicus-dem-30m and OpenTopography) is the best permissive baseline (free for games with required notice: '© DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved'). For forested southern Andes slopes (e.g. Corralco, Chillan), FABDEM removes canopy but is CC BY-NC-SA 4.0 (non-commercial + ShareAlike); ALOS AW3D30 (free registration, commercial OK with JAXA attribution) is a useful cross-check on steep Andean ridges where radar foreshortening occurs.",
-    "checked": [
-      "IDE Chile / Geoportal de Chile (ide.cl, geoportal.cl)",
-      "IGM Chile (Instituto Geografico Militar)",
-      "SAF Chile (Servicio Aerofotogrametrico)",
-      "OpenTopography",
-      "Copernicus GLO-30 / FABDEM / ALOS AW3D30"
-    ],
-    "link_check": {
-      "date": "2026-12-03",
-      "all_links_200": false,
-      "issues": [
-        "https://spacedata.copernicus.eu/ -> no response from script"
-      ]
-    },
-    "verified": false
+  "verified": false
+ },
+ {
+  "area": "Chile",
+  "source": "Copernicus DEM GLO-30 (best free open-license baseline; check IDE Chile regional mosaics)",
+  "agency": "European Space Agency (ESA) / Copernicus (DLR & Airbus)",
+  "kind": "DEM",
+  "resolution_m": 30,
+  "year": "2010-2015 (TanDEM-X acquisition)",
+  "license": "Copernicus DEM GLO-30 Public License / ESA CSCDA Terms (https://docs.sentinel-hub.com/api/latest/static/files/data/dem/resources/license/License-COPDEM-30.pdf)",
+  "download": "https://spacedata.copernicus.eu/",
+  "coverage": "Full national coverage including all Andean ski areas (Valle Nevado, Portillo, Nevados de Chillan, Corralco, Cerro Mirador). Checked via Copernicus GLO-30 global coverage docs and IDE Chile/IGM/SAF availability search.",
+  "free": true,
+  "better_than": "NASADEM / SRTM (30 m)",
+  "confidence": "medium",
+  "notes": "No free nationwide open airborne lidar exists: IGM and SAF lidar/high-res DEMs are restricted or request-only. IDE Chile (https://www.ide.cl, https://geoportal.cl) hosts regional ALOS PALSAR 12.5 m DEM mosaics, though PALSAR RTC DEMs are commonly upsampled from 30 m SRTM rather than true 12.5 m lidar. Copernicus GLO-30 (also on AWS s3://copernicus-dem-30m and OpenTopography) is the best permissive baseline (free for games with required notice: '\u00a9 DLR e.V. 2010-2014 and \u00a9 Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved'). For forested southern Andes slopes (e.g. Corralco, Chillan), FABDEM removes canopy but is CC BY-NC-SA 4.0 (non-commercial + ShareAlike); ALOS AW3D30 (free registration, commercial OK with JAXA attribution) is a useful cross-check on steep Andean ridges where radar foreshortening occurs.",
+  "checked": [
+   "IDE Chile / Geoportal de Chile (ide.cl, geoportal.cl)",
+   "IGM Chile (Instituto Geografico Militar)",
+   "SAF Chile (Servicio Aerofotogrametrico)",
+   "OpenTopography",
+   "Copernicus GLO-30 / FABDEM / ALOS AW3D30"
+  ],
+  "link_check": {
+   "date": "2026-12-03",
+   "all_links_200": false,
+   "issues": [
+    "https://spacedata.copernicus.eu/ -> no response from script"
+   ]
   },
-  {
-    "area": "Argentina",
-    "source": "MDE-Ar v2.1 (30 m national) & Regional 5 m Photogrammetric/LiDAR MDE (partial); Copernicus GLO-30 fallback",
-    "agency": "Instituto Geografico Nacional (IGN) de la Republica Argentina",
-    "kind": "DEM",
-    "resolution_m": 30,
-    "year": "2010s-2020s (v2.1 national; regional 5 m surveys vary)",
-    "license": "CC BY / IGN Argentina Open Data (https://www.ign.gob.ar)",
-    "download": "https://www.ign.gob.ar",
-    "coverage": "MDE-Ar v2.1 (30 m) covers all continental Argentina including ski areas (Cerro Catedral, Chapelco, Las Lenas, Cerro Castor, Cerro Bayo). IGN 5 m regional MDEs only cover selected urban/basin/provincial blocks and are unconfirmed over Andean ski resorts. Checked via IGN documentation via web search.",
-    "free": true,
-    "better_than": "Unadjusted SRTM / NASADEM (30 m)",
-    "confidence": "low",
-    "notes": "MDE-Ar v2.1 (30 m GeoTIFF/.img split by 1:100,000 sheets, POSGAR 07) fuses adjusted SRTM + ALOS AW3D30 (~2 m vertical precision). Check IGN's regional 5 m MDE index first in case Bariloche/Ushuaia corridors are covered; otherwise compare MDE-Ar v2.1 against Copernicus GLO-30 (30 m DSM, permissive license, bulk AWS S3 s3://copernicus-dem-30m) and ALOS AW3D30 (better on steep ridges). FABDEM (30 m bare-earth) is better for forested Patagonian slopes (Catedral/Chapelco) but carries CC BY-NC-SA 4.0. Attribution to IGN Argentina required.",
-    "checked": [
-      "IGN Argentina (ign.gob.ar)",
-      "Copernicus GLO-30",
-      "FABDEM",
-      "ALOS AW3D30",
-      "OpenTopography"
-    ],
-    "link_check": {
-      "date": "2026-12-03",
-      "all_links_200": true,
-      "issues": []
-    },
-    "verified": false
+  "verified": false
+ },
+ {
+  "area": "Argentina",
+  "source": "MDE-Ar v2.1 (30 m national) & Regional 5 m Photogrammetric/LiDAR MDE (partial); Copernicus GLO-30 fallback",
+  "agency": "Instituto Geografico Nacional (IGN) de la Republica Argentina",
+  "kind": "DEM",
+  "resolution_m": 30,
+  "year": "2010s-2020s (v2.1 national; regional 5 m surveys vary)",
+  "license": "CC BY / IGN Argentina Open Data (https://www.ign.gob.ar)",
+  "download": "https://www.ign.gob.ar",
+  "coverage": "MDE-Ar v2.1 (30 m) covers all continental Argentina including ski areas (Cerro Catedral, Chapelco, Las Lenas, Cerro Castor, Cerro Bayo). IGN 5 m regional MDEs only cover selected urban/basin/provincial blocks and are unconfirmed over Andean ski resorts. Checked via IGN documentation via web search.",
+  "free": true,
+  "better_than": "Unadjusted SRTM / NASADEM (30 m)",
+  "confidence": "low",
+  "notes": "MDE-Ar v2.1 (30 m GeoTIFF/.img split by 1:100,000 sheets, POSGAR 07) fuses adjusted SRTM + ALOS AW3D30 (~2 m vertical precision). Check IGN's regional 5 m MDE index first in case Bariloche/Ushuaia corridors are covered; otherwise compare MDE-Ar v2.1 against Copernicus GLO-30 (30 m DSM, permissive license, bulk AWS S3 s3://copernicus-dem-30m) and ALOS AW3D30 (better on steep ridges). FABDEM (30 m bare-earth) is better for forested Patagonian slopes (Catedral/Chapelco) but carries CC BY-NC-SA 4.0. Attribution to IGN Argentina required.",
+  "checked": [
+   "IGN Argentina (ign.gob.ar)",
+   "Copernicus GLO-30",
+   "FABDEM",
+   "ALOS AW3D30",
+   "OpenTopography"
+  ],
+  "link_check": {
+   "date": "2026-12-03",
+   "all_links_200": true,
+   "issues": []
   },
-  {
-    "area": "Japan - Hokkaido",
-    "source": "GSI Fundamental Geospatial Data DEM5A (5 m lidar) / DEM1A (1 m, partial) + Hokkaido Forestry Open Data",
-    "agency": "Geospatial Information Authority of Japan (GSI) and Hokkaido Government / Forestry Agency",
-    "kind": "DEM",
-    "resolution_m": 5,
-    "year": "2000s-2025 (ongoing incremental releases)",
-    "license": "Government of Japan Public Data License v1.0 / CC BY 4.0 compatible (https://www.gsi.go.jp/ENGLISH/page_e30286.html)",
-    "download": "https://service.gsi.go.jp/kiban/",
-    "coverage": "GSI DEM5A (5 m lidar-derived) covers ~70% of Japan (primarily urban, coastal, and surveyed basins), DEM1A (1 m) is expanding incrementally in parts of Hokkaido (e.g., Okhotsk), and DEM10B (10 m contour-derived) covers all of Hokkaido including Niseko, Furano, Rusutsu, Kiroro, and Asahidake. Checked via GSI and G-Spatial Information Center docs via web search; verify exact 1 m / 5 m tile coverage per resort on service.gsi.go.jp/kiban/ and https://www.geospatial.jp/.",
-    "free": true,
-    "better_than": "Copernicus GLO-30 (30 m) and GSI DEM10B (10 m)",
-    "confidence": "medium",
-    "notes": "Free registration required on GSI download portal; raw files are JPGIS XML/GML requiring conversion to GeoTIFF (e.g., QGIS QuickDEM4JP or scripts). Also check Hokkaido Open Data / G-Spatial Information Center (https://www.geospatial.jp/) for Forestry Agency airborne laser datasets (LAS/LAZ or high-res DEMs under CC BY 4.0). Commercial and non-commercial game use permitted with source attribution and edit notice per GSI PDL 1.0.",
-    "link_check": {
-      "date": "2026-12-03",
-      "all_links_200": true,
-      "issues": []
-    },
-    "verified": false
+  "verified": false
+ },
+ {
+  "area": "Japan - Hokkaido",
+  "source": "GSI Fundamental Geospatial Data DEM5A (5 m lidar) / DEM1A (1 m, partial) + Hokkaido Forestry Open Data",
+  "agency": "Geospatial Information Authority of Japan (GSI) and Hokkaido Government / Forestry Agency",
+  "kind": "DEM",
+  "resolution_m": 5,
+  "year": "2000s-2025 (ongoing incremental releases)",
+  "license": "Government of Japan Public Data License v1.0 / CC BY 4.0 compatible (https://www.gsi.go.jp/ENGLISH/page_e30286.html)",
+  "download": "https://service.gsi.go.jp/kiban/",
+  "coverage": "GSI DEM5A (5 m lidar-derived) covers ~70% of Japan (primarily urban, coastal, and surveyed basins), DEM1A (1 m) is expanding incrementally in parts of Hokkaido (e.g., Okhotsk), and DEM10B (10 m contour-derived) covers all of Hokkaido including Niseko, Furano, Rusutsu, Kiroro, and Asahidake. Checked via GSI and G-Spatial Information Center docs via web search; verify exact 1 m / 5 m tile coverage per resort on service.gsi.go.jp/kiban/ and https://www.geospatial.jp/.",
+  "free": true,
+  "better_than": "Copernicus GLO-30 (30 m) and GSI DEM10B (10 m)",
+  "confidence": "medium",
+  "notes": "Free registration required on GSI download portal; raw files are JPGIS XML/GML requiring conversion to GeoTIFF (e.g., QGIS QuickDEM4JP or scripts). Also check Hokkaido Open Data / G-Spatial Information Center (https://www.geospatial.jp/) for Forestry Agency airborne laser datasets (LAS/LAZ or high-res DEMs under CC BY 4.0). Commercial and non-commercial game use permitted with source attribution and edit notice per GSI PDL 1.0.",
+  "link_check": {
+   "date": "2026-12-03",
+   "all_links_200": true,
+   "issues": []
   },
-  {
-    "area": "Japan - Nagano",
-    "source": "Nagano Prefecture 0.5 m DEM (長野県 0.5mDEM, Forestry Dept airborne lidar) via G-Spatial Information Center; fallback GSI DEM1A/DEM5A",
-    "agency": "Nagano Prefecture (Forestry Department) via G-Spatial Information Center (AIGID), and GSI",
-    "kind": "DEM",
-    "resolution_m": 0.5,
-    "year": "2010s-2020s (prefectural airborne laser surveys)",
-    "license": "CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)",
-    "download": "https://www.geospatial.jp/",
-    "coverage": "Broad forested mountain coverage across Nagano Prefecture (major resorts: Hakuba, Shiga Kogen, Nozawa Onsen, Madarao, Sugadaira). Checked via G-Spatial Information Center (geospatial.jp) search results; verify per-resort mesh coverage on geospatial.jp and use GSI DEM1A/DEM5A/DEM10B (https://service.gsi.go.jp/kiban/) to fill any alpine-above-treeline gaps.",
-    "free": true,
-    "better_than": "GSI DEM5A (5 m), GSI DEM10B (10 m), and Copernicus GLO-30 (30 m)",
-    "confidence": "high",
-    "notes": "Published as GeoTIFF 0.5 m DEM (also CS stereoscopic maps) derived from airborne laser scanning. Free for commercial and non-commercial use with attribution to Nagano Prefecture / G-Spatial Information Center; check individual dataset metadata on geospatial.jp for any Survey Act citation requirements.",
-    "link_check": {
-      "date": "2026-12-03",
-      "all_links_200": true,
-      "issues": []
-    },
-    "verified": false
+  "verified": false
+ },
+ {
+  "area": "Japan - Nagano",
+  "source": "Nagano Prefecture 0.5 m DEM (\u9577\u91ce\u770c 0.5mDEM, Forestry Dept airborne lidar) via G-Spatial Information Center; fallback GSI DEM1A/DEM5A",
+  "agency": "Nagano Prefecture (Forestry Department) via G-Spatial Information Center (AIGID), and GSI",
+  "kind": "DEM",
+  "resolution_m": 0.5,
+  "year": "2010s-2020s (prefectural airborne laser surveys)",
+  "license": "CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)",
+  "download": "https://www.geospatial.jp/",
+  "coverage": "Broad forested mountain coverage across Nagano Prefecture (major resorts: Hakuba, Shiga Kogen, Nozawa Onsen, Madarao, Sugadaira). Checked via G-Spatial Information Center (geospatial.jp) search results; verify per-resort mesh coverage on geospatial.jp and use GSI DEM1A/DEM5A/DEM10B (https://service.gsi.go.jp/kiban/) to fill any alpine-above-treeline gaps.",
+  "free": true,
+  "better_than": "GSI DEM5A (5 m), GSI DEM10B (10 m), and Copernicus GLO-30 (30 m)",
+  "confidence": "high",
+  "notes": "Published as GeoTIFF 0.5 m DEM (also CS stereoscopic maps) derived from airborne laser scanning. Free for commercial and non-commercial use with attribution to Nagano Prefecture / G-Spatial Information Center; check individual dataset metadata on geospatial.jp for any Survey Act citation requirements.",
+  "link_check": {
+   "date": "2026-12-03",
+   "all_links_200": true,
+   "issues": []
   },
-  {
-    "area": "Japan - Niigata",
-    "source": "GSI Fundamental Geospatial Data DEM5A (5 m lidar) / DEM1A (1 m, partial) + Forestry Agency / Prefectural 0.5 m lidar (partial)",
-    "agency": "Geospatial Information Authority of Japan (GSI) and Forestry Agency / Niigata Prefecture",
-    "kind": "DEM",
-    "resolution_m": 5,
-    "year": "2000s-2025 (ongoing)",
-    "license": "Government of Japan Public Data License v1.0 / CC BY 4.0 compatible (https://www.gsi.go.jp/ENGLISH/page_e30286.html)",
-    "download": "https://service.gsi.go.jp/kiban/",
-    "coverage": "GSI DEM1A (1 m) and DEM5A (5 m lidar) cover portions of Niigata (Hokuriku block), while GSI DEM10B (10 m) covers all ski areas (Myoko, Yuzawa/Naeba/Kagura, Lotte Arai). Forestry Agency 0.5 m lidar/DEMs exist for select areas (e.g., Nagaoka disaster/forestry areas) on geospatial.jp. Checked via GSI and MAFF/geospatial.jp search results; per-resort 0.5 m/1 m/5 m tile footprint must be verified on the GSI portal.",
-    "free": true,
-    "better_than": "Copernicus GLO-30 (30 m) and GSI DEM10B (10 m)",
-    "confidence": "medium",
-    "notes": "GSI download requires free account registration and XML-to-GeoTIFF conversion. Check https://www.geospatial.jp/ for any newly released Forestry Agency / Niigata 0.5 m DEM or LAZ blocks covering Myoko or Yuzawa. Commercial and non-commercial game use allowed with attribution and edit statement.",
-    "link_check": {
-      "date": "2026-12-03",
-      "all_links_200": true,
-      "issues": []
-    },
-    "verified": false
+  "verified": false
+ },
+ {
+  "area": "Japan - Niigata",
+  "source": "GSI Fundamental Geospatial Data DEM5A (5 m lidar) / DEM1A (1 m, partial) + Forestry Agency / Prefectural 0.5 m lidar (partial)",
+  "agency": "Geospatial Information Authority of Japan (GSI) and Forestry Agency / Niigata Prefecture",
+  "kind": "DEM",
+  "resolution_m": 5,
+  "year": "2000s-2025 (ongoing)",
+  "license": "Government of Japan Public Data License v1.0 / CC BY 4.0 compatible (https://www.gsi.go.jp/ENGLISH/page_e30286.html)",
+  "download": "https://service.gsi.go.jp/kiban/",
+  "coverage": "GSI DEM1A (1 m) and DEM5A (5 m lidar) cover portions of Niigata (Hokuriku block), while GSI DEM10B (10 m) covers all ski areas (Myoko, Yuzawa/Naeba/Kagura, Lotte Arai). Forestry Agency 0.5 m lidar/DEMs exist for select areas (e.g., Nagaoka disaster/forestry areas) on geospatial.jp. Checked via GSI and MAFF/geospatial.jp search results; per-resort 0.5 m/1 m/5 m tile footprint must be verified on the GSI portal.",
+  "free": true,
+  "better_than": "Copernicus GLO-30 (30 m) and GSI DEM10B (10 m)",
+  "confidence": "medium",
+  "notes": "GSI download requires free account registration and XML-to-GeoTIFF conversion. Check https://www.geospatial.jp/ for any newly released Forestry Agency / Niigata 0.5 m DEM or LAZ blocks covering Myoko or Yuzawa. Commercial and non-commercial game use allowed with attribution and edit statement.",
+  "link_check": {
+   "date": "2026-12-03",
+   "all_links_200": true,
+   "issues": []
   },
-  {
-    "area": "South Korea",
-    "source": "Copernicus DEM GLO-30 (best internationally accessible open baseline); NGII National 1 m / 5 m / 10 m DEM (domestically restricted)",
-    "agency": "European Space Agency (ESA) / Copernicus (international open fallback); National Geographic Information Institute (NGII) for national DEM",
-    "kind": "DEM",
-    "resolution_m": 30,
-    "year": "2010-2015 (GLO-30)",
-    "license": "Copernicus DEM GLO-30 Public License (https://docs.sentinel-hub.com/api/latest/static/files/data/dem/resources/license/License-COPDEM-30.pdf); NGII data subject to KOGL (https://www.kogl.or.kr) and South Korean Spatial Data export laws",
-    "download": "https://spacedata.copernicus.eu/",
-    "coverage": "Copernicus GLO-30 covers all South Korean ski areas (Yongpyong, Alpensia, High1, Phoenix Pyeongchang, Muju). NGII 1 m/5 m/10 m DEMs exist on https://map.ngii.go.kr but are security-censored and practically restricted to verified Korean residents/entities.",
-    "free": true,
-    "better_than": "NASADEM / SRTM (30 m)",
-    "confidence": "medium",
-    "notes": "NGII (https://map.ngii.go.kr) requires Korean identity verification (I-PIN / Korean phone/resident ID) and South Korea's Act on the Establishment and Management of Spatial Data restricts cross-border export/foreign cloud hosting of high-precision national geodata. Therefore Copernicus GLO-30 (bulk via AWS s3://copernicus-dem-30m or OpenTopography, attribution required) or ALOS AW3D30 (free registration, JAXA attribution) is the practical open source for an international free game. FABDEM removes forest canopy on Korean slopes but is CC BY-NC-SA 4.0 (NC + ShareAlike).",
-    "checked": [
-      "NGII Geospatial Information Service Platform (map.ngii.go.kr)",
-      "KOGL (kogl.or.kr)",
-      "Copernicus GLO-30",
-      "ALOS AW3D30",
-      "FABDEM"
-    ],
-    "link_check": {
-      "date": "2026-12-03",
-      "all_links_200": false,
-      "issues": [
-        "https://spacedata.copernicus.eu/ -> no response from script"
-      ]
-    },
-    "verified": false
+  "verified": false
+ },
+ {
+  "area": "South Korea",
+  "source": "Copernicus DEM GLO-30 (best internationally accessible open baseline); NGII National 1 m / 5 m / 10 m DEM (domestically restricted)",
+  "agency": "European Space Agency (ESA) / Copernicus (international open fallback); National Geographic Information Institute (NGII) for national DEM",
+  "kind": "DEM",
+  "resolution_m": 30,
+  "year": "2010-2015 (GLO-30)",
+  "license": "Copernicus DEM GLO-30 Public License (https://docs.sentinel-hub.com/api/latest/static/files/data/dem/resources/license/License-COPDEM-30.pdf); NGII data subject to KOGL (https://www.kogl.or.kr) and South Korean Spatial Data export laws",
+  "download": "https://spacedata.copernicus.eu/",
+  "coverage": "Copernicus GLO-30 covers all South Korean ski areas (Yongpyong, Alpensia, High1, Phoenix Pyeongchang, Muju). NGII 1 m/5 m/10 m DEMs exist on https://map.ngii.go.kr but are security-censored and practically restricted to verified Korean residents/entities.",
+  "free": true,
+  "better_than": "NASADEM / SRTM (30 m)",
+  "confidence": "medium",
+  "notes": "NGII (https://map.ngii.go.kr) requires Korean identity verification (I-PIN / Korean phone/resident ID) and South Korea's Act on the Establishment and Management of Spatial Data restricts cross-border export/foreign cloud hosting of high-precision national geodata. Therefore Copernicus GLO-30 (bulk via AWS s3://copernicus-dem-30m or OpenTopography, attribution required) or ALOS AW3D30 (free registration, JAXA attribution) is the practical open source for an international free game. FABDEM removes forest canopy on Korean slopes but is CC BY-NC-SA 4.0 (NC + ShareAlike).",
+  "checked": [
+   "NGII Geospatial Information Service Platform (map.ngii.go.kr)",
+   "KOGL (kogl.or.kr)",
+   "Copernicus GLO-30",
+   "ALOS AW3D30",
+   "FABDEM"
+  ],
+  "link_check": {
+   "date": "2026-12-03",
+   "all_links_200": false,
+   "issues": [
+    "https://spacedata.copernicus.eu/ -> no response from script"
+   ]
   },
-  {
-    "area": "China",
-    "source": "Copernicus DEM GLO-30 (best permissive global baseline; ALOS AW3D30 alternative)",
-    "agency": "European Space Agency (ESA) / Copernicus (DLR & Airbus)",
-    "kind": "DEM",
-    "resolution_m": 30,
-    "year": "2010-2015 (TanDEM-X acquisition)",
-    "license": "Copernicus DEM GLO-30 Public License / ESA CSCDA Terms (https://docs.sentinel-hub.com/api/latest/static/files/data/dem/resources/license/License-COPDEM-30.pdf)",
-    "download": "https://spacedata.copernicus.eu/",
-    "coverage": "Full coverage of Chinese ski regions (Chongli/Zhangjiakou, Yabuli, Beidahu, Changbaishan, Altay/Koktokay, Jilin). Checked via Copernicus GLO-30 and NGCC restriction search results.",
-    "free": true,
-    "better_than": "NASADEM / SRTM (30 m)",
-    "confidence": "high",
-    "notes": "National high-resolution DEMs and airborne lidar (NGCC) are restricted under Chinese surveying and mapping laws with no open public bulk download. Copernicus GLO-30 (AWS s3://copernicus-dem-30m, OpenTopography) is best for permissive use in a free or commercial game (attribution required). FABDEM (30 m bare-earth) improves forested resorts (Yabuli, Changbaishan, Beidahu) by stripping tree canopy, but is CC BY-NC-SA 4.0 (non-commercial + ShareAlike). ALOS AW3D30 (optical stereo, free registration, commercial OK with JAXA credit) is a good alternative on steep Xinjiang/Altay ridges.",
-    "checked": [
-      "National Geomatics Center of China (NGCC)",
-      "Copernicus GLO-30",
-      "FABDEM",
-      "ALOS AW3D30",
-      "OpenTopography"
-    ],
-    "link_check": {
-      "date": "2026-12-03",
-      "all_links_200": false,
-      "issues": [
-        "https://spacedata.copernicus.eu/ -> no response from script"
-      ]
-    },
-    "verified": false
+  "verified": false
+ },
+ {
+  "area": "China",
+  "source": "Copernicus DEM GLO-30 (best permissive global baseline; ALOS AW3D30 alternative)",
+  "agency": "European Space Agency (ESA) / Copernicus (DLR & Airbus)",
+  "kind": "DEM",
+  "resolution_m": 30,
+  "year": "2010-2015 (TanDEM-X acquisition)",
+  "license": "Copernicus DEM GLO-30 Public License / ESA CSCDA Terms (https://docs.sentinel-hub.com/api/latest/static/files/data/dem/resources/license/License-COPDEM-30.pdf)",
+  "download": "https://spacedata.copernicus.eu/",
+  "coverage": "Full coverage of Chinese ski regions (Chongli/Zhangjiakou, Yabuli, Beidahu, Changbaishan, Altay/Koktokay, Jilin). Checked via Copernicus GLO-30 and NGCC restriction search results.",
+  "free": true,
+  "better_than": "NASADEM / SRTM (30 m)",
+  "confidence": "high",
+  "notes": "National high-resolution DEMs and airborne lidar (NGCC) are restricted under Chinese surveying and mapping laws with no open public bulk download. Copernicus GLO-30 (AWS s3://copernicus-dem-30m, OpenTopography) is best for permissive use in a free or commercial game (attribution required). FABDEM (30 m bare-earth) improves forested resorts (Yabuli, Changbaishan, Beidahu) by stripping tree canopy, but is CC BY-NC-SA 4.0 (non-commercial + ShareAlike). ALOS AW3D30 (optical stereo, free registration, commercial OK with JAXA credit) is a good alternative on steep Xinjiang/Altay ridges.",
+  "checked": [
+   "National Geomatics Center of China (NGCC)",
+   "Copernicus GLO-30",
+   "FABDEM",
+   "ALOS AW3D30",
+   "OpenTopography"
+  ],
+  "link_check": {
+   "date": "2026-12-03",
+   "all_links_200": false,
+   "issues": [
+    "https://spacedata.copernicus.eu/ -> no response from script"
+   ]
   },
-  {
-    "area": "India",
-    "source": "Copernicus DEM GLO-30 (best permissive global baseline) and ISRO CartoDEM 30 m (academic/India-focused terms)",
-    "agency": "European Space Agency (ESA) / Copernicus; ISRO / NRSC for CartoDEM",
-    "kind": "DEM",
-    "resolution_m": 30,
-    "year": "2010-2015 (GLO-30)",
-    "license": "Copernicus DEM GLO-30 Public License (https://docs.sentinel-hub.com/api/latest/static/files/data/dem/resources/license/License-COPDEM-30.pdf)",
-    "download": "https://spacedata.copernicus.eu/",
-    "coverage": "Full coverage of Indian Himalayan ski areas (Gulmarg, Auli, Solang/Manali). Checked via ISRO Bhuvan/Bhoonidhi and Copernicus documentation via web search.",
-    "free": true,
-    "better_than": "NASADEM / SRTM (30 m)",
-    "confidence": "medium",
-    "notes": "ISRO CartoDEM 10 m is security-restricted (especially near border regions like Gulmarg in Jammu & Kashmir); public CartoDEM on Bhuvan/Bhoonidhi (https://bhuvan.nrsc.gov.in, https://bhoonidhi.nrsc.gov.in) is 30 m, requires verified account registration, and is framed for academic/research/developmental use within India. Copernicus GLO-30 (AWS s3://copernicus-dem-30m, OpenTopography) and ALOS AW3D30 (optical stereo, helpful in steep Himalayan terrain where radar layover occurs) are cleaner and clearly licensed for global game distribution (attribution required). FABDEM removes trees (relevant for Gulmarg Phase 1 forest) but is CC BY-NC-SA 4.0.",
-    "checked": [
-      "ISRO Bhuvan (bhuvan.nrsc.gov.in)",
-      "ISRO Bhoonidhi / NOEDA (bhoonidhi.nrsc.gov.in)",
-      "Copernicus GLO-30",
-      "ALOS AW3D30",
-      "FABDEM"
-    ],
-    "link_check": {
-      "date": "2026-12-03",
-      "all_links_200": false,
-      "issues": [
-        "https://spacedata.copernicus.eu/ -> no response from script"
-      ]
-    },
-    "verified": false
+  "verified": false
+ },
+ {
+  "area": "India",
+  "source": "Copernicus DEM GLO-30 (best permissive global baseline) and ISRO CartoDEM 30 m (academic/India-focused terms)",
+  "agency": "European Space Agency (ESA) / Copernicus; ISRO / NRSC for CartoDEM",
+  "kind": "DEM",
+  "resolution_m": 30,
+  "year": "2010-2015 (GLO-30)",
+  "license": "Copernicus DEM GLO-30 Public License (https://docs.sentinel-hub.com/api/latest/static/files/data/dem/resources/license/License-COPDEM-30.pdf)",
+  "download": "https://spacedata.copernicus.eu/",
+  "coverage": "Full coverage of Indian Himalayan ski areas (Gulmarg, Auli, Solang/Manali). Checked via ISRO Bhuvan/Bhoonidhi and Copernicus documentation via web search.",
+  "free": true,
+  "better_than": "NASADEM / SRTM (30 m)",
+  "confidence": "medium",
+  "notes": "ISRO CartoDEM 10 m is security-restricted (especially near border regions like Gulmarg in Jammu & Kashmir); public CartoDEM on Bhuvan/Bhoonidhi (https://bhuvan.nrsc.gov.in, https://bhoonidhi.nrsc.gov.in) is 30 m, requires verified account registration, and is framed for academic/research/developmental use within India. Copernicus GLO-30 (AWS s3://copernicus-dem-30m, OpenTopography) and ALOS AW3D30 (optical stereo, helpful in steep Himalayan terrain where radar layover occurs) are cleaner and clearly licensed for global game distribution (attribution required). FABDEM removes trees (relevant for Gulmarg Phase 1 forest) but is CC BY-NC-SA 4.0.",
+  "checked": [
+   "ISRO Bhuvan (bhuvan.nrsc.gov.in)",
+   "ISRO Bhoonidhi / NOEDA (bhoonidhi.nrsc.gov.in)",
+   "Copernicus GLO-30",
+   "ALOS AW3D30",
+   "FABDEM"
+  ],
+  "link_check": {
+   "date": "2026-12-03",
+   "all_links_200": false,
+   "issues": [
+    "https://spacedata.copernicus.eu/ -> no response from script"
+   ]
   },
-  {
-    "area": "Iran",
-    "source": "Copernicus DEM GLO-30",
-    "agency": "European Space Agency (ESA) / Copernicus (DLR & Airbus)",
-    "kind": "DEM",
-    "resolution_m": 30,
-    "year": "2010-2015 (TanDEM-X acquisition)",
-    "license": "Copernicus DEM GLO-30 Public License / ESA CSCDA Terms (https://docs.sentinel-hub.com/api/latest/static/files/data/dem/resources/license/License-COPDEM-30.pdf)",
-    "download": "https://spacedata.copernicus.eu/",
-    "coverage": "Full coverage of Alborz and Zagros ski areas (Dizin, Shemshak, Tochal, Darbandsar, Pooladkaf). Checked via Copernicus GLO-30 and National Cartographic Center of Iran availability search.",
-    "free": true,
-    "better_than": "NASADEM / SRTM (30 m)",
-    "confidence": "high",
-    "notes": "National Cartographic Center of Iran (NCC) high-resolution DTMs/lidar are restricted and not publicly downloadable. Copernicus GLO-30 (AWS s3://copernicus-dem-30m, OpenTopography) is best here because Alborz ski areas are mostly above treeline (minimal canopy bias, so DSM ≈ DTM) and GLO-30 has higher accuracy than SRTM/NASADEM with a permissive license (attribution required). ALOS AW3D30 is a good secondary check for steep Alborz chutes.",
-    "checked": [
-      "National Cartographic Center of Iran (NCC)",
-      "OpenTopography",
-      "Copernicus GLO-30",
-      "ALOS AW3D30",
-      "NASADEM"
-    ],
-    "link_check": {
-      "date": "2026-12-03",
-      "all_links_200": false,
-      "issues": [
-        "https://spacedata.copernicus.eu/ -> no response from script"
-      ]
-    },
-    "verified": false
+  "verified": false
+ },
+ {
+  "area": "Iran",
+  "source": "Copernicus DEM GLO-30",
+  "agency": "European Space Agency (ESA) / Copernicus (DLR & Airbus)",
+  "kind": "DEM",
+  "resolution_m": 30,
+  "year": "2010-2015 (TanDEM-X acquisition)",
+  "license": "Copernicus DEM GLO-30 Public License / ESA CSCDA Terms (https://docs.sentinel-hub.com/api/latest/static/files/data/dem/resources/license/License-COPDEM-30.pdf)",
+  "download": "https://spacedata.copernicus.eu/",
+  "coverage": "Full coverage of Alborz and Zagros ski areas (Dizin, Shemshak, Tochal, Darbandsar, Pooladkaf). Checked via Copernicus GLO-30 and National Cartographic Center of Iran availability search.",
+  "free": true,
+  "better_than": "NASADEM / SRTM (30 m)",
+  "confidence": "high",
+  "notes": "National Cartographic Center of Iran (NCC) high-resolution DTMs/lidar are restricted and not publicly downloadable. Copernicus GLO-30 (AWS s3://copernicus-dem-30m, OpenTopography) is best here because Alborz ski areas are mostly above treeline (minimal canopy bias, so DSM \u2248 DTM) and GLO-30 has higher accuracy than SRTM/NASADEM with a permissive license (attribution required). ALOS AW3D30 is a good secondary check for steep Alborz chutes.",
+  "checked": [
+   "National Cartographic Center of Iran (NCC)",
+   "OpenTopography",
+   "Copernicus GLO-30",
+   "ALOS AW3D30",
+   "NASADEM"
+  ],
+  "link_check": {
+   "date": "2026-12-03",
+   "all_links_200": false,
+   "issues": [
+    "https://spacedata.copernicus.eu/ -> no response from script"
+   ]
   },
-  {
-    "area": "Turkey",
-    "source": "Copernicus DEM GLO-30",
-    "agency": "European Space Agency (ESA) / Copernicus (DLR & Airbus)",
-    "kind": "DEM",
-    "resolution_m": 30,
-    "year": "2010-2015 (TanDEM-X acquisition)",
-    "license": "Copernicus DEM GLO-30 Public License / ESA CSCDA Terms (https://docs.sentinel-hub.com/api/latest/static/files/data/dem/resources/license/License-COPDEM-30.pdf)",
-    "download": "https://spacedata.copernicus.eu/",
-    "coverage": "Full coverage of Turkish ski areas (Uludag, Palandoken, Erciyes, Kartalkaya, Sarikamis). Checked via HGM availability search and Copernicus GLO-30 coverage docs.",
-    "free": true,
-    "better_than": "NASADEM / SRTM (30 m)",
-    "confidence": "high",
-    "notes": "General Directorate of Mapping (Harita Genel Mudurlugu - HGM) high-resolution national DTMs/lidar are restricted and not open bulk downloads. Copernicus GLO-30 (AWS s3://copernicus-dem-30m, OpenTopography) is the best permissive baseline (attribution required). For forested resorts like Uludag, Kartalkaya, and Sarikamis, FABDEM removes canopy bias (bare-earth 30 m) but is restricted by CC BY-NC-SA 4.0 (NC + ShareAlike); alpine Palandoken and Erciyes have little tree cover so GLO-30 works well directly.",
-    "checked": [
-      "Harita Genel Mudurlugu (HGM / TUCBS)",
-      "OpenTopography",
-      "Copernicus GLO-30",
-      "ALOS AW3D30",
-      "FABDEM"
-    ],
-    "link_check": {
-      "date": "2026-12-03",
-      "all_links_200": false,
-      "issues": [
-        "https://spacedata.copernicus.eu/ -> no response from script"
-      ]
-    },
-    "verified": false
-  },
-  {
-    "area": "Georgia",
-    "source": "Copernicus DEM GLO-30 (with ALOS AW3D30 cross-check on steep Caucasus faces)",
-    "agency": "European Space Agency (ESA) / Copernicus (DLR & Airbus)",
-    "kind": "DEM",
-    "resolution_m": 30,
-    "year": "2010-2015 (TanDEM-X acquisition)",
-    "license": "Copernicus DEM GLO-30 Public License / ESA CSCDA Terms (https://docs.sentinel-hub.com/api/latest/static/files/data/dem/resources/license/License-COPDEM-30.pdf)",
-    "download": "https://spacedata.copernicus.eu/",
-    "coverage": "Full coverage of Georgian ski resorts (Gudauri, Tetnuldi, Hatsvali, Bakuriani, Goderdzi). Checked via NAPR availability search and Copernicus GLO-30 docs.",
-    "free": true,
-    "better_than": "NASADEM / SRTM (30 m)",
-    "confidence": "high",
-    "notes": "No nationwide open airborne lidar portal exists from Georgia's NAPR for the high Caucasus. Copernicus GLO-30 (AWS s3://copernicus-dem-30m, OpenTopography) provides the highest-accuracy permissive 30 m baseline (attribution required); Gudauri and Tetnuldi are largely alpine/treeless so DSM canopy error is low. For forested Bakuriani/Goderdzi, FABDEM removes trees but is CC BY-NC-SA 4.0. ALOS AW3D30 is useful on steep Svaneti ridges to check radar artifacts.",
-    "checked": [
-      "National Agency of Public Registry of Georgia (NAPR)",
-      "OpenTopography",
-      "Copernicus GLO-30",
-      "ALOS AW3D30",
-      "FABDEM"
-    ],
-    "link_check": {
-      "date": "2026-12-03",
-      "all_links_200": false,
-      "issues": [
-        "https://spacedata.copernicus.eu/ -> no response from script"
-      ]
-    },
-    "verified": false
-  },
-  {
-    "area": "Lebanon",
-    "source": "Copernicus DEM GLO-30",
-    "agency": "European Space Agency (ESA) / Copernicus (DLR & Airbus)",
-    "kind": "DEM",
-    "resolution_m": 30,
-    "year": "2010-2015 (TanDEM-X acquisition)",
-    "license": "Copernicus DEM GLO-30 Public License / ESA CSCDA Terms (https://docs.sentinel-hub.com/api/latest/static/files/data/dem/resources/license/License-COPDEM-30.pdf)",
-    "download": "https://spacedata.copernicus.eu/",
-    "coverage": "Full coverage of Mount Lebanon ski areas (Mzaar Kfardebian, The Cedars, Laqlouq, Zaarour, Faqra). Checked via Directorate General of Geographic Affairs availability search and Copernicus GLO-30 docs.",
-    "free": true,
-    "better_than": "NASADEM / SRTM (30 m)",
-    "confidence": "high",
-    "notes": "No public open-data lidar or high-resolution DTM portal exists from Lebanon's Directorate General of Geographic Affairs. Copernicus GLO-30 (AWS s3://copernicus-dem-30m, OpenTopography) is the best open model; Mount Lebanon ski terrain is mostly treeless karst/alpine so DSM canopy bias is minimal, and the license permits commercial and non-commercial games with required ESA/DLR/Airbus attribution.",
-    "checked": [
-      "Directorate General of Geographic Affairs (Lebanon)",
-      "OpenTopography",
-      "Copernicus GLO-30",
-      "ALOS AW3D30",
-      "NASADEM"
-    ],
-    "link_check": {
-      "date": "2026-12-03",
-      "all_links_200": false,
-      "issues": [
-        "https://spacedata.copernicus.eu/ -> no response from script"
-      ]
-    },
-    "verified": false
-  },
-  {
-    "area": "Andorra",
-    "source": "Copernicus DEM GLO-30 (best open-license fallback; IDE Andorra high-res DEM/lidar restricted)",
-    "agency": "European Space Agency (ESA) / Copernicus (DLR & Airbus)",
-    "kind": "DEM",
-    "resolution_m": 30,
-    "year": "2010-2015 (TanDEM-X acquisition)",
-    "license": "Copernicus DEM GLO-30 Public License / ESA CSCDA Terms (https://docs.sentinel-hub.com/api/latest/static/files/data/dem/resources/license/License-COPDEM-30.pdf)",
-    "download": "https://spacedata.copernicus.eu/",
-    "coverage": "Full coverage of all Andorran ski areas (Grandvalira, Pal Arinsal, Ordino Arcalis). Neighboring Spain CNIG PNOA 2 m/0.5 m lidar stops at the sovereign border. Checked via IDE Andorra / cartografia.ad search results.",
-    "free": true,
-    "better_than": "NASADEM / SRTM (30 m)",
-    "confidence": "medium",
-    "notes": "IDE Andorra (https://www.ide.ad) and Area de Cartografia (https://cartografia.ad) offer web viewing (WMS/WMTS), but raw lidar point clouds and high-resolution DTMs are not freely downloadable under an open license (request/administrative terms apply). Copernicus GLO-30 (AWS s3://copernicus-dem-30m, OpenTopography) is the best permissive fallback (attribution required); FABDEM removes lower-mountain forest canopy but carries CC BY-NC-SA 4.0.",
-    "checked": [
-      "IDE Andorra (ide.ad)",
-      "Area de Cartografia Govern d'Andorra (cartografia.ad)",
-      "CNIG Spain PNOA (border cutoff)",
-      "Copernicus GLO-30",
-      "OpenTopography"
-    ],
-    "link_check": {
-      "date": "2026-12-03",
-      "all_links_200": false,
-      "issues": [
-        "https://spacedata.copernicus.eu/ -> no response from script"
-      ]
-    },
-    "verified": false
-  },
-  {
-    "area": "Spain",
-    "source": "PNOA-LiDAR (1st-3rd coverages) and MDT02 (2 m) / MDT50cm (0.5 m)",
-    "agency": "Instituto Geografico Nacional (IGN) / Centro Nacional de Informacion Geografica (CNIG)",
-    "kind": "both",
-    "resolution_m": 2,
-    "year": "2008-2025 (1st 2008-2015, 2nd 2015-2021, 3rd 2022-2025)",
-    "license": "CC BY 4.0 compatible (Orden FOM/2807/2015, https://creativecommons.org/licenses/by/4.0/)",
-    "download": "https://centrodedescargas.cnig.es/",
-    "coverage": "Full nationwide coverage across all Spanish ski areas (Baqueira-Beret, Formigal, Sierra Nevada, Cerler, La Molina/Masella, Candanchu/Astun) for 2 m MDT02 and LAZ point clouds; 3rd coverage (up to 5+ pts/m2 and 0.5 m MDT50cm) rolling out regionally. Checked via CNIG catalog documentation via web search.",
-    "free": true,
-    "better_than": "Copernicus GLO-30 (30 m) and MDT05 (5 m)",
-    "confidence": "high",
-    "notes": "LAZ point clouds in 2x2 km or 1x1 km tiles and GeoTIFF/COG rasters (MDT02 2 m, MDT50cm 0.5 m where 3rd coverage completed). Free for commercial and non-commercial games; requires attribution (e.g., 'PNOA-LiDAR / MDT02 [Year] / Centro Nacional de Informacion Geografica (IGN-Espana)'). Large batch downloads may ask for an email address to deliver links.",
-    "link_check": {
-      "date": "2026-12-03",
-      "all_links_200": true,
-      "issues": []
-    },
-    "verified": false
-  },
-  {
-    "area": "Italy - South Tyrol (Alto Adige / Bolzano)",
-    "source": "Digitales Gelaendemodell (DTM 2.5 m province-wide; DTM 0.5 m settlement areas)",
-    "agency": "Provincia Autonoma di Bolzano - Alto Adige (Ufficio Pianificazione territoriale e cartografia)",
-    "kind": "DEM",
-    "resolution_m": 2.5,
-    "year": "2004-2006 (province-wide ALS; newer 0.5 m in settlements)",
-    "license": "CC0 1.0 Universal Public Domain Dedication (https://creativecommons.org/publicdomain/zero/1.0/deed.it)",
-    "download": "https://geokatalog.buergernetz.bz.it/",
-    "coverage": "Full provincial coverage (~7,400 km2) at 2.5 m covering all South Tyrol ski areas (Val Gardena/Seceda, Kronplatz/Plan de Corones, Alta Badia, 3 Zinnen/Sexten, Sulden, Schnalstal, Obereggen). DTM 0.5 m covers populated/valley zones. Checked via Bolzano Geokatalog and WCS service docs via web search.",
-    "free": true,
-    "better_than": "Copernicus GLO-30 (30 m) and Italy national 5 m/10 m DEMs",
-    "confidence": "high",
-    "notes": "Direct programmatic raster download via OGC WCS: https://geoservices9.civis.bz.it/geoserver/p_bz-Elevation/ows?SERVICE=WCS&VERSION=2.0.1&REQUEST=GetCapabilities (layers DigitalTerrainModel-2.5m and DigitalTerrainModel-0.5m). CC0 requires no legal attribution and allows any game use, though crediting Provincia Autonoma di Bolzano is good practice.",
-    "link_check": {
-      "date": "2026-12-03",
-      "all_links_200": false,
-      "issues": [
-        "https://geokatalog.buergernetz.bz.it/ -> no response from script"
-      ]
-    },
-    "verified": false
-  },
-  {
-    "area": "Italy - Trentino",
-    "source": "LiDAR PAT (DTM/DSM rasters & classified LAZ point clouds)",
-    "agency": "Provincia Autonoma di Trento (Servizio Geologico / Ufficio Sistemi Informativi)",
-    "kind": "both",
-    "resolution_m": 0.5,
-    "year": "2014 (integrated with 2018 flights; earlier 2006-2011)",
-    "license": "CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)",
-    "download": "https://siat.provincia.tn.it/stem/",
-    "coverage": "Full provincial coverage including Madonna di Campiglio, Val di Fassa, San Martino di Castrozza, Folgarida-Marilleva, Passo Tonale (Trentino side), and Paganella. Checked via PAT Geocartografico/STEM documentation via web search; verify exact grid resolution (0.5 m vs 1 m) per flight block on the STEM portal.",
-    "free": true,
-    "better_than": "Copernicus GLO-30 (30 m) and TINITALY 10 m",
-    "confidence": "high",
-    "notes": "Provides bare-earth DTM (.ASC/.XYZ), DSM, hillshades (.TIF), and raw classified LAZ point clouds via STEM (https://siat.provincia.tn.it/stem/) and Open Data Trentino (https://dati.trentino.it/). Free for commercial and non-commercial games with attribution to Provincia Autonoma di Trento.",
-    "link_check": {
-      "date": "2026-12-03",
-      "all_links_200": true,
-      "issues": []
-    },
-    "verified": false
-  },
-  {
-    "area": "Italy - Aosta Valley (Valle d'Aosta)",
-    "source": "Modello Digitale del Terreno (DTM LiDAR 2 m regional; 0.5 m-1 m valley/basin updates)",
-    "agency": "Regione Autonoma Valle d'Aosta (SCT Geoportale)",
-    "kind": "DEM",
-    "resolution_m": 2,
-    "year": "2005-2008 (regional flights; 2022 Dora Baltea update)",
-    "license": "CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)",
-    "download": "https://geoportale.regione.vda.it/download/dtm/",
-    "coverage": "Full regional coverage across Cervinia/Valtournenche, Courmayeur, Monterosa Ski (Gressoney/Champoluc), La Thuile, and Pila. Checked via Geoportale VDA DTM download documentation via web search.",
-    "free": true,
-    "better_than": "Copernicus GLO-30 (30 m) and TINITALY 10 m",
-    "confidence": "high",
-    "notes": "2 m regional lidar-derived DTM across the full region with 0.5 m-1 m updates in selected valleys (e.g., 2022 Dora Baltea). Free for commercial and non-commercial games with attribution to Regione Autonoma Valle d'Aosta.",
-    "link_check": {
-      "date": "2026-12-03",
-      "all_links_200": true,
-      "issues": []
-    },
-    "verified": false
-  },
-  {
-    "area": "Italy - Lombardy (Lombardia)",
-    "source": "DTM 5x5 - Modello digitale del terreno (ed. 2015, partial LiDAR + DBT)",
-    "agency": "Regione Lombardia (Geoportale della Lombardia)",
-    "kind": "DEM",
-    "resolution_m": 5,
-    "year": "2015 edition (composite of LiDAR, DBT, and older sources)",
-    "license": "Italian Open Data License / CC BY 4.0 compatible (https://www.geoportale.regione.lombardia.it/)",
-    "download": "https://www.geoportale.regione.lombardia.it/",
-    "coverage": "Full regional coverage including Livigno, Bormio, Santa Caterina Valfurva, Madesimo, Aprica, and Passo Tonale (Lombardy side); note that source provenance varies between lidar (mainly valleys/rivers) and DBT/photogrammetry in high mountains. Checked via Geoportale Lombardia docs via web search.",
-    "free": true,
-    "better_than": "Copernicus GLO-30 (30 m) and TINITALY 10 m",
-    "confidence": "medium",
-    "notes": "Bulk ZIP downloads (GeoTIFF/GRID in EPSG:32632) by province, mountain community (Comunita Montane), municipality, or full region. Check the 'Perimetrazione fonti' layer to confirm lidar vs DBT provenance over a specific ski area. Also check MASE Geoportale Nazionale (https://gn.mase.gov.it/, CC BY 4.0) for 1 m river-basin lidar strips or CNR-IRPI harmonized 5 m Italy DTM on Zenodo (https://zenodo.org/records/18872933, CC BY 4.0).",
-    "link_check": {
-      "date": "2026-12-03",
-      "all_links_200": true,
-      "issues": []
-    },
-    "verified": false
-  },
-  {
-    "area": "Italy - Piedmont (Piemonte)",
-    "source": "RIPRESA AEREA ICE 2009-2011 - DTM 5 (5 m LiDAR-derived DTM)",
-    "agency": "Regione Piemonte (Geoportale Piemonte / IGR Piemonte)",
-    "kind": "DEM",
-    "resolution_m": 5,
-    "year": "2009-2011",
-    "license": "CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)",
-    "download": "https://www.geoportale.piemonte.it/",
-    "coverage": "Full regional coverage across Via Lattea (Sestriere, Sauze d'Oulx, Claviere), Bardonecchia, Alagna/Monterosa, Limone Piemonte, and Macugnaga. Checked via Geoportale Piemonte and IGR Piemonte docs via web search.",
-    "free": true,
-    "better_than": "Copernicus GLO-30 (30 m) and TINITALY 10 m",
-    "confidence": "high",
-    "notes": "Unified 5x5 m airborne lidar DTM with +/-0.30 m vertical accuracy (+/-0.60 m in dense forest/urban). Also accessible via https://igr.piemonte.it/; check MASE (https://gn.mase.gov.it/, CC BY 4.0) for localized 1 m river-corridor lidar strips. Free for commercial and non-commercial games with attribution to Regione Piemonte.",
-    "link_check": {
-      "date": "2026-12-03",
-      "all_links_200": true,
-      "issues": []
-    },
-    "verified": false
-  },
-  {
-    "area": "Italy - Veneto",
-    "source": "DTM LiDAR 5 m (Modello Digitale del Terreno - 5 m)",
-    "agency": "Regione del Veneto (Infrastruttura Dati Territoriali - IDT)",
-    "kind": "DEM",
-    "resolution_m": 5,
-    "year": "2000s-2010s (regional LiDAR campaigns)",
-    "license": "Italian Open Data License / CC BY compatible (https://idt2.regione.veneto.it/)",
-    "download": "https://idt2.regione.veneto.it/",
-    "coverage": "Full regional coverage including Cortina d'Ampezzo, Arabba/Marmolada, Civetta, Falcade/San Pellegrino, and Asiago. Checked via IDT Veneto Geoportale documentation via web search.",
-    "free": true,
-    "better_than": "Copernicus GLO-30 (30 m) and TINITALY 10 m",
-    "confidence": "high",
-    "notes": "Bulk ZIP downloads filtered by province/municipality or grid under Portale Dati Cartografici -> DTM -> DTM LIDAR 5M. Supplement with MASE Geoportale Nazionale (https://gn.mase.gov.it/, CC BY 4.0) for 1 m lidar strips along major river valleys. Verify exact license badge (IODL 2.0 / CC BY 4.0) on IDT2 metadata; requires attribution to Regione del Veneto.",
-    "link_check": {
-      "date": "2026-12-03",
-      "all_links_200": true,
-      "issues": []
-    },
-    "verified": false
-  },
-  {
-    "area": "Germany - Bavaria (Bayern)",
-    "source": "Digitales Gelaendemodell 1 m (DGM1)",
-    "agency": "Bayerische Vermessungsverwaltung (LDBV)",
-    "kind": "DEM",
-    "resolution_m": 1,
-    "year": "ongoing statewide ALS updates",
-    "license": "CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)",
-    "download": "https://geodaten.bayern.de",
-    "coverage": "Full statewide coverage of Bavaria including Garmisch-Partenkirchen/Zugspitze, Oberstdorf/Nebelhorn/Fellhorn, Sudelfeld, Spitzingsee, Brauneck, and Bavarian Forest resorts. Checked via Bayerische Vermessungsverwaltung OpenData docs via web search.",
-    "free": true,
-    "better_than": "Copernicus GLO-30 (30 m) and DGM5/DGM10",
-    "confidence": "high",
-    "notes": "1x1 km GeoTIFF and ASCII-XYZ tiles in EPSG:25832 with Metalink bulk download support (Massendownload). Free for commercial and non-commercial games; mandatory attribution text: 'Datenquelle: Bayerische Vermessungsverwaltung – www.geodaten.bayern.de'.",
-    "link_check": {
-      "date": "2026-12-03",
-      "all_links_200": true,
-      "issues": []
-    },
-    "verified": false
-  },
-  {
-    "area": "Germany - Baden-Wuerttemberg",
-    "source": "Digitales Gelaendemodell 1 m (DGM1, airborne laser scanning)",
-    "agency": "Landesamt fuer Geoinformation und Landentwicklung Baden-Wuerttemberg (LGL)",
-    "kind": "DEM",
-    "resolution_m": 1,
-    "year": "ongoing statewide ALS updates",
-    "license": "Datenlizenz Deutschland - Namensnennung - Version 2.0 (https://www.govdata.de/dl-de/by-2-0)",
-    "download": "https://opengeodata.lgl-bw.de",
-    "coverage": "Full statewide coverage including Black Forest (Feldberg, Todtnau, Belchen) and Swabian Jura ski areas. Checked via LGL OpenGeoData portal documentation via web search.",
-    "free": true,
-    "better_than": "Copernicus GLO-30 (30 m)",
-    "confidence": "high",
-    "notes": "1x1 m grid (EPSG:25832 / DHHN2016) available as pre-tiled ZIP archives, OGC WCS via GDI-BW, and QGIS plugin. Free for commercial and non-commercial games; mandatory attribution text: 'Datenquelle: LGL, www.lgl-bw.de, dl-de/by-2-0'.",
-    "link_check": {
-      "date": "2026-12-03",
-      "all_links_200": true,
-      "issues": []
-    },
-    "verified": false
-  },
-  {
-    "area": "Poland",
-    "source": "GUGiK Airborne Laser Scanning Point Clouds (LAZ) and NMT 1 m (DTM)",
-    "agency": "Glowny Urzad Geodezji i Kartografii (GUGiK)",
-    "kind": "both",
-    "resolution_m": 1,
-    "year": "2010s-2020s (ISOK and ongoing updates)",
-    "license": "Polish Open Geodata (Prawo geodezyjne i kartograficzne, free commercial & non-commercial use with attribution, https://www.geoportal.gov.pl)",
-    "download": "https://mapy.geoportal.gov.pl/",
-    "coverage": "Full nationwide coverage across Polish ski areas in the Tatras (Kasprowy Wierch, Bialka Tatrzanska, Zakopane), Beskids (Szczyrk, Pilsko), and Sudetes (Szklarska Poreba, Karpacz, Zieleniec). Checked via GUGiK Geoportal documentation via web search.",
-    "free": true,
-    "better_than": "Copernicus GLO-30 (30 m)",
-    "confidence": "high",
-    "notes": "Classified LAZ point clouds (4 pts/m2 standard rural/mountain, 12-20 pts/m2 urban) and 1 m bare-earth NMT grids. Scriptable bulk download via WFS/WCS tile indices, QGIS GUGiK downloader plugins, or R package 'rgugik'. No registration or fee; credit GUGiK.",
-    "link_check": {
-      "date": "2026-12-03",
-      "all_links_200": true,
-      "issues": []
-    },
-    "verified": false
-  },
-  {
-    "area": "Czechia",
-    "source": "DMR 5G (Digital Model of the Relief of the Czech Republic of the 5th Generation)",
-    "agency": "Czech Office for Surveying, Mapping and Cadastre (CUZK)",
-    "kind": "point cloud (LAZ)",
-    "resolution_m": 1,
-    "year": "2009-2013 (1st nationwide ALS; ongoing updates)",
-    "license": "CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)",
-    "download": "https://atom.cuzk.gov.cz/DMR5G-ETRS89/DMR5G-ETRS89.xml",
-    "coverage": "Full nationwide coverage across Czech ski areas (Spindleruv Mlyn, Pec pod Snezkou, Klinovec, Rokytnice, Dolni Morava, Lipno). Checked via CUZK INSPIRE ATOM feed documentation via web search.",
-    "free": true,
-    "better_than": "Copernicus GLO-30 (30 m) and DMR 4G (5 m)",
-    "confidence": "high",
-    "notes": "Irregular ground-point TIN/LAZ cloud (~0.18 m mean vertical error open terrain, ~0.30 m forested, readily gridded to 0.5-1 m DEM) in 2x2 km tiles via bulk INSPIRE ATOM feeds (ETRS89-TM33N or S-JTSK: https://atom.cuzk.gov.cz/DMR5G-SJTSK/DMR5G-SJTSK.xml) and https://geoportal.cuzk.gov.cz. Free for commercial and non-commercial games with CUZK attribution.",
-    "link_check": {
-      "date": "2026-12-03",
-      "all_links_200": true,
-      "issues": []
-    },
-    "verified": false
-  },
-  {
-    "area": "Slovakia",
-    "source": "DMR 5.0 (1 m DTM) and ALS Classified Point Clouds (LAZ)",
-    "agency": "Urad geodezie, kartografie a katastra SR (UGKK SR / GKU)",
-    "kind": "both",
-    "resolution_m": 1,
-    "year": "2017-2023 (1st national ALS cycle)",
-    "license": "CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)",
-    "download": "https://www.geoportal.sk/",
-    "coverage": "Full nationwide coverage across all Slovak ski resorts (Jasna/Chopok, Tatranska Lomnica, Strbske Pleso, Donovaly, Velka Raca, Rohace). Checked via UGKK SR / ZBGIS documentation via web search.",
-    "free": true,
-    "better_than": "Copernicus GLO-30 (30 m)",
-    "confidence": "high",
-    "notes": "Full-country 1 m GeoTIFF DMR 5.0 archives downloadable via Geoportal ZBGIS (https://www.geoportal.sk/), custom extracts up to 400 km2 (DMR) or 4 km2 (LAZ) via MAPKA / https://zbgis.geoportal.sk/, and programmatic INSPIRE WCS (inspirews.skgeodesy.sk). Multi-terabyte bulk LAZ requires offline request via https://www.geoportal.sk/sk/zbgis/lls/poskytovanie/. Free for commercial and non-commercial games with UGKK SR attribution.",
-    "link_check": {
-      "date": "2026-12-03",
-      "all_links_200": false,
-      "issues": [
-        "https://www.geoportal.sk/ -> no response from script"
-      ]
-    },
-    "verified": false
-  },
-  {
-    "area": "Bulgaria",
-    "source": "Copernicus DEM GLO-30",
-    "agency": "European Space Agency (ESA) / Copernicus (DLR & Airbus)",
-    "kind": "DEM",
-    "resolution_m": 30,
-    "year": "2010-2015 (TanDEM-X acquisition)",
-    "license": "Copernicus DEM GLO-30 Public License / ESA CSCDA Terms (https://docs.sentinel-hub.com/api/latest/static/files/data/dem/resources/license/License-COPDEM-30.pdf)",
-    "download": "https://spacedata.copernicus.eu/",
-    "coverage": "Full coverage of Bulgarian ski resorts (Bansko, Borovets, Pamporovo, Vitosha). Checked via AGKK / KAIS availability search and Copernicus GLO-30 docs.",
-    "free": true,
-    "better_than": "NASADEM / SRTM (30 m) and EU-DEM (25 m, derived from older SRTM/ASTER)",
-    "confidence": "high",
-    "notes": "Bulgaria's AGKK / KAIS portal does not offer free nationwide open lidar or high-res DTMs. Copernicus GLO-30 (AWS s3://copernicus-dem-30m, OpenTopography) is the best permissive baseline (attribution required). Because Bansko, Borovets, and Pamporovo have heavily forested lower runs, FABDEM (30 m bare-earth) improves ground accuracy but carries CC BY-NC-SA 4.0 (forbids commercial use and requires ShareAlike).",
-    "checked": [
-      "AGKK / KAIS Bulgaria",
-      "OpenTopography",
-      "Copernicus GLO-30",
-      "ALOS AW3D30",
-      "FABDEM"
-    ],
-    "link_check": {
-      "date": "2026-12-03",
-      "all_links_200": false,
-      "issues": [
-        "https://spacedata.copernicus.eu/ -> no response from script"
-      ]
-    },
-    "verified": false
-  },
-  {
-    "area": "Romania",
-    "source": "Copernicus DEM GLO-30",
-    "agency": "European Space Agency (ESA) / Copernicus (DLR & Airbus)",
-    "kind": "DEM",
-    "resolution_m": 30,
-    "year": "2010-2015 (TanDEM-X acquisition)",
-    "license": "Copernicus DEM GLO-30 Public License / ESA CSCDA Terms (https://docs.sentinel-hub.com/api/latest/static/files/data/dem/resources/license/License-COPDEM-30.pdf)",
-    "download": "https://spacedata.copernicus.eu/",
-    "coverage": "Full coverage of Romanian Carpathian ski areas (Sinaia, Poiana Brasov, Predeal, Straja, Transalpina). Checked via ANCPI availability search and Copernicus GLO-30 docs.",
-    "free": true,
-    "better_than": "NASADEM / SRTM (30 m) and EU-DEM (25 m)",
-    "confidence": "high",
-    "notes": "ANCPI Geoportal does not provide free open bulk airborne lidar/high-res DTMs to the public. Copernicus GLO-30 (AWS s3://copernicus-dem-30m, OpenTopography) is the best permissive baseline (attribution required); FABDEM removes dense Carpathian forest canopy (Poiana Brasov, lower Sinaia) but is CC BY-NC-SA 4.0 (non-commercial + ShareAlike).",
-    "checked": [
-      "ANCPI Geoportal Romania",
-      "earth.unibuc.ro",
-      "OpenTopography",
-      "Copernicus GLO-30",
-      "FABDEM"
-    ],
-    "link_check": {
-      "date": "2026-12-03",
-      "all_links_200": false,
-      "issues": [
-        "https://spacedata.copernicus.eu/ -> no response from script"
-      ]
-    },
-    "verified": false
-  },
-  {
-    "area": "Serbia",
-    "source": "Copernicus DEM GLO-30",
-    "agency": "European Space Agency (ESA) / Copernicus (DLR & Airbus)",
-    "kind": "DEM",
-    "resolution_m": 30,
-    "year": "2010-2015 (TanDEM-X acquisition)",
-    "license": "Copernicus DEM GLO-30 Public License / ESA CSCDA Terms (https://docs.sentinel-hub.com/api/latest/static/files/data/dem/resources/license/License-COPDEM-30.pdf)",
-    "download": "https://spacedata.copernicus.eu/",
-    "coverage": "Full coverage of Serbian ski areas (Kopaonik, Stara Planina, Tornik/Zlatibor). Checked via RGZ availability search and Copernicus GLO-30 docs.",
-    "free": true,
-    "better_than": "NASADEM / SRTM (30 m)",
-    "confidence": "high",
-    "notes": "Republic Geodetic Authority (RGZ) high-resolution elevation/lidar products are commercial or restricted rather than free bulk open data. Copernicus GLO-30 (AWS s3://copernicus-dem-30m, OpenTopography) is the best permissive baseline (attribution required); FABDEM removes forest canopy on Kopaonik/Zlatibor but carries CC BY-NC-SA 4.0.",
-    "checked": [
-      "Republic Geodetic Authority of Serbia (RGZ)",
-      "Viewfinder Panoramas",
-      "OpenTopography",
-      "Copernicus GLO-30",
-      "FABDEM"
-    ],
-    "link_check": {
-      "date": "2026-12-03",
-      "all_links_200": false,
-      "issues": [
-        "https://spacedata.copernicus.eu/ -> no response from script"
-      ]
-    },
-    "verified": false
-  },
-  {
-    "area": "Bosnia and Herzegovina",
-    "source": "Copernicus DEM GLO-30",
-    "agency": "European Space Agency (ESA) / Copernicus (DLR & Airbus)",
-    "kind": "DEM",
-    "resolution_m": 30,
-    "year": "2010-2015 (TanDEM-X acquisition)",
-    "license": "Copernicus DEM GLO-30 Public License / ESA CSCDA Terms (https://docs.sentinel-hub.com/api/latest/static/files/data/dem/resources/license/License-COPDEM-30.pdf)",
-    "download": "https://spacedata.copernicus.eu/",
-    "coverage": "Full coverage of Dinaric Alps ski areas (Jahorina, Bjelasnica, Igman, Vlasic, Kupres). Checked via entity mapping agency availability search and Copernicus GLO-30 docs.",
-    "free": true,
-    "better_than": "NASADEM / SRTM (30 m)",
-    "confidence": "high",
-    "notes": "Neither Federation of BiH nor Republika Srpska provides a free open-data national lidar portal. Copernicus GLO-30 (AWS s3://copernicus-dem-30m, OpenTopography) is the best permissive model (attribution required); FABDEM helps on forested lower slopes of Jahorina/Igman but is CC BY-NC-SA 4.0.",
-    "checked": [
-      "Federation of BiH & Republika Srpska mapping portals",
-      "OpenTopography",
-      "Copernicus GLO-30",
-      "NASADEM",
-      "FABDEM"
-    ],
-    "link_check": {
-      "date": "2026-12-03",
-      "all_links_200": false,
-      "issues": [
-        "https://spacedata.copernicus.eu/ -> no response from script"
-      ]
-    },
-    "verified": false
-  },
-  {
-    "area": "Greece",
-    "source": "Copernicus DEM GLO-30",
-    "agency": "European Space Agency (ESA) / Copernicus (DLR & Airbus)",
-    "kind": "DEM",
-    "resolution_m": 30,
-    "year": "2010-2015 (TanDEM-X acquisition)",
-    "license": "Copernicus DEM GLO-30 Public License / ESA CSCDA Terms (https://docs.sentinel-hub.com/api/latest/static/files/data/dem/resources/license/License-COPDEM-30.pdf)",
-    "download": "https://spacedata.copernicus.eu/",
-    "coverage": "Full coverage of Greek ski areas (Mount Parnassos, Kalavryta/Helmos, Kaimaktsalan, Vasilitsa, 3-5 Pigadia, Falakro). Checked via Hellenic Cadastre availability search and OpenTopography/Copernicus docs.",
-    "free": true,
-    "better_than": "NASADEM / SRTM (30 m) and EU-DEM (25 m)",
-    "confidence": "high",
-    "notes": "Hellenic Cadastre (Ktimatologio) high-resolution elevation/lidar products are not openly downloadable in bulk (formal applications/fees apply). Copernicus GLO-30 (AWS s3://copernicus-dem-30m, OpenTopography) is the best permissive baseline; major Greek ski areas like Parnassos and Kaimaktsalan are largely above treeline so DSM canopy error is low. Attribution required.",
-    "checked": [
-      "Hellenic Cadastre (Ktimatologio)",
-      "OpenTopography (localized scientific sites only)",
-      "Copernicus GLO-30",
-      "EU-DEM",
-      "NASADEM"
-    ],
-    "link_check": {
-      "date": "2026-12-03",
-      "all_links_200": false,
-      "issues": [
-        "https://spacedata.copernicus.eu/ -> no response from script"
-      ]
-    },
-    "verified": false
-  },
-  {
-    "area": "Australia - New South Wales (NSW)",
-    "source": "NSW Spatial Services Airborne LiDAR Point Clouds & 1 m/2 m DEM via ELVIS",
-    "agency": "NSW Spatial Services / Geoscience Australia (ELVIS / ICSM)",
-    "kind": "both",
-    "resolution_m": 1,
-    "year": "2010s-2020s (multi-year state LiDAR captures)",
-    "license": "CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)",
-    "download": "https://elevation.fsdf.org.au/",
-    "coverage": "Covers Snowy Mountains ski areas (Perisher, Thredbo, Charlotte Pass, Selwyn) where state LiDAR projects exist; ELVIS falls back to 5 m/30 m SRTM only in unsurveyed pockets. Checked via Geoscience Australia ELVIS and NSW Spatial Services docs via web search; verify per-resort project footprints on elevation.fsdf.org.au.",
-    "free": true,
-    "better_than": "SRTM 1-second (30 m) and Copernicus GLO-30 (30 m)",
-    "confidence": "high",
-    "notes": "Clip-zip-ship downloads (up to ~1.5 deg sq / 15 GB per email request) delivering classified LAZ point clouds (typically 2-4+ pts/m2) and 1 m-2 m GeoTIFF DEMs. Free for commercial and non-commercial games under CC BY 4.0 with attribution to NSW Spatial Services / Geoscience Australia.",
-    "link_check": {
-      "date": "2026-12-03",
-      "all_links_200": true,
-      "issues": []
-    },
-    "verified": false
-  },
-  {
-    "area": "Australia - Victoria",
-    "source": "Victorian Alps LiDAR Point Clouds & 1 m/2 m DEM via ELVIS (DEECA / Vicmap Elevation)",
-    "agency": "Department of Energy, Environment and Climate Action (DEECA Victoria) / Geoscience Australia (ELVIS)",
-    "kind": "both",
-    "resolution_m": 1,
-    "year": "2010s-2020s (Coordinated Imagery Program captures)",
-    "license": "CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/) on open ELVIS/DataVic releases; verify per-survey custodian license in ELVIS metadata",
-    "download": "https://elevation.fsdf.org.au/",
-    "coverage": "Covers major Victorian Alps ski resorts (Mount Hotham, Falls Creek, Mount Buller, Mount Baw Baw) via ELVIS footprints, though coverage and openness vary by capture vintage. Checked via ELVIS and DEECA/DataVic docs via web search; inspect exact tile footprints and license tags on elevation.fsdf.org.au.",
-    "free": true,
-    "better_than": "SRTM 1-second (30 m) and Copernicus GLO-30 (30 m)",
-    "confidence": "medium",
-    "notes": "Download via ELVIS clip-zip-ship (LAZ point clouds and 1 m/2 m GeoTIFF DEMs). IMPORTANT license check: while most ELVIS data is CC BY 4.0, some older Victorian Coordinated Imagery Program captures historically carried non-commercial or DALA restrictions—verify the custodian license metadata for each resort tile before shipping in a game.",
-    "link_check": {
-      "date": "2026-12-03",
-      "all_links_200": true,
-      "issues": []
-    },
-    "verified": false
-  },
-  {
-    "area": "Australia - Tasmania",
-    "source": "Tasmania LIST LiDAR Point Clouds & 1 m/2 m DEM via ELVIS",
-    "agency": "Land Tasmania (The LIST) / Geoscience Australia (ELVIS)",
-    "kind": "both",
-    "resolution_m": 2,
-    "year": "2010s-2020s (statewide & regional LiDAR campaigns)",
-    "license": "CC BY 3.0 AU / CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)",
-    "download": "https://elevation.fsdf.org.au/",
-    "coverage": "Statewide 2 m DEM and targeted 1 m/LAZ LiDAR blocks covering Tasmania; check Ben Lomond and Mount Mawson footprints directly on ELVIS (elevation.fsdf.org.au). Checked via ELVIS and Land Tasmania LIST documentation via web search.",
-    "free": true,
-    "better_than": "SRTM 1-second (30 m) and Copernicus GLO-30 (30 m)",
-    "confidence": "medium",
-    "notes": "Free download via ELVIS clip-zip-ship (LAZ point clouds and 1-2 m GeoTIFF DEMs). Free for commercial and non-commercial games with attribution to Land Tasmania / State of Tasmania.",
-    "link_check": {
-      "date": "2026-12-03",
-      "all_links_200": true,
-      "issues": []
-    },
-    "verified": false
-  },
-  {
-    "area": "New Zealand",
-    "source": "LINZ National Elevation Programme (1 m LiDAR DEM & Classified Point Clouds)",
-    "agency": "Toitu Te Whenua Land Information New Zealand (LINZ)",
-    "kind": "both",
-    "resolution_m": 1,
-    "year": "2010s-2025 (ongoing National Elevation Programme)",
-    "license": "CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)",
-    "download": "https://data.linz.govt.nz/",
-    "coverage": "Covers most major commercial ski areas in Otago/Queenstown Lakes (Cardrona, Coronet Peak, The Remarkables, Treble Cone), Canterbury (Mt Hutt), and North Island (Whakapapa/Turoa on Mt Ruapehu), though remote backcountry peaks may still have gaps. Checked via LINZ and OpenTopography docs via web search; verify per-resort footprints on Elevation Aotearoa / OpenTopography.",
-    "free": true,
-    "better_than": "LINZ NZ 8 m DEM and Copernicus GLO-30 (30 m)",
-    "confidence": "high",
-    "notes": "1 m COG/GeoTIFF DEMs on LINZ Data Service (https://data.linz.govt.nz/) and AWS Open Data STAC; raw LAZ point clouds and custom DEM generation on OpenTopography (https://opentopography.org/). Free for commercial and non-commercial games with attribution to Toitu Te Whenua Land Information New Zealand.",
-    "link_check": {
-      "date": "2026-12-03",
-      "all_links_200": true,
-      "issues": []
-    },
-    "verified": false
-  },
-  {
-    "area": "Iceland",
-    "source": "IslandsDEM (2 m ArcticDEM-derived national mosaic; 10 m resampled on GEE)",
-    "agency": "National Land Survey of Iceland (Landmaelingar Islands - LMI), Icelandic Meteorological Office, and Polar Geospatial Center (PGC)",
-    "kind": "DEM",
-    "resolution_m": 2,
-    "year": "2010s-2020s (multi-temporal WorldView/GeoEye ArcticDEM stereo)",
-    "license": "CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)",
-    "download": "https://gatt.lmi.is/",
-    "coverage": "Full nationwide coverage including all Icelandic ski areas (Blafjoll, Hlidarfjall/Akureyri, Trollaskagi/Siglufjordur, Isafjordur). Checked via LMI / Natturufraedistofnun and PGC ArcticDEM docs via web search.",
-    "free": true,
-    "better_than": "Copernicus GLO-30 (30 m)",
-    "confidence": "high",
-    "notes": "Derived from 2 m optical stereo ArcticDEM strips (not airborne lidar, so note minor stereo/snow-surface noise on bright snowpacks, though far sharper than 30 m global DEMs). Raw 2 m ArcticDEM bulk HTTP access also at https://data.pgc.umn.edu/elev/dem/setsm/ArcticDEM/ and https://www.pgc.umn.edu/data/arcticdem/. Also available at 10 m on Google Earth Engine (projects/ee-landmaelingar/assets/IslandsDEMv1_10m_isn93). Free for commercial and non-commercial games with CC BY 4.0 attribution.",
-    "link_check": {
-      "date": "2026-12-03",
-      "all_links_200": true,
-      "issues": []
-    },
-    "verified": false
-  },
-  {
-    "area": "Switzerland",
-    "source": "swissALTI3D (0.5 m DTM) and swissSURFACE3D (classified LAZ point clouds / 0.5 m DSM)",
-    "agency": "Federal Office of Topography swisstopo",
-    "kind": "both",
-    "resolution_m": 0.5,
-    "year": "2017-2025 (continuous 6-year update cycle)",
-    "license": "swisstopo Open Government Data (OGD) Terms of Use (https://www.geo.admin.ch)",
-    "download": "https://data.geo.admin.ch/api/stac/",
-    "coverage": "Full nationwide coverage across all Swiss ski areas (Zermatt, Verbier, St. Moritz, Engelberg, Laax, Davos, Saas-Fee, Grindelwald, Andermatt). Checked via swisstopo STAC API and OpenTopography docs via web search.",
-    "free": true,
-    "better_than": "Copernicus GLO-30 (30 m) and swissALTI3D 2 m",
-    "confidence": "high",
-    "notes": "Direct programmatic bulk downloads of 0.5 m COG GeoTIFFs and LAZ point clouds via STAC API (https://data.geo.admin.ch/api/stac/), opendata.swiss, and OpenTopography mirror. Free for commercial and non-commercial games; mandatory attribution: 'Federal Office of Topography swisstopo'.",
-    "link_check": {
-      "date": "2026-12-03",
-      "all_links_200": false,
-      "issues": [
-        "https://data.geo.admin.ch/api/stac/ -> 404 (STAC root moved, try /api/stac/v1/)"
-      ]
-    },
-    "verified": false
-  },
-  {
-    "area": "France",
-    "source": "IGN LiDAR HD (classified COPC/LAZ >=10 pts/m2 & 0.5 m MNT) and RGE ALTI (1 m nationwide DTM)",
-    "agency": "Institut national de l'information geographique et forestiere (IGN)",
-    "kind": "both",
-    "resolution_m": 0.5,
-    "year": "2021-2026 (LiDAR HD national rollout); RGE ALTI ongoing",
-    "license": "Etalab Open Licence 2.0 / Licence Ouverte 2.0 (https://www.data.gouv.fr)",
-    "download": "https://geoservices.ign.fr/lidarhd",
-    "coverage": "RGE ALTI 1 m covers 100% of France (Alps, Pyrenees, Massif Central, Vosges, Jura: Chamonix, Val d'Isere, Les 3 Vallees, La Grave, Tignes, Avoriaz, Grand Tourmalet). LiDAR HD (>=10 pts/m2, 0.5 m MNT) covers rapidly expanding national blocks; verify per-resort LiDAR HD completion on https://cartes.gouv.fr and fall back to RGE ALTI 1 m where pending. Checked via IGN Geoservices and cartes.gouv.fr docs via web search.",
-    "free": true,
-    "better_than": "Copernicus GLO-30 (30 m) and RGE ALTI 5 m",
-    "confidence": "high",
-    "notes": "1x1 km COPC/LAZ tiles and GeoTIFF MNT/MNS/MNH via cartes.gouv.fr, data.gouv.fr, and IGN STAC endpoints. Free for commercial and non-commercial games under Licence Ouverte 2.0 with attribution ('Source: IGN - LiDAR HD / RGE ALTI').",
-    "link_check": {
-      "date": "2026-12-03",
-      "all_links_200": true,
-      "issues": []
-    },
-    "verified": false
-  },
-  {
-    "area": "Slovenia",
-    "source": "ARSO Nationwide Airborne LiDAR (GKOT/OTR LAZ point clouds & 1 m DMR)",
-    "agency": "Slovenian Environment Agency (ARSO / Ministry of the Environment and Spatial Planning)",
-    "kind": "both",
-    "resolution_m": 1,
-    "year": "2014-2015 (nationwide ALS)",
-    "license": "ARSO Open Public Geospatial Data (free reuse & modification with attribution, https://gis.arso.gov.si/lidar/)",
-    "download": "https://gis.arso.gov.si/lidar/",
-    "coverage": "Full nationwide coverage including all Slovenian ski resorts (Kranjska Gora, Vogel, Krvavec, Kanin, Rogla, Mariborsko Pohorje). Checked via ARSO LiDAR portal and Atlas Okolja docs via web search.",
-    "free": true,
-    "better_than": "Copernicus GLO-30 (30 m)",
-    "confidence": "high",
-    "notes": "1x1 km tiles (EPSG:3794 D96TM) with no registration required: GKOT classified LAZ, OTR bare-earth LAZ, and 1 m ASCII DMR grids via https://gis.arso.gov.si/lidar/ or https://gis.arso.gov.si/atlasokolja/. Predictable tile URLs allow easy bulk scripting. Free for games with attribution to Slovenian Environment Agency (ARSO).",
-    "link_check": {
-      "date": "2026-12-03",
-      "all_links_200": false,
-      "issues": [
-        "https://gis.arso.gov.si/lidar/ -> 403 to script"
-      ]
-    },
-    "verified": false
-  },
-  {
-    "area": "Norway",
-    "source": "Nasjonal hoydemodell (DTM 1 m & LAZ Point Clouds via hoydedata.no)",
-    "agency": "Kartverket (Norwegian Mapping Authority)",
-    "kind": "both",
-    "resolution_m": 1,
-    "year": "2016-2023 (nationwide laser scanning; ongoing updates)",
-    "license": "CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)",
-    "download": "https://hoydedata.no/LaserInnsyn2/",
-    "coverage": "Full mainland Norway coverage across all ski areas (Hemsedal, Trysil, Narvikfjellet, Voss, Stryn, Myrkdalen, Oppdal, Hafjell, Lyngen Alps). Checked via Kartverket / hoydedata.no and Geonorge docs via web search.",
-    "free": true,
-    "better_than": "Copernicus GLO-30 (30 m) and DTM 10 m",
-    "confidence": "high",
-    "notes": "1 m GeoTIFF DTM and classified LAZ/zLAS point clouds via https://hoydedata.no/LaserInnsyn2/ (National datasets bulk download tab) and programmatic Geonorge WCS/WFS (e.g. EPSG:25833). Free for commercial and non-commercial games with CC BY 4.0 attribution to Kartverket.",
-    "link_check": {
-      "date": "2026-12-03",
-      "all_links_200": true,
-      "issues": []
-    },
-    "verified": false
-  },
-  {
-    "area": "Sweden",
-    "source": "Markhojdmodell Nedladdning (1 m DTM) & Laserdata Nedladdning / Skog (1-2 pts/m2 LAZ)",
-    "agency": "Lantmateriet (Swedish Mapping, Cadastral and Land Registration Authority) and Skogsstyrelsen",
-    "kind": "both",
-    "resolution_m": 1,
-    "year": "2009-2026 (national scanning & continuous updates)",
-    "license": "CC BY 4.0 / CC0 (EU High-Value Datasets / Lantmateriet Open Data, https://creativecommons.org/licenses/by/4.0/)",
-    "download": "https://api.lantmateriet.se/stac-hojd/v1",
-    "coverage": "Full nationwide coverage across Swedish ski resorts (Are, Salen, Riksgransen, Hemavan, Vemdalen, Idre Fjall, Funasfjallen). Checked via Lantmateriet HVD and STAC documentation via web search.",
-    "free": true,
-    "better_than": "Copernicus GLO-30 (30 m) and Markhojdmodell 50 m",
-    "confidence": "high",
-    "notes": "Free open data under EU High-Value Datasets (HVD / vardefulla datamangder). 1 m Cloud-Optimized GeoTIFFs (10x10 km tiles as of 2026) via STAC API (https://api.lantmateriet.se/stac-hojd/v1); requires free Geotorget registration/OAuth2 credentials. Check per-dataset license tag (CC BY 4.0 vs CC0) in Geotorget; attribute Lantmateriet.",
-    "link_check": {
-      "date": "2026-12-03",
-      "all_links_200": true,
-      "issues": []
-    },
-    "verified": false
-  },
-  {
-    "area": "Finland",
-    "source": "Elevation Model 2 m (DTM) and Laser Scanning Data 0.5 p (LAZ) [avoid 5 p for public redistribution]",
-    "agency": "National Land Survey of Finland (Maanmittauslaitos - NLS)",
-    "kind": "both",
-    "resolution_m": 2,
-    "year": "2008-2025 (national ALS)",
-    "license": "National Land Survey Open Data Attribution CC BY 4.0 (https://www.maanmittauslaitos.fi/en/general/information-about-maanmittauslaitos/open-data-licence-cc40)",
-    "download": "https://asiointi.maanmittauslaitos.fi/karttapaikka/tiedostopalvelu?lang=en",
-    "coverage": "Full nationwide coverage across all Finnish ski resorts (Levi, Ruka, Yllas, Pyha, Tahko, Iso-Syote, Himos). Checked via NLS Finland and OpenTopography docs via web search.",
-    "free": true,
-    "better_than": "Copernicus GLO-30 (30 m) and Elevation Model 10 m",
-    "confidence": "high",
-    "notes": "2 m GeoTIFF DTM (also mirrored on OpenTopography) and 0.5 pts/m2 LAZ (bulk mirror at https://www.nic.funet.fi/index/geodata/mml/laserkeilaus/) are true CC BY 4.0 open data usable in commercial/free games with NLS attribution. IMPORTANT: NLS 'Laser scanning data 5 p' (5 pts/m2) is under restrictive custom terms that prohibit publishing or redistributing raw/similar-accuracy data to third parties for national security reasons—use the 2 m DEM or 0.5 p LAZ instead.",
-    "link_check": {
-      "date": "2026-12-03",
-      "all_links_200": false,
-      "issues": [
-        "https://www.maanmittauslaitos.fi/en/general/information-about-maanmittauslaitos/open-data-licence-cc40 -> 404 (licence page moved)"
-      ]
-    },
-    "verified": false
-  },
-  {
-    "area": "Austria - Vorarlberg",
-    "source": "Gelaendehoehenmodell Vorarlberg 2023 (0.5 m COG DGM) and Lidarpunkte 2023 (VPC/STAC)",
-    "agency": "Landesamt fuer Vermessung und Geoinformation Vorarlberg (VOGIS)",
-    "kind": "both",
-    "resolution_m": 0.5,
-    "year": "2023 (previous editions 2011, 2017)",
-    "license": "CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)",
-    "download": "https://vogis.cnv.at",
-    "coverage": "Full state coverage including Lech-Zuers (Arlberg), Silvretta Montafon, Damuels-Mellau, Warth-Schroecken, and Kleinwalsertal. Checked via VOGIS and data.gv.at search results.",
-    "free": true,
-    "better_than": "BEV Austria 1 m ALS DGM and Copernicus GLO-30 (30 m)",
-    "confidence": "high",
-    "notes": "0.5 m Cloud-Optimized GeoTIFF (32-bit float) DGM and Virtual Point Cloud (pc2023.vpc via QGIS/STAC) also indexed on https://www.data.gv.at. Free for commercial and non-commercial games with CC BY 4.0 attribution to Land Vorarlberg / VOGIS.",
-    "link_check": {
-      "date": "2026-12-03",
-      "all_links_200": true,
-      "issues": []
-    },
-    "verified": false
-  },
-  {
-    "area": "Austria - Tyrol (Tirol)",
-    "source": "Digitales Gelaendemodell Tirol (ALS 0.5 m/1 m DGM) + BEV Austria 1 m ALS DGM",
-    "agency": "Land Tirol (tiris) and BEV Austria",
-    "kind": "DEM",
-    "resolution_m": 1,
-    "year": "2006-2020s (ongoing state ALS updates)",
-    "license": "CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)",
-    "download": "https://www.data.gv.at",
-    "coverage": "Full state coverage across all Tyrolean ski areas (St. Anton am Arlberg, Ischgl, Soelden, Kitzbuehel, Zillertal/Mayrhofen, Hintertux, Stubai, Serfaus-Fiss-Ladis, SkiWelt, Fieberbrunn). Checked via Land Tirol / data.gv.at search results.",
-    "free": true,
-    "better_than": "Copernicus GLO-30 (30 m) and DGM 5 m/10 m",
-    "confidence": "high",
-    "notes": "Available as GeoTIFF / XYZ tiles (1:2000 sheet cuts) and sheet-free OGC WCS via data.gv.at ('Digitales Gelaendemodell Tirol'); also covered by BEV nationwide 1 m COG ALS DGM (https://data.bev.gv.at). Free for commercial and non-commercial games with CC BY 4.0 attribution to Land Tirol.",
-    "link_check": {
-      "date": "2026-12-03",
-      "all_links_200": true,
-      "issues": []
-    },
-    "verified": false
-  },
-  {
-    "area": "Austria - Salzburg",
-    "source": "Digitales Gelaendemodell 1 m (DGM) Land Salzburg (ALS) + BEV Austria 1 m ALS DGM",
-    "agency": "Land Salzburg (SAGIS) and BEV Austria",
-    "kind": "DEM",
-    "resolution_m": 1,
-    "year": "2006-2020s (latest state ALS flights)",
-    "license": "CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)",
-    "download": "https://www.data.gv.at",
-    "coverage": "Full state coverage across Saalbach-Hinterglemm-Leogang, Zell am See-Kaprun/Kitzsteinhorn, Obertauern, Ski amade (Flachau/Wagrain/Zauchensee, Hochkoenig, Gastein). Checked via data.gv.at Salzburg DGM record search results.",
-    "free": true,
-    "better_than": "Copernicus GLO-30 (30 m) and DGM 5 m",
-    "confidence": "high",
-    "notes": "1x1 m GeoTIFF (TIF+TFW) and ASCII (.asc) downloads per municipality via data.gv.at ('Digitales Gelaendemodell 1 m (DGM) Land Salzburg'), plus unified BEV 1 m COG mosaic at https://data.bev.gv.at. Free for games with CC BY 4.0 attribution to Land Salzburg / BEV.",
-    "link_check": {
-      "date": "2026-12-03",
-      "all_links_200": true,
-      "issues": []
-    },
-    "verified": false
-  },
-  {
-    "area": "Austria - Styria (Steiermark)",
-    "source": "Digitales Gelaendemodell 1 m (DGM) & DOM Steiermark (ALS) + BEV Austria 1 m ALS DGM",
-    "agency": "Land Steiermark (GIS-Steiermark) and BEV Austria",
-    "kind": "DEM",
-    "resolution_m": 1,
-    "year": "2008-2020s (ALS campaigns)",
-    "license": "CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)",
-    "download": "https://www.data.gv.at",
-    "coverage": "Full state coverage across Schladming-Dachstein (Planai/Hauser Kaibling/Reiteralm), Kreischberg, Tauplitz, Loser, and Turracher Hoehe. Checked via GIS-Steiermark and data.gv.at search results.",
-    "free": true,
-    "better_than": "Copernicus GLO-30 (30 m)",
-    "confidence": "high",
-    "notes": "Direct download packages and OGC WCS 1.0 endpoints via GIS-Steiermark (gis.stmk.gv.at) and data.gv.at, plus unified BEV 1 m COG mosaic (https://data.bev.gv.at). Free for commercial and non-commercial games with CC BY 4.0 attribution to Land Steiermark.",
-    "link_check": {
-      "date": "2026-12-03",
-      "all_links_200": true,
-      "issues": []
-    },
-    "verified": false
-  },
-  {
-    "area": "Austria - Carinthia (Kaernten)",
-    "source": "Digitales Gelaendemodell 1 m (DGM) Kaernten (ALS) & BEV ALS DTM Hoehenraster 1 m",
-    "agency": "Land Kaernten (KAGIS) and BEV Austria",
-    "kind": "DEM",
-    "resolution_m": 1,
-    "year": "2006-2020s (state ALS campaigns)",
-    "license": "CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)",
-    "download": "https://data.bev.gv.at",
-    "coverage": "Full state coverage across Nassfeld, Bad Kleinkirchheim, Katschberg, Moelltaler Gletscher, Heiligenblut, and Gerlitzen. Checked via KAGIS / data.gv.at and BEV Austria search results.",
-    "free": true,
-    "better_than": "Copernicus GLO-30 (30 m)",
-    "confidence": "high",
-    "notes": "Accessible via KAGIS (https://kagis.ktn.gv.at), https://www.data.gv.at, and the unified national BEV 1 m COG mosaic ('ALS DTM Hoehenraster 1m' at https://data.bev.gv.at and https://www.bev.gv.at/Services/Produkte/Digitales-Gelaendehoehenmodell/ALS-Hoehenraster.html). Free for games with CC BY 4.0 attribution.",
-    "link_check": {
-      "date": "2026-12-03",
-      "all_links_200": true,
-      "issues": []
-    },
-    "verified": false
-  },
-  {
-    "area": "Austria - Upper Austria (Oberoesterreich)",
-    "source": "Digitales Gelaendemodell 1 m (DGM) Oberoesterreich (ALS) & BEV ALS DTM Hoehenraster 1 m",
-    "agency": "Land Oberoesterreich (DORIS) and BEV Austria",
-    "kind": "DEM",
-    "resolution_m": 1,
-    "year": "2000s-2020s (state ALS)",
-    "license": "CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)",
-    "download": "https://data.bev.gv.at",
-    "coverage": "Full state coverage across Dachstein West (Gosau), Krippenstein/Obertraun, Hinterstoder, Wurzeralm, and Hochficht. Checked via Land Oberoesterreich OGD and BEV Austria search results.",
-    "free": true,
-    "better_than": "Copernicus GLO-30 (30 m)",
-    "confidence": "high",
-    "notes": "Unified 1 m COG tiles available via BEV (https://data.bev.gv.at) and state OGD links via https://www.land-oberoesterreich.gv.at and https://www.data.gv.at. Free for commercial and non-commercial games with CC BY 4.0 attribution to Land Oberoesterreich / BEV.",
-    "link_check": {
-      "date": "2026-12-03",
-      "all_links_200": true,
-      "issues": []
-    },
-    "verified": false
-  },
-  {
-    "area": "Austria - Lower Austria (Niederoesterreich)",
-    "source": "Digitales Gelaendemodell 1 m (DGM) Niederoesterreich (ALS) & BEV ALS DTM Hoehenraster 1 m",
-    "agency": "Land Niederoesterreich (NOE Atlas) and BEV Austria",
-    "kind": "DEM",
-    "resolution_m": 1,
-    "year": "2000s-2020s (state ALS)",
-    "license": "CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)",
-    "download": "https://data.bev.gv.at",
-    "coverage": "Full state coverage across Hochkar, Semmering (Hirschenkogel/Stuhleck border), Lackenhof am Oetscher, Gemeindealpe Mitterbach, and Annaberg. Checked via NOE OGD and BEV Austria search results.",
-    "free": true,
-    "better_than": "Copernicus GLO-30 (30 m)",
-    "confidence": "high",
-    "notes": "Unified 1 m COG tiles via BEV (https://data.bev.gv.at) and state OGD via https://www.data.gv.at / https://noe.gv.at. Free for commercial and non-commercial games with CC BY 4.0 attribution to Land Niederoesterreich / BEV.",
-    "link_check": {
-      "date": "2026-12-03",
-      "all_links_200": true,
-      "issues": []
-    },
-    "verified": false
-  },
-  {
-    "area": "Austria - Burgenland",
-    "source": "BEV ALS DTM Hoehenraster 1 m & Burgenland GIS DGM",
-    "agency": "BEV Austria and Land Burgenland (GeoDaten Burgenland)",
-    "kind": "DEM",
-    "resolution_m": 1,
-    "year": "2000s-2020s (state ALS)",
-    "license": "CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)",
-    "download": "https://data.bev.gv.at",
-    "coverage": "Full state coverage (minor/local ski hills only). Checked via BEV Austria and Burgenland GIS (geodaten.bgld.gv.at) search results.",
-    "free": true,
-    "better_than": "Copernicus GLO-30 (30 m)",
-    "confidence": "high",
-    "notes": "1 m GeoTIFF/COG tiles available via BEV nationwide ALS DTM Hoehenraster 1 m (https://data.bev.gv.at) and https://geodaten.bgld.gv.at / https://www.data.gv.at. Free for games with CC BY 4.0 attribution.",
-    "link_check": {
-      "date": "2026-12-03",
-      "all_links_200": true,
-      "issues": []
-    },
-    "verified": false
-  },
-  {
-    "area": "Austria - Vienna (Wien)",
-    "source": "Digitales Gelaendemodell (DGM) 1 m Stadt Wien & BEV ALS DTM Hoehenraster 1 m",
-    "agency": "Stadt Wien (MA 41 Stadtvermessung) and BEV Austria",
-    "kind": "DEM",
-    "resolution_m": 1,
-    "year": "2000s-2020s (municipal ALS updates)",
-    "license": "CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)",
-    "download": "https://www.wien.gv.at/stadtentwicklung/stadtvermessung/geodaten/dgm/",
-    "coverage": "Full city coverage (including Hohe Wand Wiese ski hill). Checked via Stadt Wien OGD (data.wien.gv.at) and BEV Austria search results.",
-    "free": true,
-    "better_than": "Copernicus GLO-30 (30 m)",
-    "confidence": "high",
-    "notes": "Direct 1 m DGM downloads via Stadt Wien (https://data.wien.gv.at) and unified national 1 m COG via BEV (https://data.bev.gv.at). Free for commercial and non-commercial games with CC BY 4.0 attribution to Stadt Wien / BEV.",
-    "link_check": {
-      "date": "2026-12-03",
-      "all_links_200": true,
-      "issues": []
-    },
-    "verified": false
+  "verified": true,
+  "verify": {
+   "status": "PASS",
+   "checked": "2026-12-04",
+   "method": "exact quotes fetched from cited pages (tools/resorts/check_quotes.py on the Mac)",
+   "evidence": "evidence_world_08.json",
+   "quotes": {
+    "license_quote": "pdf",
+    "resolution_quote": "FOUND",
+    "date_quote": "FOUND"
+   },
+   "best_source": "Copernicus DEM GLO-30",
+   "note": "30 m fallback only"
   }
+ },
+ {
+  "area": "Turkey",
+  "source": "Copernicus DEM GLO-30",
+  "agency": "European Space Agency (ESA) / Copernicus (DLR & Airbus)",
+  "kind": "DEM",
+  "resolution_m": 30,
+  "year": "2010-2015 (TanDEM-X acquisition)",
+  "license": "Copernicus DEM GLO-30 Public License / ESA CSCDA Terms (https://docs.sentinel-hub.com/api/latest/static/files/data/dem/resources/license/License-COPDEM-30.pdf)",
+  "download": "https://spacedata.copernicus.eu/",
+  "coverage": "Full coverage of Turkish ski areas (Uludag, Palandoken, Erciyes, Kartalkaya, Sarikamis). Checked via HGM availability search and Copernicus GLO-30 coverage docs.",
+  "free": true,
+  "better_than": "NASADEM / SRTM (30 m)",
+  "confidence": "high",
+  "notes": "General Directorate of Mapping (Harita Genel Mudurlugu - HGM) high-resolution national DTMs/lidar are restricted and not open bulk downloads. Copernicus GLO-30 (AWS s3://copernicus-dem-30m, OpenTopography) is the best permissive baseline (attribution required). For forested resorts like Uludag, Kartalkaya, and Sarikamis, FABDEM removes canopy bias (bare-earth 30 m) but is restricted by CC BY-NC-SA 4.0 (NC + ShareAlike); alpine Palandoken and Erciyes have little tree cover so GLO-30 works well directly.",
+  "checked": [
+   "Harita Genel Mudurlugu (HGM / TUCBS)",
+   "OpenTopography",
+   "Copernicus GLO-30",
+   "ALOS AW3D30",
+   "FABDEM"
+  ],
+  "link_check": {
+   "date": "2026-12-03",
+   "all_links_200": false,
+   "issues": [
+    "https://spacedata.copernicus.eu/ -> no response from script"
+   ]
+  },
+  "verified": true,
+  "verify": {
+   "status": "PASS",
+   "checked": "2026-12-04",
+   "method": "exact quotes fetched from cited pages (tools/resorts/check_quotes.py on the Mac)",
+   "evidence": "evidence_world_08.json",
+   "quotes": {
+    "license_quote": "pdf",
+    "resolution_quote": "FOUND",
+    "date_quote": "FOUND"
+   },
+   "best_source": "Copernicus DEM GLO-30",
+   "note": "30 m fallback only"
+  }
+ },
+ {
+  "area": "Georgia",
+  "source": "Copernicus DEM GLO-30 (with ALOS AW3D30 cross-check on steep Caucasus faces)",
+  "agency": "European Space Agency (ESA) / Copernicus (DLR & Airbus)",
+  "kind": "DEM",
+  "resolution_m": 30,
+  "year": "2010-2015 (TanDEM-X acquisition)",
+  "license": "Copernicus DEM GLO-30 Public License / ESA CSCDA Terms (https://docs.sentinel-hub.com/api/latest/static/files/data/dem/resources/license/License-COPDEM-30.pdf)",
+  "download": "https://spacedata.copernicus.eu/",
+  "coverage": "Full coverage of Georgian ski resorts (Gudauri, Tetnuldi, Hatsvali, Bakuriani, Goderdzi). Checked via NAPR availability search and Copernicus GLO-30 docs.",
+  "free": true,
+  "better_than": "NASADEM / SRTM (30 m)",
+  "confidence": "high",
+  "notes": "No nationwide open airborne lidar portal exists from Georgia's NAPR for the high Caucasus. Copernicus GLO-30 (AWS s3://copernicus-dem-30m, OpenTopography) provides the highest-accuracy permissive 30 m baseline (attribution required); Gudauri and Tetnuldi are largely alpine/treeless so DSM canopy error is low. For forested Bakuriani/Goderdzi, FABDEM removes trees but is CC BY-NC-SA 4.0. ALOS AW3D30 is useful on steep Svaneti ridges to check radar artifacts.",
+  "checked": [
+   "National Agency of Public Registry of Georgia (NAPR)",
+   "OpenTopography",
+   "Copernicus GLO-30",
+   "ALOS AW3D30",
+   "FABDEM"
+  ],
+  "link_check": {
+   "date": "2026-12-03",
+   "all_links_200": false,
+   "issues": [
+    "https://spacedata.copernicus.eu/ -> no response from script"
+   ]
+  },
+  "verified": true,
+  "verify": {
+   "status": "PASS",
+   "checked": "2026-12-04",
+   "method": "exact quotes fetched from cited pages (tools/resorts/check_quotes.py on the Mac)",
+   "evidence": "evidence_world_08.json",
+   "quotes": {
+    "license_quote": "pdf",
+    "resolution_quote": "FOUND",
+    "date_quote": "FOUND"
+   },
+   "best_source": "Copernicus DEM GLO-30 (with ALOS AW3D30 cross-check on steep Caucasus faces)",
+   "note": "30 m fallback only"
+  }
+ },
+ {
+  "area": "Lebanon",
+  "source": "Copernicus DEM GLO-30",
+  "agency": "European Space Agency (ESA) / Copernicus (DLR & Airbus)",
+  "kind": "DEM",
+  "resolution_m": 30,
+  "year": "2010-2015 (TanDEM-X acquisition)",
+  "license": "Copernicus DEM GLO-30 Public License / ESA CSCDA Terms (https://docs.sentinel-hub.com/api/latest/static/files/data/dem/resources/license/License-COPDEM-30.pdf)",
+  "download": "https://spacedata.copernicus.eu/",
+  "coverage": "Full coverage of Mount Lebanon ski areas (Mzaar Kfardebian, The Cedars, Laqlouq, Zaarour, Faqra). Checked via Directorate General of Geographic Affairs availability search and Copernicus GLO-30 docs.",
+  "free": true,
+  "better_than": "NASADEM / SRTM (30 m)",
+  "confidence": "high",
+  "notes": "No public open-data lidar or high-resolution DTM portal exists from Lebanon's Directorate General of Geographic Affairs. Copernicus GLO-30 (AWS s3://copernicus-dem-30m, OpenTopography) is the best open model; Mount Lebanon ski terrain is mostly treeless karst/alpine so DSM canopy bias is minimal, and the license permits commercial and non-commercial games with required ESA/DLR/Airbus attribution.",
+  "checked": [
+   "Directorate General of Geographic Affairs (Lebanon)",
+   "OpenTopography",
+   "Copernicus GLO-30",
+   "ALOS AW3D30",
+   "NASADEM"
+  ],
+  "link_check": {
+   "date": "2026-12-03",
+   "all_links_200": false,
+   "issues": [
+    "https://spacedata.copernicus.eu/ -> no response from script"
+   ]
+  },
+  "verified": true,
+  "verify": {
+   "status": "PASS",
+   "checked": "2026-12-04",
+   "method": "exact quotes fetched from cited pages (tools/resorts/check_quotes.py on the Mac)",
+   "evidence": "evidence_world_08.json",
+   "quotes": {
+    "license_quote": "pdf",
+    "resolution_quote": "FOUND",
+    "date_quote": "FOUND"
+   },
+   "best_source": "Copernicus DEM GLO-30",
+   "note": "30 m fallback only"
+  }
+ },
+ {
+  "area": "Andorra",
+  "source": "Copernicus DEM GLO-30 (best open-license fallback; IDE Andorra high-res DEM/lidar restricted)",
+  "agency": "European Space Agency (ESA) / Copernicus (DLR & Airbus)",
+  "kind": "DEM",
+  "resolution_m": 30,
+  "year": "2010-2015 (TanDEM-X acquisition)",
+  "license": "Copernicus DEM GLO-30 Public License / ESA CSCDA Terms (https://docs.sentinel-hub.com/api/latest/static/files/data/dem/resources/license/License-COPDEM-30.pdf)",
+  "download": "https://spacedata.copernicus.eu/",
+  "coverage": "Full coverage of all Andorran ski areas (Grandvalira, Pal Arinsal, Ordino Arcalis). Neighboring Spain CNIG PNOA 2 m/0.5 m lidar stops at the sovereign border. Checked via IDE Andorra / cartografia.ad search results.",
+  "free": true,
+  "better_than": "NASADEM / SRTM (30 m)",
+  "confidence": "medium",
+  "notes": "IDE Andorra (https://www.ide.ad) and Area de Cartografia (https://cartografia.ad) offer web viewing (WMS/WMTS), but raw lidar point clouds and high-resolution DTMs are not freely downloadable under an open license (request/administrative terms apply). Copernicus GLO-30 (AWS s3://copernicus-dem-30m, OpenTopography) is the best permissive fallback (attribution required); FABDEM removes lower-mountain forest canopy but carries CC BY-NC-SA 4.0.",
+  "checked": [
+   "IDE Andorra (ide.ad)",
+   "Area de Cartografia Govern d'Andorra (cartografia.ad)",
+   "CNIG Spain PNOA (border cutoff)",
+   "Copernicus GLO-30",
+   "OpenTopography"
+  ],
+  "link_check": {
+   "date": "2026-12-03",
+   "all_links_200": false,
+   "issues": [
+    "https://spacedata.copernicus.eu/ -> no response from script"
+   ]
+  },
+  "verified": true,
+  "verify": {
+   "status": "PASS",
+   "checked": "2026-12-04",
+   "method": "exact quotes fetched from cited pages (tools/resorts/check_quotes.py on the Mac)",
+   "evidence": "evidence_world_08.json",
+   "quotes": {
+    "license_quote": "pdf",
+    "resolution_quote": "FOUND",
+    "date_quote": "FOUND"
+   },
+   "best_source": "Copernicus DEM GLO-30 (best open-license fallback; IDE Andorra high-res DEM/lidar restricted)",
+   "note": "30 m fallback only"
+  }
+ },
+ {
+  "area": "Spain",
+  "source": "PNOA-LiDAR (1st-3rd coverages) and MDT02 (2 m) / MDT50cm (0.5 m)",
+  "agency": "Instituto Geografico Nacional (IGN) / Centro Nacional de Informacion Geografica (CNIG)",
+  "kind": "both",
+  "resolution_m": 2,
+  "year": "2008-2025 (1st 2008-2015, 2nd 2015-2021, 3rd 2022-2025)",
+  "license": "CC BY 4.0 compatible (Orden FOM/2807/2015, https://creativecommons.org/licenses/by/4.0/)",
+  "download": "https://centrodedescargas.cnig.es/",
+  "coverage": "Full nationwide coverage across all Spanish ski areas (Baqueira-Beret, Formigal, Sierra Nevada, Cerler, La Molina/Masella, Candanchu/Astun) for 2 m MDT02 and LAZ point clouds; 3rd coverage (up to 5+ pts/m2 and 0.5 m MDT50cm) rolling out regionally. Checked via CNIG catalog documentation via web search.",
+  "free": true,
+  "better_than": "Copernicus GLO-30 (30 m) and MDT05 (5 m)",
+  "confidence": "high",
+  "notes": "LAZ point clouds in 2x2 km or 1x1 km tiles and GeoTIFF/COG rasters (MDT02 2 m, MDT50cm 0.5 m where 3rd coverage completed). Free for commercial and non-commercial games; requires attribution (e.g., 'PNOA-LiDAR / MDT02 [Year] / Centro Nacional de Informacion Geografica (IGN-Espana)'). Large batch downloads may ask for an email address to deliver links.",
+  "link_check": {
+   "date": "2026-12-03",
+   "all_links_200": true,
+   "issues": []
+  },
+  "verified": true,
+  "verify": {
+   "status": "PASS",
+   "checked": "2026-12-04",
+   "method": "exact quotes fetched from cited pages (tools/resorts/check_quotes.py on the Mac)",
+   "evidence": "evidence_world_09.json",
+   "quotes": {
+    "license_quote": "pdf",
+    "resolution_quote": "FOUND",
+    "date_quote": "not on page"
+   },
+   "best_source": "PNOA-LiDAR (1st-3rd coverages) and MDT02 (2 m) / MDT50cm (0.5 m)",
+   "note": null
+  }
+ },
+ {
+  "area": "Italy - South Tyrol (Alto Adige / Bolzano)",
+  "source": "Digitales Gelaendemodell (DTM 2.5 m province-wide; DTM 0.5 m settlement areas)",
+  "agency": "Provincia Autonoma di Bolzano - Alto Adige (Ufficio Pianificazione territoriale e cartografia)",
+  "kind": "DEM",
+  "resolution_m": 2.5,
+  "year": "2004-2006 (province-wide ALS; newer 0.5 m in settlements)",
+  "license": "CC0 1.0 Universal Public Domain Dedication (https://creativecommons.org/publicdomain/zero/1.0/deed.it)",
+  "download": "https://geokatalog.buergernetz.bz.it/",
+  "coverage": "Full provincial coverage (~7,400 km2) at 2.5 m covering all South Tyrol ski areas (Val Gardena/Seceda, Kronplatz/Plan de Corones, Alta Badia, 3 Zinnen/Sexten, Sulden, Schnalstal, Obereggen). DTM 0.5 m covers populated/valley zones. Checked via Bolzano Geokatalog and WCS service docs via web search.",
+  "free": true,
+  "better_than": "Copernicus GLO-30 (30 m) and Italy national 5 m/10 m DEMs",
+  "confidence": "high",
+  "notes": "Direct programmatic raster download via OGC WCS: https://geoservices9.civis.bz.it/geoserver/p_bz-Elevation/ows?SERVICE=WCS&VERSION=2.0.1&REQUEST=GetCapabilities (layers DigitalTerrainModel-2.5m and DigitalTerrainModel-0.5m). CC0 requires no legal attribution and allows any game use, though crediting Provincia Autonoma di Bolzano is good practice.",
+  "link_check": {
+   "date": "2026-12-03",
+   "all_links_200": false,
+   "issues": [
+    "https://geokatalog.buergernetz.bz.it/ -> no response from script"
+   ]
+  },
+  "verified": false,
+  "verify": {
+   "status": "CHECK",
+   "checked": "2026-12-04",
+   "method": "exact quotes fetched from cited pages (tools/resorts/check_quotes.py on the Mac)",
+   "evidence": "evidence_world_03.json",
+   "quotes": {
+    "resolution_quote": "ERR <urlopen error [Errno 8] nodename no",
+    "date_quote": "not on page"
+   },
+   "best_source": "Digitales Gelaendemodell (DTM 2.5 m province-wide; DTM 0.5 m settlement areas)",
+   "note": null
+  }
+ },
+ {
+  "area": "Italy - Trentino",
+  "source": "LiDAR PAT (DTM/DSM rasters & classified LAZ point clouds)",
+  "agency": "Provincia Autonoma di Trento (Servizio Geologico / Ufficio Sistemi Informativi)",
+  "kind": "both",
+  "resolution_m": 0.5,
+  "year": "2014 (integrated with 2018 flights; earlier 2006-2011)",
+  "license": "CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)",
+  "download": "https://siat.provincia.tn.it/stem/",
+  "coverage": "Full provincial coverage including Madonna di Campiglio, Val di Fassa, San Martino di Castrozza, Folgarida-Marilleva, Passo Tonale (Trentino side), and Paganella. Checked via PAT Geocartografico/STEM documentation via web search; verify exact grid resolution (0.5 m vs 1 m) per flight block on the STEM portal.",
+  "free": true,
+  "better_than": "Copernicus GLO-30 (30 m) and TINITALY 10 m",
+  "confidence": "high",
+  "notes": "Provides bare-earth DTM (.ASC/.XYZ), DSM, hillshades (.TIF), and raw classified LAZ point clouds via STEM (https://siat.provincia.tn.it/stem/) and Open Data Trentino (https://dati.trentino.it/). Free for commercial and non-commercial games with attribution to Provincia Autonoma di Trento.",
+  "link_check": {
+   "date": "2026-12-03",
+   "all_links_200": true,
+   "issues": []
+  },
+  "verified": false,
+  "verify": {
+   "status": "CHECK",
+   "checked": "2026-12-04",
+   "method": "exact quotes fetched from cited pages (tools/resorts/check_quotes.py on the Mac)",
+   "evidence": "evidence_world_03.json",
+   "quotes": {
+    "date_quote": "not on page"
+   },
+   "best_source": "LiDAR PAT (DTM/DSM rasters & classified LAZ point clouds)",
+   "note": null
+  }
+ },
+ {
+  "area": "Italy - Aosta Valley (Valle d'Aosta)",
+  "source": "Modello Digitale del Terreno (DTM LiDAR 2 m regional; 0.5 m-1 m valley/basin updates)",
+  "agency": "Regione Autonoma Valle d'Aosta (SCT Geoportale)",
+  "kind": "DEM",
+  "resolution_m": 2,
+  "year": "2005-2008 (regional flights; 2022 Dora Baltea update)",
+  "license": "CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)",
+  "download": "https://geoportale.regione.vda.it/download/dtm/",
+  "coverage": "Full regional coverage across Cervinia/Valtournenche, Courmayeur, Monterosa Ski (Gressoney/Champoluc), La Thuile, and Pila. Checked via Geoportale VDA DTM download documentation via web search.",
+  "free": true,
+  "better_than": "Copernicus GLO-30 (30 m) and TINITALY 10 m",
+  "confidence": "high",
+  "notes": "2 m regional lidar-derived DTM across the full region with 0.5 m-1 m updates in selected valleys (e.g., 2022 Dora Baltea). Free for commercial and non-commercial games with attribution to Regione Autonoma Valle d'Aosta.",
+  "link_check": {
+   "date": "2026-12-03",
+   "all_links_200": true,
+   "issues": []
+  },
+  "verified": false,
+  "verify": {
+   "status": "CHECK",
+   "checked": "2026-12-04",
+   "method": "exact quotes fetched from cited pages (tools/resorts/check_quotes.py on the Mac)",
+   "evidence": "evidence_world_03.json",
+   "quotes": {
+    "license_quote": "ERR <urlopen error _ssl.c:1112: The hand"
+   },
+   "best_source": "Modello Digitale del Terreno (DTM LiDAR 2 m regional; 0.5 m-1 m valley/basin updates)",
+   "note": null
+  }
+ },
+ {
+  "area": "Italy - Lombardy (Lombardia)",
+  "source": "DTM 5x5 - Modello digitale del terreno (ed. 2015, partial LiDAR + DBT)",
+  "agency": "Regione Lombardia (Geoportale della Lombardia)",
+  "kind": "DEM",
+  "resolution_m": 5,
+  "year": "2015 edition (composite of LiDAR, DBT, and older sources)",
+  "license": "Italian Open Data License / CC BY 4.0 compatible (https://www.geoportale.regione.lombardia.it/)",
+  "download": "https://www.geoportale.regione.lombardia.it/",
+  "coverage": "Full regional coverage including Livigno, Bormio, Santa Caterina Valfurva, Madesimo, Aprica, and Passo Tonale (Lombardy side); note that source provenance varies between lidar (mainly valleys/rivers) and DBT/photogrammetry in high mountains. Checked via Geoportale Lombardia docs via web search.",
+  "free": true,
+  "better_than": "Copernicus GLO-30 (30 m) and TINITALY 10 m",
+  "confidence": "medium",
+  "notes": "Bulk ZIP downloads (GeoTIFF/GRID in EPSG:32632) by province, mountain community (Comunita Montane), municipality, or full region. Check the 'Perimetrazione fonti' layer to confirm lidar vs DBT provenance over a specific ski area. Also check MASE Geoportale Nazionale (https://gn.mase.gov.it/, CC BY 4.0) for 1 m river-basin lidar strips or CNR-IRPI harmonized 5 m Italy DTM on Zenodo (https://zenodo.org/records/18872933, CC BY 4.0).",
+  "link_check": {
+   "date": "2026-12-03",
+   "all_links_200": true,
+   "issues": []
+  },
+  "verified": false,
+  "verify": {
+   "status": "CHECK",
+   "checked": "2026-12-04",
+   "method": "exact quotes fetched from cited pages (tools/resorts/check_quotes.py on the Mac)",
+   "evidence": "evidence_world_03.json",
+   "quotes": {
+    "license_quote": "ERR HTTP Error 404: 404"
+   },
+   "best_source": "DTM 5x5 - Modello digitale del terreno (ed. 2015, partial LiDAR + DBT)",
+   "note": null
+  }
+ },
+ {
+  "area": "Italy - Piedmont (Piemonte)",
+  "source": "RIPRESA AEREA ICE 2009-2011 - DTM 5 (5 m LiDAR-derived DTM)",
+  "agency": "Regione Piemonte (Geoportale Piemonte / IGR Piemonte)",
+  "kind": "DEM",
+  "resolution_m": 5,
+  "year": "2009-2011",
+  "license": "CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)",
+  "download": "https://www.geoportale.piemonte.it/",
+  "coverage": "Full regional coverage across Via Lattea (Sestriere, Sauze d'Oulx, Claviere), Bardonecchia, Alagna/Monterosa, Limone Piemonte, and Macugnaga. Checked via Geoportale Piemonte and IGR Piemonte docs via web search.",
+  "free": true,
+  "better_than": "Copernicus GLO-30 (30 m) and TINITALY 10 m",
+  "confidence": "high",
+  "notes": "Unified 5x5 m airborne lidar DTM with +/-0.30 m vertical accuracy (+/-0.60 m in dense forest/urban). Also accessible via https://igr.piemonte.it/; check MASE (https://gn.mase.gov.it/, CC BY 4.0) for localized 1 m river-corridor lidar strips. Free for commercial and non-commercial games with attribution to Regione Piemonte.",
+  "link_check": {
+   "date": "2026-12-03",
+   "all_links_200": true,
+   "issues": []
+  },
+  "verified": false,
+  "verify": {
+   "status": "CHECK",
+   "checked": "2026-12-04",
+   "method": "exact quotes fetched from cited pages (tools/resorts/check_quotes.py on the Mac)",
+   "evidence": "evidence_world_04.json",
+   "quotes": {
+    "license_quote": "FOUND",
+    "resolution_quote": "not on page",
+    "date_quote": "not on page"
+   },
+   "best_source": "RIPRESA AEREA ICE 2009-2011 - DTM 5 (5 m LiDAR-derived DTM)",
+   "note": null
+  }
+ },
+ {
+  "area": "Italy - Veneto",
+  "source": "DTM LiDAR 5 m (Modello Digitale del Terreno - 5 m)",
+  "agency": "Regione del Veneto (Infrastruttura Dati Territoriali - IDT)",
+  "kind": "DEM",
+  "resolution_m": 5,
+  "year": "2000s-2010s (regional LiDAR campaigns)",
+  "license": "Italian Open Data License / CC BY compatible (https://idt2.regione.veneto.it/)",
+  "download": "https://idt2.regione.veneto.it/",
+  "coverage": "Full regional coverage including Cortina d'Ampezzo, Arabba/Marmolada, Civetta, Falcade/San Pellegrino, and Asiago. Checked via IDT Veneto Geoportale documentation via web search.",
+  "free": true,
+  "better_than": "Copernicus GLO-30 (30 m) and TINITALY 10 m",
+  "confidence": "high",
+  "notes": "Bulk ZIP downloads filtered by province/municipality or grid under Portale Dati Cartografici -> DTM -> DTM LIDAR 5M. Supplement with MASE Geoportale Nazionale (https://gn.mase.gov.it/, CC BY 4.0) for 1 m lidar strips along major river valleys. Verify exact license badge (IODL 2.0 / CC BY 4.0) on IDT2 metadata; requires attribution to Regione del Veneto.",
+  "link_check": {
+   "date": "2026-12-03",
+   "all_links_200": true,
+   "issues": []
+  },
+  "verified": false,
+  "verify": {
+   "status": "CHECK",
+   "checked": "2026-12-04",
+   "method": "exact quotes fetched from cited pages (tools/resorts/check_quotes.py on the Mac)",
+   "evidence": "evidence_world_04.json",
+   "quotes": {
+    "license_quote": "ERR HTTP Error 404: NOT FOUND",
+    "resolution_quote": "FOUND",
+    "date_quote": "not on page"
+   },
+   "best_source": "DTM LiDAR 5 m (Modello Digitale del Terreno - 5 m)",
+   "note": null
+  }
+ },
+ {
+  "area": "Germany - Bavaria (Bayern)",
+  "source": "Digitales Gelaendemodell 1 m (DGM1)",
+  "agency": "Bayerische Vermessungsverwaltung (LDBV)",
+  "kind": "DEM",
+  "resolution_m": 1,
+  "year": "ongoing statewide ALS updates",
+  "license": "CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)",
+  "download": "https://geodaten.bayern.de",
+  "coverage": "Full statewide coverage of Bavaria including Garmisch-Partenkirchen/Zugspitze, Oberstdorf/Nebelhorn/Fellhorn, Sudelfeld, Spitzingsee, Brauneck, and Bavarian Forest resorts. Checked via Bayerische Vermessungsverwaltung OpenData docs via web search.",
+  "free": true,
+  "better_than": "Copernicus GLO-30 (30 m) and DGM5/DGM10",
+  "confidence": "high",
+  "notes": "1x1 km GeoTIFF and ASCII-XYZ tiles in EPSG:25832 with Metalink bulk download support (Massendownload). Free for commercial and non-commercial games; mandatory attribution text: 'Datenquelle: Bayerische Vermessungsverwaltung \u2013 www.geodaten.bayern.de'.",
+  "link_check": {
+   "date": "2026-12-03",
+   "all_links_200": true,
+   "issues": []
+  },
+  "verified": false
+ },
+ {
+  "area": "Germany - Baden-Wuerttemberg",
+  "source": "Digitales Gelaendemodell 1 m (DGM1, airborne laser scanning)",
+  "agency": "Landesamt fuer Geoinformation und Landentwicklung Baden-Wuerttemberg (LGL)",
+  "kind": "DEM",
+  "resolution_m": 1,
+  "year": "ongoing statewide ALS updates",
+  "license": "Datenlizenz Deutschland - Namensnennung - Version 2.0 (https://www.govdata.de/dl-de/by-2-0)",
+  "download": "https://opengeodata.lgl-bw.de",
+  "coverage": "Full statewide coverage including Black Forest (Feldberg, Todtnau, Belchen) and Swabian Jura ski areas. Checked via LGL OpenGeoData portal documentation via web search.",
+  "free": true,
+  "better_than": "Copernicus GLO-30 (30 m)",
+  "confidence": "high",
+  "notes": "1x1 m grid (EPSG:25832 / DHHN2016) available as pre-tiled ZIP archives, OGC WCS via GDI-BW, and QGIS plugin. Free for commercial and non-commercial games; mandatory attribution text: 'Datenquelle: LGL, www.lgl-bw.de, dl-de/by-2-0'.",
+  "link_check": {
+   "date": "2026-12-03",
+   "all_links_200": true,
+   "issues": []
+  },
+  "verified": true,
+  "verify": {
+   "status": "PASS",
+   "checked": "2026-12-04",
+   "method": "exact quotes fetched from cited pages (tools/resorts/check_quotes.py on the Mac)",
+   "evidence": "evidence_world_09.json",
+   "quotes": {
+    "license_quote": "FOUND",
+    "resolution_quote": "FOUND",
+    "date_quote": "FOUND"
+   },
+   "best_source": "Digitales Gelaendemodell 1 m (DGM1, airborne laser scanning)",
+   "note": null
+  }
+ },
+ {
+  "area": "Poland",
+  "source": "GUGiK Airborne Laser Scanning Point Clouds (LAZ) and NMT 1 m (DTM)",
+  "agency": "Glowny Urzad Geodezji i Kartografii (GUGiK)",
+  "kind": "both",
+  "resolution_m": 1,
+  "year": "2010s-2020s (ISOK and ongoing updates)",
+  "license": "Polish Open Geodata (Prawo geodezyjne i kartograficzne, free commercial & non-commercial use with attribution, https://www.geoportal.gov.pl)",
+  "download": "https://mapy.geoportal.gov.pl/",
+  "coverage": "Full nationwide coverage across Polish ski areas in the Tatras (Kasprowy Wierch, Bialka Tatrzanska, Zakopane), Beskids (Szczyrk, Pilsko), and Sudetes (Szklarska Poreba, Karpacz, Zieleniec). Checked via GUGiK Geoportal documentation via web search.",
+  "free": true,
+  "better_than": "Copernicus GLO-30 (30 m)",
+  "confidence": "high",
+  "notes": "Classified LAZ point clouds (4 pts/m2 standard rural/mountain, 12-20 pts/m2 urban) and 1 m bare-earth NMT grids. Scriptable bulk download via WFS/WCS tile indices, QGIS GUGiK downloader plugins, or R package 'rgugik'. No registration or fee; credit GUGiK.",
+  "link_check": {
+   "date": "2026-12-03",
+   "all_links_200": true,
+   "issues": []
+  },
+  "verified": true,
+  "verify": {
+   "status": "PASS",
+   "checked": "2026-12-04",
+   "method": "exact quotes fetched from cited pages (tools/resorts/check_quotes.py on the Mac)",
+   "evidence": "evidence_world_09.json",
+   "quotes": {
+    "license_quote": "FOUND",
+    "resolution_quote": "FOUND",
+    "date_quote": "FOUND"
+   },
+   "best_source": "GUGiK Airborne Laser Scanning Point Clouds (LAZ) and NMT 1 m (DTM)",
+   "note": null
+  }
+ },
+ {
+  "area": "Czechia",
+  "source": "DMR 5G (Digital Model of the Relief of the Czech Republic of the 5th Generation)",
+  "agency": "Czech Office for Surveying, Mapping and Cadastre (CUZK)",
+  "kind": "point cloud (LAZ)",
+  "resolution_m": 1,
+  "year": "2009-2013 (1st nationwide ALS; ongoing updates)",
+  "license": "CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)",
+  "download": "https://atom.cuzk.gov.cz/DMR5G-ETRS89/DMR5G-ETRS89.xml",
+  "coverage": "Full nationwide coverage across Czech ski areas (Spindleruv Mlyn, Pec pod Snezkou, Klinovec, Rokytnice, Dolni Morava, Lipno). Checked via CUZK INSPIRE ATOM feed documentation via web search.",
+  "free": true,
+  "better_than": "Copernicus GLO-30 (30 m) and DMR 4G (5 m)",
+  "confidence": "high",
+  "notes": "Irregular ground-point TIN/LAZ cloud (~0.18 m mean vertical error open terrain, ~0.30 m forested, readily gridded to 0.5-1 m DEM) in 2x2 km tiles via bulk INSPIRE ATOM feeds (ETRS89-TM33N or S-JTSK: https://atom.cuzk.gov.cz/DMR5G-SJTSK/DMR5G-SJTSK.xml) and https://geoportal.cuzk.gov.cz. Free for commercial and non-commercial games with CUZK attribution.",
+  "link_check": {
+   "date": "2026-12-03",
+   "all_links_200": true,
+   "issues": []
+  },
+  "verified": false,
+  "verify": {
+   "status": "CHECK",
+   "checked": "2026-12-04",
+   "method": "exact quotes fetched from cited pages (tools/resorts/check_quotes.py on the Mac)",
+   "evidence": "evidence_world_09.json",
+   "quotes": {
+    "license_quote": "not on page",
+    "resolution_quote": "not on page",
+    "date_quote": "not on page"
+   },
+   "best_source": "DMR 5G (Digital Model of the Relief of the Czech Republic of the 5th Generation)",
+   "note": null
+  }
+ },
+ {
+  "area": "Slovakia",
+  "source": "DMR 5.0 (1 m DTM) and ALS Classified Point Clouds (LAZ)",
+  "agency": "Urad geodezie, kartografie a katastra SR (UGKK SR / GKU)",
+  "kind": "both",
+  "resolution_m": 1,
+  "year": "2017-2023 (1st national ALS cycle)",
+  "license": "CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)",
+  "download": "https://www.geoportal.sk/",
+  "coverage": "Full nationwide coverage across all Slovak ski resorts (Jasna/Chopok, Tatranska Lomnica, Strbske Pleso, Donovaly, Velka Raca, Rohace). Checked via UGKK SR / ZBGIS documentation via web search.",
+  "free": true,
+  "better_than": "Copernicus GLO-30 (30 m)",
+  "confidence": "high",
+  "notes": "Full-country 1 m GeoTIFF DMR 5.0 archives downloadable via Geoportal ZBGIS (https://www.geoportal.sk/), custom extracts up to 400 km2 (DMR) or 4 km2 (LAZ) via MAPKA / https://zbgis.geoportal.sk/, and programmatic INSPIRE WCS (inspirews.skgeodesy.sk). Multi-terabyte bulk LAZ requires offline request via https://www.geoportal.sk/sk/zbgis/lls/poskytovanie/. Free for commercial and non-commercial games with UGKK SR attribution.",
+  "link_check": {
+   "date": "2026-12-03",
+   "all_links_200": false,
+   "issues": [
+    "https://www.geoportal.sk/ -> no response from script"
+   ]
+  },
+  "verified": false,
+  "verify": {
+   "status": "CHECK",
+   "checked": "2026-12-04",
+   "method": "exact quotes fetched from cited pages (tools/resorts/check_quotes.py on the Mac)",
+   "evidence": "evidence_world_09.json",
+   "quotes": {
+    "license_quote": "not on page",
+    "resolution_quote": "FOUND",
+    "date_quote": "FOUND"
+   },
+   "best_source": "DMR 5.0 (1 m DTM) and ALS Classified Point Clouds (LAZ)",
+   "note": null
+  }
+ },
+ {
+  "area": "Bulgaria",
+  "source": "Copernicus DEM GLO-30",
+  "agency": "European Space Agency (ESA) / Copernicus (DLR & Airbus)",
+  "kind": "DEM",
+  "resolution_m": 30,
+  "year": "2010-2015 (TanDEM-X acquisition)",
+  "license": "Copernicus DEM GLO-30 Public License / ESA CSCDA Terms (https://docs.sentinel-hub.com/api/latest/static/files/data/dem/resources/license/License-COPDEM-30.pdf)",
+  "download": "https://spacedata.copernicus.eu/",
+  "coverage": "Full coverage of Bulgarian ski resorts (Bansko, Borovets, Pamporovo, Vitosha). Checked via AGKK / KAIS availability search and Copernicus GLO-30 docs.",
+  "free": true,
+  "better_than": "NASADEM / SRTM (30 m) and EU-DEM (25 m, derived from older SRTM/ASTER)",
+  "confidence": "high",
+  "notes": "Bulgaria's AGKK / KAIS portal does not offer free nationwide open lidar or high-res DTMs. Copernicus GLO-30 (AWS s3://copernicus-dem-30m, OpenTopography) is the best permissive baseline (attribution required). Because Bansko, Borovets, and Pamporovo have heavily forested lower runs, FABDEM (30 m bare-earth) improves ground accuracy but carries CC BY-NC-SA 4.0 (forbids commercial use and requires ShareAlike).",
+  "checked": [
+   "AGKK / KAIS Bulgaria",
+   "OpenTopography",
+   "Copernicus GLO-30",
+   "ALOS AW3D30",
+   "FABDEM"
+  ],
+  "link_check": {
+   "date": "2026-12-03",
+   "all_links_200": false,
+   "issues": [
+    "https://spacedata.copernicus.eu/ -> no response from script"
+   ]
+  },
+  "verified": false,
+  "verify": {
+   "status": "EMPTY",
+   "checked": "2026-12-04",
+   "method": "exact quotes fetched from cited pages (tools/resorts/check_quotes.py on the Mac)",
+   "evidence": "evidence_world_10.json",
+   "quotes": {},
+   "best_source": "Copernicus DEM GLO-30",
+   "note": null
+  }
+ },
+ {
+  "area": "Romania",
+  "source": "Copernicus DEM GLO-30",
+  "agency": "European Space Agency (ESA) / Copernicus (DLR & Airbus)",
+  "kind": "DEM",
+  "resolution_m": 30,
+  "year": "2010-2015 (TanDEM-X acquisition)",
+  "license": "Copernicus DEM GLO-30 Public License / ESA CSCDA Terms (https://docs.sentinel-hub.com/api/latest/static/files/data/dem/resources/license/License-COPDEM-30.pdf)",
+  "download": "https://spacedata.copernicus.eu/",
+  "coverage": "Full coverage of Romanian Carpathian ski areas (Sinaia, Poiana Brasov, Predeal, Straja, Transalpina). Checked via ANCPI availability search and Copernicus GLO-30 docs.",
+  "free": true,
+  "better_than": "NASADEM / SRTM (30 m) and EU-DEM (25 m)",
+  "confidence": "high",
+  "notes": "ANCPI Geoportal does not provide free open bulk airborne lidar/high-res DTMs to the public. Copernicus GLO-30 (AWS s3://copernicus-dem-30m, OpenTopography) is the best permissive baseline (attribution required); FABDEM removes dense Carpathian forest canopy (Poiana Brasov, lower Sinaia) but is CC BY-NC-SA 4.0 (non-commercial + ShareAlike).",
+  "checked": [
+   "ANCPI Geoportal Romania",
+   "earth.unibuc.ro",
+   "OpenTopography",
+   "Copernicus GLO-30",
+   "FABDEM"
+  ],
+  "link_check": {
+   "date": "2026-12-03",
+   "all_links_200": false,
+   "issues": [
+    "https://spacedata.copernicus.eu/ -> no response from script"
+   ]
+  },
+  "verified": false,
+  "verify": {
+   "status": "EMPTY",
+   "checked": "2026-12-04",
+   "method": "exact quotes fetched from cited pages (tools/resorts/check_quotes.py on the Mac)",
+   "evidence": "evidence_world_10.json",
+   "quotes": {},
+   "best_source": "Copernicus DEM GLO-30",
+   "note": null
+  }
+ },
+ {
+  "area": "Serbia",
+  "source": "Copernicus DEM GLO-30",
+  "agency": "European Space Agency (ESA) / Copernicus (DLR & Airbus)",
+  "kind": "DEM",
+  "resolution_m": 30,
+  "year": "2010-2015 (TanDEM-X acquisition)",
+  "license": "Copernicus DEM GLO-30 Public License / ESA CSCDA Terms (https://docs.sentinel-hub.com/api/latest/static/files/data/dem/resources/license/License-COPDEM-30.pdf)",
+  "download": "https://spacedata.copernicus.eu/",
+  "coverage": "Full coverage of Serbian ski areas (Kopaonik, Stara Planina, Tornik/Zlatibor). Checked via RGZ availability search and Copernicus GLO-30 docs.",
+  "free": true,
+  "better_than": "NASADEM / SRTM (30 m)",
+  "confidence": "high",
+  "notes": "Republic Geodetic Authority (RGZ) high-resolution elevation/lidar products are commercial or restricted rather than free bulk open data. Copernicus GLO-30 (AWS s3://copernicus-dem-30m, OpenTopography) is the best permissive baseline (attribution required); FABDEM removes forest canopy on Kopaonik/Zlatibor but carries CC BY-NC-SA 4.0.",
+  "checked": [
+   "Republic Geodetic Authority of Serbia (RGZ)",
+   "Viewfinder Panoramas",
+   "OpenTopography",
+   "Copernicus GLO-30",
+   "FABDEM"
+  ],
+  "link_check": {
+   "date": "2026-12-03",
+   "all_links_200": false,
+   "issues": [
+    "https://spacedata.copernicus.eu/ -> no response from script"
+   ]
+  },
+  "verified": false,
+  "verify": {
+   "status": "EMPTY",
+   "checked": "2026-12-04",
+   "method": "exact quotes fetched from cited pages (tools/resorts/check_quotes.py on the Mac)",
+   "evidence": "evidence_world_10.json",
+   "quotes": {},
+   "best_source": "Copernicus DEM GLO-30",
+   "note": null
+  }
+ },
+ {
+  "area": "Bosnia and Herzegovina",
+  "source": "Copernicus DEM GLO-30",
+  "agency": "European Space Agency (ESA) / Copernicus (DLR & Airbus)",
+  "kind": "DEM",
+  "resolution_m": 30,
+  "year": "2010-2015 (TanDEM-X acquisition)",
+  "license": "Copernicus DEM GLO-30 Public License / ESA CSCDA Terms (https://docs.sentinel-hub.com/api/latest/static/files/data/dem/resources/license/License-COPDEM-30.pdf)",
+  "download": "https://spacedata.copernicus.eu/",
+  "coverage": "Full coverage of Dinaric Alps ski areas (Jahorina, Bjelasnica, Igman, Vlasic, Kupres). Checked via entity mapping agency availability search and Copernicus GLO-30 docs.",
+  "free": true,
+  "better_than": "NASADEM / SRTM (30 m)",
+  "confidence": "high",
+  "notes": "Neither Federation of BiH nor Republika Srpska provides a free open-data national lidar portal. Copernicus GLO-30 (AWS s3://copernicus-dem-30m, OpenTopography) is the best permissive model (attribution required); FABDEM helps on forested lower slopes of Jahorina/Igman but is CC BY-NC-SA 4.0.",
+  "checked": [
+   "Federation of BiH & Republika Srpska mapping portals",
+   "OpenTopography",
+   "Copernicus GLO-30",
+   "NASADEM",
+   "FABDEM"
+  ],
+  "link_check": {
+   "date": "2026-12-03",
+   "all_links_200": false,
+   "issues": [
+    "https://spacedata.copernicus.eu/ -> no response from script"
+   ]
+  },
+  "verified": false,
+  "verify": {
+   "status": "EMPTY",
+   "checked": "2026-12-04",
+   "method": "exact quotes fetched from cited pages (tools/resorts/check_quotes.py on the Mac)",
+   "evidence": "evidence_world_10.json",
+   "quotes": {},
+   "best_source": "Copernicus DEM GLO-30",
+   "note": null
+  }
+ },
+ {
+  "area": "Greece",
+  "source": "Copernicus DEM GLO-30",
+  "agency": "European Space Agency (ESA) / Copernicus (DLR & Airbus)",
+  "kind": "DEM",
+  "resolution_m": 30,
+  "year": "2010-2015 (TanDEM-X acquisition)",
+  "license": "Copernicus DEM GLO-30 Public License / ESA CSCDA Terms (https://docs.sentinel-hub.com/api/latest/static/files/data/dem/resources/license/License-COPDEM-30.pdf)",
+  "download": "https://spacedata.copernicus.eu/",
+  "coverage": "Full coverage of Greek ski areas (Mount Parnassos, Kalavryta/Helmos, Kaimaktsalan, Vasilitsa, 3-5 Pigadia, Falakro). Checked via Hellenic Cadastre availability search and OpenTopography/Copernicus docs.",
+  "free": true,
+  "better_than": "NASADEM / SRTM (30 m) and EU-DEM (25 m)",
+  "confidence": "high",
+  "notes": "Hellenic Cadastre (Ktimatologio) high-resolution elevation/lidar products are not openly downloadable in bulk (formal applications/fees apply). Copernicus GLO-30 (AWS s3://copernicus-dem-30m, OpenTopography) is the best permissive baseline; major Greek ski areas like Parnassos and Kaimaktsalan are largely above treeline so DSM canopy error is low. Attribution required.",
+  "checked": [
+   "Hellenic Cadastre (Ktimatologio)",
+   "OpenTopography (localized scientific sites only)",
+   "Copernicus GLO-30",
+   "EU-DEM",
+   "NASADEM"
+  ],
+  "link_check": {
+   "date": "2026-12-03",
+   "all_links_200": false,
+   "issues": [
+    "https://spacedata.copernicus.eu/ -> no response from script"
+   ]
+  },
+  "verified": false,
+  "verify": {
+   "status": "EMPTY",
+   "checked": "2026-12-04",
+   "method": "exact quotes fetched from cited pages (tools/resorts/check_quotes.py on the Mac)",
+   "evidence": "evidence_world_10.json",
+   "quotes": {},
+   "best_source": "Copernicus DEM GLO-30",
+   "note": null
+  }
+ },
+ {
+  "area": "Australia - New South Wales (NSW)",
+  "source": "NSW Spatial Services Airborne LiDAR Point Clouds & 1 m/2 m DEM via ELVIS",
+  "agency": "NSW Spatial Services / Geoscience Australia (ELVIS / ICSM)",
+  "kind": "both",
+  "resolution_m": 1,
+  "year": "2010s-2020s (multi-year state LiDAR captures)",
+  "license": "CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)",
+  "download": "https://elevation.fsdf.org.au/",
+  "coverage": "Covers Snowy Mountains ski areas (Perisher, Thredbo, Charlotte Pass, Selwyn) where state LiDAR projects exist; ELVIS falls back to 5 m/30 m SRTM only in unsurveyed pockets. Checked via Geoscience Australia ELVIS and NSW Spatial Services docs via web search; verify per-resort project footprints on elevation.fsdf.org.au.",
+  "free": true,
+  "better_than": "SRTM 1-second (30 m) and Copernicus GLO-30 (30 m)",
+  "confidence": "high",
+  "notes": "Clip-zip-ship downloads (up to ~1.5 deg sq / 15 GB per email request) delivering classified LAZ point clouds (typically 2-4+ pts/m2) and 1 m-2 m GeoTIFF DEMs. Free for commercial and non-commercial games under CC BY 4.0 with attribution to NSW Spatial Services / Geoscience Australia.",
+  "link_check": {
+   "date": "2026-12-03",
+   "all_links_200": true,
+   "issues": []
+  },
+  "verified": false
+ },
+ {
+  "area": "Australia - Victoria",
+  "source": "Victorian Alps LiDAR Point Clouds & 1 m/2 m DEM via ELVIS (DEECA / Vicmap Elevation)",
+  "agency": "Department of Energy, Environment and Climate Action (DEECA Victoria) / Geoscience Australia (ELVIS)",
+  "kind": "both",
+  "resolution_m": 1,
+  "year": "2010s-2020s (Coordinated Imagery Program captures)",
+  "license": "CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/) on open ELVIS/DataVic releases; verify per-survey custodian license in ELVIS metadata",
+  "download": "https://elevation.fsdf.org.au/",
+  "coverage": "Covers major Victorian Alps ski resorts (Mount Hotham, Falls Creek, Mount Buller, Mount Baw Baw) via ELVIS footprints, though coverage and openness vary by capture vintage. Checked via ELVIS and DEECA/DataVic docs via web search; inspect exact tile footprints and license tags on elevation.fsdf.org.au.",
+  "free": true,
+  "better_than": "SRTM 1-second (30 m) and Copernicus GLO-30 (30 m)",
+  "confidence": "medium",
+  "notes": "Download via ELVIS clip-zip-ship (LAZ point clouds and 1 m/2 m GeoTIFF DEMs). IMPORTANT license check: while most ELVIS data is CC BY 4.0, some older Victorian Coordinated Imagery Program captures historically carried non-commercial or DALA restrictions\u2014verify the custodian license metadata for each resort tile before shipping in a game.",
+  "link_check": {
+   "date": "2026-12-03",
+   "all_links_200": true,
+   "issues": []
+  },
+  "verified": false
+ },
+ {
+  "area": "Australia - Tasmania",
+  "source": "Tasmania LIST LiDAR Point Clouds & 1 m/2 m DEM via ELVIS",
+  "agency": "Land Tasmania (The LIST) / Geoscience Australia (ELVIS)",
+  "kind": "both",
+  "resolution_m": 2,
+  "year": "2010s-2020s (statewide & regional LiDAR campaigns)",
+  "license": "CC BY 3.0 AU / CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)",
+  "download": "https://elevation.fsdf.org.au/",
+  "coverage": "Statewide 2 m DEM and targeted 1 m/LAZ LiDAR blocks covering Tasmania; check Ben Lomond and Mount Mawson footprints directly on ELVIS (elevation.fsdf.org.au). Checked via ELVIS and Land Tasmania LIST documentation via web search.",
+  "free": true,
+  "better_than": "SRTM 1-second (30 m) and Copernicus GLO-30 (30 m)",
+  "confidence": "medium",
+  "notes": "Free download via ELVIS clip-zip-ship (LAZ point clouds and 1-2 m GeoTIFF DEMs). Free for commercial and non-commercial games with attribution to Land Tasmania / State of Tasmania.",
+  "link_check": {
+   "date": "2026-12-03",
+   "all_links_200": true,
+   "issues": []
+  },
+  "verified": false
+ },
+ {
+  "area": "New Zealand",
+  "source": "LINZ National Elevation Programme (1 m LiDAR DEM & Classified Point Clouds)",
+  "agency": "Toitu Te Whenua Land Information New Zealand (LINZ)",
+  "kind": "both",
+  "resolution_m": 1,
+  "year": "2010s-2025 (ongoing National Elevation Programme)",
+  "license": "CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)",
+  "download": "https://data.linz.govt.nz/",
+  "coverage": "Covers most major commercial ski areas in Otago/Queenstown Lakes (Cardrona, Coronet Peak, The Remarkables, Treble Cone), Canterbury (Mt Hutt), and North Island (Whakapapa/Turoa on Mt Ruapehu), though remote backcountry peaks may still have gaps. Checked via LINZ and OpenTopography docs via web search; verify per-resort footprints on Elevation Aotearoa / OpenTopography.",
+  "free": true,
+  "better_than": "LINZ NZ 8 m DEM and Copernicus GLO-30 (30 m)",
+  "confidence": "high",
+  "notes": "1 m COG/GeoTIFF DEMs on LINZ Data Service (https://data.linz.govt.nz/) and AWS Open Data STAC; raw LAZ point clouds and custom DEM generation on OpenTopography (https://opentopography.org/). Free for commercial and non-commercial games with attribution to Toitu Te Whenua Land Information New Zealand.",
+  "link_check": {
+   "date": "2026-12-03",
+   "all_links_200": true,
+   "issues": []
+  },
+  "verified": false
+ },
+ {
+  "area": "Iceland",
+  "source": "IslandsDEM (2 m ArcticDEM-derived national mosaic; 10 m resampled on GEE)",
+  "agency": "National Land Survey of Iceland (Landmaelingar Islands - LMI), Icelandic Meteorological Office, and Polar Geospatial Center (PGC)",
+  "kind": "DEM",
+  "resolution_m": 2,
+  "year": "2010s-2020s (multi-temporal WorldView/GeoEye ArcticDEM stereo)",
+  "license": "CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)",
+  "download": "https://gatt.lmi.is/",
+  "coverage": "Full nationwide coverage including all Icelandic ski areas (Blafjoll, Hlidarfjall/Akureyri, Trollaskagi/Siglufjordur, Isafjordur). Checked via LMI / Natturufraedistofnun and PGC ArcticDEM docs via web search.",
+  "free": true,
+  "better_than": "Copernicus GLO-30 (30 m)",
+  "confidence": "high",
+  "notes": "Derived from 2 m optical stereo ArcticDEM strips (not airborne lidar, so note minor stereo/snow-surface noise on bright snowpacks, though far sharper than 30 m global DEMs). Raw 2 m ArcticDEM bulk HTTP access also at https://data.pgc.umn.edu/elev/dem/setsm/ArcticDEM/ and https://www.pgc.umn.edu/data/arcticdem/. Also available at 10 m on Google Earth Engine (projects/ee-landmaelingar/assets/IslandsDEMv1_10m_isn93). Free for commercial and non-commercial games with CC BY 4.0 attribution.",
+  "link_check": {
+   "date": "2026-12-03",
+   "all_links_200": true,
+   "issues": []
+  },
+  "verified": false
+ },
+ {
+  "area": "Switzerland",
+  "source": "swissALTI3D (0.5 m DTM) and swissSURFACE3D (classified LAZ point clouds / 0.5 m DSM)",
+  "agency": "Federal Office of Topography swisstopo",
+  "kind": "both",
+  "resolution_m": 0.5,
+  "year": "2017-2025 (continuous 6-year update cycle)",
+  "license": "swisstopo Open Government Data (OGD) Terms of Use (https://www.geo.admin.ch)",
+  "download": "https://data.geo.admin.ch/api/stac/",
+  "coverage": "Full nationwide coverage across all Swiss ski areas (Zermatt, Verbier, St. Moritz, Engelberg, Laax, Davos, Saas-Fee, Grindelwald, Andermatt). Checked via swisstopo STAC API and OpenTopography docs via web search.",
+  "free": true,
+  "better_than": "Copernicus GLO-30 (30 m) and swissALTI3D 2 m",
+  "confidence": "high",
+  "notes": "Direct programmatic bulk downloads of 0.5 m COG GeoTIFFs and LAZ point clouds via STAC API (https://data.geo.admin.ch/api/stac/), opendata.swiss, and OpenTopography mirror. Free for commercial and non-commercial games; mandatory attribution: 'Federal Office of Topography swisstopo'.",
+  "link_check": {
+   "date": "2026-12-03",
+   "all_links_200": false,
+   "issues": [
+    "https://data.geo.admin.ch/api/stac/ -> 404 (STAC root moved, try /api/stac/v1/)"
+   ]
+  },
+  "verified": false,
+  "verify": {
+   "status": "CHECK",
+   "checked": "2026-12-04",
+   "method": "exact quotes fetched from cited pages (tools/resorts/check_quotes.py on the Mac)",
+   "evidence": "evidence_world_01.json",
+   "quotes": {
+    "license_quote": "ERR HTTP Error 404: Not Found",
+    "resolution_quote": "FOUND",
+    "date_quote": "FOUND"
+   },
+   "best_source": "swissALTI3D (0.5 m DTM) and swissSURFACE3D (classified LAZ point clouds / 0.5 m DSM)",
+   "note": null
+  }
+ },
+ {
+  "area": "France",
+  "source": "IGN LiDAR HD (classified COPC/LAZ >=10 pts/m2 & 0.5 m MNT) and RGE ALTI (1 m nationwide DTM)",
+  "agency": "Institut national de l'information geographique et forestiere (IGN)",
+  "kind": "both",
+  "resolution_m": 0.5,
+  "year": "2021-2026 (LiDAR HD national rollout); RGE ALTI ongoing",
+  "license": "Etalab Open Licence 2.0 / Licence Ouverte 2.0 (https://www.data.gouv.fr)",
+  "download": "https://geoservices.ign.fr/lidarhd",
+  "coverage": "RGE ALTI 1 m covers 100% of France (Alps, Pyrenees, Massif Central, Vosges, Jura: Chamonix, Val d'Isere, Les 3 Vallees, La Grave, Tignes, Avoriaz, Grand Tourmalet). LiDAR HD (>=10 pts/m2, 0.5 m MNT) covers rapidly expanding national blocks; verify per-resort LiDAR HD completion on https://cartes.gouv.fr and fall back to RGE ALTI 1 m where pending. Checked via IGN Geoservices and cartes.gouv.fr docs via web search.",
+  "free": true,
+  "better_than": "Copernicus GLO-30 (30 m) and RGE ALTI 5 m",
+  "confidence": "high",
+  "notes": "1x1 km COPC/LAZ tiles and GeoTIFF MNT/MNS/MNH via cartes.gouv.fr, data.gouv.fr, and IGN STAC endpoints. Free for commercial and non-commercial games under Licence Ouverte 2.0 with attribution ('Source: IGN - LiDAR HD / RGE ALTI').",
+  "link_check": {
+   "date": "2026-12-03",
+   "all_links_200": true,
+   "issues": []
+  },
+  "verified": false,
+  "verify": {
+   "status": "CHECK",
+   "checked": "2026-12-04",
+   "method": "exact quotes fetched from cited pages (tools/resorts/check_quotes.py on the Mac)",
+   "evidence": "evidence_world_01.json",
+   "quotes": {
+    "license_quote": "ERR The read operation timed out",
+    "resolution_quote": "ERR HTTP Error 308: Permanent Redirect",
+    "date_quote": "not on page"
+   },
+   "best_source": "IGN LiDAR HD (classified COPC/LAZ >=10 pts/m2 & 0.5 m MNT) and RGE ALTI (1 m nationwide DTM)",
+   "note": null
+  }
+ },
+ {
+  "area": "Slovenia",
+  "source": "ARSO Nationwide Airborne LiDAR (GKOT/OTR LAZ point clouds & 1 m DMR)",
+  "agency": "Slovenian Environment Agency (ARSO / Ministry of the Environment and Spatial Planning)",
+  "kind": "both",
+  "resolution_m": 1,
+  "year": "2014-2015 (nationwide ALS)",
+  "license": "ARSO Open Public Geospatial Data (free reuse & modification with attribution, https://gis.arso.gov.si/lidar/)",
+  "download": "https://gis.arso.gov.si/lidar/",
+  "coverage": "Full nationwide coverage including all Slovenian ski resorts (Kranjska Gora, Vogel, Krvavec, Kanin, Rogla, Mariborsko Pohorje). Checked via ARSO LiDAR portal and Atlas Okolja docs via web search.",
+  "free": true,
+  "better_than": "Copernicus GLO-30 (30 m)",
+  "confidence": "high",
+  "notes": "1x1 km tiles (EPSG:3794 D96TM) with no registration required: GKOT classified LAZ, OTR bare-earth LAZ, and 1 m ASCII DMR grids via https://gis.arso.gov.si/lidar/ or https://gis.arso.gov.si/atlasokolja/. Predictable tile URLs allow easy bulk scripting. Free for games with attribution to Slovenian Environment Agency (ARSO).",
+  "link_check": {
+   "date": "2026-12-03",
+   "all_links_200": false,
+   "issues": [
+    "https://gis.arso.gov.si/lidar/ -> 403 to script"
+   ]
+  },
+  "verified": false,
+  "verify": {
+   "status": "CHECK",
+   "checked": "2026-12-04",
+   "method": "exact quotes fetched from cited pages (tools/resorts/check_quotes.py on the Mac)",
+   "evidence": "evidence_world_04.json",
+   "quotes": {
+    "license_quote": "ERR HTTP Error 503: Service Unavailable",
+    "resolution_quote": "ERR HTTP Error 503: Service Unavailable"
+   },
+   "best_source": "ARSO Nationwide Airborne LiDAR (GKOT/OTR LAZ point clouds & 1 m DMR)",
+   "note": null
+  }
+ },
+ {
+  "area": "Norway",
+  "source": "Nasjonal hoydemodell (DTM 1 m & LAZ Point Clouds via hoydedata.no)",
+  "agency": "Kartverket (Norwegian Mapping Authority)",
+  "kind": "both",
+  "resolution_m": 1,
+  "year": "2016-2023 (nationwide laser scanning; ongoing updates)",
+  "license": "CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)",
+  "download": "https://hoydedata.no/LaserInnsyn2/",
+  "coverage": "Full mainland Norway coverage across all ski areas (Hemsedal, Trysil, Narvikfjellet, Voss, Stryn, Myrkdalen, Oppdal, Hafjell, Lyngen Alps). Checked via Kartverket / hoydedata.no and Geonorge docs via web search.",
+  "free": true,
+  "better_than": "Copernicus GLO-30 (30 m) and DTM 10 m",
+  "confidence": "high",
+  "notes": "1 m GeoTIFF DTM and classified LAZ/zLAS point clouds via https://hoydedata.no/LaserInnsyn2/ (National datasets bulk download tab) and programmatic Geonorge WCS/WFS (e.g. EPSG:25833). Free for commercial and non-commercial games with CC BY 4.0 attribution to Kartverket.",
+  "link_check": {
+   "date": "2026-12-03",
+   "all_links_200": true,
+   "issues": []
+  },
+  "verified": false,
+  "verify": {
+   "status": "CHECK",
+   "checked": "2026-12-04",
+   "method": "exact quotes fetched from cited pages (tools/resorts/check_quotes.py on the Mac)",
+   "evidence": "evidence_world_04.json",
+   "quotes": {
+    "license_quote": "ERR HTTP Error 404: Not Found",
+    "resolution_quote": "ERR HTTP Error 404: Not Found",
+    "date_quote": "ERR HTTP Error 404: Not Found"
+   },
+   "best_source": "Nasjonal hoydemodell (DTM 1 m & LAZ Point Clouds via hoydedata.no)",
+   "note": null
+  }
+ },
+ {
+  "area": "Sweden",
+  "source": "Markhojdmodell Nedladdning (1 m DTM) & Laserdata Nedladdning / Skog (1-2 pts/m2 LAZ)",
+  "agency": "Lantmateriet (Swedish Mapping, Cadastral and Land Registration Authority) and Skogsstyrelsen",
+  "kind": "both",
+  "resolution_m": 1,
+  "year": "2009-2026 (national scanning & continuous updates)",
+  "license": "CC BY 4.0 / CC0 (EU High-Value Datasets / Lantmateriet Open Data, https://creativecommons.org/licenses/by/4.0/)",
+  "download": "https://api.lantmateriet.se/stac-hojd/v1",
+  "coverage": "Full nationwide coverage across Swedish ski resorts (Are, Salen, Riksgransen, Hemavan, Vemdalen, Idre Fjall, Funasfjallen). Checked via Lantmateriet HVD and STAC documentation via web search.",
+  "free": true,
+  "better_than": "Copernicus GLO-30 (30 m) and Markhojdmodell 50 m",
+  "confidence": "high",
+  "notes": "Free open data under EU High-Value Datasets (HVD / vardefulla datamangder). 1 m Cloud-Optimized GeoTIFFs (10x10 km tiles as of 2026) via STAC API (https://api.lantmateriet.se/stac-hojd/v1); requires free Geotorget registration/OAuth2 credentials. Check per-dataset license tag (CC BY 4.0 vs CC0) in Geotorget; attribute Lantmateriet.",
+  "link_check": {
+   "date": "2026-12-03",
+   "all_links_200": true,
+   "issues": []
+  },
+  "verified": false,
+  "verify": {
+   "status": "CHECK",
+   "checked": "2026-12-04",
+   "method": "exact quotes fetched from cited pages (tools/resorts/check_quotes.py on the Mac)",
+   "evidence": "evidence_world_04.json",
+   "quotes": {
+    "license_quote": "ERR HTTP Error 404: Not Found",
+    "resolution_quote": "ERR HTTP Error 400: Bad Request",
+    "date_quote": "ERR HTTP Error 400: Bad Request"
+   },
+   "best_source": "Markhojdmodell Nedladdning (1 m DTM) & Laserdata Nedladdning / Skog (1-2 pts/m2 LAZ)",
+   "note": null
+  }
+ },
+ {
+  "area": "Finland",
+  "source": "Elevation Model 2 m (DTM) and Laser Scanning Data 0.5 p (LAZ) [avoid 5 p for public redistribution]",
+  "agency": "National Land Survey of Finland (Maanmittauslaitos - NLS)",
+  "kind": "both",
+  "resolution_m": 2,
+  "year": "2008-2025 (national ALS)",
+  "license": "National Land Survey Open Data Attribution CC BY 4.0 (https://www.maanmittauslaitos.fi/en/general/information-about-maanmittauslaitos/open-data-licence-cc40)",
+  "download": "https://asiointi.maanmittauslaitos.fi/karttapaikka/tiedostopalvelu?lang=en",
+  "coverage": "Full nationwide coverage across all Finnish ski resorts (Levi, Ruka, Yllas, Pyha, Tahko, Iso-Syote, Himos). Checked via NLS Finland and OpenTopography docs via web search.",
+  "free": true,
+  "better_than": "Copernicus GLO-30 (30 m) and Elevation Model 10 m",
+  "confidence": "high",
+  "notes": "2 m GeoTIFF DTM (also mirrored on OpenTopography) and 0.5 pts/m2 LAZ (bulk mirror at https://www.nic.funet.fi/index/geodata/mml/laserkeilaus/) are true CC BY 4.0 open data usable in commercial/free games with NLS attribution. IMPORTANT: NLS 'Laser scanning data 5 p' (5 pts/m2) is under restrictive custom terms that prohibit publishing or redistributing raw/similar-accuracy data to third parties for national security reasons\u2014use the 2 m DEM or 0.5 p LAZ instead.",
+  "link_check": {
+   "date": "2026-12-03",
+   "all_links_200": false,
+   "issues": [
+    "https://www.maanmittauslaitos.fi/en/general/information-about-maanmittauslaitos/open-data-licence-cc40 -> 404 (licence page moved)"
+   ]
+  },
+  "verified": false
+ },
+ {
+  "area": "Austria - Vorarlberg",
+  "source": "Gelaendehoehenmodell Vorarlberg 2023 (0.5 m COG DGM) and Lidarpunkte 2023 (VPC/STAC)",
+  "agency": "Landesamt fuer Vermessung und Geoinformation Vorarlberg (VOGIS)",
+  "kind": "both",
+  "resolution_m": 0.5,
+  "year": "2023 (previous editions 2011, 2017)",
+  "license": "CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)",
+  "download": "https://vogis.cnv.at",
+  "coverage": "Full state coverage including Lech-Zuers (Arlberg), Silvretta Montafon, Damuels-Mellau, Warth-Schroecken, and Kleinwalsertal. Checked via VOGIS and data.gv.at search results.",
+  "free": true,
+  "better_than": "BEV Austria 1 m ALS DGM and Copernicus GLO-30 (30 m)",
+  "confidence": "high",
+  "notes": "0.5 m Cloud-Optimized GeoTIFF (32-bit float) DGM and Virtual Point Cloud (pc2023.vpc via QGIS/STAC) also indexed on https://www.data.gv.at. Free for commercial and non-commercial games with CC BY 4.0 attribution to Land Vorarlberg / VOGIS.",
+  "link_check": {
+   "date": "2026-12-03",
+   "all_links_200": true,
+   "issues": []
+  },
+  "verified": false,
+  "verify": {
+   "status": "CHECK",
+   "checked": "2026-12-04",
+   "method": "exact quotes fetched from cited pages (tools/resorts/check_quotes.py on the Mac)",
+   "evidence": "evidence_world_01.json",
+   "quotes": {
+    "license_quote": "ERR HTTP Error 403: 403",
+    "resolution_quote": "FOUND",
+    "date_quote": "FOUND"
+   },
+   "best_source": "Gelaendehoehenmodell Vorarlberg 2023 (0.5 m COG DGM) and Lidarpunkte 2023 (VPC/STAC)",
+   "note": null
+  }
+ },
+ {
+  "area": "Austria - Tyrol (Tirol)",
+  "source": "Digitales Gelaendemodell Tirol (ALS 0.5 m/1 m DGM) + BEV Austria 1 m ALS DGM",
+  "agency": "Land Tirol (tiris) and BEV Austria",
+  "kind": "DEM",
+  "resolution_m": 1,
+  "year": "2006-2020s (ongoing state ALS updates)",
+  "license": "CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)",
+  "download": "https://www.data.gv.at",
+  "coverage": "Full state coverage across all Tyrolean ski areas (St. Anton am Arlberg, Ischgl, Soelden, Kitzbuehel, Zillertal/Mayrhofen, Hintertux, Stubai, Serfaus-Fiss-Ladis, SkiWelt, Fieberbrunn). Checked via Land Tirol / data.gv.at search results.",
+  "free": true,
+  "better_than": "Copernicus GLO-30 (30 m) and DGM 5 m/10 m",
+  "confidence": "high",
+  "notes": "Available as GeoTIFF / XYZ tiles (1:2000 sheet cuts) and sheet-free OGC WCS via data.gv.at ('Digitales Gelaendemodell Tirol'); also covered by BEV nationwide 1 m COG ALS DGM (https://data.bev.gv.at). Free for commercial and non-commercial games with CC BY 4.0 attribution to Land Tirol.",
+  "link_check": {
+   "date": "2026-12-03",
+   "all_links_200": true,
+   "issues": []
+  },
+  "verified": false,
+  "verify": {
+   "status": "CHECK",
+   "checked": "2026-12-04",
+   "method": "exact quotes fetched from cited pages (tools/resorts/check_quotes.py on the Mac)",
+   "evidence": "evidence_world_01.json",
+   "quotes": {
+    "license_quote": "ERR HTTP Error 404: Not Found",
+    "resolution_quote": "not on page",
+    "date_quote": "FOUND"
+   },
+   "best_source": "Digitales Gelaendemodell Tirol (ALS 0.5 m/1 m DGM) + BEV Austria 1 m ALS DGM",
+   "note": null
+  }
+ },
+ {
+  "area": "Austria - Salzburg",
+  "source": "Digitales Gelaendemodell 1 m (DGM) Land Salzburg (ALS) + BEV Austria 1 m ALS DGM",
+  "agency": "Land Salzburg (SAGIS) and BEV Austria",
+  "kind": "DEM",
+  "resolution_m": 1,
+  "year": "2006-2020s (latest state ALS flights)",
+  "license": "CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)",
+  "download": "https://www.data.gv.at",
+  "coverage": "Full state coverage across Saalbach-Hinterglemm-Leogang, Zell am See-Kaprun/Kitzsteinhorn, Obertauern, Ski amade (Flachau/Wagrain/Zauchensee, Hochkoenig, Gastein). Checked via data.gv.at Salzburg DGM record search results.",
+  "free": true,
+  "better_than": "Copernicus GLO-30 (30 m) and DGM 5 m",
+  "confidence": "high",
+  "notes": "1x1 m GeoTIFF (TIF+TFW) and ASCII (.asc) downloads per municipality via data.gv.at ('Digitales Gelaendemodell 1 m (DGM) Land Salzburg'), plus unified BEV 1 m COG mosaic at https://data.bev.gv.at. Free for games with CC BY 4.0 attribution to Land Salzburg / BEV.",
+  "link_check": {
+   "date": "2026-12-03",
+   "all_links_200": true,
+   "issues": []
+  },
+  "verified": false,
+  "verify": {
+   "status": "CHECK",
+   "checked": "2026-12-04",
+   "method": "exact quotes fetched from cited pages (tools/resorts/check_quotes.py on the Mac)",
+   "evidence": "evidence_world_01.json",
+   "quotes": {
+    "license_quote": "ERR HTTP Error 404: Not Found",
+    "resolution_quote": "not on page",
+    "date_quote": "not on page"
+   },
+   "best_source": "Digitales Gelaendemodell 1 m (DGM) Land Salzburg (ALS) + BEV Austria 1 m ALS DGM",
+   "note": null
+  }
+ },
+ {
+  "area": "Austria - Styria (Steiermark)",
+  "source": "Digitales Gelaendemodell 1 m (DGM) & DOM Steiermark (ALS) + BEV Austria 1 m ALS DGM",
+  "agency": "Land Steiermark (GIS-Steiermark) and BEV Austria",
+  "kind": "DEM",
+  "resolution_m": 1,
+  "year": "2008-2020s (ALS campaigns)",
+  "license": "CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)",
+  "download": "https://www.data.gv.at",
+  "coverage": "Full state coverage across Schladming-Dachstein (Planai/Hauser Kaibling/Reiteralm), Kreischberg, Tauplitz, Loser, and Turracher Hoehe. Checked via GIS-Steiermark and data.gv.at search results.",
+  "free": true,
+  "better_than": "Copernicus GLO-30 (30 m)",
+  "confidence": "high",
+  "notes": "Direct download packages and OGC WCS 1.0 endpoints via GIS-Steiermark (gis.stmk.gv.at) and data.gv.at, plus unified BEV 1 m COG mosaic (https://data.bev.gv.at). Free for commercial and non-commercial games with CC BY 4.0 attribution to Land Steiermark.",
+  "link_check": {
+   "date": "2026-12-03",
+   "all_links_200": true,
+   "issues": []
+  },
+  "verified": false,
+  "verify": {
+   "status": "EMPTY",
+   "checked": "2026-12-04",
+   "method": "exact quotes fetched from cited pages (tools/resorts/check_quotes.py on the Mac)",
+   "evidence": "evidence_world_02.json",
+   "quotes": {},
+   "best_source": "Digitales Gelaendemodell 1 m (DGM) & DOM Steiermark (ALS) + BEV Austria 1 m ALS DGM",
+   "note": null
+  }
+ },
+ {
+  "area": "Austria - Carinthia (Kaernten)",
+  "source": "Digitales Gelaendemodell 1 m (DGM) Kaernten (ALS) & BEV ALS DTM Hoehenraster 1 m",
+  "agency": "Land Kaernten (KAGIS) and BEV Austria",
+  "kind": "DEM",
+  "resolution_m": 1,
+  "year": "2006-2020s (state ALS campaigns)",
+  "license": "CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)",
+  "download": "https://data.bev.gv.at",
+  "coverage": "Full state coverage across Nassfeld, Bad Kleinkirchheim, Katschberg, Moelltaler Gletscher, Heiligenblut, and Gerlitzen. Checked via KAGIS / data.gv.at and BEV Austria search results.",
+  "free": true,
+  "better_than": "Copernicus GLO-30 (30 m)",
+  "confidence": "high",
+  "notes": "Accessible via KAGIS (https://kagis.ktn.gv.at), https://www.data.gv.at, and the unified national BEV 1 m COG mosaic ('ALS DTM Hoehenraster 1m' at https://data.bev.gv.at and https://www.bev.gv.at/Services/Produkte/Digitales-Gelaendehoehenmodell/ALS-Hoehenraster.html). Free for games with CC BY 4.0 attribution.",
+  "link_check": {
+   "date": "2026-12-03",
+   "all_links_200": true,
+   "issues": []
+  },
+  "verified": false,
+  "verify": {
+   "status": "EMPTY",
+   "checked": "2026-12-04",
+   "method": "exact quotes fetched from cited pages (tools/resorts/check_quotes.py on the Mac)",
+   "evidence": "evidence_world_02.json",
+   "quotes": {},
+   "best_source": "Digitales Gelaendemodell 1 m (DGM) Kaernten (ALS) & BEV ALS DTM Hoehenraster 1 m",
+   "note": null
+  }
+ },
+ {
+  "area": "Austria - Upper Austria (Oberoesterreich)",
+  "source": "Digitales Gelaendemodell 1 m (DGM) Oberoesterreich (ALS) & BEV ALS DTM Hoehenraster 1 m",
+  "agency": "Land Oberoesterreich (DORIS) and BEV Austria",
+  "kind": "DEM",
+  "resolution_m": 1,
+  "year": "2000s-2020s (state ALS)",
+  "license": "CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)",
+  "download": "https://data.bev.gv.at",
+  "coverage": "Full state coverage across Dachstein West (Gosau), Krippenstein/Obertraun, Hinterstoder, Wurzeralm, and Hochficht. Checked via Land Oberoesterreich OGD and BEV Austria search results.",
+  "free": true,
+  "better_than": "Copernicus GLO-30 (30 m)",
+  "confidence": "high",
+  "notes": "Unified 1 m COG tiles available via BEV (https://data.bev.gv.at) and state OGD links via https://www.land-oberoesterreich.gv.at and https://www.data.gv.at. Free for commercial and non-commercial games with CC BY 4.0 attribution to Land Oberoesterreich / BEV.",
+  "link_check": {
+   "date": "2026-12-03",
+   "all_links_200": true,
+   "issues": []
+  },
+  "verified": false,
+  "verify": {
+   "status": "EMPTY",
+   "checked": "2026-12-04",
+   "method": "exact quotes fetched from cited pages (tools/resorts/check_quotes.py on the Mac)",
+   "evidence": "evidence_world_02.json",
+   "quotes": {},
+   "best_source": "Digitales Gelaendemodell 1 m (DGM) Oberoesterreich (ALS) & BEV ALS DTM Hoehenraster 1 m",
+   "note": null
+  }
+ },
+ {
+  "area": "Austria - Lower Austria (Niederoesterreich)",
+  "source": "Digitales Gelaendemodell 1 m (DGM) Niederoesterreich (ALS) & BEV ALS DTM Hoehenraster 1 m",
+  "agency": "Land Niederoesterreich (NOE Atlas) and BEV Austria",
+  "kind": "DEM",
+  "resolution_m": 1,
+  "year": "2000s-2020s (state ALS)",
+  "license": "CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)",
+  "download": "https://data.bev.gv.at",
+  "coverage": "Full state coverage across Hochkar, Semmering (Hirschenkogel/Stuhleck border), Lackenhof am Oetscher, Gemeindealpe Mitterbach, and Annaberg. Checked via NOE OGD and BEV Austria search results.",
+  "free": true,
+  "better_than": "Copernicus GLO-30 (30 m)",
+  "confidence": "high",
+  "notes": "Unified 1 m COG tiles via BEV (https://data.bev.gv.at) and state OGD via https://www.data.gv.at / https://noe.gv.at. Free for commercial and non-commercial games with CC BY 4.0 attribution to Land Niederoesterreich / BEV.",
+  "link_check": {
+   "date": "2026-12-03",
+   "all_links_200": true,
+   "issues": []
+  },
+  "verified": false,
+  "verify": {
+   "status": "EMPTY",
+   "checked": "2026-12-04",
+   "method": "exact quotes fetched from cited pages (tools/resorts/check_quotes.py on the Mac)",
+   "evidence": "evidence_world_02.json",
+   "quotes": {},
+   "best_source": "Digitales Gelaendemodell 1 m (DGM) Niederoesterreich (ALS) & BEV ALS DTM Hoehenraster 1 m",
+   "note": null
+  }
+ },
+ {
+  "area": "Austria - Burgenland",
+  "source": "BEV ALS DTM Hoehenraster 1 m & Burgenland GIS DGM",
+  "agency": "BEV Austria and Land Burgenland (GeoDaten Burgenland)",
+  "kind": "DEM",
+  "resolution_m": 1,
+  "year": "2000s-2020s (state ALS)",
+  "license": "CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)",
+  "download": "https://data.bev.gv.at",
+  "coverage": "Full state coverage (minor/local ski hills only). Checked via BEV Austria and Burgenland GIS (geodaten.bgld.gv.at) search results.",
+  "free": true,
+  "better_than": "Copernicus GLO-30 (30 m)",
+  "confidence": "high",
+  "notes": "1 m GeoTIFF/COG tiles available via BEV nationwide ALS DTM Hoehenraster 1 m (https://data.bev.gv.at) and https://geodaten.bgld.gv.at / https://www.data.gv.at. Free for games with CC BY 4.0 attribution.",
+  "link_check": {
+   "date": "2026-12-03",
+   "all_links_200": true,
+   "issues": []
+  },
+  "verified": false,
+  "verify": {
+   "status": "EMPTY",
+   "checked": "2026-12-04",
+   "method": "exact quotes fetched from cited pages (tools/resorts/check_quotes.py on the Mac)",
+   "evidence": "evidence_world_02.json",
+   "quotes": {},
+   "best_source": "BEV ALS DTM Hoehenraster 1 m & Burgenland GIS DGM",
+   "note": null
+  }
+ },
+ {
+  "area": "Austria - Vienna (Wien)",
+  "source": "Digitales Gelaendemodell (DGM) 1 m Stadt Wien & BEV ALS DTM Hoehenraster 1 m",
+  "agency": "Stadt Wien (MA 41 Stadtvermessung) and BEV Austria",
+  "kind": "DEM",
+  "resolution_m": 1,
+  "year": "2000s-2020s (municipal ALS updates)",
+  "license": "CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)",
+  "download": "https://www.wien.gv.at/stadtentwicklung/stadtvermessung/geodaten/dgm/",
+  "coverage": "Full city coverage (including Hohe Wand Wiese ski hill). Checked via Stadt Wien OGD (data.wien.gv.at) and BEV Austria search results.",
+  "free": true,
+  "better_than": "Copernicus GLO-30 (30 m)",
+  "confidence": "high",
+  "notes": "Direct 1 m DGM downloads via Stadt Wien (https://data.wien.gv.at) and unified national 1 m COG via BEV (https://data.bev.gv.at). Free for commercial and non-commercial games with CC BY 4.0 attribution to Stadt Wien / BEV.",
+  "link_check": {
+   "date": "2026-12-03",
+   "all_links_200": true,
+   "issues": []
+  },
+  "verified": false,
+  "verify": {
+   "status": "CHECK",
+   "checked": "2026-12-04",
+   "method": "exact quotes fetched from cited pages (tools/resorts/check_quotes.py on the Mac)",
+   "evidence": "evidence_world_03.json",
+   "quotes": {
+    "license_quote": "not on page",
+    "resolution_quote": "not on page"
+   },
+   "best_source": "Digitales Gelaendemodell (DGM) 1 m Stadt Wien & BEV ALS DTM Hoehenraster 1 m",
+   "note": null
+  }
+ }
 ]
