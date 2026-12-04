@@ -1,0 +1,133 @@
+{
+ "Eaglecrest Ski Area": {},
+ "Homer": {},
+ "Mount Eyak Ski Area": {},
+ "Northern Warfare Training Center": {},
+ "Skeetawk": {},
+ "Switzerland": {
+  "license_quote": "ERR HTTP Error 404: Not Found",
+  "resolution_quote": "FOUND",
+  "date_quote": "FOUND"
+ },
+ "France": {
+  "license_quote": "ERR The read operation timed out",
+  "resolution_quote": "ERR HTTP Error 308: Permanent Redirect",
+  "date_quote": "not on page"
+ },
+ "Austria - Vorarlberg": {
+  "license_quote": "ERR HTTP Error 403: 403",
+  "resolution_quote": "FOUND",
+  "date_quote": "FOUND"
+ },
+ "Austria - Tyrol (Tirol)": {
+  "license_quote": "ERR HTTP Error 404: Not Found",
+  "resolution_quote": "not on page",
+  "date_quote": "FOUND"
+ },
+ "Austria - Salzburg": {
+  "license_quote": "ERR HTTP Error 404: Not Found",
+  "resolution_quote": "not on page",
+  "date_quote": "not on page"
+ },
+ "Austria - Styria (Steiermark)": {},
+ "Austria - Carinthia (Kaernten)": {},
+ "Austria - Upper Austria (Oberoesterreich)": {},
+ "Austria - Lower Austria (Niederoesterreich)": {},
+ "Austria - Burgenland": {},
+ "Austria - Vienna (Wien)": {
+  "license_quote": "not on page",
+  "resolution_quote": "not on page"
+ },
+ "Italy - South Tyrol (Alto Adige / Bolzano)": {
+  "resolution_quote": "ERR <urlopen error [Errno 8] nodename no",
+  "date_quote": "not on page"
+ },
+ "Italy - Trentino": {
+  "date_quote": "not on page"
+ },
+ "Italy - Aosta Valley (Valle d'Aosta)": {
+  "license_quote": "ERR <urlopen error _ssl.c:1112: The hand"
+ },
+ "Italy - Lombardy (Lombardia)": {
+  "license_quote": "ERR HTTP Error 404: 404"
+ },
+ "Italy - Piedmont (Piemonte)": {
+  "license_quote": "FOUND",
+  "resolution_quote": "not on page",
+  "date_quote": "not on page"
+ },
+ "Italy - Veneto": {
+  "license_quote": "ERR HTTP Error 404: NOT FOUND",
+  "resolution_quote": "FOUND",
+  "date_quote": "not on page"
+ },
+ "Slovenia": {
+  "license_quote": "ERR HTTP Error 503: Service Unavailable",
+  "resolution_quote": "ERR HTTP Error 503: Service Unavailable"
+ },
+ "Norway": {
+  "license_quote": "ERR HTTP Error 404: Not Found",
+  "resolution_quote": "ERR HTTP Error 404: Not Found",
+  "date_quote": "ERR HTTP Error 404: Not Found"
+ },
+ "Sweden": {
+  "license_quote": "ERR HTTP Error 404: Not Found",
+  "resolution_quote": "ERR HTTP Error 400: Bad Request",
+  "date_quote": "ERR HTTP Error 400: Bad Request"
+ },
+ "Iran": {
+  "license_quote": "pdf",
+  "resolution_quote": "FOUND",
+  "date_quote": "FOUND"
+ },
+ "Turkey": {
+  "license_quote": "pdf",
+  "resolution_quote": "FOUND",
+  "date_quote": "FOUND"
+ },
+ "Georgia": {
+  "license_quote": "pdf",
+  "resolution_quote": "FOUND",
+  "date_quote": "FOUND"
+ },
+ "Lebanon": {
+  "license_quote": "pdf",
+  "resolution_quote": "FOUND",
+  "date_quote": "FOUND"
+ },
+ "Andorra": {
+  "license_quote": "pdf",
+  "resolution_quote": "FOUND",
+  "date_quote": "FOUND"
+ },
+ "Spain": {
+  "license_quote": "pdf",
+  "resolution_quote": "FOUND",
+  "date_quote": "not on page"
+ },
+ "Germany - Baden-Wuerttemberg": {
+  "license_quote": "FOUND",
+  "resolution_quote": "FOUND",
+  "date_quote": "FOUND"
+ },
+ "Poland": {
+  "license_quote": "FOUND",
+  "resolution_quote": "FOUND",
+  "date_quote": "FOUND"
+ },
+ "Czechia": {
+  "license_quote": "not on page",
+  "resolution_quote": "not on page",
+  "date_quote": "not on page"
+ },
+ "Slovakia": {
+  "license_quote": "not on page",
+  "resolution_quote": "FOUND",
+  "date_quote": "FOUND"
+ },
+ "Bulgaria": {},
+ "Romania": {},
+ "Serbia": {},
+ "Bosnia and Herzegovina": {},
+ "Greece": {}
+}
