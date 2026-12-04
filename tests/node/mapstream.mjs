@@ -34,14 +34,19 @@ export default async function(G){
   const keep=ev(`(()=>{ for(const L of MD.linger){ if(!MD.tiles.has(L.k)||!L.mesh||!L.mesh.visible)return false;} return true;})()`); check(keep,'replaced tiles stay drawn and cached until the new ones are solid');
   await new Promise(r=>setTimeout(r,260)); frame();
   const s2=ev('({f:MD.fading,l:MD.linger.size})'); check(s2.f===0&&s2.l===0,`after the fade everything is solid and nothing lingers (${s2.f} fading, ${s2.l} lingering)`);
-  // prefetch: once the screen is done, nearby squares bake, the cache never goes over its size, and what is on screen stays
-  ev('mdClearTiles(); MAPD.prefetch=1; MAPD.fade=0; MAPD.cache=90; MAPD.ms=60000;'); fly(c,700); for(let n=0;n<300;n++){frame(); if(!ev('MD.want.length')&&!ev('MD.job'))break;}
+  // the default memory budget (MAPD.memMB): prefetch fills only what is left of it, so a busy view prefetches little or nothing; the cache never holds
+  // more than the budget, or than the view itself draws when that is more (Fix list 1.6.6)
+  ev('mdClearTiles(); MAPD.prefetch=1; MAPD.fade=0; MAPD.cache=90; MAPD.memMB=MAPD_DEF.memMB; MAPD.ms=60000;'); fly(c,700); for(let n=0;n<300;n++){frame(); if(n>=2&&!ev('MD.want.length')&&!ev('MD.job'))break;}
+  const bud=ev('({n:MD.tiles.size,cap:mdCap(),drawn:MD.drawn.size})'); check(bud.n<=Math.max(bud.cap,bud.drawn),`at the default ${ev('MAPD.memMB')} MB budget the cache keeps to ${Math.max(bud.cap,bud.drawn)} tiles (${bud.n} cached, ${bud.drawn} drawn, budget ${bud.cap})`);
+  // prefetch with room to spare (a bigger budget, as Settings allows): once the screen is done, nearby squares bake, the cache never goes over its size, and what is on screen stays
+  ev('mdClearTiles(); MAPD.prefetch=1; MAPD.fade=0; MAPD.cache=90; MAPD.memMB=256; MAPD.ms=60000;'); fly(c,700); for(let n=0;n<300;n++){frame(); if(!ev('MD.want.length')&&!ev('MD.job'))break;}
   const before=ev('[...MD.drawn].map(t=>t.k)'), t0=ev('MD.tiles.size'); for(let n=0;n<300;n++){frame(); if(!ev('MD.want.length')&&!ev('MD.job'))break;}
   const t1=ev('MD.tiles.size'), still=ev(`${JSON.stringify(before)}.every(k=>MD.tiles.has(k))`);
-  check(t1>t0&&t1<=ev('MAPD.cache')&&still,`prefetch baked ${t1-t0} nearby tiles (cache ${t1}/${ev('MAPD.cache')}), on-screen tiles kept`);
+  check(t1>t0&&t1<=ev('mdCap()')&&still,`prefetch baked ${t1-t0} nearby tiles (cache ${t1}/${ev('mdCap()')}, what fits in MAPD.memMB), on-screen tiles kept`);
   // a small pan after prefetch: fewer tiles left to bake than from cold
   const pan=[c[0]+260,c[1]+180]; ev('MAPD.ms=0;'); fly(pan,700); frame(); const warm=ev('MD.want.length');
   ev('mdClearTiles(); MAPD.prefetch=0; MAPD.ms=60000;'); fly(c,700); for(let n=0;n<300;n++){frame(); if(!ev('MD.want.length')&&!ev('MD.job'))break;} ev('MAPD.ms=0;'); fly(pan,700); frame(); const cold=ev('MD.want.length');
   check(warm<cold,`after a pan, ${warm} tiles left to bake with prefetch vs ${cold} without`);
+  ev('MAPD.memMB=MAPD_DEF.memMB;');
   console.log(fails?`${fails} FAILED`:'ALL PASS'); return !fails;
 }

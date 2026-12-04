@@ -8668,7 +8668,9 @@ function heliDrop(x,z){
 // pixels per level, so lines keep their size on screen as tiles refine while run corridors grow to their real width. The far relief is
 // cut away under drawn tiles (mdMaskMat: a 128 m coverage mask), and tile skirts hide the seams between levels.
 // Near the camera, trees, buildings and park builds switch to detailed 3D (cells of MD_CELL m), lifts get towers, two ropes and chairs.
-const MAPD_DEF={on:1,px:512,grid:128,maxLvl:4,split:2.3,ms:12,cache:90,fade:220,prefetch:1,worker:1,runW:1,runFill:0.55,runLine:1,arrows:1,contour:1,trees3d:1,treeNear:1800,bld3d:1,bldNear:2600,chairs:1,minD:110};
+// Memory (Fix list 1.6.6): every tile shares one uv buffer and one triangle list on the GPU, normals are 4 normalized shorts, and the cache
+// keeps only as many tiles as fit in MAPD.memMB (88 MiB, about 52 tiles; 90 tiles used to be ~190 MB). Tiles on screen or fading out are never dropped.
+const MAPD_DEF={on:1,px:512,grid:128,maxLvl:4,split:2.3,ms:12,cache:90,memMB:88,fade:220,prefetch:1,worker:1,runW:1,runFill:0.55,runLine:1,arrows:1,contour:1,trees3d:1,treeNear:1800,bld3d:1,bldNear:2600,chairs:1,minD:110};
 const MAPD=sysStore('baldy.mapdetail',MAPD_DEF);
 const MD={stepT:0,slice:2,park:[],wkJobs:new Map(),wkId:0,wkN:0,wkTimeout:4000,featV:0,tiles:new Map(),drawn:new Set(),linger:new Set(),fading:0,grp:null,job:null,jobT:null,frame:0,bakeMs:0,baked:0,mask:null,maskTex:null,maskKey:'',uMO:null,uOn:null,T1:1024,TX:128,
   feat:null,sat:null,cells:[],bcells:[],mats:null,want:[],stat:{}};
@@ -8708,9 +8710,18 @@ function mdFadeMat(t,m){ if(MD.maskBad)return m; t.uF={value:1};
   m.onBeforeCompile=sh=>{ sh.uniforms.mdFade=t.uF; sh.fragmentShader=sh.fragmentShader.replace('void main() {','uniform float mdFade;\nvoid main() {\n\tif(mdFade<1.0&&fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(0.06711056,0.00583715))))>mdFade)discard;');};
   m.customProgramCacheKey=()=>'mdfade'; return m;}
 
-function mdClearTiles(){ for(const t of MD.tiles.values())mdFree(t); MD.tiles.clear(); MD.drawn.clear(); MD.linger=new Set(); MD.park=[]; MD.wkJobs.clear(); MD.job=null; MD.jobT=null; MD.maskKey=''; MD.want=[]; if(MD.mask){MD.mask.fill(0); MD.maskTex.needsUpdate=true; MD.uOn.value=0;}}
+function mdClearTiles(){ for(const t of MD.tiles.values())mdFree(t); MD.tiles.clear(); MD.drawn.clear(); MD.linger=new Set(); MD.park=[]; MD.wkJobs.clear(); MD.job=null; MD.jobT=null; MD.maskKey=''; MD.want=[]; if(MD.mask){MD.mask.fill(0); MD.maskTex.needsUpdate=true; MD.uOn.value=0;}
+  if(MD.tpl){const g=new THREE.BufferGeometry(); g.setAttribute('uv',MD.tpl.uvA); g.setIndex(MD.tpl.idxA); g.dispose(); MD.tpl=null;}} // no tile left: free the shared buffers too
 function mdReset(){ mdClearTiles(); MD.maskMats=[]; MD.grp=new THREE.Group(); MD.grp.name='mapDetail'; MD.feat=null; MD.cells=[]; MD.bcells=[]; MD.objs=null;}
-function mdFree(t){ if(t.mesh){t.mesh.geometry.dispose(); t.mesh.material.map.dispose(); t.mesh.material.dispose(); if(t.mesh.parent)t.mesh.parent.remove(t.mesh);} t.mesh=null; t.ok=false;}
+function mdFree(t){ if(t.mesh){const g=t.mesh.geometry; g.deleteAttribute('uv'); g.setIndex(null); g.dispose(); /* the shared uv and triangle buffers stay for the other tiles */ t.mesh.material.map.dispose(); t.mesh.material.dispose(); if(t.mesh.parent)t.mesh.parent.remove(t.mesh);} t.mesh=null; t.ok=false;}
+
+// GPU bytes of one tile (texture with its mip chain + its own position and normal buffers), and how many tiles MAPD.memMB holds (never more than MAPD.cache)
+function mdTileBytes(){ const G1=(MAPD.grid|0)+1, nv=G1*G1+4*G1, px=MAPD.px|0; return px*px*4*4/3+nv*(12+8);}
+function mdCap(){ return Math.max(8,Math.min(MAPD.cache,Math.floor((MAPD.memMB||88)*1048576/mdTileBytes())));}
+// what the cached tiles hold on the GPU now, shared buffers counted once (the map's own stat, and tests/node/mapmem.mjs)
+function mdGpuBytes(){ const seen=new Set(); let b=0; for(const t of MD.tiles.values()){ if(!t.mesh)continue; const g=t.mesh.geometry, m=t.mesh.material.map;
+    for(const a of [...Object.values(g.attributes),g.index])if(a&&!seen.has(a)){seen.add(a); b+=a.count*a.itemSize*(a.array?a.array.BYTES_PER_ELEMENT:a.bpe||4);}
+    if(m&&!seen.has(m)){seen.add(m); b+=m.image.width*m.image.height*4*(m.generateMipmaps?4/3:1);}} return b;}
 
 // ---- tile selection (every frame): split by camera distance, parents stand in until all four children are ready ----
 const _mdF=new THREE.Frustum(), _mdM=new THREE.Matrix4(), _mdB=new THREE.Box3();
@@ -8738,8 +8749,8 @@ function mdFrame(){
     if(L<MAPD.maxLvl&&d<MAPD.split*1.35*s)for(let q=0;q<4;q++)pre(L+1,i*2+(q&1),j*2+(q>>1),out);};
   if(H3.d<far*1.6){ const i0=Math.max(0,Math.floor((cam.x-far-b[0])/s1)), i1=Math.floor((Math.min(b[2]-1,cam.x+far)-b[0])/s1), j0=Math.max(0,Math.floor((cam.z-far-b[1])/s1)), j1=Math.floor((Math.min(b[3]-1,cam.z+far)-b[1])/s1);
     for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){const x0=b[0]+i*s1,z0=b[1]+j*s1; if(dist(x0,z0,s1)<far)visit(1,i,j,false);}
-    if(!want.length&&!MD.job&&!MD.park.length&&MAPD.prefetch>0&&MD.tiles.size<MAPD.cache-4){ const out=[]; for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){const x0=b[0]+i*s1,z0=b[1]+j*s1; if(dist(x0,z0,s1)<far*1.2)pre(1,i,j,out);}
-      out.sort((a,b)=>a.p-b.p); want.push(...out.slice(0,Math.max(0,MAPD.cache-4-MD.tiles.size)));}}
+    if(!want.length&&!MD.job&&!MD.park.length&&MAPD.prefetch>0&&MD.tiles.size<mdCap()-4){ const out=[]; for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){const x0=b[0]+i*s1,z0=b[1]+j*s1; if(dist(x0,z0,s1)<far*1.2)pre(1,i,j,out);}
+      out.sort((a,b)=>a.p-b.p); want.push(...out.slice(0,Math.max(0,mdCap()-4-MD.tiles.size)));}}
   // a tile that comes on screen dissolves in over MAPD.fade ms; the tiles it replaces stay under it until it is solid
   const now=performance.now(), fd=MD.maskBad?0:MAPD.fade, fading=[];
   for(const t of draw){ if(!MD.drawn.has(t)&&!MD.linger.has(t))t.f0=now; const f=fd>0?Math.min(1,(now-t.f0)/fd):1; if(t.uF)t.uF.value=f; if(f<1)fading.push(t);
@@ -8752,12 +8763,13 @@ function mdFrame(){
   while(performance.now()-tf<MAPD.ms-MD.slice*0.5){ // the whole of mdFrame keeps to MAPD.ms; a step can run MD.slice past where it starts
     if(!MD.job){ const k=MD.park.findIndex(p=>p.t.wres||p.t.wfail); if(k>=0){MD.job=MD.park[k].g; MD.jobT=MD.park[k].t; MD.park.splice(k,1);}} // a tile back from the worker: finish its mesh
     if(!MD.job){ if(MD.park.length>=3)break; // worker busy enough; keep the main thread free
-      const w=MD.want.shift(); if(!w)break; if(MD.tiles.has(w.k))continue; if(w.pre&&MD.tiles.size>=MAPD.cache-4){MD.want.length=0; break;} const t=Object.assign({ok:false,mesh:null,last:MD.frame},w); MD.tiles.set(w.k,t); MD.jobT=t; MD.job=mdBake(t);}
-    MD.stepT=performance.now(); const r=MD.job.next(); if(r.done){MD.job=null; MD.baked++; n++;} else if(r.value==='wait'){MD.park.push({g:MD.job,t:MD.jobT}); MD.job=null;}}
+      const w=MD.want.shift(); if(!w)break; if(MD.tiles.has(w.k))continue; if(w.pre&&MD.tiles.size>=mdCap()-4){MD.want.length=0; break;} const t=Object.assign({ok:false,mesh:null,last:MD.frame},w); MD.tiles.set(w.k,t); MD.jobT=t; MD.job=mdBake(t);}
+    MD.stepT=performance.now(); const r=MD.job.next(); if(r.done){if(MD.jobT)MD.jobT.last=MD.frame; /* just finished: it counts as used now, not when it was queued */ MD.job=null; MD.baked++; n++;} else if(r.value==='wait'){MD.park.push({g:MD.job,t:MD.jobT}); MD.job=null;}}
   for(const p of MD.park)if(!p.t.wres&&!p.t.wfail&&performance.now()-p.t.wt0>MD.wkTimeout){mdWkBad('no answer in '+MD.wkTimeout+' ms'); break;}
   MD.bakeMs=performance.now()-t0;
-  // forget the oldest tiles past the cache size
-  if(MD.tiles.size>MAPD.cache){const old=[...MD.tiles.values()].filter(t=>t.ok&&!MD.drawn.has(t)&&!MD.linger.has(t)).sort((a,b)=>a.last-b.last); for(const t of old.slice(0,MD.tiles.size-MAPD.cache)){mdFree(t); MD.tiles.delete(t.k);}}
+  // forget the oldest tiles past the cache size (mdCap: what fits in MAPD.memMB); never one this frame used or just finished (a refinement
+  // waiting for its siblings), or a busy view would bake and drop the same tiles over and over
+  const cap=mdCap(); if(MD.tiles.size>cap){const old=[...MD.tiles.values()].filter(t=>t.ok&&!MD.drawn.has(t)&&!MD.linger.has(t)&&t.last<MD.frame).sort((a,b)=>a.last-b.last); for(const t of old.slice(0,MD.tiles.size-cap)){mdFree(t); MD.tiles.delete(t.k);}}
   mdNear(tf); MD.stat={drawn:MD.drawn.size,fading:MD.fading,linger:MD.linger.size,queue:MD.want.length,tiles:MD.tiles.size,baked:MD.baked,ms:Math.round(MD.bakeMs*10)/10};
 }
 
@@ -8803,19 +8815,19 @@ function* mdBake(t){
   if(W2){ mdWkPost(W2,t,lay,G,PX); while(!t.wres&&!t.wfail)yield 'wait'; img=t.wres; t.wres=null;} // pixels + vectors off the main thread
   if(!img){ img=new Uint8Array(PX*PX*4); yield* mdPixels(t,lay,img,G,PX,sat,Q.rv||(Q.rv=new Float32Array(G1*6)),Q.rd||(Q.rd=new Float32Array(G1))); yield* mdVectors(t,img,PX);}
   // mesh: (G+1)² grid + skirts hanging under every edge
-  const nv=G1*G1+4*G1, pos=new Float32Array(nv*3), nor=new Float32Array(nv*3), uv=new Float32Array(nv*2), sk=Math.max(4,s*0.03);
-  const M=mdMeshTpl(G), ring=M.ring, v=G1*G1; uv.set(M.uv); nor.set(nrm);
+  const nv=G1*G1+4*G1, pos=new Float32Array(nv*3), nor=new Int16Array(nv*4), sk=Math.max(4,s*0.03); // normals: 4 normalized shorts (8 bytes, 4-byte aligned for Metal; 1/32767 steps, no visible change)
+  const M=mdMeshTpl(G), ring=M.ring, v=G1*G1; for(let k=0;k<v;k++){nor[k*4]=Math.round(nrm[k*3]*32767); nor[k*4+1]=Math.round(nrm[k*3+1]*32767); nor[k*4+2]=Math.round(nrm[k*3+2]*32767);}
   for(let j=0;j<G1;j++)for(let i=0;i<G1;i++){const k=j*G1+i; pos[k*3]=x0+i*dx; pos[k*3+1]=hg[(j+1)*G3+i+1]; pos[k*3+2]=z0+j*dx;}
-  for(let q=0;q<ring.length;q++){const k=ring[q], o=v+q; pos[o*3]=pos[k*3]; pos[o*3+1]=pos[k*3+1]-sk; pos[o*3+2]=pos[k*3+2]; nor[o*3]=nor[k*3]; nor[o*3+1]=nor[k*3+1]; nor[o*3+2]=nor[k*3+2];}
+  for(let q=0;q<ring.length;q++){const k=ring[q], o=v+q; pos[o*3]=pos[k*3]; pos[o*3+1]=pos[k*3+1]-sk; pos[o*3+2]=pos[k*3+2]; nor[o*4]=nor[k*4]; nor[o*4+1]=nor[k*4+1]; nor[o*4+2]=nor[k*4+2];}
   yield; // the mesh's GPU objects next, in a step of their own
-  const idxs=M.idx.slice(); // the same triangles for every tile: built once (mdMeshTpl), copied
-  const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.BufferAttribute(pos,3)); g.setAttribute('normal',new THREE.BufferAttribute(nor,3)); g.setAttribute('uv',new THREE.BufferAttribute(uv,2));
-  g.setIndex(new THREE.BufferAttribute(idxs,1)); g.computeBoundingSphere(); g.computeBoundingBox(); for(const k in g.attributes)g.attributes[k].onUpload(mdDropArray); g.index.onUpload(mdDropArray);
+  const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.BufferAttribute(pos,3)); g.setAttribute('normal',new THREE.BufferAttribute(nor,4,true));
+  g.computeBoundingSphere(); g.computeBoundingBox(); for(const k in g.attributes)g.attributes[k].onUpload(mdDropArray);
+  g.setAttribute('uv',M.uvA); g.setIndex(M.idxA); // the same uvs and triangles for every tile: one GPU buffer each (mdMeshTpl), kept when a tile is freed (mdFree)
   const tex=new THREE.DataTexture(img,PX,PX); tex.colorSpace=THREE.SRGBColorSpace; tex.generateMipmaps=true; tex.minFilter=THREE.LinearMipmapLinearFilter; tex.magFilter=THREE.LinearFilter;
   tex.anisotropy=h3Tex.topo?h3Tex.topo.anisotropy:4; tex.needsUpdate=true; tex.onUpdate=()=>{if(tex.image)tex.image.data=null;};
   t.mesh=new THREE.Mesh(g,mdFadeMat(t,new THREE.MeshLambertMaterial({map:tex,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-6}))); /* in front of the far relief and its overlay even without the mask */ t.mesh.visible=false; t.mesh.name='mapTile '+t.k; t.img=MD.keepImg?img:null; t.hg=MD.keepImg?hg:null; t.ok=true;
 }
-function mdDropArray(){this.array=null;}
+function mdDropArray(){this.bpe=this.array.BYTES_PER_ELEMENT; this.array=null;}
 // what every (G+1)² tile mesh shares: uvs, the border ring and the triangle list (grid + skirts, both windings), built once per grid size
 function mdMeshTpl(G){ if(MD.tpl&&MD.tpl.G===G)return MD.tpl; const G1=G+1, v=G1*G1, ring=[], edge=[[0,0,1,0],[G,0,0,1],[G,G,-1,0],[0,G,0,-1]]; // walk the border once round
   for(const [si,sj,di,dj] of edge)for(let q=0;q<G;q++)ring.push((sj+dj*q)*G1+si+di*q);
@@ -8824,7 +8836,7 @@ function mdMeshTpl(G){ if(MD.tpl&&MD.tpl.G===G)return MD.tpl; const G1=G+1, v=G1
   for(let q=0;q<ring.length;q++){const k=ring[q], o=v+q; uv[o*2]=uv[k*2]; uv[o*2+1]=uv[k*2+1];}
   for(let j=0;j<G;j++)for(let i=0;i<G;i++){const a=j*G1+i,b2=a+1,c=a+G1,d=c+1; idx[n++]=a; idx[n++]=c; idx[n++]=b2; idx[n++]=b2; idx[n++]=c; idx[n++]=d;}
   for(let q=0;q<ring.length;q++){const a=ring[q], b2=ring[(q+1)%ring.length], c=v+q, d=v+(q+1)%ring.length; for(const x of [a,b2,c,b2,d,c,a,c,b2,b2,c,d])idx[n++]=x;}
-  return MD.tpl={G,ring,uv,idx};}
+  return MD.tpl={G,ring,uv,idx,uvA:new THREE.BufferAttribute(uv,2),idxA:new THREE.BufferAttribute(idx,1)};}
 function mdSatPx(){ if(MD.sat)return MD.sat; try{const im=h3Tex.sat&&h3Tex.sat.image; if(!im||!im.width)return null; const cv=document.createElement('canvas'); cv.width=im.width; cv.height=im.height; const c=cv.getContext('2d'); c.drawImage(im,0,0);
   MD.sat={w:im.width,h:im.height,d:c.getImageData(0,0,im.width,im.height).data};}catch(e){return null;} return MD.sat;}
 const _mdSC=[0,0,0];
@@ -9140,7 +9152,7 @@ function settingsList(){const L=[], fu=Object.fromEntries(FEEL_UI.map(r=>[r[0],r
     L.push({g:'Heli map (reopen to apply)',lab,mn,mx,st,get:()=>MAP3D[k],set:v=>{MAP3D[k]=v;MAP3D.save();H3.built=false;if(h3S){h3S.traverse(o=>{if(o.geometry)o.geometry.dispose();});h3l.innerHTML='';h3Labels=[];}},def:MAP3D_DEF[k]});
   // 3D map close-up (73_heli_map_detail): live ones re-pick tiles next frame, the rest rebake tiles (and the far map) when the map opens
   for(const [k,lab,mn,mx,st,live] of [['on','Close-up detail tiles (1 on)',0,1,1,0],['maxLvl','Close-up deepest level (4 = 25 cm pixels)',1,5,1,1],['split','Close-up sharpness (higher = finer tiles further out)',1.2,4,0.1,1],
-      ['ms','Close-up build time a frame (ms)',2,30,1,1],['cache','Close-up tiles kept in memory',20,300,10,1],['worker','Close-up built in a background thread (1 on)',0,1,1,1],['fade','Close-up fade-in (ms, 0 = pop)',0,600,20,1],['prefetch','Close-up loads nearby squares ahead (1 on)',0,1,1,1],['px','Close-up tile texture size (px)',256,1024,256,0],['grid','Close-up terrain mesh per tile (cells)',32,256,32,0],
+      ['ms','Close-up build time a frame (ms)',2,30,1,1],['cache','Close-up tiles kept in memory (most)',20,300,10,1],['memMB','Close-up graphics memory (MB)',32,256,8,1],['worker','Close-up built in a background thread (1 on)',0,1,1,1],['fade','Close-up fade-in (ms, 0 = pop)',0,600,20,1],['prefetch','Close-up loads nearby squares ahead (1 on)',0,1,1,1],['px','Close-up tile texture size (px)',256,1024,256,0],['grid','Close-up terrain mesh per tile (cells)',32,256,32,0],
       ['contour','Contour lines (density, 0 = off)',0,2,0.25,0],['runW','Run corridor width',0.3,2.5,0.05,0],['runFill','Run corridor tint',0,0.8,0.02,0],['runLine','Run line width (0 = corridors only)',0,2,0.1,0],['arrows','Downhill arrows on runs (1 on)',0,1,1,0],
       ['trees3d','Detailed 3D trees up close (1 on)',0,1,1,1],['treeNear','Detailed trees within (m)',200,5000,100,1],['bld3d','Real building shapes up close (1 on)',0,1,1,1],['bldNear','Building shapes within (m)',200,6000,100,1],
       ['chairs','Chairs on the lift ropes (1 on)',0,1,1,0],['minD','Closest zoom (m)',40,400,10,1]])
