@@ -142,7 +142,7 @@ function updateSkier(dt){
   B.vlean=S.ground&&!S.crashed?drawnLean():0; carveLift(B);
   const gv=S.grabVis=S.grabAmt*(B.gr??1), gt=S.grab||S.airGrab; // the hand lets go of a grab just before touchdown (53_air_tricks)
   {let c=Math.min(1.15,Math.max(B.c,gv)); if(gv>0.05&&GRABT[gt])c=Math.max(c,1+0.3*gv); if(typeof airPivot==='function')airPivot(B,c);} // the body turns about its middle
-  poseRider(rider,Math.min(1.15,Math.max(B.c,gv)),B.fore,B.lean,performance.now()/1000,gv>0.05?{type:gt,amt:gv}:null,B); driveMix(rider); clothStep(rider,dt);
+  poseRider(rider,Math.min(1.15,Math.max(B.c,gv)),B.fore,B.lean,performance.now()/1000,gv>0.05?{type:gt,amt:gv}:null,B); ragBlendOut(dt); /* v95: getting up from a ragdoll crash (61c) */ driveMix(rider); clothStep(rider,dt);
   // ski flex: load bends the ski into reverse camber, impacts make the tips chatter
   S.flexV+=(-(S.load-1)*0.5-S.flex)*120*dt - S.flexV*9*dt; S.flex+=S.flexV*dt;
   const amp=THREE.MathUtils.clamp(-S.flex,-0.6,1.2)*0.06+(S.ground?Math.abs(S.lean)*0.03:0);

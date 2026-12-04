@@ -27,6 +27,7 @@ function rpOpen(){if(!running||(REPLAY.count||0)<REPLAY.hz)return flash('Nothing
   RP.saved={pos:skier.position.clone(),q:skier.quaternion.clone()}; head.visible=goggles.visible=true; camera.layers.enable(3); if(typeof fishPass!=='undefined'&&fishPass)fishPass.enabled=false; document.body.classList.add('replaying');}
 function rpClose(){if(RP.auto){RP.cam=RP.camPrev??RP.cam; RP.speed=RP.speedPrev??RP.speed;} RP.auto=false; if(RP.rec&&recM){RP.rec=false; toggleRec();} RP.on=false; PH.keys.clear(); rpHud(''); document.body.classList.remove('replaying'); camInit=false; hcInit=false; if(RP.saved){skier.position.copy(RP.saved.pos); skier.quaternion.copy(RP.saved.q);} rpGhost(null); skier.visible=!(LR.on&&!LR.wait&&LR.r&&LR.r.gond); if(!LR.on||LR.wait)liftUnseat(); if(typeof fishPass!=='undefined'&&fishPass)fishPass.enabled=camMode===1&&CAM.fisheye>0.01; last=performance.now();}
 const GRABN=Object.keys(GRABT);
+const _rpRB=new THREE.Vector3();
 function rpFrame(dt){
   if(!RP.paused){RP.t-=dt*RP.speed; if(RP.t<0){RP.t=0; RP.paused=true; if(RP.rec&&recM){RP.rec=false; toggleRec();}}}
   if(PH.keys.has('ArrowLeft'))RP.t=Math.min(RP.len,RP.t+dt*1.5); if(PH.keys.has('ArrowRight'))RP.t=Math.max(0,RP.t-dt*1.5);
@@ -34,7 +35,7 @@ function rpFrame(dt){
   if(s.seat>0)liftSeatPose(rider,s.seat,performance.now()/1000,dt,s.seatX); // on a chair: the seated ride, as you sat it
   else if(!s.seat){ liftUnseat();
   const B={c:s.c,fore:s.fore,lean:s.lean,ang:FEEL.angul,tw:-s.lean*0.25,sw:0,ar:s.air?0.6:0,pole:-1,wob:0,Lz:0,hx:s.lean,ch:s.lean,hd:0,skiRoll:s.skiRoll,vlean:s.vlean,pst:s.pst,hdr:s.hdr,hdS:s.hdS,hdP:s.hdP}; if(s.trk&&s.trk.tw!=null)Object.assign(B,s.trk); // the trick body as you rode it (53_air_tricks) // skiRoll: the extra ski roll you had (knees and ankles), vlean: foot leveling
-  poseRider(rider,Math.min(1.15,Math.max(s.c,s.grab)),s.fore,s.lean,performance.now()/1000,s.grab>0.05?{type:GRABN[s.grabT]||'Mute',amt:s.grab}:null,B); driveMix(rider); clothStep(rider,dt);
+  poseRider(rider,Math.min(1.15,Math.max(s.c,s.grab)),s.fore,s.lean,performance.now()/1000,s.grab>0.05?{type:GRABN[s.grabT]||'Mute',amt:s.grab}:null,B); ragReplay(RP.t,_rpRB.set(s.pos.x,s.pos.y+s.dy,s.pos.z)); /* v95: a ragdoll crash plays back as it fell (61c) */ driveMix(rider); clothStep(rider,dt);
   {const e=Math.min(1,Math.max(0,(Math.abs(s.vlean)-0.25)/0.4))*Math.min(1,Math.max(0,(s.speed-3)/6)); skiDent(s.pos.x,s.pos.z,s.air?0:0.01*(FEEL.carveDepth+Math.max(0,FEEL.bite||0))*Math.min(2,FEEL.carveGroove)*e);} } // skis ride in the trench they cut
   // travel direction from the path a little later
   const s2=rpSample(Math.max(0,RP.t-0.25),_rps2); _rpv.subVectors(s2.pos,s.pos); _rpv.y=0; if(_rpv.lengthSq()<1e-4)_rpv.set(Math.sin(S.psi),0,Math.cos(S.psi)); _rpv.normalize();

@@ -60,9 +60,10 @@ function crashStart(why){if(S.rag){S.rag.init=false; for(const v of [...S.rag.o,
   // the drawn body picks up where the last frame left it and eases onto the physics body (no snap): offsets that fade over 0.2 s
   if(typeof skier!=='undefined'&&skier&&Number.isFinite(skier.quaternion.w)){C.qo.copy(skier.quaternion).multiply(_cbQi.copy(C.q).invert());
     C.po.set(0,CB_COM,0).applyQuaternion(skier.quaternion).add(skier.position).sub(C.p); if(!cbOk(C.po)||C.po.length()>2)C.po.set(0,0,0);} else {C.qo.identity(); C.po.set(0,0,0);}
-  S.crashed=CRASH.maxT; S.ground=true;}
+  S.crashed=CRASH.maxT; S.ground=true; RAG.on=false; if(CRASH.rag>0)ragStart(); /* v95: the articulated ragdoll (61c) takes the body from here */}
 // one physics step of the body (h = the locked step, 1/240 s); from 38_physics in place of the old point slide
 function crashStep(h){const C=CB; if(!C.on){crashStart(C.why||'');} C.pP.copy(C.p); C.qP.copy(C.q); C.t+=h;
+  if(RAG.on){ragStep(h); C.t=RAG.t; if(!cbOk(C.p)||!cbOk(C.v)){RAG.on=false; C.on=false; S.crashed=0; respawn(); return;} crashRest(h,RAG.vrms<0.55); return;}
   const m=Math.max(30,CRASH.mass), st=Math.max(0.2,CRASH.stiff), F=_cbF.set(0,-m*g,0), T=_cbT.set(0,0,0);
   normalAt(C.p.x,C.p.z,_cbN); const n=_cbN, pw0=POW(C.p.x,C.p.z), ski=_cbA.set(0,0,1).applyQuaternion(C.q), baseDown=-_cbY.set(0,1,0).applyQuaternion(C.q).dot(n); // 1 = ski bases flat on the snow
   const water=rvAt(C.p.x,C.p.z)>=1&&RV.d<-0.8; let touch=0; C.fold=Math.min(1,C.t/Math.max(0.05,CRASH.foldT));
@@ -104,11 +105,12 @@ function crashStep(h){const C=CB; if(!C.on){crashStart(C.why||'');} C.pP.copy(C.
     if(vn<0){C.v.addScaledVector(nh,-(1+CRASH.bounce)*vn); C.v.x*=0.8; C.v.z*=0.8; C.w.multiplyScalar(0.7); if(-vn>2){C.hits++; BUS.emit('crash-hit',{v:-vn,part:0});}}
     C.p.addScaledVector(nh,0.6*h);}
   if(!cbOk(C.p)||!cbOk(C.v)||!cbOk(C.w)||!Number.isFinite(C.q.w)){C.on=false; S.crashed=0; respawn(); return;}
-  // what the rest of the game sees: you are at the snow under the body, moving with it
+  crashRest(h,C.v.length()<0.55&&C.w.length()<1.1);}
+// you are at the snow under the body, moving with it; get up after lying still for a moment, or on a key once you have slowed down
+function crashRest(h,still){const C=CB;
   S.pos.set(C.p.x,H(C.p.x,C.p.z),C.p.z); S.vel.copy(C.v); S.crashed=Math.max(0.05,CRASH.maxT-C.t);
-  // getting up: lie still for a moment, or press any key once you have slowed down
   const act=input.crouch||input.grab||input.pole||Math.abs(input.lean)>0.5||Math.abs(input.fore)>0.5; if(!act)C.armed=true;
-  if(C.v.length()<0.55&&C.w.length()<1.1)C.still+=h; else C.still=0;
+  if(still)C.still+=h; else C.still=0;
   if((CRASH.autoUp>0&&C.still>=CRASH.getUp)||(C.armed&&act&&C.t>0.6&&C.v.length()<4)||C.t>=CRASH.maxT)crashGetUp();}
 function crashGetUp(){const C=CB, x=C.p.x, z=C.p.z, n=normalAt(x,z,_cbN);
   const safe=CRASH.upWhere>0&&n.y>0.78&&!nearTree(x,z)&&!(rvAt(x,z)>=1&&RV.d<-0.3);
@@ -120,7 +122,7 @@ function crashGetUp(){const C=CB, x=C.p.x, z=C.p.z, n=normalAt(x,z,_cbN);
   placeAt(x,z); S.psi=d1>=d2?a1:a2; S.safe.psi=S.psi; S.vel.set(0,0,0); groundQuat(S.qAir,0); BUS.emit('getup',{where:'here'});}
 // the drawn body during a wipeout: from 40_body_pose updateSkier. Blended between physics steps like the rest of the locked physics.
 const _cbdQ=new THREE.Quaternion(), _cbdP=new THREE.Vector3(), _cbdI=new THREE.Quaternion();
-function crashBody(dt){const C=CB; if(!C.on){skier.position.copy(S.pos); return;}
+function crashBody(dt){const C=CB; if(!C.on){skier.position.copy(S.pos); return;} if(RAG.on){ragBody(dt); return;}
   const a=typeof PHYS!=='undefined'&&PHYSL.smooth>0?Math.min(1,Math.max(0,PHYS.acc*PHYSL.hz)):1;
   _cbdQ.slerpQuaternions(C.qP,C.q,a); _cbdP.lerpVectors(C.pP,C.p,a);
   const e=Math.max(0,1-C.t/0.2); if(e>0){_cbdQ.premultiply(_cbdI.identity().slerp(C.qo,e)); _cbdP.addScaledVector(C.po,e);}

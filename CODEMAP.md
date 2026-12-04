@@ -369,17 +369,23 @@ EDITOR (F4 or menu): place cliffs, kickers, hills, rocks and trees; click any on
 - state/config: ED_TYPES, ED, EDK
 - functions: edLocal, kickAutoRun, edDims, edObjH, deckLevel, deckApply, edRegrid, edSculptAt, editH, edCover, edDisposeMesh, edBuildMesh
 
-## 61_crash_ragdoll.js (148 lines)
+## 61_crash_ragdoll.js (150 lines)
 crashes: a real rigid-body wipeout (v31)
 - state/config: CRASH_DEF, CRASH, CB, CB_COM, CB_I, CB_PTS, CB_FOLD
 - saved settings: baldy.crash
-- functions: crashStart, crashStep, crashGetUp, crashBody
+- functions: crashStart, crashStep, crashRest, crashGetUp, crashBody
 
 ## 61b_ski_eject.js (41 lines)
 61b_ski_eject (v72, roadmap "ragdoll crash + ejected skis"): in a hard, twisting wipeout your bindings let go and the skis come off and
 - state/config: EJ_DEF, EJ, SKE
 - saved settings: baldy.eject
 - functions: ejectSki, ejectStep, ejectReturn
+
+## 61c_ragdoll.js (292 lines)
+v95 ragdoll: an articulated body for wipeouts
+- state/config: RAG_DEF, RAGL_DEF, RAGL, RG_N, RAG_NAMES, RAG_M, RAG, RAG_SEG, RGFP
+- saved settings: baldy.ragl
+- functions: ragSet, ragFrame, ragPelvis, ragUpper, ragFoot, ragStart, ragEject, ragDist, ragMv, ragStop, ragHold, ragMinDist, ragAng, ragClampA, ragLimit, ragKnee, ragTwist, ragJoints, ragGround, ragQuery, ragRockShape, ragTreeR, ragCollide, ragE, ragStep, ragToCB, ragDraw, ragRigidDamp, ragBody, ragSnap, ragBlendOut, ragRec, ragReplay, ragAudit
 
 ## 62_rails.js (91 lines)
 rails and boxes: Blender models + their slide line, ridden by railStep()
@@ -484,7 +490,7 @@ loop
 - saved settings: baldy.dynres2, baldy.physlock
 - functions: dynRes, physFrame, frame
 
-## 84_replay_photo.js (94 lines)
+## 84_replay_photo.js (95 lines)
 REPLAY (Y) + PHOTO MODE (O) + crash slow-mo
 - state/config: RP, PH, RPF, RPG, GRABN, CRR
 - functions: rpHud, rpSample, rpGhost, rpOpen, rpClose, rpFrame, phOpen, phClose, phFrame, phSave

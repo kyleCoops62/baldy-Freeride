@@ -10,7 +10,7 @@ function ejectSki(i){ const src=rider.skis[i]; if(!src||SKE.skis[i])return; src.
   const m=new THREE.Mesh(src.geometry,src.material); m.castShadow=true; m.receiveShadow=true; src.matrixWorld.decompose(m.position,m.quaternion,m.scale); scene.add(m);
   const w=new THREE.Vector3((Math.random()-0.5)*8,(Math.random()-0.5)*10,(Math.random()-0.5)*8).addScaledVector(CB.w,0.8);
   const v=CB.v.clone().multiplyScalar(0.6).add(new THREE.Vector3((Math.random()-0.5)*3,1.5+Math.random()*2.5,(Math.random()-0.5)*3));
-  SKE.skis[i]={m,v,w,rest:0}; src.visible=false; const bd=(rider.bind||[])[i]; if(bd)bd.visible=false; SKE.n++;
+  SKE.skis[i]={m,v,w,rest:0}; if(typeof ragEject==='function'&&RAG.on)ragEject(i); src.visible=false; const bd=(rider.bind||[])[i]; if(bd)bd.visible=false; SKE.n++;
   if(SKE.n===2&&!SKE.yard){SKE.yard=true; if(typeof flash==='function')flash('Yard sale!','both skis off',1400); BUS.emit('yardsale',{});}}
 function ejectStep(h){ for(const s of SKE.skis){ if(!s)continue; const m=s.m, p=m.position;
     s.v.y-=9.81*h; p.addScaledVector(s.v,h);
