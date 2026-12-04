@@ -1,0 +1,74 @@
+{
+ "src": "/Users/kristinadinerman/Baldy-Freeride/reference-videos/P3HyVD6gqVA.mp4",
+ "fps": 30.0,
+ "slow": 1,
+ "summary": {
+  "frames": 14556,
+  "posed": 0.8844462764495741,
+  "usable": 0.02377026655674636,
+  "segments": 6,
+  "notRiding": 3,
+  "legRef": 0.7594494766454255,
+  "turns": 0,
+  "flips": 0,
+  "compressions": 0,
+  "spins": 0,
+  "carve": {
+   "hipApex": null,
+   "angulation": null,
+   "counter": null,
+   "hipCounter": null,
+   "incl2d": null,
+   "knee": null,
+   "handFwd": null,
+   "handUp": null,
+   "edgeChange": null,
+   "half": null,
+   "hipCross": null
+  },
+  "landing": {
+   "hipPreLand": null,
+   "landMin": null,
+   "tToMin": null,
+   "recover": null
+  },
+  "spin": {
+   "rate": null,
+   "deg": null
+  },
+  "body": {
+   "hip": {
+    "p10": 0.8549233774917269,
+    "p50": 0.9214821517690643,
+    "p90": 1.0029368741374405
+   },
+   "knee": {
+    "p10": 20.102966536363304,
+    "p50": 36.26452258271996,
+    "p90": 62.13114003693003
+   },
+   "angul": {
+    "p10": 2.1630323760772194,
+    "p50": 4.427923372499569,
+    "p90": 26.079820526758603
+   },
+   "counter": {
+    "p10": 30.486033964317016,
+    "p50": 36.234027713745235,
+    "p90": 62.46633347482684
+   }
+  }
+ },
+ "turns": [],
+ "flips": [],
+ "compressions": [],
+ "spins": [],
+ "clip": {
+  "id": "game_A_full",
+  "path": "reference-videos/P3HyVD6gqVA.mp4",
+  "kind": "game",
+  "cat": "park",
+  "slow": 1,
+  "fps": 30
+ }
+}
