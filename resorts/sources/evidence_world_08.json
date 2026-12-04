@@ -1,0 +1,99 @@
+[
+  {
+    "area": "Iran",
+    "source": "Copernicus DEM GLO-30",
+    "license_url": "https://docs.sentinel-hub.com/api/latest/static/files/data/dem/resources/license/License-COPDEM-30.pdf",
+    "license_quote": "Where the Copernicus WorldDEM-30 data have been adapted or modified, the User shall provide the following notice:",
+    "resolution_url": "https://dataspace.copernicus.eu/explore-data/data-collections/copernicus-contributing-missions/collections-description/COP-DEM",
+    "resolution_quote": "GLO-30 offers global coverage at a resolution of 30 metres.",
+    "date_quote": "Data were acquired by the TanDEM-X mission between 2011 and 2015.",
+    "coverage_url": "https://dataspace.copernicus.eu/explore-data/data-collections/copernicus-contributing-missions/collections-description/COP-DEM",
+    "coverage_note": "The publisher describes worldwide coverage for this digital surface model. Individual ski-area tiles in Iran were not verified.",
+    "download_ok": true,
+    "download_url": "https://dataspace.copernicus.eu/explore-data/data-collections/copernicus-contributing-missions/collections-description/COP-DEM",
+    "game_use_ok": true,
+    "problems": [
+      "The recorded spacedata portal did not open. The current collection page documents downloads for registered users. No tile was downloaded.",
+      "The source dates refer to the main acquisition. Older elevation models fill some gaps.",
+      "Game use of GLO-30 is subject to the licence. Articles 5–6 permit adaptation and distribution and specify attribution, liability notices, non-endorsement and downstream obligations."
+    ]
+  },
+  {
+    "area": "Turkey",
+    "source": "Copernicus DEM GLO-30",
+    "license_url": "https://docs.sentinel-hub.com/api/latest/static/files/data/dem/resources/license/License-COPDEM-30.pdf",
+    "license_quote": "Where the Copernicus WorldDEM-30 data have been adapted or modified, the User shall provide the following notice:",
+    "resolution_url": "https://dataspace.copernicus.eu/explore-data/data-collections/copernicus-contributing-missions/collections-description/COP-DEM",
+    "resolution_quote": "GLO-30 offers global coverage at a resolution of 30 metres.",
+    "date_quote": "Data were acquired by the TanDEM-X mission between 2011 and 2015.",
+    "coverage_url": "https://dataspace.copernicus.eu/explore-data/data-collections/copernicus-contributing-missions/collections-description/COP-DEM",
+    "coverage_note": "The publisher describes worldwide coverage for this digital surface model. Individual ski-area tiles in Turkey were not verified.",
+    "download_ok": true,
+    "download_url": "https://dataspace.copernicus.eu/explore-data/data-collections/copernicus-contributing-missions/collections-description/COP-DEM",
+    "game_use_ok": true,
+    "problems": [
+      "The recorded spacedata portal did not open. The current collection page documents downloads for registered users. No tile was downloaded.",
+      "The source dates refer to the main acquisition. Older elevation models fill some gaps.",
+      "Game use of GLO-30 is subject to the licence. Articles 5–6 permit adaptation and distribution and specify attribution, liability notices, non-endorsement and downstream obligations."
+    ]
+  },
+  {
+    "area": "Georgia",
+    "source": "Copernicus DEM GLO-30 (with ALOS AW3D30 cross-check on steep Caucasus faces)",
+    "license_url": "https://docs.sentinel-hub.com/api/latest/static/files/data/dem/resources/license/License-COPDEM-30.pdf",
+    "license_quote": "Where the Copernicus WorldDEM-30 data have been adapted or modified, the User shall provide the following notice:",
+    "resolution_url": "https://dataspace.copernicus.eu/explore-data/data-collections/copernicus-contributing-missions/collections-description/COP-DEM",
+    "resolution_quote": "GLO-30 offers global coverage at a resolution of 30 metres.",
+    "date_quote": "Data were acquired by the TanDEM-X mission between 2011 and 2015.",
+    "coverage_url": "https://dataspace.copernicus.eu/explore-data/data-collections/copernicus-contributing-missions/collections-description/COP-DEM",
+    "coverage_note": "The publisher describes worldwide coverage for this digital surface model. Individual ski-area tiles in Georgia were not verified.",
+    "download_ok": true,
+    "download_url": "https://dataspace.copernicus.eu/explore-data/data-collections/copernicus-contributing-missions/collections-description/COP-DEM",
+    "game_use_ok": true,
+    "problems": [
+      "The recorded spacedata portal did not open. The current collection page documents downloads for registered users. No tile was downloaded.",
+      "The source dates refer to the main acquisition. Older elevation models fill some gaps.",
+      "These findings cover GLO-30 only. The ALOS cross-check has separate terms.",
+      "Game use of GLO-30 is subject to the licence. Articles 5–6 permit adaptation and distribution and specify attribution, liability notices, non-endorsement and downstream obligations."
+    ]
+  },
+  {
+    "area": "Lebanon",
+    "source": "Copernicus DEM GLO-30",
+    "license_url": "https://docs.sentinel-hub.com/api/latest/static/files/data/dem/resources/license/License-COPDEM-30.pdf",
+    "license_quote": "Where the Copernicus WorldDEM-30 data have been adapted or modified, the User shall provide the following notice:",
+    "resolution_url": "https://dataspace.copernicus.eu/explore-data/data-collections/copernicus-contributing-missions/collections-description/COP-DEM",
+    "resolution_quote": "GLO-30 offers global coverage at a resolution of 30 metres.",
+    "date_quote": "Data were acquired by the TanDEM-X mission between 2011 and 2015.",
+    "coverage_url": "https://dataspace.copernicus.eu/explore-data/data-collections/copernicus-contributing-missions/collections-description/COP-DEM",
+    "coverage_note": "The publisher describes worldwide coverage for this digital surface model. Individual ski-area tiles in Lebanon were not verified.",
+    "download_ok": true,
+    "download_url": "https://dataspace.copernicus.eu/explore-data/data-collections/copernicus-contributing-missions/collections-description/COP-DEM",
+    "game_use_ok": true,
+    "problems": [
+      "The recorded spacedata portal did not open. The current collection page documents downloads for registered users. No tile was downloaded.",
+      "The source dates refer to the main acquisition. Older elevation models fill some gaps.",
+      "Game use of GLO-30 is subject to the licence. Articles 5–6 permit adaptation and distribution and specify attribution, liability notices, non-endorsement and downstream obligations."
+    ]
+  },
+  {
+    "area": "Andorra",
+    "source": "Copernicus DEM GLO-30 (best open-license fallback; IDE Andorra high-res DEM/lidar restricted)",
+    "license_url": "https://docs.sentinel-hub.com/api/latest/static/files/data/dem/resources/license/License-COPDEM-30.pdf",
+    "license_quote": "Where the Copernicus WorldDEM-30 data have been adapted or modified, the User shall provide the following notice:",
+    "resolution_url": "https://dataspace.copernicus.eu/explore-data/data-collections/copernicus-contributing-missions/collections-description/COP-DEM",
+    "resolution_quote": "GLO-30 offers global coverage at a resolution of 30 metres.",
+    "date_quote": "Data were acquired by the TanDEM-X mission between 2011 and 2015.",
+    "coverage_url": "https://dataspace.copernicus.eu/explore-data/data-collections/copernicus-contributing-missions/collections-description/COP-DEM",
+    "coverage_note": "The publisher describes worldwide coverage for this digital surface model. Individual ski-area tiles in Andorra were not verified.",
+    "download_ok": true,
+    "download_url": "https://dataspace.copernicus.eu/explore-data/data-collections/copernicus-contributing-missions/collections-description/COP-DEM",
+    "game_use_ok": true,
+    "problems": [
+      "The recorded spacedata portal did not open. The current collection page documents downloads for registered users. No tile was downloaded.",
+      "The source dates refer to the main acquisition. Older elevation models fill some gaps.",
+      "These findings cover the GLO-30 fallback only. Local lidar access and rights remain unverified.",
+      "Game use of GLO-30 is subject to the licence. Articles 5–6 permit adaptation and distribution and specify attribution, liability notices, non-endorsement and downstream obligations."
+    ]
+  }
+]
