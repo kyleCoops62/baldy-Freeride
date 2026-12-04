@@ -15,3 +15,4 @@ resorts/*/cache/
 resorts/cache/
 resorts/*/terrain/L*/
 __pycache__/
+resorts/*/terrain_*/L*/

@@ -2,6 +2,7 @@
 """Resort terrain from USGS 3DEP 1 m lidar DEMs (pipeline step 2).
 
 Usage: python3 tools/resorts/terrain_3dep.py <checklist id>   e.g. id-sun-valley-bald-mountain
+       python3 tools/resorts/terrain_3dep.py <id> --opr --res 0.5   (finest: USGS OPR native DEMs first, 1 m product + 10 m fill after)
        python3 tools/resorts/terrain_3dep.py wood-river-valley --box 43.445 43.72 -114.47 -114.235 --state ID
 Needs: numpy, pillow, pyproj, tifffile, imagecodecs. Network: prd-tnm.s3.amazonaws.com only.
 
@@ -96,28 +97,48 @@ def read_tile(path):
     return a, tp[3], tp[4], sc[0]
 
 
-def paste(out, E0, N1, a, e0, n1, res):
-    """Copy a (origin e0,n1 top-left, res m) into out (origin E0,N1, 1 m) where out is still empty."""
-    assert abs(res - 1) < 1e-6
+def paste(out, E0, N1, a, e0, n1, res, R=1.0):
+    """Copy a (top-left e0,n1, cell res m) into out (top-left E0,N1, cell R m) where out is still empty.
+    Same cell size and aligned grids: straight copy. Otherwise bilinear at out's cell centres."""
     H, W = out.shape
-    c0 = int(round(E0 - e0)); r0 = int(round(n1 - N1))   # out pixel (0,0) in tile pixels
-    rs, re_ = max(r0, 0), min(r0 + H, a.shape[0])
-    cs, ce = max(c0, 0), min(c0 + W, a.shape[1])
-    if rs >= re_ or cs >= ce:
+    if abs(res - R) < 1e-6 and abs(((E0 - e0) / R) % 1) < 1e-6 and abs(((n1 - N1) / R) % 1) < 1e-6:
+        c0 = int(round((E0 - e0) / R)); r0 = int(round((n1 - N1) / R))
+        rs, re_ = max(r0, 0), min(r0 + H, a.shape[0])
+        cs, ce = max(c0, 0), min(c0 + W, a.shape[1])
+        if rs >= re_ or cs >= ce:
+            return 0
+        src = a[rs:re_, cs:ce]
+        dst = out[rs - r0:re_ - r0, cs - c0:ce - c0]
+        m = np.isnan(dst) & ~np.isnan(src)
+        dst[m] = src[m]
+        return int(m.sum())
+    # out rows/cols whose centres fall inside the tile
+    cA = max(0, int(math.ceil((e0 - E0) / R - 0.5))); cB = min(W, int((e0 + a.shape[1] * res - E0) / R - 0.5) + 1)
+    rA = max(0, int(math.ceil((N1 - n1) / R - 0.5))); rB = min(H, int((N1 - (n1 - a.shape[0] * res)) / R - 0.5) + 1)
+    if rA >= rB or cA >= cB:
         return 0
-    src = a[rs:re_, cs:ce]
-    dst = out[rs - r0:re_ - r0, cs - c0:ce - c0]
-    m = np.isnan(dst) & ~np.isnan(src)
-    dst[m] = src[m]
-    return int(m.sum())
+    n = 0
+    fx = ((E0 + (np.arange(cA, cB) + 0.5) * R) - e0) / res - 0.5
+    for r in range(rA, rB):   # row by row keeps memory flat
+        row = out[r, cA:cB]
+        need = np.isnan(row)
+        if not need.any():
+            continue
+        fy = (n1 - (N1 - (r + 0.5) * R)) / res - 0.5
+        j = int(min(max(math.floor(fy), 0), a.shape[0] - 2)); ty = min(max(fy - j, 0), 1)
+        i = np.clip(np.floor(fx).astype(int), 0, a.shape[1] - 2); tx = np.clip(fx - i, 0, 1)
+        v = (a[j, i] * (1 - tx) * (1 - ty) + a[j, i + 1] * tx * (1 - ty) + a[j + 1, i] * (1 - tx) * ty + a[j + 1, i + 1] * tx * ty)
+        m = need & ~np.isnan(v)
+        row[m] = v[m]; n += int(m.sum())
+    return n
 
 
-def fill_13(out, E0, N1, zone, tr_inv):
+def fill_13(out, E0, N1, zone, tr_inv, R=1.0):
     """Fill NaNs from 3DEP 1/3 arc-second (bilinear). Returns filled count and files used."""
     rr, cc = np.nonzero(np.isnan(out))
     if rr.size == 0:
         return 0, []
-    lon, lat = tr_inv.transform(E0 + cc + 0.5, N1 - rr - 0.5)
+    lon, lat = tr_inv.transform(E0 + (cc + 0.5) * R, N1 - (rr + 0.5) * R)
     used = []
     for la in range(int(math.floor(lat.min())) + 1, int(math.floor(lat.max())) + 2):
         for lo in range(int(math.ceil(-lon.max())), int(math.ceil(-lon.min())) + 1):
@@ -162,6 +183,13 @@ def write_lods(out, hmin, tdir):
         lv += 1
 
 
+def _by_res(used):
+    d = {}
+    for u in used.values():
+        d[u.get('res_m', 1.0)] = d.get(u.get('res_m', 1.0), 0) + u['pixels']
+    return d
+
+
 def main(rid):
     if '--box' in sys.argv:   # any area: --box lat0 lat1 lon0 lon1 --state ID (e.g. the whole Wood River Valley)
         a = sys.argv[sys.argv.index('--box') + 1:][:4]; lat0, lat1, lon0, lon1 = map(float, a)
@@ -178,41 +206,62 @@ def main(rid):
                           [bb['min_lat'], bb['min_lat'], bb['max_lat'], bb['max_lat']])
     E0, E1 = math.floor(min(xs) - BUF), math.ceil(max(xs) + BUF)
     N0, N1 = math.floor(min(ys) - BUF), math.ceil(max(ys) + BUF)
-    out = np.full((N1 - N0, E1 - E0), np.nan, np.float32)
+    R = float(sys.argv[sys.argv.index('--res') + 1]) if '--res' in sys.argv else 1.0   # cell size, m
+    out = np.full((int(round((N1 - N0) / R)), int(round((E1 - E0) / R))), np.nan, np.float32)
     idx = index(res['state'])
     used = {}
+    if '--opr' in sys.argv:   # USGS OPR: each lidar project's own DEM (often 0.5 m), finest then newest first
+        import opr as O
+        from pyproj import CRS
+        want = CRS.from_epsg(epsg)
+        for sub in sorted(O.subprojects(res['state']), key=lambda s_: (s_['res'], -s_['year'])):
+            if not (sub['x0'] < E1 and sub['x1'] > E0 and sub['y0'] < N1 and sub['y1'] > N0):
+                continue
+            if CRS.from_wkt(sub['crs']).utm_zone != want.utm_zone:
+                print('  skip (other zone)', sub['sub']); continue
+            for t in O.tiles(sub):
+                if not (t[0] < E1 and t[2] > E0 and t[1] < N1 and t[3] > N0):
+                    continue
+                dest = os.path.join(CACHE, 'opr', 'tif', os.path.basename(t[4]))
+                get(t[4], dest)
+                a, e0, n1, r = read_tile(dest)
+                n = paste(out, E0, N1, a, e0, n1, r, R)
+                if n:
+                    u = used.setdefault(sub['sub'], dict(project=sub['sub'], year=sub['year'], res_m=sub['res'], pixels=0, tiles=[]))
+                    u['pixels'] += n; u['tiles'].append(os.path.basename(t[4]))
     for tx in range(E0 // 10000, (E1 - 1) // 10000 + 1):
         for ty in range(N0 // 10000 + 1, (N1 - 1) // 10000 + 2):   # tile yNNN = its top edge in 10 km
             for name, key, yr in sorted(idx.get(f'x{tx}y{ty}_z{zone}', []) + idx.get(f'x{tx}y{ty}_z0', []), key=lambda e: -e[2]):
                 dest = os.path.join(CACHE, '3dep', os.path.basename(key))
                 get(S3 + key, dest)
                 a, e0, n1, r = read_tile(dest)
-                n = paste(out, E0, N1, a, e0, n1, r)
+                n = paste(out, E0, N1, a, e0, n1, r, R)
                 if n:
-                    u = used.setdefault(name, dict(project=name, year=yr, pixels=0, tiles=[]))
+                    u = used.setdefault(name, dict(project=name + ' (1 m product)', year=yr, res_m=1.0, pixels=0, tiles=[]))
                     u['pixels'] += n; u['tiles'].append(os.path.basename(key))
     total = out.size
     gap_n = int(np.isnan(out).sum())
-    filled, f13 = fill_13(out, E0, N1, zone, tr_inv) if gap_n else (0, [])
+    filled, f13 = fill_13(out, E0, N1, zone, tr_inv, R) if gap_n else (0, [])
     left = int(np.isnan(out).sum())
     hmin, hmax = float(np.nanmin(out)), float(np.nanmax(out))
     if hmax - hmin > 65535 * STEP:
         sys.exit(f'FAIL relief {hmax - hmin:.0f} m does not fit 16 bits at {STEP} m')
-    tdir = os.path.join(ROOT, 'resorts', rid, 'terrain')
+    tdir = os.path.join(ROOT, 'resorts', rid, 'terrain' if R == 1 else f'terrain_{R:g}m')
     lods = write_lods(out, hmin, tdir)
-    np.save(os.path.join(CACHE, f'{rid}_1m.npy'), out)   # full mosaic for verify (gitignored)
+    np.save(os.path.join(CACHE, f'{rid}_1m.npy' if R == 1 else f'{rid}_{R:g}m.npy'), out)   # full mosaic for verify (gitignored)
     meta = dict(resort=rid, built=datetime.date.today().isoformat(), crs=f'EPSG:{epsg} (NAD83 / UTM {zone}N)',
-                origin_e=E0, origin_n=N1, width=out.shape[1], height=out.shape[0], res_m=1.0,
+                origin_e=E0, origin_n=N1, width=out.shape[1], height=out.shape[0], res_m=R,
                 buffer_m=BUF, tile=TILE, encoding=f'uint16 PNG, h = hmin + v * {STEP}', hmin=round(hmin, 3),
-                hmax=round(hmax, 3), lods=[dict(level=i, res_m=2 ** i, tiles=c) for i, c in enumerate(lods)],
+                hmax=round(hmax, 3), lods=[dict(level=i, res_m=R * 2 ** i, tiles=c) for i, c in enumerate(lods)],
                 sources=sorted(used.values(), key=lambda u: -u['year']),
                 coverage_1m_pct=round(100 * (total - gap_n) / total, 3),
+                lidar_pct_by_res={f"{k:g} m": round(100 * v / total, 2) for k, v in sorted(_by_res(used).items())},
                 gaps=dict(pixels_without_1m=gap_n, filled_from_3dep_13as=filled, still_empty=left, fill_files=f13))
     json.dump(meta, open(os.path.join(tdir, 'terrain.json'), 'w'), indent=1)
-    print(f"{'PASS' if left == 0 else 'FAIL'} {rid}: {out.shape[1]}x{out.shape[0]} m at 1 m, {hmin:.1f}-{hmax:.1f} m, "
+    print(f"{'PASS' if left == 0 else 'FAIL'} {rid}: {out.shape[1]}x{out.shape[0]} px at {R:g} m, lidar by res {meta['lidar_pct_by_res']}, {hmin:.1f}-{hmax:.1f} m, "
           f"1 m lidar {meta['coverage_1m_pct']}%, 10 m fill {filled} px, empty {left} px")
     for u in meta['sources']:
-        print(f"  source {u['project']} ({u['year']}): {u['pixels']} px from {len(u['tiles'])} tiles")
+        print(f"  source {u['project']} ({u['year']}, {u.get('res_m', 1):g} m): {u['pixels']} px from {len(u['tiles'])} tiles")
     print(f"  LODs: {len(lods)} levels, L0 {lods[0][0]}x{lods[0][1]} tiles -> {os.path.relpath(tdir, ROOT)}")
     return 0 if left == 0 else 1
 

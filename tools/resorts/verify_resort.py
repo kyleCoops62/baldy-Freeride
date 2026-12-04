@@ -48,11 +48,12 @@ def lidar(cid):
     """Sampler on the 1 m 3DEP mosaic from terrain_3dep.py, in game x/z. Returns (h, to_xy) where to_xy maps
     lon/lat to the UTM plane so lengths are measured there."""
     from pyproj import Transformer
-    m = json.load(open(os.path.join(ROOT, 'resorts', cid, 'terrain', 'terrain.json')))
-    a = np.load(os.path.join(ROOT, 'resorts', 'cache', cid + '_1m.npy'))
+    R = float(os.environ.get('LIDAR_RES', '1'))   # 0.5 = the --opr --res 0.5 build
+    m = json.load(open(os.path.join(ROOT, 'resorts', cid, 'terrain' if R == 1 else f'terrain_{R:g}m', 'terrain.json')))
+    a = np.load(os.path.join(ROOT, 'resorts', 'cache', cid + ('_1m.npy' if R == 1 else f'_{R:g}m.npy')))
     tr = Transformer.from_crs(4326, int(m['crs'].split(':')[1].split()[0]), always_xy=True)
     def h_en(e, n):
-        fx, fy = e - m['origin_e'] - 0.5, m['origin_n'] - n - 0.5
+        fx, fy = (e - m['origin_e']) / R - 0.5, (m['origin_n'] - n) / R - 0.5
         i, j = int(fx), int(fy); tx, ty = fx - i, fy - j
         return float(a[j, i] * (1 - tx) * (1 - ty) + a[j, i + 1] * tx * (1 - ty) + a[j + 1, i] * (1 - tx) * ty + a[j + 1, i + 1] * tx * ty)
     def h(x, z):
@@ -100,7 +101,7 @@ def main(rid):
     man = dict(
         resort=rid, name=pub['name'], built=datetime.date.today().isoformat(),
         sources=dict(
-            terrain=(dict(name='USGS 3DEP 1 m lidar DEM (terrain_3dep.py)', resolution_m=1, projects=[(u['project'], u['year']) for u in tmeta['sources']],
+            terrain=(dict(name='USGS 3DEP lidar DEM (terrain_3dep.py)', resolution_m=tmeta['res_m'], projects=[(u['project'], u['year']) for u in tmeta['sources']],
                           coverage_1m_pct=tmeta['coverage_1m_pct'], gaps=tmeta['gaps']) if tmeta else
                      dict(name='USGS 3DEP (via AWS terrain tiles), resampled to the game grid', resolution_m=15, detail='4 m lidar offset layer (detail.png)')),
             runs=dict(name='OpenStreetMap piste:type (ODbL)', count=len(lines['runs'])),
@@ -110,7 +111,7 @@ def main(rid):
         checks=checks, lifts=lift_rows, gaps=gaps,
         confidence=dict(terrain=None, runs=None, lifts=None, buildings=None),
         verdict='FAIL' if 'FAIL' in allst else 'FLAG' if 'FLAG' in allst else 'PASS')
-    out = os.path.join(ROOT, 'resorts', rid, 'resort_manifest_1m.json' if tmeta else 'resort_manifest.json')
+    out = os.path.join(ROOT, 'resorts', rid, (f"resort_manifest_{tmeta['res_m']:g}m.json" if tmeta else 'resort_manifest.json'))
     json.dump(man, open(out, 'w'), indent=1)
     for c in checks:
         print(f"{c['status']:4} {c['check']:11} computed {c['computed']:8} published {c['published']}  err {c['err_pct']}%  ({c['at']})")
