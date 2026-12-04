@@ -15,7 +15,7 @@ Needs: numpy, pillow, pyproj, tifffile, imagecodecs. Network: prd-tnm.s3.amazona
    (h = hmin + v * 0.05 m), plus terrain.json (grid, sources, coverage, gaps).
 Prints only a pass/fail summary. Big outputs are gitignored: only terrain.json is committed.
 """
-import json, math, os, re, sys, time, urllib.request, urllib.parse, datetime
+import json, math, os, re, sys, time, urllib.request, urllib.parse, datetime, warnings
 import numpy as np, tifffile
 from PIL import Image
 from pyproj import Transformer
@@ -179,7 +179,13 @@ def write_lods(out, hmin, tdir):
         if nx == 1 and ny == 1:
             return counts
         h2, w2 = a.shape[0] // 2 * 2, a.shape[1] // 2 * 2
-        a = np.nanmean(a[:h2, :w2].reshape(h2 // 2, 2, w2 // 2, 2), axis=(1, 3)).astype(np.float32)
+        nxt = np.empty((h2 // 2, w2 // 2), np.float32)
+        for r in range(0, h2, 2048):   # row blocks: L0 may be a disk-backed memmap bigger than RAM
+            b = a[r:min(r + 2048, h2), :w2]
+            with np.errstate(invalid='ignore'), warnings.catch_warnings():
+                warnings.simplefilter('ignore', RuntimeWarning)
+                nxt[r // 2:r // 2 + b.shape[0] // 2] = np.nanmean(b.reshape(b.shape[0] // 2, 2, w2 // 2, 2), axis=(1, 3))
+        a = nxt
         lv += 1
 
 
@@ -207,7 +213,16 @@ def main(rid):
     E0, E1 = math.floor(min(xs) - BUF), math.ceil(max(xs) + BUF)
     N0, N1 = math.floor(min(ys) - BUF), math.ceil(max(ys) + BUF)
     R = float(sys.argv[sys.argv.index('--res') + 1]) if '--res' in sys.argv else 1.0   # cell size, m
-    out = np.full((int(round((N1 - N0) / R)), int(round((E1 - E0) / R))), np.nan, np.float32)
+    shape = (int(round((N1 - N0) / R)), int(round((E1 - E0) / R)))
+    npy = os.path.join(CACHE, f'{rid}_1m.npy' if R == 1 else f'{rid}_{R:g}m.npy')   # full mosaic for verify (gitignored)
+    big = shape[0] * shape[1] * 4 > 4e9 or bool(os.environ.get("TERRAIN_DISK"))  # e.g. the whole valley at 0.5 m (~10 GB): build on disk, process in row blocks
+    if big:
+        os.makedirs(CACHE, exist_ok=True)
+        out = np.lib.format.open_memmap(npy, 'w+', np.float32, shape)
+        for r in range(0, shape[0], 4096):
+            out[r:r + 4096] = np.nan
+    else:
+        out = np.full(shape, np.nan, np.float32)
     idx = index(res['state'])
     used = {}
     if '--opr' in sys.argv:   # USGS OPR: each lidar project's own DEM (often 0.5 m), finest then newest first
@@ -240,15 +255,24 @@ def main(rid):
                     u = used.setdefault(name, dict(project=name + ' (1 m product)', year=yr, res_m=1.0, pixels=0, tiles=[]))
                     u['pixels'] += n; u['tiles'].append(os.path.basename(key))
     total = out.size
-    gap_n = int(np.isnan(out).sum())
-    filled, f13 = fill_13(out, E0, N1, zone, tr_inv, R) if gap_n else (0, [])
-    left = int(np.isnan(out).sum())
-    hmin, hmax = float(np.nanmin(out)), float(np.nanmax(out))
+    blocks = [(r, min(r + 4096, out.shape[0])) for r in range(0, out.shape[0], 4096)]
+    gap_n = sum(int(np.isnan(out[a:b]).sum()) for a, b in blocks)
+    filled, f13 = 0, []
+    if gap_n:
+        for a, b in blocks:
+            n, f = fill_13(out[a:b], E0, N1 - a * R, zone, tr_inv, R)
+            filled += n; f13 += [k for k in f if k not in f13]
+    left = sum(int(np.isnan(out[a:b]).sum()) for a, b in blocks)
+    hmin = min(float(np.nanmin(out[a:b])) for a, b in blocks if not np.isnan(out[a:b]).all())
+    hmax = max(float(np.nanmax(out[a:b])) for a, b in blocks if not np.isnan(out[a:b]).all())
     if hmax - hmin > 65535 * STEP:
         sys.exit(f'FAIL relief {hmax - hmin:.0f} m does not fit 16 bits at {STEP} m')
     tdir = os.path.join(ROOT, 'resorts', rid, 'terrain' if R == 1 else f'terrain_{R:g}m')
     lods = write_lods(out, hmin, tdir)
-    np.save(os.path.join(CACHE, f'{rid}_1m.npy' if R == 1 else f'{rid}_{R:g}m.npy'), out)   # full mosaic for verify (gitignored)
+    if big:
+        out.flush()
+    else:
+        np.save(npy, out)
     meta = dict(resort=rid, built=datetime.date.today().isoformat(), crs=f'EPSG:{epsg} (NAD83 / UTM {zone}N)',
                 origin_e=E0, origin_n=N1, width=out.shape[1], height=out.shape[0], res_m=R,
                 buffer_m=BUF, tile=TILE, encoding=f'uint16 PNG, h = hmin + v * {STEP}', hmin=round(hmin, 3),

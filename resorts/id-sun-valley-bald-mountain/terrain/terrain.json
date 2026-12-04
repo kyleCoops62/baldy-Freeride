@@ -1,6 +1,6 @@
 {
  "resort": "id-sun-valley-bald-mountain",
- "built": "2026-12-03",
+ "built": "2026-12-04",
  "crs": "EPSG:26911 (NAD83 / UTM 11N)",
  "origin_e": 707808,
  "origin_n": 4840601,
@@ -15,7 +15,7 @@
  "lods": [
   {
    "level": 0,
-   "res_m": 1,
+   "res_m": 1.0,
    "tiles": [
     11,
     12
@@ -23,7 +23,7 @@
   },
   {
    "level": 1,
-   "res_m": 2,
+   "res_m": 2.0,
    "tiles": [
     6,
     6
@@ -31,7 +31,7 @@
   },
   {
    "level": 2,
-   "res_m": 4,
+   "res_m": 4.0,
    "tiles": [
     3,
     3
@@ -39,7 +39,7 @@
   },
   {
    "level": 3,
-   "res_m": 8,
+   "res_m": 8.0,
    "tiles": [
     2,
     2
@@ -47,7 +47,7 @@
   },
   {
    "level": 4,
-   "res_m": 16,
+   "res_m": 16.0,
    "tiles": [
     1,
     1
@@ -56,9 +56,10 @@
  ],
  "sources": [
   {
-   "project": "ID_SouthernGaps_D23",
+   "project": "ID_SouthernGaps_D23 (1 m product)",
    "year": 2023,
-   "pixels": 16543526,
+   "res_m": 1.0,
+   "pixels": 16535895,
    "tiles": [
     "USGS_1M_11_x70y484_ID_SouthernGaps_D23.tif",
     "USGS_1M_11_x70y485_ID_SouthernGaps_D23.tif",
@@ -67,9 +68,10 @@
    ]
   },
   {
-   "project": "ID_SouthernID_2018_D19",
-   "year": 2018,
-   "pixels": 15042586,
+   "project": "ID_SouthernID_2018_D19 (1 m product)",
+   "year": 2019,
+   "res_m": 1.0,
+   "pixels": 15050217,
    "tiles": [
     "USGS_1M_11_x70y484_ID_SouthernID_2018_D19.tif",
     "USGS_1M_11_x70y485_ID_SouthernID_2018_D19.tif",
@@ -79,6 +81,9 @@
   }
  ],
  "coverage_1m_pct": 100.0,
+ "lidar_pct_by_res": {
+  "1 m": 100.0
+ },
  "gaps": {
   "pixels_without_1m": 0,
   "filled_from_3dep_13as": 0,
