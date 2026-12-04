@@ -163,6 +163,14 @@ def fill_13(out, E0, N1, zone, tr_inv, R=1.0):
 
 
 def write_lods(out, hmin, tdir):
+    """Resumable: tiles already on disk are kept (same data + hmin give the same tile), except the newest one,
+    which a killed run may have left half written."""
+    have = set()
+    for dp, _, fs in os.walk(tdir):
+        have |= {os.path.join(dp, f) for f in fs if f.endswith('.png')}
+    if have:
+        have.discard(max(have, key=os.path.getmtime))
+        print(f'  resuming LODs: {len(have)} tiles already written', flush=True)
     lv, a, counts = 0, out, []
     while True:
         d = os.path.join(tdir, f'L{lv}')
@@ -170,11 +178,14 @@ def write_lods(out, hmin, tdir):
         ny, nx = math.ceil(a.shape[0] / TILE), math.ceil(a.shape[1] / TILE)
         for ty in range(ny):
             for tx in range(nx):
+                f = os.path.join(d, f'{tx}_{ty}.png')
+                if f in have:
+                    continue
                 b = a[ty * TILE:(ty + 1) * TILE, tx * TILE:(tx + 1) * TILE]
                 q = np.zeros((TILE, TILE), np.uint16)
                 v = np.clip(np.round((np.nan_to_num(b, nan=hmin) - hmin) / STEP), 0, 65535).astype(np.uint16)
                 q[:b.shape[0], :b.shape[1]] = v
-                Image.fromarray(q).save(os.path.join(d, f'{tx}_{ty}.png'), optimize=True)
+                Image.fromarray(q).save(f, optimize=a.size < 4e8)   # optimize is ~3x slower: skip it on huge levels
         counts.append([nx, ny])
         if nx == 1 and ny == 1:
             return counts

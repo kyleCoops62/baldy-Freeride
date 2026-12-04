@@ -5,6 +5,10 @@
 (ID_SouthernID_2018_D19 66%, ID_SouthernGaps_D23 34%, ID_2023BlaineCaribou_C25 a sliver).
 Build: `python3 tools/resorts/terrain_3dep.py wood-river-valley --box 43.445 43.72 -114.47 -114.235 --state ID` (22 min in the cloud).
 
+12-04, sharper: 100% native 0.5 m USGS OPR lidar (the surveys' original DEMs; the 1 m product is a resample of them):
+ID_SouthernID_13_2018 66%, ID_SouthernGaps_2_D23 34%, 41896 x 64298 px, 8 LODs, 1.6 GB of tiles in resorts/wood-river-valley/terrain_0.5m.
+Add `--opr --res 0.5` (519 survey tiles, 7.3 GB download; ~2.5 h in the cloud, resumable). Baldy alone: 100% 0.5 m, stats still PASS.
+
 ## Western US, 215 operating downhill areas (`python3 tools/resorts/coverage_west.py`, tile level)
 | | Areas |
 |---|---|
