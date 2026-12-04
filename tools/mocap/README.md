@@ -45,3 +45,9 @@ Output goes to `~/Baldy-Freeride/mocap-out/` (local only: the footage and anythi
 - Spin rates come from chest heading in the camera frame; pose models can flip front/back mid-spin, so treat as rough.
 - Upgrade path if needed: a SMPL-based world-grounded model (GVHMR / WHAM) for full global trajectories; needs CUDA,
   so not on the Air today.
+
+## Model bench (Kyle 12-04: test free local models, pick the most accurate)
+Each candidate model (SAM 3D Body, GVHMR, WHAM, MediaPipe baseline) writes capture.py's npz layout per clip into
+mocap-out/bench/<model>/. `python3 tools/mocap/bench/score.py --root mocap-out/bench --labels reference-videos/web/clips_web.json`
+writes BENCH.md: coverage, 2D agreement with YOLO-pose, limb sanity, jitter, Gemini-labelled spin/landing recall, and
+MPJPE / PA-MPJPE / knee error when a ground-truth dir (--gt, e.g. EPFL Ski-PosePTZ) is given. Numbers only.
