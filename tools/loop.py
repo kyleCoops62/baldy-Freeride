@@ -20,7 +20,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / '.loop'
 TEST_SET = ['simpace', 'holdrot', 'staples', 'airspin', 'kicklanding', 'trickdepth', 'crash', 'skieject', 'coach', 'challenges', 'skitune', 'traffic', 'airshape', 'fallhold',
-            'detailmats', 'entities', 'farshadow', 'fpslock', 'life', 'playtest', 'powtracks', 'snowstick', 'speedcheck', 'spray', 'slowturn', 'skigap', 'tailcloth']
+            'detailmats', 'entities', 'farshadow', 'fpslock', 'life', 'playtest', 'powtracks', 'snowstick', 'speedcheck', 'spray', 'slowturn', 'skigap', 'tailcloth', 'steep38']
 BALDY_SET = ['kicklanding']
 HANDOFF_DOCS = ['docs/HANDOFF.md', 'GAME_PLAN.md', 'docs/FEEL_LOOP.md']
 

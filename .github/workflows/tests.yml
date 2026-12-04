@@ -28,7 +28,7 @@ jobs:
         run: |
           set -e
           for t in simpace holdrot staples airspin kicklanding trickdepth crash skieject coach challenges skitune traffic airshape fallhold \
-                   detailmats entities farshadow fpslock life playtest powtracks snowstick speedcheck spray slowturn skigap tailcloth keymap; do
+                   detailmats entities farshadow fpslock life playtest powtracks snowstick speedcheck spray slowturn skigap tailcloth keymap steep38; do
             echo "== $t"
             if node tests/node/run.mjs tests/node/$t.mjs > /tmp/$t.log 2>&1 && ! grep -q "^FAIL" /tmp/$t.log; then grep -E "^(PASS|ok)" /tmp/$t.log | tail -3; else tail -40 /tmp/$t.log; exit 1; fi
           done
