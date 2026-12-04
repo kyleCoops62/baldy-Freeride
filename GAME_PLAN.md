@@ -287,6 +287,7 @@ v12: no edge catch, easier flips (flipUp 5.4), cliff zones red fill on maps. M1 
 - A coach tip or a medal pop-up drew on top of the pause menu, and a tip's time ran out while you were paused. Both now hide while the menu is up, and the tip comes back with its time left.
 
 ## Weak list (fix as we go; each ship clears some)
+- Controls: fixed an occupied-key reassignment leaving another action unreachable and closing Controls leaving a key capture active.
 - (v94, watch) Feel loop cliffs chase hipPreLand 0.83 vs 0.84 on the Mac: likely the standing-hip reference moving with FEEL.footDrawn; re-check next feel run, normalise by a fixed stand height if it repeats.
 - (checked v93) lift lengths vs published (resorts/baldy/published.json): game lifts follow OSM aerialway lines; horizontal lengths Broadway 1606 m (pub 1592), Roundhouse Gondola 1875 (pub 2419), Mayday 973 (pub 1308), others 0.91-0.97 of published. Gondola line matches the cleared corridor River Run -> Roundhouse on sat.jpg, so no data changed; the gondola/Mayday gaps look like a length-definition or source mismatch, but OSM duration 7.9 min hints the gondola rope may run further: still to check on lidar.
 - (v93 feel loop, fixed: 10 m cliff face-brush bottoms out 0.4 -> 0.13-0.18 s, steep pivot turns chest 46-50° -> 16° off the fall line (fallHold), pow hands 0.23 -> 0.26-0.28 m, 1% low 54 was rAF jitter: 0 dropped frames) still weak: steep scripted rider can't ski 38° cleanly (log-only score), black carve film run 27 m/s; details docs/FEEL_LOOP.md
