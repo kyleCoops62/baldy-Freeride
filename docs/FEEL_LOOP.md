@@ -124,6 +124,7 @@ web clips, carves + pow + park landings) lands; adopt a target only where 3+ cli
 ## Still weak (next iterations)
 - Turn-in ~0.45 s passes but sits at the slow end; pace is tied to Kyle's Sim pace setting, so check with him before speeding it up (v94: only walking-speed pivots were un-paced, below SIM.slowFree 5 m/s).
 - Steep scenario is log-only: the scripted rider can't ski the 38° chute cleanly (17 m/s, falls), so it's not a pass check yet.
+- 12-04 (Fix list 1.6.1): the fall came from the carve momentum redirect handing a skidding ski back 92% of its scrubbed speed (kc only looked at edge angle). It now fades out as the ski slides sideways (1.2 to 4 m/s). tests/node/steep38.mjs (CI): 10 linked turns, no crash, chest 17° off the fall line, max 18.3 m/s. Still weak: long arcs, not quick pivots; skidded finishes up to 1.3 s.
 - Black carve film run hits 27 m/s (scripted rider's wide turns let it run).
 - Blue chase plantsPerTurn wobbles 1.0-1.2 between runs.
 - No head/eye-line metric yet; carving spray and pow face shots aren't scored.

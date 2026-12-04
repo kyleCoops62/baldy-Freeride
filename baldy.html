@@ -4743,7 +4743,8 @@ function step(dt){
     const sp0=S.vel.length(); const cLoad=1+kc*FEEL.carveLoad*(1/Math.cos(Math.min(ea,1.15))-1); // a carving skier's weight presses the edge harder as they lean (g/cos edge): the grip that holds a laid-over carve without the tails washing
     const dvs=THREE.MathUtils.clamp(-vs,-muLat*N0*cLoad*dt,muLat*N0*cLoad*dt); S.vel.addScaledVector(s,dvs);
     // a carved edge redirects your momentum along the new arc instead of scrubbing it off
-    {const sp1=S.vel.length(); if(kc>0.2&&sp1>0.5&&!butter){const tgt=sp1+(sp0-sp1)*Math.min(0.92,kc*0.95); S.vel.multiplyScalar(tgt/sp1);}}
+    // ... but only while the ski is tracking: skis sliding well sideways (a skidded, scraped turn) scrub the speed for real, edge angle or not
+    {const sp1=S.vel.length(), trk=1-smooth01(1.2,4,Math.abs(vs)); if(kc*trk>0.2&&sp1>0.5&&!butter){const tgt=sp1+(sp0-sp1)*Math.min(0.92,kc*trk*0.95); S.vel.multiplyScalar(tgt/sp1);}}
     S.skid=Math.abs(vs); if(S.chkOff)S.skid=Math.max(S.skid,speed*Math.abs(Math.sin(S.chkOff))); S.carving=kc>0.6&&S.skid<1.2&&speed>6&&!(S.chk>0.2);
     // no edge catches: sliding sideways on the downhill edge just scrubs speed
     // friction: wax on snow, scraping when skidding, plowing through deep untracked snow
