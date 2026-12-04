@@ -69,7 +69,7 @@ Baldy Freeride is a Three.js (r160) browser ski game on the real Bald Mountain (
 - `window.__game` exposes test hooks: S, step, start, startLine, LINES, input, FEEL, H, rider, upd, updCam, CAM, TT, BUS, ED, townCar. `window.__shot={p,l}` overrides the camera. `window.__mix()` returns the loaded Blender rider.
 
 ## Publishing the playable build (needs a new home)
-- Until now the live game was a **claude.ai artifact** (https://claude.ai/artifact/XqXMXpAHfuhJAAUKacQFFF). That is Claude-hosted, and you can't update it.
+- Until now the live game was a **claude.ai artifact** (https://claude.ai/artifact/Qhw4JkrbDzpAU77BMj82ZK, the one live link since 12-04). That is Claude-hosted, and you can't update it.
 - **You need your own static hosting.** Netlify or GitHub Pages work: serve the repo root as static files, with `baldy.html` as the page plus every asset directory listed above.
   - Run the security review first (see the rules).
   - A plain static host has no CSP problem. The game runs as-is from any static server.
