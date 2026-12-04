@@ -1,0 +1,168 @@
+{
+ "src": "/Users/kristinadinerman/Baldy-Freeride/reference-videos/web/uW4F8AEiofk_12.mp4",
+ "fps": 25.0,
+ "slow": 1,
+ "summary": {
+  "frames": 350,
+  "posed": 0.5828571428571429,
+  "usable": 0.045714285714285714,
+  "segments": 1,
+  "notRiding": 0,
+  "legRef": 0.7321077163530604,
+  "turns": 1,
+  "flips": 0,
+  "compressions": 0,
+  "spins": 0,
+  "carve": {
+   "hipApex": 0.8622821435237342,
+   "angulation": 22.571053741248722,
+   "counter": 39.9747017358589,
+   "hipCounter": 11.080392253525048,
+   "incl2d": 38.31804409818591,
+   "knee": 23.470119971177795,
+   "handFwd": 0.05068238634552106,
+   "handUp": -0.04950222326565964,
+   "edgeChange": null,
+   "half": null,
+   "hipCross": null
+  },
+  "landing": {
+   "hipPreLand": null,
+   "landMin": null,
+   "tToMin": null,
+   "recover": null
+  },
+  "spin": {
+   "rate": null,
+   "deg": null
+  },
+  "body": {
+   "hip": {
+    "p10": 0.8650597287605272,
+    "p50": 0.9383892455450815,
+    "p90": 0.9768732635592813
+   },
+   "knee": {
+    "p10": 15.707451117574266,
+    "p50": 23.861759382130735,
+    "p90": 45.25656426566067
+   },
+   "angul": {
+    "p10": 8.790550142209188,
+    "p50": 20.49497456454528,
+    "p90": 26.991230905184413
+   },
+   "counter": {
+    "p10": 19.004620404516686,
+    "p50": 38.05809996927941,
+    "p90": 46.4876013698746
+   }
+  }
+ },
+ "turns": [
+  {
+   "t": 7.760000228881836,
+   "hipApex": 0.8622821435237342,
+   "angulation": 22.571053741248722,
+   "counter": 39.9747017358589,
+   "hipCounter": 11.080392253525048,
+   "incl2d": 38.31804409818591,
+   "knee": 23.470119971177795,
+   "handFwd": 0.05068238634552106,
+   "handUp": -0.04950222326565964,
+   "pose": {
+    "head": [
+     -0.194,
+     1.338,
+     0.267
+    ],
+    "lSh": [
+     0.002,
+     1.246,
+     -0.011
+    ],
+    "rSh": [
+     -0.406,
+     1.108,
+     0.214
+    ],
+    "lEl": [
+     0.233,
+     1.243,
+     -0.076
+    ],
+    "rEl": [
+     -0.489,
+     0.793,
+     0.159
+    ],
+    "lWr": [
+     0.424,
+     1.292,
+     0.078
+    ],
+    "rWr": [
+     -0.449,
+     0.718,
+     0.175
+    ],
+    "lHip": [
+     0.121,
+     0.707,
+     -0.004
+    ],
+    "rHip": [
+     -0.121,
+     0.655,
+     0.004
+    ],
+    "lKn": [
+     0.208,
+     0.302,
+     0.062
+    ],
+    "rKn": [
+     -0.17,
+     0.326,
+     -0.04
+    ],
+    "lAn": [
+     0.169,
+     0.048,
+     0.123
+    ],
+    "rAn": [
+     -0.169,
+     -0.048,
+     -0.123
+    ],
+    "lToe": [
+     0.236,
+     -0.021,
+     0.215
+    ],
+    "rToe": [
+     -0.227,
+     -0.104,
+     -0.117
+    ]
+   }
+  }
+ ],
+ "flips": [],
+ "compressions": [],
+ "spins": [],
+ "clip": {
+  "id": "web_uW4F8AEiofk_12",
+  "path": "reference-videos/web/uW4F8AEiofk_12.mp4",
+  "kind": "athlete",
+  "cat": "carve",
+  "slow": 1,
+  "move": "auto",
+  "found_by": "auto",
+  "url": "https://www.youtube.com/watch?v=uW4F8AEiofk",
+  "title": "SKI CARVING CARVING SKIING - HEAD SKI - PASSO SAN PELLEGRINO - DOLOMITI SUPERSKI",
+  "start": 0,
+  "end": 0
+ }
+}

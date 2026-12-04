@@ -1,0 +1,105 @@
+{
+ "_about": "Measured athlete IQR [p25, p75, n] per feel-loop scenario from tools/mocap (MediaPipe 3D pose). incl = image-plane lean (camera-dependent, rough). Compare with tools/feel/targets.json before adopting.",
+ "carve": {
+  "hipApex": [
+   0.818,
+   0.944,
+   361
+  ],
+  "hipCross": [
+   0.87,
+   0.933,
+   138
+  ],
+  "angulation": [
+   10.033,
+   30.516,
+   361
+  ],
+  "counter": [
+   10.318,
+   28.498,
+   361
+  ],
+  "handFwd": [
+   -0.013,
+   0.165,
+   361
+  ],
+  "handUp": [
+   -0.234,
+   -0.107,
+   361
+  ],
+  "edgeChange": [
+   0.24,
+   0.48,
+   129
+  ],
+  "incl": [
+   24.042,
+   43.133,
+   361
+  ]
+ },
+ "landing": {
+  "hipPreLand": [
+   0.916,
+   0.92,
+   8
+  ],
+  "landMin": [
+   0.49,
+   0.741,
+   8
+  ],
+  "tToMin": [
+   0.115,
+   0.386,
+   8
+  ],
+  "recover": null
+ },
+ "pow": {
+  "hipApex": [
+   0.773,
+   0.914,
+   111
+  ],
+  "hipCross": [
+   0.892,
+   0.944,
+   12
+  ],
+  "angulation": [
+   7.25,
+   23.257,
+   111
+  ],
+  "counter": [
+   10.332,
+   28.142,
+   111
+  ],
+  "handFwd": [
+   0.03,
+   0.227,
+   111
+  ],
+  "handUp": [
+   -0.229,
+   -0.116,
+   111
+  ],
+  "edgeChange": [
+   0.32,
+   0.38,
+   12
+  ],
+  "incl": [
+   24.233,
+   39.632,
+   111
+  ]
+ }
+}

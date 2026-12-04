@@ -1,0 +1,58 @@
+{
+ "src": "/Users/kristinadinerman/Baldy-Freeride/reference-videos/web/k7-3xEpyAgo_00.mp4",
+ "fps": 25.0,
+ "slow": 1,
+ "summary": {
+  "frames": 108,
+  "posed": 0.26851851851851855,
+  "usable": 0.0,
+  "segments": 0,
+  "notRiding": 0,
+  "legRef": 0.7400896399389388,
+  "turns": 0,
+  "flips": 0,
+  "compressions": 0,
+  "spins": 0,
+  "carve": {
+   "hipApex": null,
+   "angulation": null,
+   "counter": null,
+   "hipCounter": null,
+   "incl2d": null,
+   "knee": null,
+   "handFwd": null,
+   "handUp": null,
+   "edgeChange": null,
+   "half": null,
+   "hipCross": null
+  },
+  "landing": {
+   "hipPreLand": null,
+   "landMin": null,
+   "tToMin": null,
+   "recover": null
+  },
+  "spin": {
+   "rate": null,
+   "deg": null
+  },
+  "body": {}
+ },
+ "turns": [],
+ "flips": [],
+ "compressions": [],
+ "spins": [],
+ "clip": {
+  "id": "web_k7-3xEpyAgo_00",
+  "path": "reference-videos/web/k7-3xEpyAgo_00.mp4",
+  "kind": "athlete",
+  "cat": "park",
+  "slow": 1,
+  "move": "auto",
+  "found_by": "auto",
+  "url": "https://www.youtube.com/watch?v=k7-3xEpyAgo",
+  "title": "Suzuki Nine Knights 2014 | DEATH GAP Double Backflip by Jesper Tj\u00e4der",
+  "start": 0,
+  "end": 0
+ }
+}

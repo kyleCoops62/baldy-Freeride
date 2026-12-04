@@ -1,0 +1,79 @@
+{
+ "src": "/Users/kristinadinerman/Baldy-Freeride/reference-videos/web/Fz4F2X1xSc8_09.mp4",
+ "fps": 29.97002997002997,
+ "slow": 1,
+ "summary": {
+  "frames": 288,
+  "posed": 0.5381944444444444,
+  "usable": 0.059027777777777776,
+  "segments": 1,
+  "notRiding": 0,
+  "legRef": 0.7944907096615376,
+  "turns": 0,
+  "flips": 0,
+  "compressions": 0,
+  "spins": 0,
+  "carve": {
+   "hipApex": null,
+   "angulation": null,
+   "counter": null,
+   "hipCounter": null,
+   "incl2d": null,
+   "knee": null,
+   "handFwd": null,
+   "handUp": null,
+   "edgeChange": null,
+   "half": null,
+   "hipCross": null
+  },
+  "landing": {
+   "hipPreLand": null,
+   "landMin": null,
+   "tToMin": null,
+   "recover": null
+  },
+  "spin": {
+   "rate": null,
+   "deg": null
+  },
+  "body": {
+   "hip": {
+    "p10": 0.8473780596021194,
+    "p50": 0.8937864037590525,
+    "p90": 0.9304482384398701
+   },
+   "knee": {
+    "p10": 13.992810038696586,
+    "p50": 20.647841187853686,
+    "p90": 49.460325209853906
+   },
+   "angul": {
+    "p10": 0.03787395686047011,
+    "p50": 6.824000695686599,
+    "p90": 12.69021460990937
+   },
+   "counter": {
+    "p10": 32.80727801101718,
+    "p50": 47.009143084511805,
+    "p90": 52.41550533667933
+   }
+  }
+ },
+ "turns": [],
+ "flips": [],
+ "compressions": [],
+ "spins": [],
+ "clip": {
+  "id": "web_Fz4F2X1xSc8_09",
+  "path": "reference-videos/web/Fz4F2X1xSc8_09.mp4",
+  "kind": "athlete",
+  "cat": "freeride",
+  "slow": 1,
+  "move": "auto",
+  "found_by": "auto",
+  "url": "https://www.youtube.com/watch?v=Fz4F2X1xSc8",
+  "title": "Full Resort Segment from \"Days of My Youth\"",
+  "start": 0,
+  "end": 0
+ }
+}

@@ -1,0 +1,58 @@
+{
+ "src": "/Users/kristinadinerman/Baldy-Freeride/reference-videos/web/uW4F8AEiofk_02.mp4",
+ "fps": 25.0,
+ "slow": 1,
+ "summary": {
+  "frames": 85,
+  "posed": 0.9176470588235294,
+  "usable": 0.0,
+  "segments": 0,
+  "notRiding": 0,
+  "legRef": 0.7074801216417055,
+  "turns": 0,
+  "flips": 0,
+  "compressions": 0,
+  "spins": 0,
+  "carve": {
+   "hipApex": null,
+   "angulation": null,
+   "counter": null,
+   "hipCounter": null,
+   "incl2d": null,
+   "knee": null,
+   "handFwd": null,
+   "handUp": null,
+   "edgeChange": null,
+   "half": null,
+   "hipCross": null
+  },
+  "landing": {
+   "hipPreLand": null,
+   "landMin": null,
+   "tToMin": null,
+   "recover": null
+  },
+  "spin": {
+   "rate": null,
+   "deg": null
+  },
+  "body": {}
+ },
+ "turns": [],
+ "flips": [],
+ "compressions": [],
+ "spins": [],
+ "clip": {
+  "id": "web_uW4F8AEiofk_02",
+  "path": "reference-videos/web/uW4F8AEiofk_02.mp4",
+  "kind": "athlete",
+  "cat": "carve",
+  "slow": 1,
+  "move": "auto",
+  "found_by": "auto",
+  "url": "https://www.youtube.com/watch?v=uW4F8AEiofk",
+  "title": "SKI CARVING CARVING SKIING - HEAD SKI - PASSO SAN PELLEGRINO - DOLOMITI SUPERSKI",
+  "start": 0,
+  "end": 0
+ }
+}

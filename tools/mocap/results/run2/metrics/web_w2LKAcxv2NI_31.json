@@ -1,0 +1,168 @@
+{
+ "src": "/Users/kristinadinerman/Baldy-Freeride/reference-videos/web/w2LKAcxv2NI_31.mp4",
+ "fps": 23.976023976023978,
+ "slow": 1,
+ "summary": {
+  "frames": 444,
+  "posed": 0.75,
+  "usable": 0.036036036036036036,
+  "segments": 1,
+  "notRiding": 0,
+  "legRef": 0.769529127296219,
+  "turns": 1,
+  "flips": 0,
+  "compressions": 0,
+  "spins": 0,
+  "carve": {
+   "hipApex": 0.7025966991977834,
+   "angulation": 16.526511037762493,
+   "counter": 6.204175294731684,
+   "hipCounter": 35.624627134645635,
+   "incl2d": 17.260224913187137,
+   "knee": 78.86683708307461,
+   "handFwd": -0.158564936905042,
+   "handUp": -0.3779712872157313,
+   "edgeChange": null,
+   "half": null,
+   "hipCross": null
+  },
+  "landing": {
+   "hipPreLand": null,
+   "landMin": null,
+   "tToMin": null,
+   "recover": null
+  },
+  "spin": {
+   "rate": null,
+   "deg": null
+  },
+  "body": {
+   "hip": {
+    "p10": 0.6995387040016343,
+    "p50": 0.7638450217253827,
+    "p90": 0.8197091964429736
+   },
+   "knee": {
+    "p10": 25.322830961261587,
+    "p50": 39.5687560365827,
+    "p90": 88.13844808074487
+   },
+   "angul": {
+    "p10": 2.0875331351668187,
+    "p50": 10.74193407338743,
+    "p90": 19.906477523492633
+   },
+   "counter": {
+    "p10": 3.754935273794416,
+    "p50": 14.030074094835172,
+    "p90": 45.98700358546904
+   }
+  }
+ },
+ "turns": [
+  {
+   "t": 12.137125015258789,
+   "hipApex": 0.7025966991977834,
+   "angulation": 16.526511037762493,
+   "counter": 6.204175294731684,
+   "hipCounter": 35.624627134645635,
+   "incl2d": 17.260224913187137,
+   "knee": 78.86683708307461,
+   "handFwd": -0.158564936905042,
+   "handUp": -0.3779712872157313,
+   "pose": {
+    "head": [
+     0.099,
+     0.991,
+     0.365
+    ],
+    "lSh": [
+     0.246,
+     0.93,
+     0.044
+    ],
+    "rSh": [
+     0.016,
+     1.062,
+     0.069
+    ],
+    "lEl": [
+     0.313,
+     0.712,
+     -0.075
+    ],
+    "rEl": [
+     -0.025,
+     0.766,
+     0.004
+    ],
+    "lWr": [
+     0.247,
+     0.494,
+     -0.214
+    ],
+    "rWr": [
+     0.011,
+     0.522,
+     -0.019
+    ],
+    "lHip": [
+     0.083,
+     0.556,
+     -0.059
+    ],
+    "rHip": [
+     -0.083,
+     0.554,
+     0.059
+    ],
+    "lKn": [
+     -0.039,
+     0.196,
+     0.077
+    ],
+    "rKn": [
+     0.12,
+     0.318,
+     0.368
+    ],
+    "lAn": [
+     -0.139,
+     0.069,
+     -0.159
+    ],
+    "rAn": [
+     0.139,
+     -0.069,
+     0.159
+    ],
+    "lToe": [
+     -0.214,
+     0.043,
+     -0.076
+    ],
+    "rToe": [
+     0.175,
+     -0.116,
+     0.323
+    ]
+   }
+  }
+ ],
+ "flips": [],
+ "compressions": [],
+ "spins": [],
+ "clip": {
+  "id": "web_w2LKAcxv2NI_31",
+  "path": "reference-videos/web/w2LKAcxv2NI_31.mp4",
+  "kind": "athlete",
+  "cat": "park",
+  "slow": 1,
+  "move": "auto",
+  "found_by": "auto",
+  "url": "https://www.youtube.com/watch?v=w2LKAcxv2NI",
+  "title": "SLVSH || Hugo Burvall vs. Emil Granbom Round 2",
+  "start": 0,
+  "end": 0
+ }
+}

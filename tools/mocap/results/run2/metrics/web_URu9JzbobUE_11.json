@@ -1,0 +1,58 @@
+{
+ "src": "/Users/kristinadinerman/Baldy-Freeride/reference-videos/web/URu9JzbobUE_11.mp4",
+ "fps": 25.0,
+ "slow": 1,
+ "summary": {
+  "frames": 259,
+  "posed": 0.9575289575289575,
+  "usable": 0.0,
+  "segments": 0,
+  "notRiding": 0,
+  "legRef": NaN,
+  "turns": 0,
+  "flips": 0,
+  "compressions": 0,
+  "spins": 0,
+  "carve": {
+   "hipApex": null,
+   "angulation": null,
+   "counter": null,
+   "hipCounter": null,
+   "incl2d": null,
+   "knee": null,
+   "handFwd": null,
+   "handUp": null,
+   "edgeChange": null,
+   "half": null,
+   "hipCross": null
+  },
+  "landing": {
+   "hipPreLand": null,
+   "landMin": null,
+   "tToMin": null,
+   "recover": null
+  },
+  "spin": {
+   "rate": null,
+   "deg": null
+  },
+  "body": {}
+ },
+ "turns": [],
+ "flips": [],
+ "compressions": [],
+ "spins": [],
+ "clip": {
+  "id": "web_URu9JzbobUE_11",
+  "path": "reference-videos/web/URu9JzbobUE_11.mp4",
+  "kind": "athlete",
+  "cat": "park",
+  "slow": 1,
+  "move": "auto",
+  "found_by": "auto",
+  "url": "https://www.youtube.com/watch?v=URu9JzbobUE",
+  "title": "How to Jump on Skis | Part 1 - Popping and Ollies",
+  "start": 0,
+  "end": 0
+ }
+}

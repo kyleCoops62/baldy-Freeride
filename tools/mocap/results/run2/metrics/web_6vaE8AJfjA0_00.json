@@ -1,0 +1,168 @@
+{
+ "src": "/Users/kristinadinerman/Baldy-Freeride/reference-videos/web/6vaE8AJfjA0_00.mp4",
+ "fps": 25.0,
+ "slow": 1,
+ "summary": {
+  "frames": 398,
+  "posed": 0.9597989949748744,
+  "usable": 0.04271356783919598,
+  "segments": 1,
+  "notRiding": 0,
+  "legRef": 0.7545452746059427,
+  "turns": 1,
+  "flips": 0,
+  "compressions": 0,
+  "spins": 0,
+  "carve": {
+   "hipApex": 0.9893561179947951,
+   "angulation": 1.5259198914727456,
+   "counter": 53.62949925522464,
+   "hipCounter": 70.77913854362552,
+   "incl2d": 49.63030023528028,
+   "knee": 18.33470468509026,
+   "handFwd": 0.13709957953594887,
+   "handUp": -0.10598436261802367,
+   "edgeChange": null,
+   "half": null,
+   "hipCross": null
+  },
+  "landing": {
+   "hipPreLand": null,
+   "landMin": null,
+   "tToMin": null,
+   "recover": null
+  },
+  "spin": {
+   "rate": null,
+   "deg": null
+  },
+  "body": {
+   "hip": {
+    "p10": 0.9713874027789505,
+    "p50": 0.976687776581899,
+    "p90": 0.987738292467718
+   },
+   "knee": {
+    "p10": 13.170199950669161,
+    "p50": 32.40711545290772,
+    "p90": 51.76602499100028
+   },
+   "angul": {
+    "p10": 2.2203973812472717,
+    "p50": 17.52132488854362,
+    "p90": 24.864349005569707
+   },
+   "counter": {
+    "p10": 11.928404363022633,
+    "p50": 19.243754310175063,
+    "p90": 37.66556237335479
+   }
+  }
+ },
+ "turns": [
+  {
+   "t": 13.960000038146973,
+   "hipApex": 0.9893561179947951,
+   "angulation": 1.5259198914727456,
+   "counter": 53.62949925522464,
+   "hipCounter": 70.77913854362552,
+   "incl2d": 49.63030023528028,
+   "knee": 18.33470468509026,
+   "handFwd": 0.13709957953594887,
+   "handUp": -0.10598436261802367,
+   "pose": {
+    "head": [
+     -0.016,
+     1.517,
+     -0.063
+    ],
+    "lSh": [
+     0.136,
+     1.297,
+     0.053
+    ],
+    "rSh": [
+     -0.107,
+     1.347,
+     -0.277
+    ],
+    "lEl": [
+     0.184,
+     1.189,
+     0.249
+    ],
+    "rEl": [
+     -0.172,
+     1.07,
+     -0.378
+    ],
+    "lWr": [
+     0.042,
+     1.164,
+     0.461
+    ],
+    "rWr": [
+     -0.243,
+     0.998,
+     -0.354
+    ],
+    "lHip": [
+     0.035,
+     0.785,
+     0.101
+    ],
+    "rHip": [
+     -0.035,
+     0.778,
+     -0.101
+    ],
+    "lKn": [
+     0.018,
+     0.387,
+     0.253
+    ],
+    "rKn": [
+     -0.08,
+     0.44,
+     -0.201
+    ],
+    "lAn": [
+     0.099,
+     -0.001,
+     0.25
+    ],
+    "rAn": [
+     -0.099,
+     0.001,
+     -0.25
+    ],
+    "lToe": [
+     0.118,
+     -0.01,
+     0.367
+    ],
+    "rToe": [
+     -0.074,
+     -0.006,
+     -0.245
+    ]
+   }
+  }
+ ],
+ "flips": [],
+ "compressions": [],
+ "spins": [],
+ "clip": {
+  "id": "web_6vaE8AJfjA0_00",
+  "path": "reference-videos/web/6vaE8AJfjA0_00.mp4",
+  "kind": "athlete",
+  "cat": "carve",
+  "slow": 1,
+  "move": "auto",
+  "found_by": "auto",
+  "url": "https://www.youtube.com/watch?v=6vaE8AJfjA0",
+  "title": "The Most Useful Drill to Better Carve on Skis | Drill Bits",
+  "start": 0,
+  "end": 0
+ }
+}

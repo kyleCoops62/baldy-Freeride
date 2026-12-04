@@ -1,0 +1,79 @@
+{
+ "src": "/Users/kristinadinerman/Baldy-Freeride/reference-videos/web/UGn62uxnhjg_00.mp4",
+ "fps": 25.0,
+ "slow": 1,
+ "summary": {
+  "frames": 500,
+  "posed": 1.0,
+  "usable": 0.272,
+  "segments": 2,
+  "notRiding": 0,
+  "legRef": 0.7910414720365836,
+  "turns": 0,
+  "flips": 0,
+  "compressions": 0,
+  "spins": 0,
+  "carve": {
+   "hipApex": null,
+   "angulation": null,
+   "counter": null,
+   "hipCounter": null,
+   "incl2d": null,
+   "knee": null,
+   "handFwd": null,
+   "handUp": null,
+   "edgeChange": null,
+   "half": null,
+   "hipCross": null
+  },
+  "landing": {
+   "hipPreLand": null,
+   "landMin": null,
+   "tToMin": null,
+   "recover": null
+  },
+  "spin": {
+   "rate": null,
+   "deg": null
+  },
+  "body": {
+   "hip": {
+    "p10": 0.9745830561575733,
+    "p50": 0.9842741078472763,
+    "p90": 0.998462081172754
+   },
+   "knee": {
+    "p10": 34.161890014100905,
+    "p50": 40.12217151221965,
+    "p90": 42.07472362993868
+   },
+   "angul": {
+    "p10": 0.3910637849669237,
+    "p50": 2.674227338030625,
+    "p90": 5.62073514918584
+   },
+   "counter": {
+    "p10": 41.08317089545563,
+    "p50": 45.707197460077396,
+    "p90": 48.87271522732206
+   }
+  }
+ },
+ "turns": [],
+ "flips": [],
+ "compressions": [],
+ "spins": [],
+ "clip": {
+  "id": "web_UGn62uxnhjg_00",
+  "path": "reference-videos/web/UGn62uxnhjg_00.mp4",
+  "kind": "athlete",
+  "cat": "carve",
+  "slow": 1,
+  "move": "auto",
+  "found_by": "auto",
+  "url": "https://www.youtube.com/watch?v=UGn62uxnhjg",
+  "title": "HOW TO CARVE on Skis - Advanced Ski Lesson #6.2",
+  "start": 0,
+  "end": 0
+ }
+}

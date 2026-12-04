@@ -1,0 +1,168 @@
+{
+ "src": "/Users/kristinadinerman/Baldy-Freeride/reference-videos/web/Z6uJ0mNqZhE_10.mp4",
+ "fps": 23.976023976023978,
+ "slow": 1,
+ "summary": {
+  "frames": 72,
+  "posed": 0.8194444444444444,
+  "usable": 0.18055555555555555,
+  "segments": 1,
+  "notRiding": 0,
+  "legRef": 0.7542011880843833,
+  "turns": 1,
+  "flips": 0,
+  "compressions": 0,
+  "spins": 0,
+  "carve": {
+   "hipApex": 0.85162698508047,
+   "angulation": 6.6947496737518435,
+   "counter": 23.33667215387385,
+   "hipCounter": 4.963487813845603,
+   "incl2d": 50.722411211553435,
+   "knee": 57.05740025658313,
+   "handFwd": 0.025183782620728252,
+   "handUp": -0.1163392775755893,
+   "edgeChange": null,
+   "half": null,
+   "hipCross": null
+  },
+  "landing": {
+   "hipPreLand": null,
+   "landMin": null,
+   "tToMin": null,
+   "recover": null
+  },
+  "spin": {
+   "rate": null,
+   "deg": null
+  },
+  "body": {
+   "hip": {
+    "p10": 0.7471335798944896,
+    "p50": 0.85162698508047,
+    "p90": 0.9039523352783392
+   },
+   "knee": {
+    "p10": 52.04963817097183,
+    "p50": 57.05740025658313,
+    "p90": 58.70374773245292
+   },
+   "angul": {
+    "p10": 3.7211526618489117,
+    "p50": 13.985652474494534,
+    "p90": 43.17240070132815
+   },
+   "counter": {
+    "p10": 11.2942525065338,
+    "p50": 28.427795015459367,
+    "p90": 33.178255527076594
+   }
+  }
+ },
+ "turns": [
+  {
+   "t": 1.7100416421890259,
+   "hipApex": 0.85162698508047,
+   "angulation": 6.6947496737518435,
+   "counter": 23.33667215387385,
+   "hipCounter": 4.963487813845603,
+   "incl2d": 50.722411211553435,
+   "knee": 57.05740025658313,
+   "handFwd": 0.025183782620728252,
+   "handUp": -0.1163392775755893,
+   "pose": {
+    "head": [
+     -0.162,
+     0.818,
+     0.666
+    ],
+    "lSh": [
+     0.143,
+     0.783,
+     0.5
+    ],
+    "rSh": [
+     -0.086,
+     1.017,
+     0.376
+    ],
+    "lEl": [
+     0.286,
+     0.607,
+     0.568
+    ],
+    "rEl": [
+     -0.352,
+     0.978,
+     0.268
+    ],
+    "lWr": [
+     0.36,
+     0.417,
+     0.528
+    ],
+    "rWr": [
+     -0.603,
+     1.035,
+     0.214
+    ],
+    "lHip": [
+     0.1,
+     0.614,
+     -0.008
+    ],
+    "rHip": [
+     -0.1,
+     0.7,
+     0.008
+    ],
+    "lKn": [
+     0.063,
+     0.153,
+     -0.016
+    ],
+    "rKn": [
+     -0.186,
+     0.575,
+     0.326
+    ],
+    "lAn": [
+     0.189,
+     -0.253,
+     -0.108
+    ],
+    "rAn": [
+     -0.189,
+     0.253,
+     0.108
+    ],
+    "lToe": [
+     0.171,
+     -0.303,
+     -0.054
+    ],
+    "rToe": [
+     -0.188,
+     0.182,
+     0.177
+    ]
+   }
+  }
+ ],
+ "flips": [],
+ "compressions": [],
+ "spins": [],
+ "clip": {
+  "id": "web_Z6uJ0mNqZhE_10",
+  "path": "reference-videos/web/Z6uJ0mNqZhE_10.mp4",
+  "kind": "athlete",
+  "cat": "carve",
+  "slow": 1,
+  "move": "auto",
+  "found_by": "auto",
+  "url": "https://www.youtube.com/watch?v=Z6uJ0mNqZhE",
+  "title": "Return Of The Turn Episode 2 - Groomer Skiing at Snowbird Ski Resort",
+  "start": 0,
+  "end": 0
+ }
+}

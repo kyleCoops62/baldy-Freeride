@@ -1,0 +1,79 @@
+{
+ "src": "/Users/kristinadinerman/Baldy-Freeride/reference-videos/web/6vaE8AJfjA0_07.mp4",
+ "fps": 25.0,
+ "slow": 1,
+ "summary": {
+  "frames": 468,
+  "posed": 0.9102564102564102,
+  "usable": 0.1752136752136752,
+  "segments": 2,
+  "notRiding": 0,
+  "legRef": 0.7863082732365585,
+  "turns": 0,
+  "flips": 0,
+  "compressions": 0,
+  "spins": 0,
+  "carve": {
+   "hipApex": null,
+   "angulation": null,
+   "counter": null,
+   "hipCounter": null,
+   "incl2d": null,
+   "knee": null,
+   "handFwd": null,
+   "handUp": null,
+   "edgeChange": null,
+   "half": null,
+   "hipCross": null
+  },
+  "landing": {
+   "hipPreLand": null,
+   "landMin": null,
+   "tToMin": null,
+   "recover": null
+  },
+  "spin": {
+   "rate": null,
+   "deg": null
+  },
+  "body": {
+   "hip": {
+    "p10": 0.8898910220718143,
+    "p50": 0.9056694903527527,
+    "p90": 0.950016886943054
+   },
+   "knee": {
+    "p10": 42.42210834061365,
+    "p50": 46.67307718729224,
+    "p90": 53.72812152028657
+   },
+   "angul": {
+    "p10": 3.243468035286737,
+    "p50": 6.422968826147332,
+    "p90": 11.038813195970182
+   },
+   "counter": {
+    "p10": 23.400812327131288,
+    "p50": 27.900605649880895,
+    "p90": 34.6800438626896
+   }
+  }
+ },
+ "turns": [],
+ "flips": [],
+ "compressions": [],
+ "spins": [],
+ "clip": {
+  "id": "web_6vaE8AJfjA0_07",
+  "path": "reference-videos/web/6vaE8AJfjA0_07.mp4",
+  "kind": "athlete",
+  "cat": "carve",
+  "slow": 1,
+  "move": "auto",
+  "found_by": "auto",
+  "url": "https://www.youtube.com/watch?v=6vaE8AJfjA0",
+  "title": "The Most Useful Drill to Better Carve on Skis | Drill Bits",
+  "start": 0,
+  "end": 0
+ }
+}

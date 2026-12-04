@@ -1,0 +1,79 @@
+{
+ "src": "/Users/kristinadinerman/Baldy-Freeride/reference-videos/web/w2LKAcxv2NI_13.mp4",
+ "fps": 23.976023976023978,
+ "slow": 1,
+ "summary": {
+  "frames": 99,
+  "posed": 0.8080808080808081,
+  "usable": 0.1414141414141414,
+  "segments": 1,
+  "notRiding": 1,
+  "legRef": 0.7582311002590338,
+  "turns": 0,
+  "flips": 0,
+  "compressions": 0,
+  "spins": 0,
+  "carve": {
+   "hipApex": null,
+   "angulation": null,
+   "counter": null,
+   "hipCounter": null,
+   "incl2d": null,
+   "knee": null,
+   "handFwd": null,
+   "handUp": null,
+   "edgeChange": null,
+   "half": null,
+   "hipCross": null
+  },
+  "landing": {
+   "hipPreLand": null,
+   "landMin": null,
+   "tToMin": null,
+   "recover": null
+  },
+  "spin": {
+   "rate": null,
+   "deg": null
+  },
+  "body": {
+   "hip": {
+    "p10": 0.9308524693068305,
+    "p50": 0.9851486023719648,
+    "p90": 0.9942749463962214
+   },
+   "knee": {
+    "p10": 17.54608462277875,
+    "p50": 21.85483951570683,
+    "p90": 26.221216148769418
+   },
+   "angul": {
+    "p10": 3.6186097061548814,
+    "p50": 3.9988943567405846,
+    "p90": 7.390361903661196
+   },
+   "counter": {
+    "p10": 3.8273415120781906,
+    "p50": 7.789390095195351,
+    "p90": 11.558447159352056
+   }
+  }
+ },
+ "turns": [],
+ "flips": [],
+ "compressions": [],
+ "spins": [],
+ "clip": {
+  "id": "web_w2LKAcxv2NI_13",
+  "path": "reference-videos/web/w2LKAcxv2NI_13.mp4",
+  "kind": "athlete",
+  "cat": "park",
+  "slow": 1,
+  "move": "auto",
+  "found_by": "auto",
+  "url": "https://www.youtube.com/watch?v=w2LKAcxv2NI",
+  "title": "SLVSH || Hugo Burvall vs. Emil Granbom Round 2",
+  "start": 0,
+  "end": 0
+ }
+}

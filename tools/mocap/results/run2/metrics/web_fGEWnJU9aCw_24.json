@@ -1,0 +1,168 @@
+{
+ "src": "/Users/kristinadinerman/Baldy-Freeride/reference-videos/web/fGEWnJU9aCw_24.mp4",
+ "fps": 23.976023976023978,
+ "slow": 1,
+ "summary": {
+  "frames": 480,
+  "posed": 0.48333333333333334,
+  "usable": 0.029166666666666667,
+  "segments": 1,
+  "notRiding": 0,
+  "legRef": 0.7846219549122712,
+  "turns": 1,
+  "flips": 0,
+  "compressions": 0,
+  "spins": 0,
+  "carve": {
+   "hipApex": 0.9547684632638735,
+   "angulation": 12.92661499404655,
+   "counter": 18.474423919482632,
+   "hipCounter": 42.70224807765638,
+   "incl2d": 8.779921700318754,
+   "knee": 50.762952258783265,
+   "handFwd": -0.08456029669749288,
+   "handUp": -0.24171623238229334,
+   "edgeChange": null,
+   "half": null,
+   "hipCross": null
+  },
+  "landing": {
+   "hipPreLand": null,
+   "landMin": null,
+   "tToMin": null,
+   "recover": null
+  },
+  "spin": {
+   "rate": null,
+   "deg": null
+  },
+  "body": {
+   "hip": {
+    "p10": 0.8543175756338703,
+    "p50": 0.9213610286990925,
+    "p90": 0.9578972572715577
+   },
+   "knee": {
+    "p10": 46.83028716370579,
+    "p50": 52.20050064143591,
+    "p90": 61.338824622831474
+   },
+   "angul": {
+    "p10": 9.64056925115425,
+    "p50": 18.513530157906732,
+    "p90": 23.01097189385011
+   },
+   "counter": {
+    "p10": 16.534117211497072,
+    "p50": 24.620047688929347,
+    "p90": 27.80430938439295
+   }
+  }
+ },
+ "turns": [
+  {
+   "t": 17.64262580871582,
+   "hipApex": 0.9547684632638735,
+   "angulation": 12.92661499404655,
+   "counter": 18.474423919482632,
+   "hipCounter": 42.70224807765638,
+   "incl2d": 8.779921700318754,
+   "knee": 50.762952258783265,
+   "handFwd": -0.08456029669749288,
+   "handUp": -0.24171623238229334,
+   "pose": {
+    "head": [
+     0.2,
+     0.819,
+     0.616
+    ],
+    "lSh": [
+     0.205,
+     1.008,
+     0.297
+    ],
+    "rSh": [
+     -0.088,
+     0.965,
+     0.421
+    ],
+    "lEl": [
+     0.291,
+     0.961,
+     0.14
+    ],
+    "rEl": [
+     -0.132,
+     0.745,
+     0.37
+    ],
+    "lWr": [
+     0.323,
+     0.85,
+     -0.06
+    ],
+    "rWr": [
+     -0.169,
+     0.512,
+     0.43
+    ],
+    "lHip": [
+     0.059,
+     0.767,
+     -0.058
+    ],
+    "rHip": [
+     -0.059,
+     0.698,
+     0.058
+    ],
+    "lKn": [
+     0.267,
+     0.407,
+     0.121
+    ],
+    "rKn": [
+     0.001,
+     0.374,
+     0.105
+    ],
+    "lAn": [
+     0.12,
+     0.108,
+     -0.009
+    ],
+    "rAn": [
+     -0.12,
+     -0.108,
+     0.009
+    ],
+    "lToe": [
+     0.086,
+     -0.037,
+     0.076
+    ],
+    "rToe": [
+     -0.113,
+     -0.183,
+     0.162
+    ]
+   }
+  }
+ ],
+ "flips": [],
+ "compressions": [],
+ "spins": [],
+ "clip": {
+  "id": "web_fGEWnJU9aCw_24",
+  "path": "reference-videos/web/fGEWnJU9aCw_24.mp4",
+  "kind": "athlete",
+  "cat": "freeride",
+  "slow": 1,
+  "move": "auto",
+  "found_by": "auto",
+  "url": "https://www.youtube.com/watch?v=fGEWnJU9aCw",
+  "title": "Ep 13: Cody Townsend's Tips & Techniques for Steep Freeskiing | Salomon How-To",
+  "start": 0,
+  "end": 0
+ }
+}

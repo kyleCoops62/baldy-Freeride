@@ -1,0 +1,168 @@
+{
+ "src": "/Users/kristinadinerman/Baldy-Freeride/reference-videos/web/rdz7cMdOaHA_02.mp4",
+ "fps": 23.976023976023978,
+ "slow": 1,
+ "summary": {
+  "frames": 408,
+  "posed": 0.5955882352941176,
+  "usable": 0.04656862745098039,
+  "segments": 1,
+  "notRiding": 1,
+  "legRef": 0.7940983531562354,
+  "turns": 1,
+  "flips": 0,
+  "compressions": 0,
+  "spins": 0,
+  "carve": {
+   "hipApex": 0.9744287670130167,
+   "angulation": 7.440236482926202,
+   "counter": 16.069052600899,
+   "hipCounter": 31.883581672727004,
+   "incl2d": 38.44056151009106,
+   "knee": 43.756269788328694,
+   "handFwd": 0.10584907949921693,
+   "handUp": -0.24562563141743618,
+   "edgeChange": null,
+   "half": null,
+   "hipCross": null
+  },
+  "landing": {
+   "hipPreLand": null,
+   "landMin": null,
+   "tToMin": null,
+   "recover": null
+  },
+  "spin": {
+   "rate": null,
+   "deg": null
+  },
+  "body": {
+   "hip": {
+    "p10": 0.9025516226628194,
+    "p50": 0.9429854208406894,
+    "p90": 0.9744728038608935
+   },
+   "knee": {
+    "p10": 43.485232370298434,
+    "p50": 45.91123879700446,
+    "p90": 53.427511245933076
+   },
+   "angul": {
+    "p10": 7.386491406673391,
+    "p50": 16.060627545048828,
+    "p90": 28.410887158775942
+   },
+   "counter": {
+    "p10": 3.829279914917737,
+    "p50": 19.695752539577597,
+    "p90": 24.87928669768739
+   }
+  }
+ },
+ "turns": [
+  {
+   "t": 14.222541809082031,
+   "hipApex": 0.9744287670130167,
+   "angulation": 7.440236482926202,
+   "counter": 16.069052600899,
+   "hipCounter": 31.883581672727004,
+   "incl2d": 38.44056151009106,
+   "knee": 43.756269788328694,
+   "handFwd": 0.10584907949921693,
+   "handUp": -0.24562563141743618,
+   "pose": {
+    "head": [
+     0.142,
+     1.23,
+     0.325
+    ],
+    "lSh": [
+     0.196,
+     1.169,
+     0.043
+    ],
+    "rSh": [
+     -0.067,
+     1.356,
+     0.111
+    ],
+    "lEl": [
+     0.213,
+     0.929,
+     0.038
+    ],
+    "rEl": [
+     -0.215,
+     1.117,
+     0.168
+    ],
+    "lWr": [
+     0.135,
+     0.812,
+     0.081
+    ],
+    "rWr": [
+     -0.203,
+     0.975,
+     0.369
+    ],
+    "lHip": [
+     0.072,
+     0.745,
+     -0.041
+    ],
+    "rHip": [
+     -0.072,
+     0.794,
+     0.041
+    ],
+    "lKn": [
+     0.128,
+     0.34,
+     0.05
+    ],
+    "rKn": [
+     0.014,
+     0.444,
+     0.185
+    ],
+    "lAn": [
+     0.083,
+     -0.021,
+     -0.124
+    ],
+    "rAn": [
+     -0.083,
+     0.021,
+     0.124
+    ],
+    "lToe": [
+     0.07,
+     -0.1,
+     -0.003
+    ],
+    "rToe": [
+     -0.061,
+     -0.055,
+     0.283
+    ]
+   }
+  }
+ ],
+ "flips": [],
+ "compressions": [],
+ "spins": [],
+ "clip": {
+  "id": "web_rdz7cMdOaHA_02",
+  "path": "reference-videos/web/rdz7cMdOaHA_02.mp4",
+  "kind": "athlete",
+  "cat": "freeride",
+  "slow": 1,
+  "move": "landing",
+  "found_by": "gemini",
+  "url": "https://www.youtube.com/watch?v=rdz7cMdOaHA",
+  "title": "Kai Jones and Dash Longe Go Big at Snowbird",
+  "start": 0,
+  "end": 0
+ }
+}

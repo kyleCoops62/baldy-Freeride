@@ -1,0 +1,58 @@
+{
+ "src": "/Users/kristinadinerman/Baldy-Freeride/reference-videos/web/02XL-lBf6eg_26.mp4",
+ "fps": 25.0,
+ "slow": 1,
+ "summary": {
+  "frames": 98,
+  "posed": 0.6632653061224489,
+  "usable": 0.0,
+  "segments": 0,
+  "notRiding": 0,
+  "legRef": 0.7732955160749777,
+  "turns": 0,
+  "flips": 0,
+  "compressions": 0,
+  "spins": 0,
+  "carve": {
+   "hipApex": null,
+   "angulation": null,
+   "counter": null,
+   "hipCounter": null,
+   "incl2d": null,
+   "knee": null,
+   "handFwd": null,
+   "handUp": null,
+   "edgeChange": null,
+   "half": null,
+   "hipCross": null
+  },
+  "landing": {
+   "hipPreLand": null,
+   "landMin": null,
+   "tToMin": null,
+   "recover": null
+  },
+  "spin": {
+   "rate": null,
+   "deg": null
+  },
+  "body": {}
+ },
+ "turns": [],
+ "flips": [],
+ "compressions": [],
+ "spins": [],
+ "clip": {
+  "id": "web_02XL-lBf6eg_26",
+  "path": "reference-videos/web/02XL-lBf6eg_26.mp4",
+  "kind": "athlete",
+  "cat": "pow",
+  "slow": 1,
+  "move": "auto",
+  "found_by": "auto",
+  "url": "https://www.youtube.com/watch?v=02XL-lBf6eg",
+  "title": "How To Ski Powder | Ski Tips For Deep Snow",
+  "start": 0,
+  "end": 0
+ }
+}

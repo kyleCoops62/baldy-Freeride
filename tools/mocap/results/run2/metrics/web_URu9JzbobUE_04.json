@@ -1,0 +1,168 @@
+{
+ "src": "/Users/kristinadinerman/Baldy-Freeride/reference-videos/web/URu9JzbobUE_04.mp4",
+ "fps": 25.0,
+ "slow": 1,
+ "summary": {
+  "frames": 425,
+  "posed": 0.9694117647058823,
+  "usable": 0.7129411764705882,
+  "segments": 9,
+  "notRiding": 0,
+  "legRef": 0.7829522964968678,
+  "turns": 1,
+  "flips": 0,
+  "compressions": 0,
+  "spins": 0,
+  "carve": {
+   "hipApex": 0.9687527312658974,
+   "angulation": 25.495446646629386,
+   "counter": 25.229552861617336,
+   "hipCounter": 38.77276219370461,
+   "incl2d": 12.62821408307369,
+   "knee": 43.65983878864782,
+   "handFwd": -0.3369764556791651,
+   "handUp": -0.14267492657782077,
+   "edgeChange": null,
+   "half": null,
+   "hipCross": null
+  },
+  "landing": {
+   "hipPreLand": null,
+   "landMin": null,
+   "tToMin": null,
+   "recover": null
+  },
+  "spin": {
+   "rate": null,
+   "deg": null
+  },
+  "body": {
+   "hip": {
+    "p10": 0.9146198534873405,
+    "p50": 0.9670546221854475,
+    "p90": 1.0058395155087732
+   },
+   "knee": {
+    "p10": 19.30219583954394,
+    "p50": 38.02035898682752,
+    "p90": 58.71701003061987
+   },
+   "angul": {
+    "p10": 2.5496632615808936,
+    "p50": 15.863344933264683,
+    "p90": 33.63524616534668
+   },
+   "counter": {
+    "p10": 11.689438395682458,
+    "p50": 16.299393721340152,
+    "p90": 23.412361531733325
+   }
+  }
+ },
+ "turns": [
+  {
+   "t": 6.679999828338623,
+   "hipApex": 0.9687527312658974,
+   "angulation": 25.495446646629386,
+   "counter": 25.229552861617336,
+   "hipCounter": 38.77276219370461,
+   "incl2d": 12.62821408307369,
+   "knee": 43.65983878864782,
+   "handFwd": -0.3369764556791651,
+   "handUp": -0.14267492657782077,
+   "pose": {
+    "head": [
+     0.349,
+     0.914,
+     0.549
+    ],
+    "lSh": [
+     0.327,
+     1.098,
+     0.215
+    ],
+    "rSh": [
+     -0.031,
+     1.052,
+     0.383
+    ],
+    "lEl": [
+     0.364,
+     1.128,
+     -0.054
+    ],
+    "rEl": [
+     -0.075,
+     0.932,
+     0.122
+    ],
+    "lWr": [
+     0.293,
+     0.987,
+     -0.258
+    ],
+    "rWr": [
+     -0.041,
+     0.723,
+     0.032
+    ],
+    "lHip": [
+     0.069,
+     0.777,
+     -0.055
+    ],
+    "rHip": [
+     -0.069,
+     0.753,
+     0.055
+    ],
+    "lKn": [
+     0.217,
+     0.341,
+     0.079
+    ],
+    "rKn": [
+     -0.031,
+     0.393,
+     0.159
+    ],
+    "lAn": [
+     0.098,
+     0.019,
+     -0.052
+    ],
+    "rAn": [
+     -0.098,
+     -0.019,
+     0.052
+    ],
+    "lToe": [
+     0.101,
+     -0.116,
+     0.077
+    ],
+    "rToe": [
+     -0.092,
+     -0.11,
+     0.206
+    ]
+   }
+  }
+ ],
+ "flips": [],
+ "compressions": [],
+ "spins": [],
+ "clip": {
+  "id": "web_URu9JzbobUE_04",
+  "path": "reference-videos/web/URu9JzbobUE_04.mp4",
+  "kind": "athlete",
+  "cat": "park",
+  "slow": 1,
+  "move": "air",
+  "found_by": "gemini",
+  "url": "https://www.youtube.com/watch?v=URu9JzbobUE",
+  "title": "How to Jump on Skis | Part 1 - Popping and Ollies",
+  "start": 0,
+  "end": 0
+ }
+}

@@ -1,0 +1,79 @@
+{
+ "src": "/Users/kristinadinerman/Baldy-Freeride/reference-videos/web/98bPdgNQOos_12.mp4",
+ "fps": 24.0,
+ "slow": 1,
+ "summary": {
+  "frames": 144,
+  "posed": 0.6319444444444444,
+  "usable": 0.125,
+  "segments": 1,
+  "notRiding": 0,
+  "legRef": 0.759334729540366,
+  "turns": 0,
+  "flips": 0,
+  "compressions": 0,
+  "spins": 0,
+  "carve": {
+   "hipApex": null,
+   "angulation": null,
+   "counter": null,
+   "hipCounter": null,
+   "incl2d": null,
+   "knee": null,
+   "handFwd": null,
+   "handUp": null,
+   "edgeChange": null,
+   "half": null,
+   "hipCross": null
+  },
+  "landing": {
+   "hipPreLand": null,
+   "landMin": null,
+   "tToMin": null,
+   "recover": null
+  },
+  "spin": {
+   "rate": null,
+   "deg": null
+  },
+  "body": {
+   "hip": {
+    "p10": 0.8242747509526178,
+    "p50": 0.8759401559900059,
+    "p90": 0.9258776283685991
+   },
+   "knee": {
+    "p10": 17.167628850621966,
+    "p50": 25.124770976768943,
+    "p90": 38.52737724232433
+   },
+   "angul": {
+    "p10": 0.565718839980843,
+    "p50": 5.120091421124604,
+    "p90": 12.194401045962504
+   },
+   "counter": {
+    "p10": 10.274380759683888,
+    "p50": 21.853868634295665,
+    "p90": 34.464086207825886
+   }
+  }
+ },
+ "turns": [],
+ "flips": [],
+ "compressions": [],
+ "spins": [],
+ "clip": {
+  "id": "web_98bPdgNQOos_12",
+  "path": "reference-videos/web/98bPdgNQOos_12.mp4",
+  "kind": "athlete",
+  "cat": "park",
+  "slow": 1,
+  "move": "auto",
+  "found_by": "auto",
+  "url": "https://www.youtube.com/watch?v=98bPdgNQOos",
+  "title": "Gus Kenworthy (feat. Tom Wallisch) - Whistler Summer Edit 2012",
+  "start": 0,
+  "end": 0
+ }
+}

@@ -1,0 +1,58 @@
+{
+ "src": "/Users/kristinadinerman/Baldy-Freeride/reference-videos/web/upJe45OwWCM_02.mp4",
+ "fps": 29.97002997002997,
+ "slow": 1,
+ "summary": {
+  "frames": 90,
+  "posed": 0.4666666666666667,
+  "usable": 0.0,
+  "segments": 0,
+  "notRiding": 0,
+  "legRef": 0.7513933164761528,
+  "turns": 0,
+  "flips": 0,
+  "compressions": 0,
+  "spins": 0,
+  "carve": {
+   "hipApex": null,
+   "angulation": null,
+   "counter": null,
+   "hipCounter": null,
+   "incl2d": null,
+   "knee": null,
+   "handFwd": null,
+   "handUp": null,
+   "edgeChange": null,
+   "half": null,
+   "hipCross": null
+  },
+  "landing": {
+   "hipPreLand": null,
+   "landMin": null,
+   "tToMin": null,
+   "recover": null
+  },
+  "spin": {
+   "rate": null,
+   "deg": null
+  },
+  "body": {}
+ },
+ "turns": [],
+ "flips": [],
+ "compressions": [],
+ "spins": [],
+ "clip": {
+  "id": "web_upJe45OwWCM_02",
+  "path": "reference-videos/web/upJe45OwWCM_02.mp4",
+  "kind": "athlete",
+  "cat": "park",
+  "slow": 1,
+  "move": "auto",
+  "found_by": "auto",
+  "url": "https://www.youtube.com/watch?v=upJe45OwWCM",
+  "title": "Never Seen a Bear",
+  "start": 0,
+  "end": 0
+ }
+}

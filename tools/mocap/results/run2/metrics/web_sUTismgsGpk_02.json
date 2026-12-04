@@ -1,0 +1,168 @@
+{
+ "src": "/Users/kristinadinerman/Baldy-Freeride/reference-videos/web/sUTismgsGpk_02.mp4",
+ "fps": 23.976023976023978,
+ "slow": 1,
+ "summary": {
+  "frames": 168,
+  "posed": 0.4583333333333333,
+  "usable": 0.10119047619047619,
+  "segments": 1,
+  "notRiding": 0,
+  "legRef": 0.744277824154863,
+  "turns": 1,
+  "flips": 0,
+  "compressions": 0,
+  "spins": 0,
+  "carve": {
+   "hipApex": 0.7399547355590153,
+   "angulation": 23.266132885343474,
+   "counter": 33.984143639231235,
+   "hipCounter": 15.59123645890179,
+   "incl2d": 13.263811653012207,
+   "knee": 69.14533699118675,
+   "handFwd": 0.0439592586735364,
+   "handUp": -0.450875535514737,
+   "edgeChange": null,
+   "half": null,
+   "hipCross": null
+  },
+  "landing": {
+   "hipPreLand": null,
+   "landMin": null,
+   "tToMin": null,
+   "recover": null
+  },
+  "spin": {
+   "rate": null,
+   "deg": null
+  },
+  "body": {
+   "hip": {
+    "p10": 0.7399547355590153,
+    "p50": 0.9078327222949423,
+    "p90": 0.929776225853165
+   },
+   "knee": {
+    "p10": 29.332258399770538,
+    "p50": 35.43894057729135,
+    "p90": 78.65202616912319
+   },
+   "angul": {
+    "p10": 7.0747011554489685,
+    "p50": 23.266132885343474,
+    "p90": 28.069893915947254
+   },
+   "counter": {
+    "p10": 7.668743876067924,
+    "p50": 22.495150505760662,
+    "p90": 28.168537789093612
+   }
+  }
+ },
+ "turns": [
+  {
+   "t": 2.2105417251586914,
+   "hipApex": 0.7399547355590153,
+   "angulation": 23.266132885343474,
+   "counter": 33.984143639231235,
+   "hipCounter": 15.59123645890179,
+   "incl2d": 13.263811653012207,
+   "knee": 69.14533699118675,
+   "handFwd": 0.0439592586735364,
+   "handUp": -0.450875535514737,
+   "pose": {
+    "head": [
+     0.127,
+     0.883,
+     0.556
+    ],
+    "lSh": [
+     0.267,
+     0.833,
+     0.304
+    ],
+    "rSh": [
+     -0.043,
+     0.855,
+     0.512
+    ],
+    "lEl": [
+     0.222,
+     0.614,
+     0.219
+    ],
+    "rEl": [
+     -0.211,
+     0.572,
+     0.417
+    ],
+    "lWr": [
+     0.193,
+     0.323,
+     0.26
+    ],
+    "rWr": [
+     -0.218,
+     0.334,
+     0.44
+    ],
+    "lHip": [
+     0.137,
+     0.558,
+     -0.038
+    ],
+    "rHip": [
+     -0.137,
+     0.611,
+     0.038
+    ],
+    "lKn": [
+     0.111,
+     0.207,
+     0.146
+    ],
+    "rKn": [
+     -0.145,
+     0.325,
+     0.25
+    ],
+    "lAn": [
+     0.106,
+     -0.013,
+     -0.035
+    ],
+    "rAn": [
+     -0.106,
+     0.013,
+     0.035
+    ],
+    "lToe": [
+     0.156,
+     -0.09,
+     0.0
+    ],
+    "rToe": [
+     -0.156,
+     -0.069,
+     0.128
+    ]
+   }
+  }
+ ],
+ "flips": [],
+ "compressions": [],
+ "spins": [],
+ "clip": {
+  "id": "web_sUTismgsGpk_02",
+  "path": "reference-videos/web/sUTismgsGpk_02.mp4",
+  "kind": "athlete",
+  "cat": "freeride",
+  "slow": 1,
+  "move": "auto",
+  "found_by": "auto",
+  "url": "https://www.youtube.com/watch?v=sUTismgsGpk",
+  "title": "Nick McNutt's Award Winning Segment from TGR's Almost Ablaze",
+  "start": 0,
+  "end": 0
+ }
+}

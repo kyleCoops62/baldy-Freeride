@@ -1,0 +1,58 @@
+{
+ "src": "/Users/kristinadinerman/Baldy-Freeride/reference-videos/web/98bPdgNQOos_10.mp4",
+ "fps": 24.0,
+ "slow": 1,
+ "summary": {
+  "frames": 180,
+  "posed": 0.49444444444444446,
+  "usable": 0.0,
+  "segments": 0,
+  "notRiding": 0,
+  "legRef": 0.7271518590870736,
+  "turns": 0,
+  "flips": 0,
+  "compressions": 0,
+  "spins": 0,
+  "carve": {
+   "hipApex": null,
+   "angulation": null,
+   "counter": null,
+   "hipCounter": null,
+   "incl2d": null,
+   "knee": null,
+   "handFwd": null,
+   "handUp": null,
+   "edgeChange": null,
+   "half": null,
+   "hipCross": null
+  },
+  "landing": {
+   "hipPreLand": null,
+   "landMin": null,
+   "tToMin": null,
+   "recover": null
+  },
+  "spin": {
+   "rate": null,
+   "deg": null
+  },
+  "body": {}
+ },
+ "turns": [],
+ "flips": [],
+ "compressions": [],
+ "spins": [],
+ "clip": {
+  "id": "web_98bPdgNQOos_10",
+  "path": "reference-videos/web/98bPdgNQOos_10.mp4",
+  "kind": "athlete",
+  "cat": "park",
+  "slow": 1,
+  "move": "auto",
+  "found_by": "auto",
+  "url": "https://www.youtube.com/watch?v=98bPdgNQOos",
+  "title": "Gus Kenworthy (feat. Tom Wallisch) - Whistler Summer Edit 2012",
+  "start": 0,
+  "end": 0
+ }
+}

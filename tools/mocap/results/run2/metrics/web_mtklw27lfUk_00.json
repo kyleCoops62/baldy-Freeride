@@ -1,0 +1,168 @@
+{
+ "src": "/Users/kristinadinerman/Baldy-Freeride/reference-videos/web/mtklw27lfUk_00.mp4",
+ "fps": 23.976023976023978,
+ "slow": 1,
+ "summary": {
+  "frames": 408,
+  "posed": 0.5588235294117647,
+  "usable": 0.0392156862745098,
+  "segments": 1,
+  "notRiding": 0,
+  "legRef": 0.7672008018341501,
+  "turns": 1,
+  "flips": 0,
+  "compressions": 0,
+  "spins": 0,
+  "carve": {
+   "hipApex": 0.7002030505601946,
+   "angulation": 26.037659212076544,
+   "counter": 6.146783307008491,
+   "hipCounter": 24.710373642597347,
+   "incl2d": 40.82344726659957,
+   "knee": 85.27752027463453,
+   "handFwd": 0.04477393806269557,
+   "handUp": -0.3667320122298971,
+   "edgeChange": null,
+   "half": null,
+   "hipCross": null
+  },
+  "landing": {
+   "hipPreLand": null,
+   "landMin": null,
+   "tToMin": null,
+   "recover": null
+  },
+  "spin": {
+   "rate": null,
+   "deg": null
+  },
+  "body": {
+   "hip": {
+    "p10": 0.5049714232294026,
+    "p50": 0.5719341417508927,
+    "p90": 0.6824631079189452
+   },
+   "knee": {
+    "p10": 91.2485314894522,
+    "p50": 106.18225786080131,
+    "p90": 117.81926548913633
+   },
+   "angul": {
+    "p10": 4.660670659576732,
+    "p50": 11.033697527761682,
+    "p90": 22.042284031956314
+   },
+   "counter": {
+    "p10": 6.484342334735253,
+    "p50": 21.049773232576428,
+    "p90": 25.206556355819444
+   }
+  }
+ },
+ "turns": [
+  {
+   "t": 0.0,
+   "hipApex": 0.7002030505601946,
+   "angulation": 26.037659212076544,
+   "counter": 6.146783307008491,
+   "hipCounter": 24.710373642597347,
+   "incl2d": 40.82344726659957,
+   "knee": 85.27752027463453,
+   "handFwd": 0.04477393806269557,
+   "handUp": -0.3667320122298971,
+   "pose": {
+    "head": [
+     0.222,
+     0.863,
+     0.586
+    ],
+    "lSh": [
+     0.338,
+     0.783,
+     0.258
+    ],
+    "rSh": [
+     -0.031,
+     0.953,
+     0.298
+    ],
+    "lEl": [
+     0.301,
+     0.557,
+     0.207
+    ],
+    "rEl": [
+     -0.121,
+     0.683,
+     0.197
+    ],
+    "lWr": [
+     0.066,
+     0.375,
+     0.199
+    ],
+    "rWr": [
+     -0.161,
+     0.47,
+     0.308
+    ],
+    "lHip": [
+     0.079,
+     0.528,
+     -0.036
+    ],
+    "rHip": [
+     -0.079,
+     0.579,
+     0.036
+    ],
+    "lKn": [
+     0.257,
+     0.19,
+     0.187
+    ],
+    "rKn": [
+     -0.107,
+     0.411,
+     0.309
+    ],
+    "lAn": [
+     0.244,
+     -0.082,
+     -0.104
+    ],
+    "rAn": [
+     -0.244,
+     0.082,
+     0.104
+    ],
+    "lToe": [
+     0.256,
+     -0.179,
+     0.032
+    ],
+    "rToe": [
+     -0.251,
+     0.027,
+     0.256
+    ]
+   }
+  }
+ ],
+ "flips": [],
+ "compressions": [],
+ "spins": [],
+ "clip": {
+  "id": "web_mtklw27lfUk_00",
+  "path": "reference-videos/web/mtklw27lfUk_00.mp4",
+  "kind": "athlete",
+  "cat": "carve",
+  "slow": 1,
+  "move": "carve",
+  "found_by": "gemini",
+  "url": "https://www.youtube.com/watch?v=mtklw27lfUk",
+  "title": "Ted Ligety GS Turns and Angles | Catch me if you can! | Training Follow Cam (2018)",
+  "start": 0,
+  "end": 0
+ }
+}

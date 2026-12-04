@@ -1,0 +1,79 @@
+{
+ "src": "/Users/kristinadinerman/Baldy-Freeride/reference-videos/web/fGEWnJU9aCw_20.mp4",
+ "fps": 23.976023976023978,
+ "slow": 1,
+ "summary": {
+  "frames": 84,
+  "posed": 0.9166666666666666,
+  "usable": 0.2619047619047619,
+  "segments": 1,
+  "notRiding": 0,
+  "legRef": 0.772680273201664,
+  "turns": 0,
+  "flips": 0,
+  "compressions": 0,
+  "spins": 0,
+  "carve": {
+   "hipApex": null,
+   "angulation": null,
+   "counter": null,
+   "hipCounter": null,
+   "incl2d": null,
+   "knee": null,
+   "handFwd": null,
+   "handUp": null,
+   "edgeChange": null,
+   "half": null,
+   "hipCross": null
+  },
+  "landing": {
+   "hipPreLand": null,
+   "landMin": null,
+   "tToMin": null,
+   "recover": null
+  },
+  "spin": {
+   "rate": null,
+   "deg": null
+  },
+  "body": {
+   "hip": {
+    "p10": 0.9564459998112624,
+    "p50": 0.9752993406226459,
+    "p90": 0.9918304732542889
+   },
+   "knee": {
+    "p10": 26.414662435825107,
+    "p50": 35.28350525075584,
+    "p90": 39.94371697930811
+   },
+   "angul": {
+    "p10": 0.4165754692309247,
+    "p50": 1.4372774994769706,
+    "p90": 3.377013253717015
+   },
+   "counter": {
+    "p10": 17.057500972053134,
+    "p50": 17.83893264784902,
+    "p90": 20.266542715387033
+   }
+  }
+ },
+ "turns": [],
+ "flips": [],
+ "compressions": [],
+ "spins": [],
+ "clip": {
+  "id": "web_fGEWnJU9aCw_20",
+  "path": "reference-videos/web/fGEWnJU9aCw_20.mp4",
+  "kind": "athlete",
+  "cat": "freeride",
+  "slow": 1,
+  "move": "auto",
+  "found_by": "auto",
+  "url": "https://www.youtube.com/watch?v=fGEWnJU9aCw",
+  "title": "Ep 13: Cody Townsend's Tips & Techniques for Steep Freeskiing | Salomon How-To",
+  "start": 0,
+  "end": 0
+ }
+}

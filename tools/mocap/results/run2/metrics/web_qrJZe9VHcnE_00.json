@@ -1,0 +1,79 @@
+{
+ "src": "/Users/kristinadinerman/Baldy-Freeride/reference-videos/web/qrJZe9VHcnE_00.mp4",
+ "fps": 23.976023976023978,
+ "slow": 1,
+ "summary": {
+  "frames": 480,
+  "posed": 0.775,
+  "usable": 0.03333333333333333,
+  "segments": 1,
+  "notRiding": 0,
+  "legRef": 0.7738095746181017,
+  "turns": 0,
+  "flips": 0,
+  "compressions": 0,
+  "spins": 0,
+  "carve": {
+   "hipApex": null,
+   "angulation": null,
+   "counter": null,
+   "hipCounter": null,
+   "incl2d": null,
+   "knee": null,
+   "handFwd": null,
+   "handUp": null,
+   "edgeChange": null,
+   "half": null,
+   "hipCross": null
+  },
+  "landing": {
+   "hipPreLand": null,
+   "landMin": null,
+   "tToMin": null,
+   "recover": null
+  },
+  "spin": {
+   "rate": null,
+   "deg": null
+  },
+  "body": {
+   "hip": {
+    "p10": 0.9074980823103553,
+    "p50": 0.9271398120756268,
+    "p90": 0.9500456548367986
+   },
+   "knee": {
+    "p10": 38.699263055956926,
+    "p50": 45.05958712087299,
+    "p90": 52.2276961714831
+   },
+   "angul": {
+    "p10": 0.9904299832379082,
+    "p50": 2.1710269132419984,
+    "p90": 5.4179132743391705
+   },
+   "counter": {
+    "p10": 34.5268908775994,
+    "p50": 41.470920279344284,
+    "p90": 48.64514055315841
+   }
+  }
+ },
+ "turns": [],
+ "flips": [],
+ "compressions": [],
+ "spins": [],
+ "clip": {
+  "id": "web_qrJZe9VHcnE_00",
+  "path": "reference-videos/web/qrJZe9VHcnE_00.mp4",
+  "kind": "athlete",
+  "cat": "park",
+  "slow": 1,
+  "move": "auto",
+  "found_by": "auto",
+  "url": "https://www.youtube.com/watch?v=qrJZe9VHcnE",
+  "title": "Vincent Gagnier || A Short Season of Funk",
+  "start": 0,
+  "end": 0
+ }
+}

@@ -1,0 +1,168 @@
+{
+ "src": "/Users/kristinadinerman/Baldy-Freeride/reference-videos/web/98bPdgNQOos_01.mp4",
+ "fps": 24.0,
+ "slow": 1,
+ "summary": {
+  "frames": 108,
+  "posed": 0.5092592592592593,
+  "usable": 0.18518518518518517,
+  "segments": 1,
+  "notRiding": 0,
+  "legRef": 0.7755257008108056,
+  "turns": 1,
+  "flips": 0,
+  "compressions": 0,
+  "spins": 0,
+  "carve": {
+   "hipApex": 0.7706085256176711,
+   "angulation": 21.044525282735915,
+   "counter": 3.296912585747606,
+   "hipCounter": 33.74981617476121,
+   "incl2d": 14.430410968822272,
+   "knee": 67.48202802586664,
+   "handFwd": -0.08860184259977832,
+   "handUp": -0.2892772551811803,
+   "edgeChange": null,
+   "half": null,
+   "hipCross": null
+  },
+  "landing": {
+   "hipPreLand": null,
+   "landMin": null,
+   "tToMin": null,
+   "recover": null
+  },
+  "spin": {
+   "rate": null,
+   "deg": null
+  },
+  "body": {
+   "hip": {
+    "p10": 0.7635673023344465,
+    "p50": 0.8329608407908736,
+    "p90": 0.9144994300382853
+   },
+   "knee": {
+    "p10": 10.288699633708916,
+    "p50": 54.89140370794883,
+    "p90": 69.93712443630316
+   },
+   "angul": {
+    "p10": 0.43081397921436115,
+    "p50": 12.719136188380945,
+    "p90": 23.707590482717173
+   },
+   "counter": {
+    "p10": 3.2528934772196565,
+    "p50": 11.954680453653026,
+    "p90": 49.43890270761906
+   }
+  }
+ },
+ "turns": [
+  {
+   "t": 3.875,
+   "hipApex": 0.7706085256176711,
+   "angulation": 21.044525282735915,
+   "counter": 3.296912585747606,
+   "hipCounter": 33.74981617476121,
+   "incl2d": 14.430410968822272,
+   "knee": 67.48202802586664,
+   "handFwd": -0.08860184259977832,
+   "handUp": -0.2892772551811803,
+   "pose": {
+    "head": [
+     0.093,
+     0.819,
+     0.643
+    ],
+    "lSh": [
+     0.276,
+     0.815,
+     0.274
+    ],
+    "rSh": [
+     -0.052,
+     0.986,
+     0.293
+    ],
+    "lEl": [
+     0.348,
+     0.692,
+     0.101
+    ],
+    "rEl": [
+     -0.204,
+     0.809,
+     0.194
+    ],
+    "lWr": [
+     0.286,
+     0.508,
+     -0.097
+    ],
+    "rWr": [
+     -0.325,
+     0.607,
+     0.131
+    ],
+    "lHip": [
+     0.099,
+     0.581,
+     -0.066
+    ],
+    "rHip": [
+     -0.099,
+     0.637,
+     0.066
+    ],
+    "lKn": [
+     0.171,
+     0.134,
+     -0.046
+    ],
+    "rKn": [
+     -0.103,
+     0.539,
+     0.425
+    ],
+    "lAn": [
+     0.222,
+     -0.194,
+     -0.224
+    ],
+    "rAn": [
+     -0.222,
+     0.194,
+     0.224
+    ],
+    "lToe": [
+     0.273,
+     -0.225,
+     -0.154
+    ],
+    "rToe": [
+     -0.305,
+     0.203,
+     0.332
+    ]
+   }
+  }
+ ],
+ "flips": [],
+ "compressions": [],
+ "spins": [],
+ "clip": {
+  "id": "web_98bPdgNQOos_01",
+  "path": "reference-videos/web/98bPdgNQOos_01.mp4",
+  "kind": "athlete",
+  "cat": "park",
+  "slow": 1,
+  "move": "auto",
+  "found_by": "auto",
+  "url": "https://www.youtube.com/watch?v=98bPdgNQOos",
+  "title": "Gus Kenworthy (feat. Tom Wallisch) - Whistler Summer Edit 2012",
+  "start": 0,
+  "end": 0
+ }
+}

@@ -1,0 +1,79 @@
+{
+ "src": "/Users/kristinadinerman/Baldy-Freeride/reference-videos/web/b2ixGC5uDCE_18.mp4",
+ "fps": 25.0,
+ "slow": 1,
+ "summary": {
+  "frames": 400,
+  "posed": 1.0,
+  "usable": 0.9875,
+  "segments": 1,
+  "notRiding": 0,
+  "legRef": 0.7926228174893278,
+  "turns": 0,
+  "flips": 0,
+  "compressions": 0,
+  "spins": 0,
+  "carve": {
+   "hipApex": null,
+   "angulation": null,
+   "counter": null,
+   "hipCounter": null,
+   "incl2d": null,
+   "knee": null,
+   "handFwd": null,
+   "handUp": null,
+   "edgeChange": null,
+   "half": null,
+   "hipCross": null
+  },
+  "landing": {
+   "hipPreLand": null,
+   "landMin": null,
+   "tToMin": null,
+   "recover": null
+  },
+  "spin": {
+   "rate": null,
+   "deg": null
+  },
+  "body": {
+   "hip": {
+    "p10": 0.9466115420822119,
+    "p50": 0.9594047321641037,
+    "p90": 1.0120998960728897
+   },
+   "knee": {
+    "p10": 31.409281576656653,
+    "p50": 33.11738986016013,
+    "p90": 35.972307378836845
+   },
+   "angul": {
+    "p10": 2.7808324477317,
+    "p50": 6.369814693803445,
+    "p90": 9.150226870517649
+   },
+   "counter": {
+    "p10": 0.9027130059954375,
+    "p50": 7.629960731392288,
+    "p90": 15.202254957838326
+   }
+  }
+ },
+ "turns": [],
+ "flips": [],
+ "compressions": [],
+ "spins": [],
+ "clip": {
+  "id": "web_b2ixGC5uDCE_18",
+  "path": "reference-videos/web/b2ixGC5uDCE_18.mp4",
+  "kind": "athlete",
+  "cat": "pow",
+  "slow": 1,
+  "move": "pow",
+  "found_by": "gemini",
+  "url": "https://www.youtube.com/watch?v=b2ixGC5uDCE",
+  "title": "How to Ski Powder | 10 Tips",
+  "start": 0,
+  "end": 0
+ }
+}

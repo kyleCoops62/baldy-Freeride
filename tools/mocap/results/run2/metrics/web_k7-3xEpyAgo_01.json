@@ -1,0 +1,168 @@
+{
+ "src": "/Users/kristinadinerman/Baldy-Freeride/reference-videos/web/k7-3xEpyAgo_01.mp4",
+ "fps": 25.0,
+ "slow": 1,
+ "summary": {
+  "frames": 133,
+  "posed": 0.48872180451127817,
+  "usable": 0.2781954887218045,
+  "segments": 1,
+  "notRiding": 0,
+  "legRef": 0.6980090321208572,
+  "turns": 1,
+  "flips": 0,
+  "compressions": 0,
+  "spins": 0,
+  "carve": {
+   "hipApex": 0.8247200202230783,
+   "angulation": 10.971854779979262,
+   "counter": 6.1763456066857145,
+   "hipCounter": 12.277157831627804,
+   "incl2d": 12.09434985779982,
+   "knee": 49.17216229897698,
+   "handFwd": 0.09611022926739766,
+   "handUp": 0.17674739375197068,
+   "edgeChange": null,
+   "half": null,
+   "hipCross": null
+  },
+  "landing": {
+   "hipPreLand": null,
+   "landMin": null,
+   "tToMin": null,
+   "recover": null
+  },
+  "spin": {
+   "rate": null,
+   "deg": null
+  },
+  "body": {
+   "hip": {
+    "p10": 0.8706412875360008,
+    "p50": 0.9140060451033548,
+    "p90": 0.9807685871191915
+   },
+   "knee": {
+    "p10": 20.10359172440576,
+    "p50": 32.42959451938799,
+    "p90": 47.93103845112489
+   },
+   "angul": {
+    "p10": 0.4449443402662911,
+    "p50": 2.0193510351217285,
+    "p90": 8.098796888623912
+   },
+   "counter": {
+    "p10": 4.39177164763604,
+    "p50": 11.772190274105427,
+    "p90": 34.48181938260407
+   }
+  }
+ },
+ "turns": [
+  {
+   "t": 4.960000038146973,
+   "hipApex": 0.8247200202230783,
+   "angulation": 10.971854779979262,
+   "counter": 6.1763456066857145,
+   "hipCounter": 12.277157831627804,
+   "incl2d": 12.09434985779982,
+   "knee": 49.17216229897698,
+   "handFwd": 0.09611022926739766,
+   "handUp": 0.17674739375197068,
+   "pose": {
+    "head": [
+     -0.241,
+     1.306,
+     0.179
+    ],
+    "lSh": [
+     0.086,
+     1.138,
+     0.062
+    ],
+    "rSh": [
+     -0.4,
+     1.124,
+     0.009
+    ],
+    "lEl": [
+     0.249,
+     1.125,
+     0.184
+    ],
+    "rEl": [
+     -0.585,
+     0.904,
+     0.007
+    ],
+    "lWr": [
+     0.109,
+     1.306,
+     0.498
+    ],
+    "rWr": [
+     -0.502,
+     1.07,
+     0.232
+    ],
+    "lHip": [
+     0.121,
+     0.659,
+     0.067
+    ],
+    "rHip": [
+     -0.121,
+     0.644,
+     -0.067
+    ],
+    "lKn": [
+     0.175,
+     0.357,
+     0.213
+    ],
+    "rKn": [
+     -0.307,
+     0.424,
+     -0.076
+    ],
+    "lAn": [
+     0.19,
+     0.048,
+     0.11
+    ],
+    "rAn": [
+     -0.19,
+     -0.048,
+     -0.11
+    ],
+    "lToe": [
+     0.258,
+     -0.071,
+     0.222
+    ],
+    "rToe": [
+     -0.205,
+     -0.144,
+     -0.111
+    ]
+   }
+  }
+ ],
+ "flips": [],
+ "compressions": [],
+ "spins": [],
+ "clip": {
+  "id": "web_k7-3xEpyAgo_01",
+  "path": "reference-videos/web/k7-3xEpyAgo_01.mp4",
+  "kind": "athlete",
+  "cat": "park",
+  "slow": 1,
+  "move": "auto",
+  "found_by": "auto",
+  "url": "https://www.youtube.com/watch?v=k7-3xEpyAgo",
+  "title": "Suzuki Nine Knights 2014 | DEATH GAP Double Backflip by Jesper Tj\u00e4der",
+  "start": 0,
+  "end": 0
+ }
+}

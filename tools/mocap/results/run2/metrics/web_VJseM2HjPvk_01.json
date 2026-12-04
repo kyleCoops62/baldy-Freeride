@@ -1,0 +1,168 @@
+{
+ "src": "/Users/kristinadinerman/Baldy-Freeride/reference-videos/web/VJseM2HjPvk_01.mp4",
+ "fps": 25.0,
+ "slow": 1,
+ "summary": {
+  "frames": 180,
+  "posed": 0.8666666666666667,
+  "usable": 0.1388888888888889,
+  "segments": 1,
+  "notRiding": 0,
+  "legRef": 0.766373987056433,
+  "turns": 1,
+  "flips": 0,
+  "compressions": 0,
+  "spins": 0,
+  "carve": {
+   "hipApex": 0.9837467187672053,
+   "angulation": 1.9861154304162654,
+   "counter": 35.02432579071949,
+   "hipCounter": 56.004592285228654,
+   "incl2d": 21.845647889302917,
+   "knee": 33.170571478568576,
+   "handFwd": 0.1406493101784324,
+   "handUp": -0.07871406009455964,
+   "edgeChange": null,
+   "half": null,
+   "hipCross": null
+  },
+  "landing": {
+   "hipPreLand": null,
+   "landMin": null,
+   "tToMin": null,
+   "recover": null
+  },
+  "spin": {
+   "rate": null,
+   "deg": null
+  },
+  "body": {
+   "hip": {
+    "p10": 0.9800682572925314,
+    "p50": 0.9881321724169524,
+    "p90": 1.0154433779174001
+   },
+   "knee": {
+    "p10": 20.962825088876002,
+    "p50": 30.557868690307302,
+    "p90": 40.16795664055564
+   },
+   "angul": {
+    "p10": 2.205238535598412,
+    "p50": 7.07910940444126,
+    "p90": 9.692241334517504
+   },
+   "counter": {
+    "p10": 5.590802182143609,
+    "p50": 31.655360002075383,
+    "p90": 38.04112824593656
+   }
+  }
+ },
+ "turns": [
+  {
+   "t": 0.6800000071525574,
+   "hipApex": 0.9837467187672053,
+   "angulation": 1.9861154304162654,
+   "counter": 35.02432579071949,
+   "hipCounter": 56.004592285228654,
+   "incl2d": 21.845647889302917,
+   "knee": 33.170571478568576,
+   "handFwd": 0.1406493101784324,
+   "handUp": -0.07871406009455964,
+   "pose": {
+    "head": [
+     0.15,
+     1.35,
+     0.147
+    ],
+    "lSh": [
+     0.133,
+     1.232,
+     -0.169
+    ],
+    "rSh": [
+     -0.167,
+     1.311,
+     -0.018
+    ],
+    "lEl": [
+     0.268,
+     1.08,
+     -0.15
+    ],
+    "rEl": [
+     -0.197,
+     1.059,
+     0.078
+    ],
+    "lWr": [
+     0.223,
+     1.202,
+     -0.025
+    ],
+    "rWr": [
+     -0.168,
+     0.972,
+     0.159
+    ],
+    "lHip": [
+     0.059,
+     0.764,
+     -0.077
+    ],
+    "rHip": [
+     -0.059,
+     0.79,
+     0.077
+    ],
+    "lKn": [
+     0.164,
+     0.338,
+     0.051
+    ],
+    "rKn": [
+     -0.024,
+     0.447,
+     0.144
+    ],
+    "lAn": [
+     0.156,
+     -0.043,
+     -0.049
+    ],
+    "rAn": [
+     -0.156,
+     0.043,
+     0.049
+    ],
+    "lToe": [
+     0.157,
+     -0.122,
+     0.036
+    ],
+    "rToe": [
+     -0.16,
+     -0.007,
+     0.142
+    ]
+   }
+  }
+ ],
+ "flips": [],
+ "compressions": [],
+ "spins": [],
+ "clip": {
+  "id": "web_VJseM2HjPvk_01",
+  "path": "reference-videos/web/VJseM2HjPvk_01.mp4",
+  "kind": "athlete",
+  "cat": "freeride",
+  "slow": 1,
+  "move": "auto",
+  "found_by": "auto",
+  "url": "https://www.youtube.com/watch?v=VJseM2HjPvk",
+  "title": "Sverre Liliequist Outruns Avalanche With Backflip 2013",
+  "start": 0,
+  "end": 0
+ }
+}

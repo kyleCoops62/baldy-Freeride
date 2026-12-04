@@ -1,0 +1,58 @@
+{
+ "src": "/Users/kristinadinerman/Baldy-Freeride/reference-videos/web/VJseM2HjPvk_00.mp4",
+ "fps": 25.0,
+ "slow": 1,
+ "summary": {
+  "frames": 108,
+  "posed": 0.009259259259259259,
+  "usable": 0.0,
+  "segments": 0,
+  "notRiding": 0,
+  "legRef": NaN,
+  "turns": 0,
+  "flips": 0,
+  "compressions": 0,
+  "spins": 0,
+  "carve": {
+   "hipApex": null,
+   "angulation": null,
+   "counter": null,
+   "hipCounter": null,
+   "incl2d": null,
+   "knee": null,
+   "handFwd": null,
+   "handUp": null,
+   "edgeChange": null,
+   "half": null,
+   "hipCross": null
+  },
+  "landing": {
+   "hipPreLand": null,
+   "landMin": null,
+   "tToMin": null,
+   "recover": null
+  },
+  "spin": {
+   "rate": null,
+   "deg": null
+  },
+  "body": {}
+ },
+ "turns": [],
+ "flips": [],
+ "compressions": [],
+ "spins": [],
+ "clip": {
+  "id": "web_VJseM2HjPvk_00",
+  "path": "reference-videos/web/VJseM2HjPvk_00.mp4",
+  "kind": "athlete",
+  "cat": "freeride",
+  "slow": 1,
+  "move": "auto",
+  "found_by": "auto",
+  "url": "https://www.youtube.com/watch?v=VJseM2HjPvk",
+  "title": "Sverre Liliequist Outruns Avalanche With Backflip 2013",
+  "start": 0,
+  "end": 0
+ }
+}

@@ -1,0 +1,168 @@
+{
+ "src": "/Users/kristinadinerman/Baldy-Freeride/reference-videos/web/xux0sPbbmK8_01.mp4",
+ "fps": 24.0,
+ "slow": 1,
+ "summary": {
+  "frames": 408,
+  "posed": 0.5955882352941176,
+  "usable": 0.26715686274509803,
+  "segments": 2,
+  "notRiding": 1,
+  "legRef": 0.7723975562992074,
+  "turns": 1,
+  "flips": 0,
+  "compressions": 0,
+  "spins": 0,
+  "carve": {
+   "hipApex": 0.8617328619138133,
+   "angulation": 13.809829483678476,
+   "counter": 36.39602761780753,
+   "hipCounter": 58.128800897668725,
+   "incl2d": 44.90177476739582,
+   "knee": 62.64188436497182,
+   "handFwd": 0.22142666728633614,
+   "handUp": -0.11630257273491958,
+   "edgeChange": null,
+   "half": null,
+   "hipCross": null
+  },
+  "landing": {
+   "hipPreLand": null,
+   "landMin": null,
+   "tToMin": null,
+   "recover": null
+  },
+  "spin": {
+   "rate": null,
+   "deg": null
+  },
+  "body": {
+   "hip": {
+    "p10": 0.8882137322402365,
+    "p50": 1.032663679541043,
+    "p90": 1.0377766711532925
+   },
+   "knee": {
+    "p10": 17.18691876223872,
+    "p50": 18.172369157921338,
+    "p90": 51.48308828840928
+   },
+   "angul": {
+    "p10": 11.398031929739245,
+    "p50": 15.413127769905467,
+    "p90": 22.277357109699103
+   },
+   "counter": {
+    "p10": 26.01609309400999,
+    "p50": 29.002880760946823,
+    "p90": 38.99328849081482
+   }
+  }
+ },
+ "turns": [
+  {
+   "t": 3.2916667461395264,
+   "hipApex": 0.8617328619138133,
+   "angulation": 13.809829483678476,
+   "counter": 36.39602761780753,
+   "hipCounter": 58.128800897668725,
+   "incl2d": 44.90177476739582,
+   "knee": 62.64188436497182,
+   "handFwd": 0.22142666728633614,
+   "handUp": -0.11630257273491958,
+   "pose": {
+    "head": [
+     0.287,
+     1.319,
+     0.2
+    ],
+    "lSh": [
+     0.26,
+     1.154,
+     -0.103
+    ],
+    "rSh": [
+     -0.012,
+     1.271,
+     0.101
+    ],
+    "lEl": [
+     0.395,
+     1.001,
+     -0.185
+    ],
+    "rEl": [
+     -0.063,
+     1.062,
+     0.252
+    ],
+    "lWr": [
+     0.451,
+     0.916,
+     -0.054
+    ],
+    "rWr": [
+     0.004,
+     1.017,
+     0.481
+    ],
+    "lHip": [
+     0.044,
+     0.644,
+     -0.071
+    ],
+    "rHip": [
+     -0.044,
+     0.683,
+     0.071
+    ],
+    "lKn": [
+     0.159,
+     0.274,
+     0.003
+    ],
+    "rKn": [
+     0.155,
+     0.488,
+     0.215
+    ],
+    "lAn": [
+     0.012,
+     -0.093,
+     -0.124
+    ],
+    "rAn": [
+     -0.012,
+     0.093,
+     0.124
+    ],
+    "lToe": [
+     0.012,
+     -0.178,
+     -0.009
+    ],
+    "rToe": [
+     -0.008,
+     0.029,
+     0.218
+    ]
+   }
+  }
+ ],
+ "flips": [],
+ "compressions": [],
+ "spins": [],
+ "clip": {
+  "id": "web_xux0sPbbmK8_01",
+  "path": "reference-videos/web/xux0sPbbmK8_01.mp4",
+  "kind": "athlete",
+  "cat": "carve",
+  "slow": 1,
+  "move": "carve",
+  "found_by": "gemini",
+  "url": "https://www.youtube.com/watch?v=xux0sPbbmK8",
+  "title": "3 Types of Ski Turns explained, Extension, Middle and Flexion",
+  "start": 0,
+  "end": 0
+ }
+}

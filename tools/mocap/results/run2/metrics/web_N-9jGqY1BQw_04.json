@@ -1,0 +1,168 @@
+{
+ "src": "/Users/kristinadinerman/Baldy-Freeride/reference-videos/web/N-9jGqY1BQw_04.mp4",
+ "fps": 25.0,
+ "slow": 1,
+ "summary": {
+  "frames": 500,
+  "posed": 1.0,
+  "usable": 0.056,
+  "segments": 1,
+  "notRiding": 0,
+  "legRef": 0.799025207989079,
+  "turns": 1,
+  "flips": 0,
+  "compressions": 0,
+  "spins": 0,
+  "carve": {
+   "hipApex": 0.8739896229333814,
+   "angulation": 14.104619040220168,
+   "counter": 31.280699841395638,
+   "hipCounter": 1.8919746646611486,
+   "incl2d": 38.013894157503145,
+   "knee": 57.6595494846707,
+   "handFwd": 0.24864088856957456,
+   "handUp": -0.19158072180031527,
+   "edgeChange": null,
+   "half": null,
+   "hipCross": null
+  },
+  "landing": {
+   "hipPreLand": null,
+   "landMin": null,
+   "tToMin": null,
+   "recover": null
+  },
+  "spin": {
+   "rate": null,
+   "deg": null
+  },
+  "body": {
+   "hip": {
+    "p10": 0.7588402891638258,
+    "p50": 0.8772822632972385,
+    "p90": 0.9265837068695606
+   },
+   "knee": {
+    "p10": 40.89932413565158,
+    "p50": 55.22866858515437,
+    "p90": 65.60518889430352
+   },
+   "angul": {
+    "p10": 2.7436759650005227,
+    "p50": 25.177206965385764,
+    "p90": 32.67049067045088
+   },
+   "counter": {
+    "p10": 2.4002579899334933,
+    "p50": 11.050032053756063,
+    "p90": 26.990040207654403
+   }
+  }
+ },
+ "turns": [
+  {
+   "t": 19.959999084472656,
+   "hipApex": 0.8739896229333814,
+   "angulation": 14.104619040220168,
+   "counter": 31.280699841395638,
+   "hipCounter": 1.8919746646611486,
+   "incl2d": 38.013894157503145,
+   "knee": 57.6595494846707,
+   "handFwd": 0.24864088856957456,
+   "handUp": -0.19158072180031527,
+   "pose": {
+    "head": [
+     -0.239,
+     1.06,
+     0.49
+    ],
+    "lSh": [
+     0.036,
+     1.091,
+     0.317
+    ],
+    "rSh": [
+     -0.256,
+     1.164,
+     0.14
+    ],
+    "lEl": [
+     0.175,
+     0.95,
+     0.407
+    ],
+    "rEl": [
+     -0.432,
+     0.914,
+     0.138
+    ],
+    "lWr": [
+     0.294,
+     0.854,
+     0.545
+    ],
+    "rWr": [
+     -0.581,
+     0.8,
+     0.295
+    ],
+    "lHip": [
+     0.112,
+     0.697,
+     0.004
+    ],
+    "rHip": [
+     -0.112,
+     0.684,
+     -0.004
+    ],
+    "lKn": [
+     0.136,
+     0.348,
+     0.213
+    ],
+    "rKn": [
+     -0.124,
+     0.404,
+     0.165
+    ],
+    "lAn": [
+     0.154,
+     -0.02,
+     0.008
+    ],
+    "rAn": [
+     -0.154,
+     0.02,
+     -0.008
+    ],
+    "lToe": [
+     0.166,
+     -0.081,
+     0.062
+    ],
+    "rToe": [
+     -0.204,
+     -0.046,
+     0.126
+    ]
+   }
+  }
+ ],
+ "flips": [],
+ "compressions": [],
+ "spins": [],
+ "clip": {
+  "id": "web_N-9jGqY1BQw_04",
+  "path": "reference-videos/web/N-9jGqY1BQw_04.mp4",
+  "kind": "athlete",
+  "cat": "pow",
+  "slow": 1,
+  "move": "auto",
+  "found_by": "auto",
+  "url": "https://www.youtube.com/watch?v=N-9jGqY1BQw",
+  "title": "How To Ski Powder - Advanced Ski Lesson #6.6",
+  "start": 0,
+  "end": 0
+ }
+}
