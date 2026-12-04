@@ -1,7 +1,7 @@
 # CLAUDE.md (Baldy Freeride)
 1st: read GAME_PLAN.md. After each milestone: update its D/P/T statuses. Don't reread chat history.
 Handoff: docs/HANDOFF.md = state of every workstream + Kyle's rules + a paste-in start prompt. Every PR updates its workstream's line there (same PR).
-Artifact: https://claude.ai/artifact/XqXMXpAHfuhJAAUKacQFFF (publish baldy.html + files map below).
+Artifact: https://claude.ai/artifact/Qhw4JkrbDzpAU77BMj82ZK (publish baldy.html + files map below).
 ## Run these first (tools/loop.py: unattended drivers, logs in .loop/, stdout = short summary)
 - `python3 tools/loop.py build` (build + lint) · `feel [--scen blue,carve,pow,cliffs] [--cams chase,film] [--before HEAD|origin/main] [--set '{"k":v}'] [--tag t]` (real Chrome Ultra: ride before+after, score vs tools/feel/targets.json, before/after sheets) · `tests [--only a,b]` (headless regression set in parallel + Baldy/Dollar kicklanding) · `docs` (CODEMAP/handoff consistency) · `shipnote` (skeleton -> .loop/shipnote.md) · `all`.
 - Read the summaries, not the logs; open a log only for a FAIL. Mechanical follow-ups (reports, sheets review, docs drafts) go to AI HQ as scripted jobs.
