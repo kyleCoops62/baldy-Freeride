@@ -19,7 +19,7 @@ const ntex=()=>null, pipeBody=()=>{}; const MAXEDGE=THREE.MathUtils.degToRad(62)
 const S={vel:new THREE.Vector3(),pos:new THREE.Vector3(),lean:0,leanV:0,fore:0,crouch:0,load:1,flex:0,ground:true,crashed:0,rail:null,squash:0,poleT:0,wobT:0,overT:0,yawRate:0,tLand:1,sinceLand:9,nb:0,spinR:0};
 let g=9.81; const Y=new THREE.Vector3(0,1,0), Zv=new THREE.Vector3(0,0,1), Xv=new THREE.Vector3(1,0,0); const tmp3=new THREE.Vector3();
 let rider=null, skier=null, pvRider=null; const NPC={};
-const __load=async u=>{const {GLTFLoader}=await import('three/addons/loaders/GLTFLoader.js'); return new GLTFLoader().parseAsync(globalThis.__fs.readFileSync(globalThis.__repo+'/'+u,'utf8'),'');};
+const __load=async u=>{const {GLTFLoader}=await import('three/addons/loaders/GLTFLoader.js'), {MeshoptDecoder}=await import('three/addons/libs/meshopt_decoder.module.js'); /* the rider is meshopt-compressed (Fix list 1.6.4), as the game's gltfMod loader reads it */ return new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parseAsync(globalThis.__fs.readFileSync(globalThis.__repo+'/'+u,'utf8'),'');};
 ${store}
 ${rd('37_sim_pace.js')}
 function vnoise(){return 0.5;} function GROOM(){return 1;} /* v82: 40b glide life reads the snow */
