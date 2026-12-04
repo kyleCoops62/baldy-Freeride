@@ -1,7 +1,7 @@
 // tailcloth: the long jacket's tail (34_cloth tailStep) in real riding, headless with a game clock. Pass checks: the tail never flips up
 // (each chain's lower link stays within ~80° of its draped direction: cos >= MINHANG; the side and back hem tips stay below their chain roots;
 // the front panels lie on the thighs, so a lifted thigh lifts them on purpose), at speed
-// the tail stays on the seat (tip within TUCKMAX of its rest), it swings and settles (no stuck offset 1 s after a landing).
+// the tail stays on the seat (back tips within TUCKMAX of their rest; v94: side/front panels on the lifted thighs within SIDEMAX), it swings and settles (no stuck offset 1 s after a landing).
 // MAP=test node tests/node/run.mjs tests/node/tailcloth.mjs   (VERBOSE=1 per-frame worst)
 export default async G=>{const S=G.S,I=G.input,THREE=G.THREE,EV=globalThis.__EV; let ok=true; const say=(g,m)=>{if(!g)ok=false; console.log(`${g?'PASS':'FAIL'} ${m}`);};
   for(let i=0;i<100&&!(G.rider.mix);i++)await new Promise(r=>setTimeout(r,100));
@@ -16,7 +16,10 @@ export default async G=>{const S=G.S,I=G.input,THREE=G.THREE,EV=globalThis.__EV;
   const DN=['F','FL','L','BL','B','BR','R','FR'], f2=a=>a.map(v=>v.toFixed(2)).join(' ');
   const lane=(re,v)=>{G.start('summit'); const l=G.LINES().lines.find(l=>new RegExp(re).test(l.t)); S.pos.set(l.top[0],0,l.top[1]+40); S.pos.y=G.H(S.pos.x,S.pos.z); S.psi=0; S.vel.set(0,0,v); S.ground=true; Object.assign(I,{lean:0,fore:0,crouch:false,analog:true});};
   // 1. tuck at speed
-  lane('Black',22); I.fore=1; I.crouch=true; let w=run(1.2); let h=hang(); say(w.worst>=MINHANG&&Math.max(...h.off)<TUCKMAX,`tuck at ${S.vel.length().toFixed(0)} m/s: worst hang ${w.worst.toFixed(2)} (${DN[w.wi]}), tips off rest ${f2(h.off)}`);
+  lane('Black',22); I.fore=1; I.crouch=true; let w=run(1.2); let h=hang(); /* v94: the seat check is for the panels that cover the seat (BL B BR). In a tuck the thighs come up level and the side/front panels lie on them
+     on purpose (34 tailSideThigh, 'fabric lying on a lifted thigh rides with it'), so they move ~15 cm off their standing drape: they get their own, looser limit (SIDEMAX) */
+  const SIDEMAX=+(process.env.SIDEMAX||0.18), back=[3,4,5].map(i=>h.off[i]), sides=[1,2,6,7].map(i=>h.off[i]);
+  say(w.worst>=MINHANG&&Math.max(...back)<TUCKMAX&&Math.max(...sides)<SIDEMAX,`tuck at ${S.vel.length().toFixed(0)} m/s: worst hang ${w.worst.toFixed(2)} (${DN[w.wi]}), tips off rest ${f2(h.off)}`);
   // 2. hard carves edge to edge
   lane('Blue',14); I.fore=0; I.crouch=false; w=run(4,t=>{I.lean=Math.sin(t*Math.PI*1.2)>0?1:-1;}); say(w.worst>=MINHANG&&w.above<0.18,`hard carves: worst hang ${w.worst.toFixed(2)} (${DN[w.wi]} at ${w.t.toFixed(2)} s), tip highest ${(w.above*100).toFixed(0)} cm higher than its drape`);
   // 3. kicker air + landing (L kicker, straight), then 1.2 s to settle

@@ -2,7 +2,9 @@
 // boots) out of the turn, a skid throws more and the way the skis slide, deep powder makes clouds that hang for seconds, a landing and a crash
 // burst, nothing ever goes below the snow it settles on or turns NaN, the amount per second is the same at 30 and 144 fps, and a full
 // buffer costs little time. MAP=test node tests/node/run.mjs tests/node/spray.mjs
-export default async G=>{const S=G.S,I=G.input,SPR=G.SPR,THREE=G.THREE; G.start('park'); globalThis.__hold=true; let ok=true;
+export default async G=>{ /* seeded: cloud lifetimes are random, and unseeded the 2.5 s hang count ran 2-9 between runs (CI red on 3) */
+  {let a=0x9e3779b9; Math.random=()=>{a|=0; a=a+0x6D2B79F5|0; let t=Math.imul(a^a>>>15,1|a); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296;};}
+  const S=G.S,I=G.input,SPR=G.SPR,THREE=G.THREE; G.start('park'); globalThis.__hold=true; let ok=true;
   const say=(good,msg)=>{if(!good)ok=false; console.log(`${good?'PASS':'FAIL'} ${msg}`);};
   const prim=v=>v==null||typeof v!=='object'; const S0={}; for(const k of Object.keys(S))if(prim(S[k]))S0[k]=S[k]; const p0=S.pos.clone(), psi0=S.psi;
   const N=G.sprayN();
