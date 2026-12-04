@@ -1476,6 +1476,14 @@ def export_rider(objs, arm, path):
     d['asset']['generator'] = 'Baldy Freeride make_rider.py (Blender %s)' % bpy.app.version_string
     s = json.dumps(d, separators=(',', ':')); open(path, 'w').write(s); shutil.rmtree(tmp)
     print('EXPORT', path, '%.2f MB' % (len(s) / 1e6), [(m['name'], [d['accessors'][p['indices']]['count'] // 3 for p in m['primitives']]) for m in d['meshes']])
+    # Fix list 1.6.4: shrink it losslessly (meshopt, every vertex bit-exact) with tools/models/compress.mjs --lossless.
+    # Needs node and `cd tools/models && npm ci`; without them the file stays uncompressed (still loads), so run it by hand then.
+    import subprocess
+    tool = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'models', 'compress.mjs')
+    try:
+        subprocess.run(['node', tool, '--lossless', path], check=True)
+    except Exception as e:
+        print('WARNING rider not compressed (%s): run node tools/models/compress.mjs --lossless %s' % (e, path))
 
 
 # ------------------------------------------------------------------ previews (Cycles CPU; Eevee needs a GPU)

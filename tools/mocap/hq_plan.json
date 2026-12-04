@@ -1,0 +1,31 @@
+{
+ "project": "baldy",
+ "task": "Mocap: find + scrub web ski clips (Gemini), then capture all clips",
+ "about": "Kyle 12-02: 'run all of the clips you have through a ai motion software' + 'use Gemini to find and scrub clips off the internet'. Gemini finds and timestamps clips; tools/mocap/fetch_clips.py downloads/checks/cuts them; tools/mocap/run_all.py captures everything. Footage stays on the Mac as reference only.",
+ "jobs": [
+  {
+   "section": "audit",
+   "model": "gemini",
+   "title": "Find 25-40 web ski clips good for 3D pose capture, with timestamps",
+   "files": ["docs/reports/mocap_web_candidates.json"],
+   "script": {
+    "context": "Baldy Freeride (browser ski game) is measuring real skier body motion with markerless 3D pose estimation (MediaPipe + YOLO) to tune its rider animation and physics: stance, knee bend, hip height, angulation, upper-body counter-rotation, hand position, edge-change timing, landing absorption, spin rates. Pose models work best on ONE clearly visible skier, whole body in frame (skis to helmet), filmed side-on or from behind/in front, steady camera or smooth follow, 720p or better, little heavy spray hiding the legs, no slow-motion (real time) unless the video says the slow-mo factor. Clips are used locally as reference only, never redistributed or put in the game.",
+    "read": ["nothing in the repo: this is a web search job"],
+    "steps": [
+     "Search the web (YouTube first, also Vimeo) for real skiing footage in these buckets, aiming for the counts shown: (a) carving on groomers, GS/freeski, side-on or follow cam, 8 videos; (b) powder skiing, real time, 6; (c) freeride big-mountain runs with drops/cliffs and landings (FWT runs, Natural Selection-style, ski films with long uncut shots), 8; (d) park: kickers with spins/flips, takeoff to landing in one shot, side-on, 8; (e) bumps/moguls and short turns, 3; (f) slow-motion clips ONLY if the title/description states the speed (e.g. 240 fps played at 30 = 8x), 3.",
+     "Prefer: one skier, full body visible, side-on or behind, steady filming, 720p+, long uncut takes. Avoid: helmet/POV cams, crowds, drone shots where the skier is tiny, heavy effects, compilations made of 1-second cuts, video-game footage.",
+     "Open each video you pick and note 1-4 time windows (start/end seconds, each 3-20 s) where the skier is clearly visible doing a useful move: carve, air, landing, drop, pow, spin, bumps. If you cannot watch the video, give your best windows from chapters/description and set why to say so.",
+     "Write docs/reports/mocap_web_candidates.json exactly in this shape: {\"candidates\": [{\"url\": \"https://www.youtube.com/watch?v=ID\", \"title\": \"...\", \"cat\": \"carve|pow|freeride|park\", \"slow\": 1, \"duration_s\": 0, \"shot\": \"side-on|behind|front|follow|mixed\", \"segments\": [{\"start\": 0.0, \"end\": 0.0, \"move\": \"carve|air|landing|drop|pow|spin|bumps\", \"why\": \"one line\"}]}]}. Use cat 'carve' for buckets a and e, slow = the slow-mo factor (1 = real time, 0 = slow-mo of unknown factor). Only videos under 12 minutes.",
+     "Do not download anything and do not edit any other file."
+    ],
+    "checks": [
+     "the file parses as JSON and has 25-40 candidates",
+     "every url is a real video page you opened or saw in search results (no made-up IDs)",
+     "every candidate has at least one segment with 0 <= start < end <= duration_s and end - start between 3 and 20",
+     "no video-game footage, no POV/helmet-cam videos"
+    ],
+    "done": "docs/reports/mocap_web_candidates.json written with 25-40 checked candidates; one-line summary of counts per cat."
+   }
+  }
+ ]
+}

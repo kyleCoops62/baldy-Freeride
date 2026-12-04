@@ -1,0 +1,27 @@
+{
+ "_about": "Every clip for motion capture. path = relative to the reference root (~/Baldy-Freeride). kind: athlete (real skier: drives targets), game (other ski games: style reference only, never targets), kyle (Kyle's own uploads). cat: which feel-loop scenario it informs. slow: slow-motion factor (1 = real time, 0 = unknown slow-mo: timings dropped, angles kept). fps: sample-rate cap for long videos. Web clips found by the Gemini job are added from web/clips_web.json by run_all.py.",
+ "clips": [
+  {"id": "ath_goguen_verbier24", "path": "reference-videos/athletes/Y6_2ZpKcEm4.mp4", "kind": "athlete", "cat": "freeride", "slow": 1},
+  {"id": "ath_eder_ultimate", "path": "reference-videos/athletes/fbqHK8i-HdA.mp4", "kind": "athlete", "cat": "freeride", "slow": 1},
+  {"id": "ath_richards_verbier26", "path": "reference-videos/athletes/p1c3WG7a9Yc.mp4", "kind": "athlete", "cat": "freeride", "slow": 1},
+  {"id": "ath_ligety_gs_slomo", "path": "reference-videos/athletes/gz-irSJGehY.mp4", "kind": "athlete", "cat": "carve", "slow": 0},
+  {"id": "ath_pow_squaw_slomo", "path": "reference-videos/athletes/u5j_1kpkQ68.mp4", "kind": "athlete", "cat": "pow", "slow": 0},
+  {"id": "ath_pow_slomo_2016", "path": "reference-videos/athletes/vQdSOb1MUDE.mp4", "kind": "athlete", "cat": "pow", "slow": 0},
+  {"id": "game_A_full", "path": "reference-videos/P3HyVD6gqVA.mp4", "kind": "game", "cat": "park", "slow": 1, "fps": 30},
+  {"id": "game_B_full", "path": "reference-videos/RBqQ1jU90tU.mp4", "kind": "game", "cat": "park", "slow": 1, "fps": 30},
+  {"id": "game_A01_rail_swap", "path": "reference-videos/clips/A01_rail-swap.mp4", "kind": "game", "cat": "park", "slow": 1},
+  {"id": "game_A02_butter_180_360", "path": "reference-videos/clips/A02_nose-butter-180-switch-360.mp4", "kind": "game", "cat": "park", "slow": 1},
+  {"id": "game_A03_backflip", "path": "reference-videos/clips/A03_backflip.mp4", "kind": "game", "cat": "park", "slow": 1},
+  {"id": "game_A04_rock_drop", "path": "reference-videos/clips/A04_freeride-rock-drop.mp4", "kind": "game", "cat": "freeride", "slow": 1},
+  {"id": "game_A05_270_pretzel", "path": "reference-videos/clips/A05_rail-park-270-pretzel.mp4", "kind": "game", "cat": "park", "slow": 1},
+  {"id": "game_B01_rail_spin_carve", "path": "reference-videos/clips/B01_rail-hop-spin-landing-carve.mp4", "kind": "game", "cat": "park", "slow": 1},
+  {"id": "game_B02_bigair_flip", "path": "reference-videos/clips/B02_rock-bigair-flip-landing.mp4", "kind": "game", "cat": "freeride", "slow": 1},
+  {"id": "game_B03_kicker_flip", "path": "reference-videos/clips/B03_kicker-runin-pop-flip.mp4", "kind": "game", "cat": "park", "slow": 1},
+  {"id": "game_B04_carve_spray", "path": "reference-videos/clips/B04_carve-spray-transitions.mp4", "kind": "game", "cat": "carve", "slow": 1},
+  {"id": "game_B05_hop_powder", "path": "reference-videos/clips/B05_hop-then-powder-freeride.mp4", "kind": "game", "cat": "pow", "slow": 1},
+  {"id": "game_B06_log_rail_drop", "path": "reference-videos/clips/B06_log-rail-180-out-rock-drop.mp4", "kind": "game", "cat": "park", "slow": 1},
+  {"id": "game_B07_rock_rail", "path": "reference-videos/clips/B07_rock-rail-slide.mp4", "kind": "game", "cat": "park", "slow": 1},
+  {"id": "kyle_sikrun_clip", "path": "reference-videos/kyle/sikrun_clip.mp4", "kind": "kyle", "cat": "freeride", "slow": 1},
+  {"id": "kyle_pov_clip", "path": "reference-videos/kyle/pov_clip.mp4", "kind": "kyle", "cat": "carve", "slow": 1, "_note": "first-person: only hands and ski tips show, so expect no full-body pose"}
+ ]
+}

@@ -186,7 +186,7 @@ state
 - saved settings: baldy.sim
 - functions: simF, simSlow
 
-## 38_physics.js (249 lines)
+## 38_physics.js (250 lines)
 physics
 - functions: pickGrab, step, legsReach
 

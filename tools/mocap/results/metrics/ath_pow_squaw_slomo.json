@@ -1,0 +1,52 @@
+{
+ "src": "/Users/kristinadinerman/Baldy-Freeride/reference-videos/athletes/u5j_1kpkQ68.mp4",
+ "fps": 29.97002997002997,
+ "slow": 0,
+ "summary": {
+  "frames": 787,
+  "posed": 0.8538754764930114,
+  "usable": 0.0,
+  "segments": 0,
+  "notRiding": 3,
+  "legRef": 0.7620653723189902,
+  "turns": 0,
+  "flips": 0,
+  "compressions": 0,
+  "spins": 0,
+  "carve": {
+   "hipApex": null,
+   "angulation": null,
+   "counter": null,
+   "hipCounter": null,
+   "incl2d": null,
+   "knee": null,
+   "handFwd": null,
+   "handUp": null,
+   "edgeChange": null,
+   "half": null,
+   "hipCross": null
+  },
+  "landing": {
+   "hipPreLand": null,
+   "landMin": null,
+   "tToMin": null,
+   "recover": null
+  },
+  "spin": {
+   "rate": null,
+   "deg": null
+  },
+  "body": {}
+ },
+ "turns": [],
+ "flips": [],
+ "compressions": [],
+ "spins": [],
+ "clip": {
+  "id": "ath_pow_squaw_slomo",
+  "path": "reference-videos/athletes/u5j_1kpkQ68.mp4",
+  "kind": "athlete",
+  "cat": "pow",
+  "slow": 0
+ }
+}
